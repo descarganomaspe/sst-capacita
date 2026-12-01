@@ -545,7 +545,7 @@ function adwPintar(){
     (ADW.aviso ? '<p class="ayuda" style="color:#b45309">' + esc(ADW.aviso) + '</p>' : '') +
     '<div class="adw-barra"><b id="adw-cuenta">' + (ADW.cargando ? 'Buscando…' : _adwCuenta()) + '</b>' +
       '<button type="button" class="bt sec chico" data-op="marcar">Marcar visibles</button><button type="button" class="bt sec chico" data-op="limpiar">Limpiar</button>' +
-      '<button type="button" class="bt chico" data-op="pdf">Generar PDF</button><button type="button" class="bt sec chico" data-op="xlsx">Generar Excel</button></div>';
+      '<button type="button" class="bt chico" data-op="pdf">Generar PDF</button><button type="button" class="bt sec chico" data-op="xlsx">Generar Excel</button><button type="button" class="bt sec chico" data-op="docx">Generar Word</button></div>';
   if(ADW.cargando && !ADW.L) h += '<div class="vacio carga">Cargando…</div>';
   else if(!V.length) h += '<div class="vacio"><b>Sin observaciones con esos filtros</b>Prueba con «Todo». Las del chat salen cuando una observación se asigna desde un mensaje con foto.</div>';
   else h += '<div class="adw-l">' + V.slice(0, 400).map(function(f){
@@ -565,7 +565,7 @@ function adwPintar(){
     '<div class="adw-fir">' + AD_FIRMAS.map(function(x){ var d = fi[x[0]] || {};
       return '<div><b>' + x[1] + '</b><label for="adw-f-' + x[0] + '-n">Nombre</label><input id="adw-f-' + x[0] + '-n" data-fir="' + x[0] + '.n" value="' + esc(d.n || '') + '">' +
         '<label for="adw-f-' + x[0] + '-c">Cargo</label><input id="adw-f-' + x[0] + '-c" data-fir="' + x[0] + '.c" value="' + esc(d.c || '') + '"></div>'; }).join('') + '</div></details>' +
-    '<div class="adw-acc"><button type="button" class="bt" data-op="pdf">Generar inspección Antes y Después (PDF)</button><button type="button" class="bt sec" data-op="xlsx">Generar en Excel</button>' +
+    '<div class="adw-acc"><button type="button" class="bt" data-op="pdf">Generar inspección Antes y Después (PDF)</button><button type="button" class="bt sec" data-op="xlsx">Generar en Excel</button><button type="button" class="bt sec" data-op="docx">Generar en Word</button>' +
     '<span class="msg" id="adw-msg" role="status"></span></div><p class="ayuda">Sin nada marcado sale la hoja en blanco, para llenarla a mano.</p></div></div></div>';
   caja.innerHTML = h;
   if(!caja.getAttribute('data-adw')){ caja.setAttribute('data-adw', '1'); _adwCablear(caja); }
@@ -578,7 +578,7 @@ function _adwCablear(caja){
     var op = b.getAttribute('data-op');
     if(op === 'marcar'){ adwVisibles().forEach(function(f){ ADW.sel[f.k] = true; }); adwPintar(); }
     else if(op === 'limpiar'){ ADW.sel = {}; adwPintar(); }
-    else if(op === 'pdf' || op === 'xlsx') adwGenerar(op, b);
+    else if(op === 'pdf' || op === 'xlsx' || op === 'docx') adwGenerar(op, b);
   });
   caja.addEventListener('change', function(ev){
     var x = ev.target;
@@ -603,10 +603,58 @@ function adwGenerar(tipo, b){
   if(b) b.disabled = true;
   (tipo === 'pdf' && typeof cargarEvPDF === 'function' ? cargarEvPDF() : Promise.resolve()).then(function(){ return _adwFotosChat(L); }).then(function(){
     var c2 = Object.assign({}, cab, { fecha:hoyISO() });
-    return tipo === 'pdf' ? adPdf(c2, L) : adXlsx(c2, L);
+    return tipo === 'pdf' ? adPdf(c2, L) : (tipo === 'docx' ? adDocx(c2, L) : adXlsx(c2, L));
   }).then(function(blob){
     if(b) b.disabled = false; bajarBlob(blob, adNombre(cab, tipo));
     if(m){ m.className = 'msg ok'; m.textContent = 'Listo.'; }
   }, function(e){ if(b) b.disabled = false; if(m){ m.className = 'msg mal'; m.textContent = 'No se pudo armar: ' + ((e && e.message) || e || 'revisa tu conexión') + '.'; } });
+}
+/* 01/12/2026 · el mismo registro de Antes y Después, en Word (.docx): Marcelo: «exportalo en excel o PDF o Word».
+   Hoja horizontal, la cabecera de la inspección y una fila por observación con la foto del antes y la del después lado a lado. */
+function adDocx(cab, filas){
+  return adFotos(cab, filas, 900).then(function(){
+    var E = adXmlEsc, media = [], rels = [], nImg = 0;
+    function dxImg(m, maxW, maxH){
+      if(!m || !m.d) return '<w:p><w:r><w:t>Sin foto</w:t></w:r></w:p>';
+      nImg++; var id = 'rIm' + nImg, f = 'img' + nImg + '.jpg';
+      media.push({ n:'word/media/' + f, d:adB64aU8(m.d.split(',')[1]) });
+      rels.push('<Relationship Id="' + id + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/' + f + '"/>');
+      var e = adEncaje(m.w, m.h, maxW, maxH), cx = Math.round(e.w * 9525), cy = Math.round(e.h * 9525);
+      return '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + nImg + '" name="Foto ' + nImg + '"/>' +
+        '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+        '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="' + nImg + '" name="' + f + '"/><pic:cNvPicPr/></pic:nvPicPr>' +
+        '<pic:blipFill><a:blip r:embed="' + id + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>' +
+        '</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+    }
+    function dxP(t, b, sz, jc){ return '<w:p>' + (jc ? '<w:pPr><w:jc w:val="' + jc + '"/></w:pPr>' : '') + '<w:r><w:rPr>' + (b ? '<w:b/>' : '') + '<w:sz w:val="' + (sz || 18) + '"/></w:rPr><w:t xml:space="preserve">' + E(t || '') + '</w:t></w:r></w:p>'; }
+    function dxCelda(w, cont, fondo){ return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (fondo ? '<w:shd w:val="clear" w:color="auto" w:fill="' + fondo + '"/>' : '') + '<w:vAlign w:val="top"/></w:tcPr>' + cont + '</w:tc>'; }
+    var W = [500, 4300, 4300, 2200, 2200], bordes = '<w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(function(b){ return '<w:' + b + ' w:val="single" w:sz="4" w:color="999999"/>'; }).join('') + '</w:tblBorders>';
+    var cabT = '<w:tbl><w:tblPr><w:tblW w:w="13500" w:type="dxa"/>' + bordes + '</w:tblPr><w:tblGrid>' + W.map(function(x){ return '<w:gridCol w:w="' + x + '"/>'; }).join('') + '</w:tblGrid>' +
+      '<w:tr>' + dxCelda(W[0], dxP('N°', true, 18, 'center'), '0B2A3A') + dxCelda(W[1], dxP('ANTES', true, 18, 'center'), '0B2A3A') + dxCelda(W[2], dxP('DESPUÉS', true, 18, 'center'), '0B2A3A') +
+        dxCelda(W[3], dxP('TIPO Y RESPONSABLE', true, 18, 'center'), '0B2A3A') + dxCelda(W[4], dxP('FECHAS Y ESTADO', true, 18, 'center'), '0B2A3A') + '</w:tr>';
+    cabT = cabT.replace(/<w:t xml:space="preserve">(N°|ANTES|DESPUÉS|TIPO Y RESPONSABLE|FECHAS Y ESTADO)<\/w:t>/g, '<w:t xml:space="preserve">$1</w:t>').replace(/<w:rPr><w:b\/><w:sz w:val="18"\/><\/w:rPr>/g, '<w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="18"/></w:rPr>');
+    var cuerpo = (filas || []).map(function(f, i){
+      return '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + dxCelda(W[0], dxP(String(i + 1), true, 18, 'center')) +
+        dxCelda(W[1], dxImg(f._a, 270, 200) + dxP(f.antesTx, false, 17) + (adLugar(f) ? dxP(adLugar(f), false, 15) : '')) +
+        dxCelda(W[2], dxImg(f._d, 270, 200) + dxP(f.despuesTx || (f.estado === 'cerrado' ? 'Levantada' : 'Por levantar'), false, 17)) +
+        dxCelda(W[3], dxP(adTipoN(f), true, 17) + dxP(adDiscN(f) + (f.subcat ? ' · ' + f.subcat : ''), false, 16) + dxP('Responsable: ' + (f.resp || '—'), false, 16)) +
+        dxCelda(W[4], dxP('Observada: ' + (adFechaN(f.fObs) || '—'), false, 16) + dxP('Levantada: ' + (adFechaN(f.fLev) || '—'), false, 16) + dxP(f.estado === 'cerrado' ? 'Cerrada' : 'Abierta', true, 16)) + '</w:tr>';
+    }).join('');
+    if(!(filas || []).length) cuerpo = '<w:tr>' + W.map(function(w){ return dxCelda(w, dxP(' ')); }).join('') + '</w:tr>';
+    var c = cab || {}, linea = function(a, b){ return b ? dxP(a + ': ' + b, false, 18) : ''; };
+    var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>' +
+      dxP(adTitulo(c, filas), true, 26, 'center') + linea('Empresa', c.empresa) + linea('Obra', c.obra) + linea('Área', c.area) + linea('Actividad', c.actividad) + linea('Objetivo', c.objetivo) + linea('Fecha', adFechaN(c.fecha)) +
+      (c.cod ? dxP('Código ' + c.cod + ' · rev. ' + (c.rev || '00'), false, 16) : '') + dxP(' ') + cabT + cuerpo + '</w:tbl>' + dxP(' ') +
+      ['resp', 'realiza', 'registra'].map(function(k){ var x = (c.firmas || {})[k] || {}; return (x.n || x.c) ? dxP({ resp:'Responsable del área', realiza:'Realizó la inspección', registra:'Registró' }[k] + ': ' + [x.n, x.c].filter(Boolean).join(' · '), false, 18) : ''; }).join('') +
+      '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="360" w:footer="360" w:gutter="0"/></w:sectPr></w:body></w:document>';
+    var u8 = function(t){ return new TextEncoder().encode(t); };
+    var L = [
+      { n:'[Content_Types].xml', d:u8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>') },
+      { n:'_rels/.rels', d:u8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>') },
+      { n:'word/document.xml', d:u8(doc) },
+      { n:'word/_rels/document.xml.rels', d:u8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + rels.join('') + '</Relationships>') }
+    ].concat(media);
+    return adZip(L, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  });
 }
 /* >>> ANTES-DESPUES-WEB-FIN <<< */

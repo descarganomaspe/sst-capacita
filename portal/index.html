@@ -4706,32 +4706,35 @@ var CUENTA_CENN = {
   'cad-equipo':{ n:'Equipo y rangos', tab:'Equipo y rangos' }
 };
 var CUENTAS = {
-  /* 29/10/2026 · Estado 3.0: su inicio es la mesa de control (portal/linea.js) y su casa habla como el Estado */
+  /* 01/12/2026 · Marcelo: «quiero que mandante y estado tengan ese panel que tiene central, "control de contratistas", pero que esté
+     sujeto a cada plan… mandante debería de tener más funciones». Cada uno junta lo de sus contratistas en una sola área, a su medida:
+     · Estado: lo que un fiscalizador necesita de cada contratista (tablero, cumplimiento, lista para SUNAFIL, observaciones, ranking,
+       retenciones y la supervisora); la fiscalización (órdenes, medidas, expediente) sigue en su área.
+     · Mandante: todo eso y además lo que gestiona como dueño de la obra: el historial de los supervisores, los informes que les pide,
+       sus estándares y boletines, y qué va digital o en papel en su obra. */
   fis:{ n:'Estado', gn:'OBRASST Estado', propia:false,
         areas:[ { id:'a-casa', n:'Inicio', ic:'▦', v:['arr-ini', 'est-arbol', 'est-bit'] },
-                { id:'a-linea', n:'Comunicados y accidentes', ic:'📣', v:['est-com', 'est-acc'] },
-                { id:'a-cum', n:'Cumplimiento', ic:'✅', v:CUENTA_CUM },
+                { id:'a-control', n:'Control de contratistas', ic:'🏗', v:['sup-emp', 'cum-emp', 'cum-fis', 'cum-matriz', 'cum-consol', 'cum-qr', 'cad-obs', 'car-rank', 'car-reten', 'car-aud'] },
                 { id:'a-fis', n:'Fiscalización', ic:'⚖', v:['fis-prior', 'fis-ord', 'fis-med', 'fis-ctl', 'fis-exp'] },
-                { id:'a-supv', n:'Supervisión', ic:'🗓', v:CUENTA_SUP },
-                { id:'a-cartera', n:'Contratistas', ic:'🗂', v:['car-rank', 'car-reten', 'car-aud'] },
-                { id:'a-cadena', n:'Observaciones', ic:'📌', v:['cad-obs'] },
+                { id:'a-linea', n:'Comunicados y accidentes', ic:'📣', v:['est-com', 'est-acc'] },
+                { id:'a-supv', n:'Supervisión', ic:'🗓', v:CUENTA_SUP.filter(function(x){ return x !== 'sup-emp'; }) },
                 { id:'a-empresa', n:'Entidad y equipo', ic:'🏢', v:['equipo', 'cad-equipo', 'empresa', 'plan'] } ],
         nom:{ 'arr-ini':{ n:'Mesa de control', tab:'Mesa de control', s:'Lo que necesita tu atención hoy, las cifras de todas tus obras con sus subcontratas y tus informes en un botón',
                           pintar:function(caja){ vistaLin('mesa')(caja); } },
-              'sup-emp':{ n:'Empresas de tus obras', s:'Sus cifras de hoy, lo que les pides en documentos, sus requisitos de ingreso y los requerimientos por aceptar' },
+              'sup-emp':{ n:'Tablero de contratistas', tab:'Tablero de contratistas', s:'Cada contratista de tus obras, hoy: sus cifras, lo que les pides en documentos, sus requisitos de ingreso y los requerimientos por aceptar' },
+              'cum-emp':{ n:'Comparativo de contratistas', tab:'Comparativo' },
               'car-aud':{ n:'Desempeño de la supervisora', tab:'Desempeño de la supervisora', s:'Cómo supervisa la supervisora que incluyes: su programa, sus horas en la obra, sus inspecciones y lo que deja sin validar' },
               'cad-obs':CUENTA_OBS } },
   man:{ n:'Mandante', gn:'OBRASST Mandante', propia:false,
         areas:[ { id:'a-casa', n:'Inicio', ic:'▦', v:['arr-ini', 'est-arbol', 'est-bit'] },
+                { id:'a-control', n:'Control de contratistas', ic:'🏗', v:['sup-emp', 'cum-emp', 'cum-fis', 'cum-sup', 'cum-matriz', 'cum-consol', 'cum-qr', 'cad-obs', 'cad-inf', 'cad-est', 'cad-digital', 'car-rank', 'car-reten', 'car-aud'] },
                 { id:'a-linea', n:'Comunicados y accidentes', ic:'📣', v:['est-com', 'est-acc'] },
-                { id:'a-cum', n:'Cumplimiento', ic:'✅', v:CUENTA_CUM },
-                { id:'a-cartera', n:'Cartera', ic:'🗂', v:['car-rank', 'car-reten', 'car-aud'] },
-                { id:'a-supv', n:'Supervisión', ic:'🗓', v:CUENTA_SUP },
-                /* 01/12/2026 · Marcelo: «no se tiene la opción de armar el informe, de como quieren que sea para las subcontratas»:
-                   el Mandante también arma el informe que pide a sus contratistas (portal/informe-sub.js, el mismo de Central) */
-                { id:'a-cadena', n:'Observaciones e informes', ic:'📌', v:['cad-obs', 'cad-inf'] },
-                { id:'a-empresa', n:'Empresa y equipo', ic:'🏢', v:['equipo', 'cad-equipo', 'cad-digital', 'empresa', 'plan'] } ],
+                { id:'a-supv', n:'Supervisión', ic:'🗓', v:CUENTA_SUP.filter(function(x){ return x !== 'sup-emp'; }) },
+                { id:'a-empresa', n:'Empresa y equipo', ic:'🏢', v:['equipo', 'cad-equipo', 'empresa', 'plan'] } ],
         nom:{ 'cad-inf':{ n:'Informes de las contratistas', tab:'Informes de las contratistas', s:'Lo que pides a tus contratistas: las carpetas, lo que va en cada una, cada cuánto, el avance de cada una y la revisión' },
+              'cad-est':{ n:'Estándares y boletines', tab:'Estándares y boletines', s:'Tus estándares de SST para las contratistas (cada una confirma y lo difunde a su gente con firma) y tus boletines' },
+              'sup-emp':{ n:'Tablero de contratistas', tab:'Tablero de contratistas', s:'Cada contratista de tus obras, hoy: sus cifras, lo que les pides en documentos, sus requisitos de ingreso y los requerimientos por aceptar' },
+              'cum-emp':{ n:'Comparativo de contratistas', tab:'Comparativo' },
               'arr-ini':{ n:'Hoy en tus proyectos', s:'El tablero para el directorio: las cifras de todas tus obras, las alertas tempranas y las contratistas que más preocupan' },
               'cad-obs':CUENTA_OBS } },
   sup:{ n:'Supervisora', gn:'Supervisora incluida', propia:true,
@@ -19195,7 +19198,9 @@ var V = {
            pintar:vistaTabla('sst_reporte', COL.reportes, {extra:'&estado=neq.anulado&order=creado.desc', ordenSb:'creado', ordenPor:'fecha', unidad:'reportes', vacio:'Ningún reporte', archivo:'reportes',
              alClic:function(f){ abrirReporte(f.id); }, accion:function(acc, f){ abrirReporte(f.id); },
              /* 07/10/2026 · el que ya se tenía anotado (en papel, en otra hoja) se registra aquí: portal/gestion.js */
-             acciones:function(ac){ ac.innerHTML='<button type="button" class="bt" id="rep-nuevo">＋ Registrar un reporte</button>'; $('rep-nuevo').onclick=function(){ gesIr('gesRepForm'); };
+             acciones:function(ac){ ac.innerHTML='<button type="button" class="bt sec" id="rep-ad" title="El registro de inspección con la foto del antes y la del después, lado a lado">📸 Descargar Antes y Después (PDF · Excel · Word)</button><button type="button" class="bt" id="rep-nuevo">＋ Registrar un reporte</button>'; $('rep-nuevo').onclick=function(){ gesIr('gesRepForm'); };
+               /* 01/12/2026 · Marcelo: «se descargan sin el formato de antes y después»: el formato es el de «Antes y Después» */
+               $('rep-ad').onclick=function(){ navegar('antesdespues'); };
                /* 01/12/2026 · las que puso la empresa de arriba: no se copian aquí, se levantan en «Observaciones» (y en el chat) */
                if(typeof cadTraer==='function') cadTraer(false).then(function(i){ var n=i && i.cuenta && i.cuenta.por_levantar; if(!n || !ac.isConnected) return;
                  ac.insertAdjacentHTML('afterbegin','<button type="button" class="bt sec" id="rep-arriba">'+n+(n===1?' observación':' observaciones')+' de la principal por levantar ›</button>');
@@ -20065,7 +20070,7 @@ function cargarMapas(){
 }
 function vistaMapas(caja){ cargando(caja); cargarMapas().then(function(){ vistaMapasObra(caja); }, function(){ fallo(caja, 0); }); }
 /* 24/11/2026 · Antes y Después (portal/antes-despues.js) */
-var ANTDES_VER='e390889875';   /* lo pone herr/huellas.py: el hash de portal/antes-despues.js */
+var ANTDES_VER='115a4d2c93';   /* lo pone herr/huellas.py: el hash de portal/antes-despues.js */
 var _ANTDES_CARGA=null;
 function cargarAntesDespues(){
   if(typeof vistaAntesDespues==='function') return Promise.resolve(true);
@@ -23259,7 +23264,7 @@ function cadEnAlta(){
 function esDemoCentral(){ return /[?&]demo=central(&|$)/.test(location.search||''); }
 /* 28/10/2026 · #183 · las obras de ejemplo de Fiscalización y de Mandante (portal/?demo=fiscalizacion, ?demo=mandante): el mismo
    portal de una cuenta de verdad, con los datos de portal/demo-arriba.js (no toca ningún servidor) */
-var DEMOARR_VER='9cc154abae';   /* lo pone herr/huellas.py: el hash de portal/demo-arriba.js */
+var DEMOARR_VER='1027f7752d';   /* lo pone herr/huellas.py: el hash de portal/demo-arriba.js */
 var _DMA_CARGA=null;
 function cargarDemoArriba(){
   if(typeof demoArribaAbrir==='function') return Promise.resolve(true);
@@ -24090,8 +24095,15 @@ function obsFormHtmlP(it, f, L){
       OBS_ORIGEN.map(function(o){ return '<option value="'+o[0]+'"'+(origen===o[0] ? ' selected' : '')+'>'+esc(o[1])+'</option>'; }).join('')+'</select></div></div>'+
     '<div class="campo" id="obs-otra-c" hidden><label for="obs-otra">La categoría</label><input id="obs-otra" maxlength="80" autocomplete="off">'+
       '<label class="chk" style="margin:8px 0 0"><input type="checkbox" id="obs-alista" checked> <span>Agregarla a la lista de la obra</span></label></div>'+
-    '<label class="chk"><input type="checkbox" id="obs-amb"'+((f.amb || (f.cat && obsCatAmb(L, tipo, f.cat))) ? ' checked' : '')+'> <span>Es de medio ambiente: va también al informe ambiental</span></label>'+
-    '<label class="chk"><input type="checkbox" id="obs-sal"'+(obsEsSal(f, L, tipo) ? ' checked' : '')+'> <span>🩺 Es de salud ocupacional: va también al informe de salud</span></label>'+
+    /* 01/12/2026 · Marcelo: «me pide que se clasifique en salud ocupacional o medio ambiente, y seguridad donde está?». Las tres a la vista:
+       Seguridad (SST) va siempre al informe de SST; medio ambiente y salud ocupacional, además, a su informe */
+    (function(){ var A=!!(f.amb || (f.cat && obsCatAmb(L, tipo, f.cat))), Sa=!!obsEsSal(f, L, tipo);
+      return '<div class="campo"><label id="obs-area-t">¿De qué es?</label><div class="chips" id="obs-area" role="group" aria-labelledby="obs-area-t">'+
+        '<button type="button" class="chip on" aria-pressed="true" disabled title="Toda observación va al informe de SST">🦺 Seguridad (SST)</button>'+
+        '<button type="button" class="chip'+(A?' on':'')+'" aria-pressed="'+A+'" data-area="obs-amb">🌱 Medio ambiente</button>'+
+        '<button type="button" class="chip'+(Sa?' on':'')+'" aria-pressed="'+Sa+'" data-area="obs-sal">🩺 Salud ocupacional</button></div>'+
+        '<p class="ayuda">Seguridad va siempre al informe de SST. Marca medio ambiente o salud ocupacional si también va a ese informe.</p>'+
+        '<input type="checkbox" id="obs-amb" hidden'+(A?' checked':'')+'><input type="checkbox" id="obs-sal" hidden'+(Sa?' checked':'')+'></div>'; })()+
     '<div class="fila-c"><div class="campo"><label for="obs-er">Empresa que reporta</label><input id="obs-er" list="obs-emps" maxlength="100" autocomplete="off" value="'+esc(f.er || S.propia || '')+'"></div>'+
       '<div class="campo"><label for="obs-eo">Empresa observada</label><input id="obs-eo" list="obs-emps" maxlength="100" autocomplete="off" placeholder="La del personal o del área observada" value="'+esc(f.eo || '')+'"></div></div>'+
     '<datalist id="obs-emps">'+opt(S.emps)+'</datalist>'+
@@ -24112,7 +24124,10 @@ function _obsCatOpcP(L, tipo, sel){
 /* los botones del formulario (después de pintarlo) */
 function obsFormAlP(L){
   var c=$('obs-cat'); if(!c) return;
-  var amb=function(){ var v=c.value; if(v && v!=='__otra'){ var a=obsCatAmb(L, OBSW.tipo, v); if(a!==null) $('obs-amb').checked=!!a; var s=obsCatSal(L, OBSW.tipo, v); if(s!==null && $('obs-sal')) $('obs-sal').checked=!!s; } };
+  /* los botones de «¿De qué es?» mueven las casillas de siempre (lo que se guarda no cambia) */
+  var pinArea=function(){ Array.prototype.forEach.call(document.querySelectorAll('#obs-area [data-area]'), function(b){ var x=$(b.getAttribute('data-area')); var on=!!(x && x.checked); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+  Array.prototype.forEach.call(document.querySelectorAll('#obs-area [data-area]'), function(b){ b.onclick=function(){ var x=$(b.getAttribute('data-area')); if(x){ x.checked=!x.checked; pinArea(); } }; });
+  var amb=function(){ setTimeout(pinArea, 0); var v=c.value; if(v && v!=='__otra'){ var a=obsCatAmb(L, OBSW.tipo, v); if(a!==null) $('obs-amb').checked=!!a; var s=obsCatSal(L, OBSW.tipo, v); if(s!==null && $('obs-sal')) $('obs-sal').checked=!!s; } };
   c.onchange=function(){ $('obs-otra-c').hidden=(c.value!=='__otra'); if(c.value==='__otra') try{ $('obs-otra').focus(); }catch(_f){} amb(); };
   var t=$('obs-tipo');
   if(t) t.onclick=function(ev){

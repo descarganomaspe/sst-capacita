@@ -1236,7 +1236,7 @@ function _dmaCss(){
   document.head.appendChild(st);
 }
 /* lo que la obra de ejemplo no lleva (los datos de tu entidad, tu equipo, tu plan): la sección dice qué es, sin servidor */
-var DMA_VISTAS_SI = /^(arr-ini|sup-|car-|fis-|cum-|est-|cad-obs$|cad-equipo$|cad-inf$|cad-digital$)/;
+var DMA_VISTAS_SI = /^(arr-ini|sup-|car-|fis-|cum-|est-|cad-obs$|cad-equipo$|cad-inf$|cad-digital$|cad-est$)/;
 var DMA_EXPLICA = {
   equipo:['Tu equipo', 'En la cuenta de verdad, aquí sumas a tu equipo con su correo (jefes e inspectores) y ves quién pidió entrar. Cada uno entra con su cuenta, en la app y en la web; sus rangos van en «Rangos del equipo».'],
   empresa:['Los datos y el logo de tu entidad', 'Tu razón social, tu RUC y tu logo: salen en las actas, en el expediente probatorio y en el informe del mes.'],
