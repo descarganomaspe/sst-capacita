@@ -31368,8 +31368,10 @@ function chatConvertirEnPendienteModal(canalId, msjId){
     /* 24/11/2026 · ANTES-DESPUES · la observación con su clasificación, de un toque (va al formato de antes y después) */
     '<div id="ch-pen-extra-obs" class="ch-box-extra ch-obs-cla" hidden>' +
       '<div class="ch-lab">Disciplina</div><div class="ch-chips" id="ch-pen-disc" role="radiogroup" aria-label="Disciplina">' +
-        '<button type="button" class="ch-chip' + (obsM.disc === 'ma' ? '' : ' on') + '" data-disc="sst" role="radio" aria-checked="' + (obsM.disc !== 'ma') + '">🦺 Seguridad (SST)</button>' +
-        '<button type="button" class="ch-chip' + (obsM.disc === 'ma' ? ' on' : '') + '" data-disc="ma" role="radio" aria-checked="' + (obsM.disc === 'ma') + '">🌱 Medio Ambiente (MA)</button></div>' +
+        /* 01/12/2026 · como en Reportes del portal: Seguridad, Medio ambiente o Salud ocupacional */
+        '<button type="button" class="ch-chip' + (obsM.disc === 'ma' || obsM.disc === 'so' ? '' : ' on') + '" data-disc="sst" role="radio" aria-checked="' + (obsM.disc !== 'ma' && obsM.disc !== 'so') + '">🦺 Seguridad (SST)</button>' +
+        '<button type="button" class="ch-chip' + (obsM.disc === 'ma' ? ' on' : '') + '" data-disc="ma" role="radio" aria-checked="' + (obsM.disc === 'ma') + '">🌱 Medio Ambiente (MA)</button>' +
+        '<button type="button" class="ch-chip' + (obsM.disc === 'so' ? ' on' : '') + '" data-disc="so" role="radio" aria-checked="' + (obsM.disc === 'so') + '">🩺 Salud ocupacional (SO)</button></div>' +
       '<div class="ch-lab">Tipo de hallazgo</div><div class="ch-chips" id="ch-pen-tipoh" role="radiogroup" aria-label="Tipo de hallazgo">' +
         '<button type="button" class="ch-chip' + (obsM.tipo_h === 'acto' ? '' : ' on') + '" data-tipoh="condicion" role="radio" aria-checked="' + (obsM.tipo_h !== 'acto') + '">Condición subestándar</button>' +
         '<button type="button" class="ch-chip' + (obsM.tipo_h === 'acto' ? ' on' : '') + '" data-tipoh="acto" role="radio" aria-checked="' + (obsM.tipo_h === 'acto') + '">Acto subestándar</button></div>' +
@@ -78295,7 +78297,8 @@ function adCargar(){
   }, function(err){ if(err === 404) ADA.aviso = 'Las observaciones del chat aparecen cuando se active la actualización del servidor.'; return []; });
   var pRep = ((Array.isArray(REP_LISTA) && REP_LISTA.length) ? Promise.resolve(REP_LISTA)
              : (typeof traerReportes === 'function' ? traerReportes(e.id, '&order=creado.desc&limit=500') : Promise.resolve([]))).then(function(rows){
-    return (rows || []).map(adDeReporte);
+    /* 01/12/2026 · las observaciones del chat ya son reportes (origen «chat»): salen una vez, del lado del chat */
+    return (rows || []).filter(function(r){ return r.origen !== 'chat'; }).map(adDeReporte);
   }, function(){ return []; });
   var pIns = sbGet('sst_inspeccion?empresa=eq.' + encodeURIComponent(e.id) + '&hallazgos=not.is.null&select=id,ext,tipo,fecha,hallazgos&order=fecha.desc&limit=300')
     .then(function(r){ return r || []; }, function(){ return []; }).then(function(nube){
@@ -139800,7 +139803,7 @@ window.addEventListener('load', function(){ try{ pintarInstalar(); }catch(e){} }
    18/09/2026 al publicar el arreglo de las notificaciones.
    Los dos se cambian juntos, y `armar.py` lo verifica antes de dejar
    publicar. No se toca uno solo. */
-var SELLO_APP='f37ade87e8';
+var SELLO_APP='7ebbf6cffd';
 var ACT_CADA=6*60*1000;
 var _ACT_LISTA=false, _ACT_PEDIDO=0, _ACT_SELLO_NUEVO='';
 var LS_ACT_RECARGA='sstc_recargada';

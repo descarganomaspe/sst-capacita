@@ -1,4 +1,4 @@
-var CACHE = 'sstc-f37ade87e8-a';
+var CACHE = 'sstc-7ebbf6cffd-a';
 /* caja aparte para lo que llega por «Compartir»: NO se borra al activar
    un service worker nuevo, porque el usuario puede estar compartiendo
    justo cuando entra una actualizacion. */
