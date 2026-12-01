@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<script>/* 01/12/2026 · la obra de ejemplo completa (portal/demo-obra.js): se carga antes que todo, solo con ?demo=obra */var DEMOOBR_VER='6633e50590';if(/[?&]demo=(obra|central|mandante|estado|fiscalizacion)(&|$)/.test(location.search))document.write('<script src="demo-obra.js?v='+DEMOOBR_VER+'"><\/script>');</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OBRASST · La seguridad de tu obra, en el celular y en la oficina</title>
 <meta name="description" content="ATS con firmas, capacitaciones con evaluación, entrega de EPP, reportes con foto e inducción. Se registra en la obra con el celular, aunque no haya señal, y se ve al instante en el portal web. 30 días gratis del plan SSOMA.">
@@ -322,6 +323,10 @@ td .sub{display:block; font-size:12.5px; color:var(--gris); margin-top:1px}
 .pill.ok{background:var(--ok-f); color:var(--ok)} .pill.ojo{background:var(--ojo-f); color:var(--ojo)}
 .pill.mal{background:var(--mal-f); color:var(--mal)} .pill.gris{background:var(--fondo); color:var(--gris)}
 .pill.azul{background:var(--azul-f); color:var(--azul)}
+/* 01/12/2026 · el reporte único: antes · después */
+.rep-foto{width:44px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--raya);vertical-align:middle;background:var(--fondo)}
+img.rep-foto-g,.rep-ad .rep-foto{width:100%;height:auto;max-height:320px;object-fit:contain}.rep-ad{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+span.rep-foto{display:inline-grid;place-items:center;font-size:11px;color:var(--gris);border-style:dashed}
 /* 05/10/2026 · la cadena de supervisión: el contador del menú y la invitación en la entrada (lo demás, en cadena.js) */
 .nav .n.cad-n{background:var(--azul-f); color:var(--azul); font-weight:600}
 .nav .n.cad-n.mal{background:var(--mal-f); color:var(--mal)}
@@ -4668,7 +4673,7 @@ var PESTANAS = {
   'car-rank':'Ranking de contratistas', 'car-reten':'Retenciones', 'car-aud':'Auditoría de la supervisora',
   'fis-prior':'Prioridad', 'fis-ord':'Órdenes de inspección', 'fis-med':'Medidas', 'fis-ctl':'Control de inspectores', 'fis-exp':'Expediente probatorio',
   /* 28/10/2026 · el cumplimiento de cada empresa (portal/cumple.js) */
-  'cum-emp':'Por empresa', 'cum-qr':'Verificar a un trabajador', 'cum-matriz':'Matriz de capacitación', 'cum-consol':'Informe consolidado', 'cum-comp':'Contratistas en todas tus obras'
+  'cum-emp':'Por empresa', 'cum-fis':'Lista para SUNAFIL', 'cum-sup':'Supervisores de contratistas', 'cum-qr':'Verificar a un trabajador', 'cum-matriz':'Matriz de capacitación', 'cum-consol':'Informe consolidado', 'cum-comp':'Contratistas en todas tus obras'
 };
 /* ══ 28/10/2026 · CADA CUENTA CON SU CASA (#182) ══════════════════════════════════════════════════════════════════════
    Marcelo: «¿Hay su inicio y sus funciones para cada uno bien distribuido? ¿Funcionan bien sus flujos? ¿Está ordenado?…
@@ -4690,8 +4695,8 @@ var CUENTA_SUP = ['sup-emp', 'sup-prog', 'sup-campo', 'sup-actas', 'sup-insp', '
    capacitado, con EMO, su ATS, el PETAR, la charla de hoy» y el QR del casco. Fiscalización, Mandante y la supervisora lo
    tienen en su propia área, después del inicio; Central, en la suya, después del tablero (allí se llama «Comparativo de
    contratistas»); Corporativo, además, cada contratista en todas sus obras («Tus obras») */
-var CUENTA_CUM = ['cum-emp', 'cum-qr', 'cum-matriz', 'cum-consol'];
-var CUENTA_CEN = ['cad', 'cum-emp', 'cum-matriz', 'cum-consol', 'cum-qr', 'cad-obs', 'cad-inf', 'cad-est', 'cad-equipo'];
+var CUENTA_CUM = ['cum-emp', 'cum-fis', 'cum-sup', 'cum-qr', 'cum-matriz', 'cum-consol'];   /* 01/12/2026 · cum-fis: lista para SUNAFIL */
+var CUENTA_CEN = ['cad', 'cum-emp', 'cum-fis', 'cum-sup', 'cum-matriz', 'cum-consol', 'cum-qr', 'cad-obs', 'cad-inf', 'cad-est', 'cad-digital', 'cad-equipo'];
 var CUENTA_OBS = { s:'Con foto, riesgo y plazo: la empresa levanta con foto y tu equipo valida. Lo vencido sube solo al jefe y, un día después, al gerente' };
 var CUENTA_CENN = {
   cad:{ n:'Tablero de la obra', tab:'Tablero de la obra', s:'Cada empresa de la obra, hoy: su gente, su capacitación, su ATS y lo que tiene abierto; las invitaciones y quién te supervisa' },
@@ -4722,9 +4727,12 @@ var CUENTAS = {
                 { id:'a-cum', n:'Cumplimiento', ic:'✅', v:CUENTA_CUM },
                 { id:'a-cartera', n:'Cartera', ic:'🗂', v:['car-rank', 'car-reten', 'car-aud'] },
                 { id:'a-supv', n:'Supervisión', ic:'🗓', v:CUENTA_SUP },
-                { id:'a-cadena', n:'Observaciones', ic:'📌', v:['cad-obs'] },
-                { id:'a-empresa', n:'Empresa y equipo', ic:'🏢', v:['equipo', 'cad-equipo', 'empresa', 'plan'] } ],
-        nom:{ 'arr-ini':{ n:'Hoy en tus proyectos', s:'El tablero para el directorio: las cifras de todas tus obras, las alertas tempranas y las contratistas que más preocupan' },
+                /* 01/12/2026 · Marcelo: «no se tiene la opción de armar el informe, de como quieren que sea para las subcontratas»:
+                   el Mandante también arma el informe que pide a sus contratistas (portal/informe-sub.js, el mismo de Central) */
+                { id:'a-cadena', n:'Observaciones e informes', ic:'📌', v:['cad-obs', 'cad-inf'] },
+                { id:'a-empresa', n:'Empresa y equipo', ic:'🏢', v:['equipo', 'cad-equipo', 'cad-digital', 'empresa', 'plan'] } ],
+        nom:{ 'cad-inf':{ n:'Informes de las contratistas', tab:'Informes de las contratistas', s:'Lo que pides a tus contratistas: las carpetas, lo que va en cada una, cada cuánto, el avance de cada una y la revisión' },
+              'arr-ini':{ n:'Hoy en tus proyectos', s:'El tablero para el directorio: las cifras de todas tus obras, las alertas tempranas y las contratistas que más preocupan' },
               'cad-obs':CUENTA_OBS } },
   sup:{ n:'Supervisora', gn:'Supervisora incluida', propia:true,
         areas:[ { id:'a-casa', n:'Inicio', ic:'▦', v:['arr-ini'] },
@@ -5203,7 +5211,7 @@ function pintarRail(sinTabs){
   }; });
   _menuEsencialAtar(r);
   var _bp=$('nav-propia');
-  if(_bp && YO && YO.demo && typeof dmaPropiaExplicar==='function') _bp.onclick=dmaPropiaExplicar;
+  if(_bp && YO && YO.demo && typeof dmaPropiaExplicar==='function' && !(window.OBRASST_DEMO && window.OBRASST_DEMO.base)) _bp.onclick=dmaPropiaExplicar;
   else if(_bp) _bp.onclick=function(){
     var ver=!propiaVisible();
     try{ if(ver) localStorage.setItem(LS_PROPIA, '1'); else localStorage.removeItem(LS_PROPIA); }catch(e){}
@@ -5792,8 +5800,13 @@ var COL = {
     /* 19/10/2026 · lote 19 · su ficha para el informe */
     {k:'_cat', t:'Categoría', h:function(f){ var x=obsFichaDeP(f.id); return obsClasificada(x) ? esc(x.cat)+(x.amb ? ' <span class="pill ok">ambiental</span>' : '')+((x.eo || x.frente) ? '<span class="sub">'+esc([x.eo, x.frente].filter(Boolean).join(' · '))+'</span>' : '') : '<span class="pill gris">sin clasificar</span>'; },
       v:function(f){ var x=obsFichaDeP(f.id); return obsClasificada(x) ? x.cat : ''; }},
-    {k:'descripcion', t:'Qué se reportó', h:function(f){ return esc(f.descripcion)+(f.lugar?'<span class="sub">'+esc(f.lugar)+'</span>':''); }},
+    {k:'descripcion', t:'Qué se reportó', h:function(f){ return esc(f.descripcion)+(f.lugar?'<span class="sub">'+esc(f.lugar)+'</span>':'')+(f.origen==='chat'?'<span class="sub"><span class="pill azul">Del chat de la obra</span></span>':''); }},
+    /* 01/12/2026 · el reporte único: la foto del antes y la del después del mismo dato (de la app, la web o el chat) */
+    {k:'_fotos', t:'Antes · después', h:function(f){ return repFotoHtml(f, 'antes')+' '+repFotoHtml(f, 'despues'); }, v:function(f){ return (repFotoDe(f,'antes')?'antes ':'')+(repFotoDe(f,'despues')?'después':''); }},
     {k:'autor', t:'Quién', v:function(f){ return f.anonimo ? 'anónimo' : (f.autor||''); }},
+    {k:'responsable', t:'Responsable · plazo', h:function(f){ var v=/^\d{4}-\d{2}-\d{2}/.test(String(f.vence||'')), tarde=v && !reporteCerrado(f) && f.estado!=='levantado' && String(f.vence).slice(0,10)<hoyISO();
+      return (f.responsable?esc(f.responsable):'<span class="sub">—</span>')+(v?'<span class="sub">'+(tarde?'<span class="pill mal">Venció</span> ':'')+'hasta el '+esc(fechaLarga(f.vence))+'</span>':''); },
+      v:function(f){ return (f.responsable||'')+(f.vence?' · '+f.vence:''); }},
     {k:'estado', t:'Estado', h:pillReporte, v:function(f){ return reporteCerrado(f)?'cerrado':(f.estado==='levantado'?'levantado':'abierto'); }},
     {k:'accion', t:'Acción', h:function(f){ return esc(f.accion||'')+(f.cerrado_por?'<span class="sub">'+esc(f.cerrado_por)+(/^\d{4}-\d{2}-\d{2}/.test(String(f.cerrado||''))?' · '+esc(fechaLarga(f.cerrado)):'')+'</span>':''); }},
     {k:'_acc', t:'', acc:true, h:function(f){ return reporteCerrado(f) ? '<button type="button" class="bt sec chico" data-acc="ver">Ver</button>' : '<button type="button" class="bt chico" data-acc="cerrar">'+(f.estado==='levantado'?'Validar':'Cerrar')+'</button>'; }}
@@ -19179,10 +19192,14 @@ var V = {
   hh:     {id:'hh', g:'Indicadores', ic:'⏱', n:'Horas hombre', s:'Las horas hombre trabajadas y de capacitación, día por día: las de hoy y las de los meses anteriores · aquí o en la app, es el mismo registro',
            pintar:function(caja){ cargando(caja); gesIr('gesVistaHH', caja); }, tablas:['sst_hht']},
   reportes: {id:'reportes', g:'Registros', ic:'🚨', n:'Reportes', s:'Actos y condiciones subestándares · se cierran desde aquí', tablas:['sst_reporte'],
-           pintar:vistaTabla('sst_reporte', COL.reportes, {ordenSb:'creado', ordenPor:'fecha', unidad:'reportes', vacio:'Ningún reporte', archivo:'reportes',
+           pintar:vistaTabla('sst_reporte', COL.reportes, {extra:'&estado=neq.anulado&order=creado.desc', ordenSb:'creado', ordenPor:'fecha', unidad:'reportes', vacio:'Ningún reporte', archivo:'reportes',
              alClic:function(f){ abrirReporte(f.id); }, accion:function(acc, f){ abrirReporte(f.id); },
              /* 07/10/2026 · el que ya se tenía anotado (en papel, en otra hoja) se registra aquí: portal/gestion.js */
-             acciones:function(ac){ ac.innerHTML='<button type="button" class="bt" id="rep-nuevo">＋ Registrar un reporte</button>'; $('rep-nuevo').onclick=function(){ gesIr('gesRepForm'); }; },
+             acciones:function(ac){ ac.innerHTML='<button type="button" class="bt" id="rep-nuevo">＋ Registrar un reporte</button>'; $('rep-nuevo').onclick=function(){ gesIr('gesRepForm'); };
+               /* 01/12/2026 · las que puso la empresa de arriba: no se copian aquí, se levantan en «Observaciones» (y en el chat) */
+               if(typeof cadTraer==='function') cadTraer(false).then(function(i){ var n=i && i.cuenta && i.cuenta.por_levantar; if(!n || !ac.isConnected) return;
+                 ac.insertAdjacentHTML('afterbegin','<button type="button" class="bt sec" id="rep-arriba">'+n+(n===1?' observación':' observaciones')+' de la principal por levantar ›</button>');
+                 $('rep-arriba').onclick=function(){ navegar('cad-obs'); }; }, function(){}); },
              antes:function(){ return obsFichasP(); },
              arriba:function(filas){ return repArribaP(filas)+obsArribaP(filas); }, alPintarArriba:function(){ Array.prototype.forEach.call(document.querySelectorAll('.rep-viejos [data-rep]'), function(b){ b.onclick=function(){ abrirReporte(b.getAttribute('data-rep')); }; }); obsArribaAlP(); }})},
   ats:    {id:'ats', g:'Registros', ic:'📋', n:'ATS e IPERC', s:'Los papeles de la tarea: se arman aquí o en el celular, salen en el formato que elijas y el V°B° se da desde aquí', pintar:vistaATS, tablas:['sst_doc']},
@@ -20048,7 +20065,7 @@ function cargarMapas(){
 }
 function vistaMapas(caja){ cargando(caja); cargarMapas().then(function(){ vistaMapasObra(caja); }, function(){ fallo(caja, 0); }); }
 /* 24/11/2026 · Antes y Después (portal/antes-despues.js) */
-var ANTDES_VER='800661659c';   /* lo pone herr/huellas.py: el hash de portal/antes-despues.js */
+var ANTDES_VER='e390889875';   /* lo pone herr/huellas.py: el hash de portal/antes-despues.js */
 var _ANTDES_CARGA=null;
 function cargarAntesDespues(){
   if(typeof vistaAntesDespues==='function') return Promise.resolve(true);
@@ -22891,7 +22908,7 @@ function guardarClaveNuevaWeb(ev){
 }
 /* 01/10/2026 · Contractor Hub™: la obra de ejemplo (portal/?demo=central) y,
    después, las obras con Central. Se carga recién cuando hace falta. */
-var CENTRAL_VER='bfd5438004';   /* lo pone armar.py: el hash de portal/central.js */
+var CENTRAL_VER='fa2bee4605';   /* lo pone armar.py: el hash de portal/central.js */
 var _CENTRAL_CARGA=null;
 function cargarCentral(){
   if(typeof centralDemo==='function') return Promise.resolve(true);
@@ -22913,7 +22930,7 @@ function cargarCentral(){
    Aquí va solo lo que hace falta desde el arranque: saber si esta obra tiene algo en la cadena (para el menú y sus
    contadores), y la invitación que llega en la dirección (…/?cad=<ficha>). Lo demás es portal/cadena.js, que se
    pide al abrir sus secciones. Sin el SQL en el servidor (sql/2026-10-25-cadena.sql), nada de esto aparece. */
-var CADENA_VER='68bd94b4ed';   /* lo pone armar.py: el hash de portal/cadena.js */
+var CADENA_VER='4bed00c5fd';   /* lo pone armar.py: el hash de portal/cadena.js */
 var _CAD_CARGA=null;
 function cargarCadena(){
   if(typeof cadPintar==='function') return Promise.resolve(true);
@@ -22986,7 +23003,7 @@ function arrVistasDe(i){ var g=(i && typeof i==='object') ? (i.grado || 0) : (+i
    la app»: lo que cada contratista y sus subcontratas cumplen hoy, de sus propios registros (capacitación, EMO, inducción, ATS,
    charla, PETAR, papeletas y observaciones), el QR del casco del trabajador, la matriz de capacitación, el informe consolidado y,
    para Corporativo, cada contratista en todas sus obras. Servidor: sql/2026-10-28-cumplimiento.sql (sst_cad_cumple…) */
-var CUMPLE_VER='5c917bd447';   /* lo pone herr/huellas.py: el md5 de portal/cumple.js */
+var CUMPLE_VER='9844155215';   /* lo pone herr/huellas.py: el md5 de portal/cumple.js */
 var _CUM_CARGA=null;
 function cargarCumple(){
   if(typeof cumPintar==='function') return Promise.resolve(true);
@@ -23011,6 +23028,8 @@ var CUM_VISTAS = [
   {id:'cum-emp', g:'Cumplimiento', ic:'✅', n:'Cumplimiento por empresa', s:'Lo que cumple hoy cada contratista y cada subcontrata, de sus propios registros: capacitación, EMO, inducción, ATS, charla, PETAR, papeletas y observaciones', pintar:vistaCum('emp'), tablas:[], mira:true},
   {id:'cum-qr', g:'Cumplimiento', ic:'🪪', n:'Verificar a un trabajador', s:'Por el QR de su casco o de su carné, o por su documento: su EMO, su SCTR, su capacitación, el alto riesgo, la charla y el ATS de hoy y sus papeletas', pintar:vistaCum('qr'), tablas:[], mira:true},
   {id:'cum-matriz', g:'Cumplimiento', ic:'▦', n:'Matriz de capacitación', s:'Cada trabajador, tema por tema: lo que pide su puesto, lo que tiene al día, lo que vence y lo que falta', pintar:vistaCum('matriz'), tablas:[], mira:true},
+  {id:'cum-sup', g:'Cumplimiento', ic:'🦺', n:'Supervisores de contratistas', s:'El historial de cada supervisor SST de tus contratistas y subcontratas: cuánto duró, sus frentes, sus observaciones y su evaluación. Solo el jefe de SST', pintar:vistaCum('sup'), tablas:[], mira:true},
+  {id:'cum-fis', g:'Cumplimiento', ic:'⚖', n:'Lista para SUNAFIL', s:'El % de cada empresa para una fiscalización y lo que le falta, punto por punto: documentos, registros y su gente', pintar:vistaCum('fis'), tablas:[], mira:true},
   {id:'cum-consol', g:'Cumplimiento', ic:'📈', n:'Informe consolidado', s:'Todas las empresas juntas, mes a mes: la tendencia, cada empresa, el IF y el IG, y su PDF', pintar:vistaCum('consol'), tablas:[], mira:true},
   {id:'cum-comp', g:'Tus obras', ic:'⇄', n:'Comparativo de contratistas de todas tus obras', s:'Cada contratista en todas tus obras, lado a lado: lo que cumple en cada una y su nota', pintar:vistaCum('comp'), tablas:[], mira:true, corp:true}
 ];
@@ -23049,7 +23068,7 @@ function linVistasDe(g){ g = +g || 0; return LIN_VISTAS.filter(function(v){ retu
 /* 15/10/2026 · lote 12 · EL INFORME DE LAS SUBCONTRATAS Y LOS ESTÁNDARES (portal/informe-sub.js, que necesita portal/cadena.js):
    lo que pido (armar, publicar, el tablero, revisar, el ZIP, el año) y lo que me piden (llenar y presentar); los estándares y
    boletines de la principal (acuse, difusión con firma, quién lo vio). Servidor: sql/2026-11-26-informe.sql */
-var INFSUB_VER='36ea602936';   /* lo pone armar.py: el hash de portal/informe-sub.js */
+var INFSUB_VER='1ca7e80784';   /* lo pone armar.py: el hash de portal/informe-sub.js */
 var _INFSUB_CARGA=null;
 function cargarInfSub(){
   if(typeof iswPintar==='function') return Promise.resolve(true);
@@ -23062,6 +23081,37 @@ function cargarInfSub(){
   });
   return _INFSUB_CARGA;
 }
+/* 01/12/2026 · «APLICA / NO APLICA»: lo digital en la obra (sst_obra_digital_leer / _poner, sql/2026-12-01-obra-digital.sql).
+   Marcelo: «que pasa si el mandante dice que no a los ATS y PETAR digitales?». La principal decide; las empresas de su obra lo heredan:
+   lo que no aplica, la app no lo pide, se sube el papel escaneado y el cumplimiento no lo cuenta. */
+var DIG_CLAVES = [['ats', 'ATS en el celular', 'El análisis de trabajo seguro firmado por la cuadrilla en la app'],
+  ['petar', 'PETAR y permisos de trabajo', 'Permisos de alto riesgo autorizados en la app'], ['asistencia', 'Registro de asistencia', 'Asistencia a capacitaciones con firma o QR'],
+  ['charlas', 'Charla de inicio de jornada', 'La charla de 5 minutos con su asistencia en la app'], ['epp_firma', 'Entrega de EPP con firma', 'El kardex firmado en el celular'],
+  ['tareo_qr', 'Tareo con QR', 'La entrada y la salida por el fotocheck en la puerta'], ['inspecciones', 'Inspecciones en el celular', 'Listas de verificación llenadas en la app']];
+function vistaDigital(caja){
+  var ac=$('acciones'); if(ac) ac.innerHTML='';
+  cargando(caja);
+  var leer=function(){ return (window.OBRASST_DEMO && window.OBRASST_DEMO.rpc) ? Promise.resolve(window.OBRASST_DEMO.rpc('sst_obra_digital_leer', { emp:YO.obra.id })) : sbRpc('sst_obra_digital_leer', { p:{ emp:YO.obra.id } }); };
+  var poner=function(q){ return (window.OBRASST_DEMO && window.OBRASST_DEMO.rpc) ? Promise.resolve(window.OBRASST_DEMO.rpc('sst_obra_digital_poner', q)) : sbRpc('sst_obra_digital_poner', { p:q }); };
+  leer().then(function(j){
+    if(!caja.isConnected) return;
+    if(!j || !j.ok){ caja.innerHTML='<div class="vacio"><b>No se pudo cargar</b>'+esc((j && j.motivo) || '')+'</div>'; return; }
+    var no=j.no_aplica || [], prop={}; (j.propias || []).forEach(function(x){ prop[x.clave]=x; });
+    caja.innerHTML='<div class="tarj"><div class="tarj-cab"><div><h2>¿Qué va digital en tu obra?</h2><p class="sub">Lo que marques «No aplica» deja de pedirse en la app a todas las empresas de tu obra: lo llevan en papel y suben el escaneado, y su cumplimiento no lo cuenta. Puedes cambiarlo cuando quieras.</p></div></div>'+
+      '<div class="tabla-caja"><table><thead><tr><th>Función</th><th>En tu obra</th><th>Quién y cuándo</th></tr></thead><tbody>'+DIG_CLAVES.map(function(c){
+        var ap=no.indexOf(c[0])<0, x=prop[c[0]];
+        return '<tr><td><b>'+esc(c[1])+'</b><span class="sub">'+esc(c[2])+'</span></td><td><div class="seg" role="radiogroup" aria-label="'+esc(c[1])+'">'+
+          '<button type="button" role="radio" aria-checked="'+ap+'" class="'+(ap?'on':'')+'" data-dig="'+c[0]+'" data-ap="1"'+(j.puede?'':' disabled')+'>Aplica</button>'+
+          '<button type="button" role="radio" aria-checked="'+(!ap)+'" class="'+(!ap?'on':'')+'" data-dig="'+c[0]+'" data-ap="0"'+(j.puede?'':' disabled')+'>No aplica · en papel</button></div></td>'+
+          '<td>'+(x ? esc(x.por || '')+'<span class="sub">'+esc(fechaLarga(x.cuando))+(x.nota?' · '+esc(x.nota):'')+'</span>' : '<span class="sub">Como viene: aplica</span>')+'</td></tr>'; }).join('')+'</tbody></table></div>'+
+      (j.puede ? '' : '<p class="sub" style="padding:12px 16px">Lo decide el jefe o el gerente de la empresa principal de la obra.</p>')+'</div>';
+    Array.prototype.forEach.call(caja.querySelectorAll('[data-dig]'), function(b){ b.onclick=function(){
+      var ap=b.getAttribute('data-ap')==='1', k=b.getAttribute('data-dig');
+      poner({ emp:YO.obra.id, clave:k, aplica:ap }).then(function(r){ if(!r || !r.ok){ toast('No se pudo guardar'); return; }
+        toast(ap ? 'Listo: vuelve a ir en la app' : 'Listo: en tu obra va en papel'); vistaDigital(caja); }, function(e){ toast('No se pudo guardar: '+porQueFallo(e)); });
+    }; });
+  }, function(e){ if(caja.isConnected) caja.innerHTML='<div class="vacio"><b>No se pudo cargar</b>'+esc(porQueFallo(e))+'</div>'; });
+}
 function vistaInf(cual){
   return function(caja){ cargando(caja); cargarCadena().then(cargarInfSub).then(function(){ iswPintar(cual, caja); }, function(){ fallo(caja); }); };
 }
@@ -23073,6 +23123,7 @@ var CAD_VISTAS = [
   {id:'cad-obs', g:'Supervisión', ic:'📌', n:'Observaciones', s:'Con foto, riesgo y plazo: quien observa valida; quien recibe levanta. Lo vencido sube solo', pintar:vistaCad('obs'), tablas:[], mira:true},
   {id:'cad-inf', g:'Supervisión', ic:'📁', n:'Informes', s:'Lo que pides a tus subcontratas (y lo que te piden): las carpetas, lo que va en cada una, el avance de cada una, la revisión y el ZIP', pintar:vistaInf('inf'), tablas:[], mira:true},
   {id:'cad-est', g:'Supervisión', ic:'📘', n:'Estándares y boletines', s:'Los de la principal para cada subcontrata: el acuse, la difusión a su gente con su firma y quién vio el boletín', pintar:vistaInf('est'), tablas:[], mira:true},
+  {id:'cad-digital', g:'Supervisión', ic:'📲', n:'Lo digital en la obra', s:'Qué va digital y qué va en papel en tu obra: ATS, PETAR, asistencia, charlas, firma del EPP, tareo e inspecciones', pintar:vistaDigital, tablas:[], mira:true},
   {id:'cad-equipo', g:'Supervisión', ic:'🎖', n:'Rangos del equipo', s:'Supervisor, jefe y gerente: a quién le sube lo vencido y quién puede invitar o anular', pintar:vistaCad('equipo'), tablas:[], mira:true}
 ];
 /* ¿esta obra tiene algo en la cadena? (Central, alguien a quien supervisa o alguien que la supervisa) */
@@ -23208,7 +23259,7 @@ function cadEnAlta(){
 function esDemoCentral(){ return /[?&]demo=central(&|$)/.test(location.search||''); }
 /* 28/10/2026 · #183 · las obras de ejemplo de Fiscalización y de Mandante (portal/?demo=fiscalizacion, ?demo=mandante): el mismo
    portal de una cuenta de verdad, con los datos de portal/demo-arriba.js (no toca ningún servidor) */
-var DEMOARR_VER='575aab3a27';   /* lo pone herr/huellas.py: el hash de portal/demo-arriba.js */
+var DEMOARR_VER='9cc154abae';   /* lo pone herr/huellas.py: el hash de portal/demo-arriba.js */
 var _DMA_CARGA=null;
 function cargarDemoArriba(){
   if(typeof demoArribaAbrir==='function') return Promise.resolve(true);
@@ -24240,6 +24291,46 @@ function claseReporte(r){ return r.clase==='acto' ? '👤 Acto inseguro' : '⚠�
 /* 26/09/2026 · en la tabla y en «Hoy en la obra» la clase salía tal como la
    guarda la base («condicion», sin tilde). Se muestra con su nombre. */
 function claseCorta(c){ return c==='acto' ? 'Acto' : (c==='condicion' ? 'Condición' : (c||'')); }
+/* 01/12/2026 · las fotos del reporte: la pública (app/web) o la del chat (depósito privado: se baja con la sesión) */
+function repFotoDe(f, cual){ return cual==='antes' ? (f.foto_url || (f.foto_ruta ? 'chat:'+f.foto_ruta : '')) : (f.foto_cierre || (f.cierre_ruta ? 'chat:'+f.cierre_ruta : '')); }
+var REP_FOTO_CACHE = {};
+function repFotoHtml(f, cual){
+  var u = repFotoDe(f, cual), t = cual==='antes' ? 'Antes' : 'Después';
+  if(!u) return '<span class="rep-foto vacia" title="'+t+': sin foto">'+t.charAt(0)+'</span>';
+  if(u.indexOf('chat:')===0){ var k=u.slice(5); setTimeout(repFotosChat, 0);
+    return '<img class="rep-foto" alt="'+t+'" title="'+t+'" data-chat-ruta="'+esc(k)+'"'+(REP_FOTO_CACHE[k]?' src="'+esc(REP_FOTO_CACHE[k])+'"':'')+' loading="lazy">'; }
+  return '<img class="rep-foto" alt="'+t+'" title="'+t+'" src="'+esc(u)+'" loading="lazy">';
+}
+function repFotosChat(){
+  /* las fotos «chat:…» que vengan en cualquier pantalla (las observaciones de la cadena levantadas desde el chat) */
+  Array.prototype.forEach.call(document.querySelectorAll('img[src^="chat:"]'), function(im){ im.setAttribute('data-chat-ruta', im.getAttribute('src').slice(5)); im.removeAttribute('src'); });
+  Array.prototype.forEach.call(document.querySelectorAll('img[data-chat-ruta]:not([src])'), function(im){
+    var k=im.getAttribute('data-chat-ruta'); if(REP_FOTO_CACHE[k]){ im.src=REP_FOTO_CACHE[k]; return; }
+    if(im._pide) return; im._pide=1;
+    sbFetch(SB.url+'/storage/v1/object/authenticated/chat/'+k.split('/').map(encodeURIComponent).join('/'), { method:'GET' })
+      .then(function(r){ return r.ok ? r.blob() : null; }).then(function(b){ if(!b) return; REP_FOTO_CACHE[k]=URL.createObjectURL(b);
+        Array.prototype.forEach.call(document.querySelectorAll('img[data-chat-ruta="'+k.replace(/"/g,'')+'"]'), function(x){ x.src=REP_FOTO_CACHE[k]; }); }, function(){});
+  });
+}
+function repEscalarPintar(r){
+  var c=$('rep-esc'); if(!c || typeof cadTraer!=='function') return;
+  if(r.escalado){ c.innerHTML='<h3>Escalado a la empresa de arriba</h3><p class="sub">Ahora es una observación para ella: la levanta y tú lo ves en «Observaciones».</p>'; return; }
+  if(reporteCerrado(r)) return;
+  cadTraer(false).then(function(i){
+    var L=((i && i.arriba) || []).filter(function(l){ return l.estado==='activa'; });
+    if(!L.length || !$('rep-esc')) return;
+    c.innerHTML='<h3>¿No le toca a tu empresa resolverlo?</h3><p class="sub">Si es de la principal o de otra contratista, escálalo: le llega como observación con su plazo, sin registrarlo dos veces.</p>'+
+      '<div class="fila">'+(L.length>1?'<select id="rep-esc-a" aria-label="A quién">'+L.map(function(l){ return '<option value="'+esc(l.id)+'">'+esc(l.nombre||l.razon||'')+'</option>'; }).join('')+'</select>':'')+
+      '<button type="button" class="bt sec" id="rep-esc-b">Escalar a '+esc(L.length>1?'la empresa elegida':(L[0].nombre||'la principal'))+'</button></div>';
+    $('rep-esc-b').onclick=function(){
+      var enl=$('rep-esc-a') ? $('rep-esc-a').value : L[0].id;
+      sbRpc('sst_reporte_escalar',{p:{reporte:r.id, enlace:enl}}).then(function(j){
+        if(!j || !j.ok){ toast(j && j.motivo==='ya_escalado' ? 'Ya estaba escalado.' : 'No se pudo escalar.'); return; }
+        toast('Escalado: le llegó como observación'); r.escalado=j.obs; repEscalarPintar(r);
+      }, function(e){ toast('No se pudo escalar: '+porQueFallo(e)); });
+    };
+  }, function(){});
+}
 function abrirReporte(id){
   traerUna('sst_reporte', id).then(function(r){
     if(!r){ toast('Ese reporte ya no está.'); return; }
@@ -24255,8 +24346,16 @@ function pintarReporte(r){
     (r.actividad&&r.actividad!=='__NO_VIAJO__'?'<dt>Actividad</dt><dd>'+esc(r.actividad)+'</dd>':'')+
     '<dt>Quién</dt><dd>'+(r.anonimo?'<span class="pill gris">anónimo</span>':esc(r.autor||'—'))+'</dd>'+
     '<dt>Estado</dt><dd>'+pillReporte(r)+'</dd>'+
+    /* 01/12/2026 · el reporte único: de dónde vino, quién lo levanta y hasta cuándo */
+    (r.origen==='chat' ? '<dt>De dónde</dt><dd><span class="pill azul">Del chat de la obra</span> <span class="sub">si lo levantas aquí, el grupo lo ve en el chat</span></dd>' : '')+
+    (r.responsable ? '<dt>Responsable</dt><dd>'+esc(r.responsable)+'</dd>' : '')+
+    (r.vence ? '<dt>Plazo</dt><dd>'+esc(fechaLarga(r.vence))+'</dd>' : '')+
     '</dl>';
-  if(r.foto_url) h+='<div class="foto-caja"><img src="'+esc(r.foto_url)+'" alt="Foto del hallazgo"><span class="et">Así lo encontraron</span></div>';
+  if(repFotoDe(r,'antes') || repFotoDe(r,'despues')){
+    h+='<div class="rep-ad">'+[['antes','Así lo encontraron'],['despues','Así quedó']].map(function(x){ var u=repFotoDe(r,x[0]); if(!u) return '';
+      return '<div class="foto-caja">'+repFotoHtml(r, x[0]).replace('class="rep-foto"','class="rep-foto-g"')+'<span class="et">'+x[1]+'</span></div>'; }).join('')+'</div>';
+    setTimeout(function(){ Array.prototype.forEach.call(document.querySelectorAll('img.rep-foto-g[data-chat-ruta]:not([src])'), function(im){ im.classList.add('rep-foto'); }); repFotosChat(); }, 0);
+  }
   /* 19/10/2026 · lote 19 · su ficha para el informe */
   h+='<div class="seccion" id="obs-sec"><h3 id="obs-sec-t">Para el informe</h3><div id="obs-ficha"><div class="vacio">Cargando…</div></div></div>';
   var pie='', lev=(!cerrado && r.estado==='levantado' && r.lev) ? (typeof r.lev==='string' ? nota(r.lev) : r.lev) : null;
@@ -24285,6 +24384,9 @@ function pintarReporte(r){
       '<div class="msg" id="rc-msg"></div></div>';
     pie='<button type="button" class="bt sec" id="rc-volver">Dejarlo abierto</button><button type="button" class="bt ok" id="rc-guardar">Cerrar el reporte</button>';
   }
+  /* 01/12/2026 · de abajo hacia arriba: si no le toca a esta empresa resolverlo, se escala a la de arriba (una vez, enlazado) */
+  h+='<div class="seccion" id="rep-esc"></div>';
+  setTimeout(function(){ repEscalarPintar(r); }, 0);
   abrirHoja(claseReporte(r), r.descripcion||'', h, pie, {id:r.id, tabla:'sst_reporte', alCambio:function(tipo, fila){
     if(tipo==='DELETE'){ hojaAvisar('Este reporte se borró desde la app.'); return; }
     if(fila && (fila.cerrado || fila.estado==='cerrado' || fila.estado==='atendido') && !cerrado){

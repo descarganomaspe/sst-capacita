@@ -1,0 +1,474 @@
+/* OBRASST · portal/demo-obra.js · 01/12/2026
+   LA OBRA DE EJEMPLO COMPLETA (Marcelo: «necesito ver todo… coloca datos falsos, personas falsas, QR falsos, para que se
+   entienda la dinámica, el reporte de epp, consumo de epp, matriz de capacitaciones… que se vea real. Y así en todos los
+   planes»). Se abre con obrasstapp.com/?demo=obra&plan=gestion (prevencionista · ssoma · gestion · central · corporativo).
+   Es el portal de verdad, sección por sección, con una obra inventada que vive SOLO en este navegador:
+     · el servidor no se toca: las llamadas a Supabase las contesta este archivo, con sus tablas en memoria;
+     · la sesión real de quien lo abre no se toca: el localStorage de la demo va aparte (sessionStorage, «demo:»);
+     · lo que se registra en la demo se guarda en esa pestaña y se borra al cerrarla o con «Reiniciar el ejemplo».
+   Las personas, DNI, empresas, RUC y fotos son inventados (los DNI empiezan con 7 y no existen en RENIEC). */
+(function(){
+  'use strict';
+  var Q = location.search || '';
+  var MD = /[?&]demo=(obra|central|mandante|estado|fiscalizacion)(&|$)/.exec(Q); if(!MD) return;
+  /* BASE: las obras de ejemplo del Control de contratistas, Mandante y Estado (central.js, demo-arriba.js) usan esta obra para
+     las secciones de la propia empresa (Inspecciones, Reportes, EPP…): las mismas pantallas de Gestión SST, con estos datos */
+  var BASE = MD[1] !== 'obra';
+  var PLANES = ['prevencionista', 'ssoma', 'gestion'];
+  var plan = ((Q.match(/[?&]plan=([a-z]+)/) || [])[1] || 'gestion'); if(PLANES.indexOf(plan) < 0) plan = 'gestion';
+  window.OBRASST_DEMO = { plan:plan, base:BASE };
+
+  /* ── 1 · el almacenamiento de la demo, aparte del de verdad ── */
+  var SS = window.sessionStorage, LS = window.localStorage, P = 'demo:' + (BASE ? 'base' : plan) + ':';
+  var _get = Storage.prototype.getItem, _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem, _key = Storage.prototype.key, _clr = Storage.prototype.clear;
+  function esLS(s){ return s === LS; }
+  function misLlaves(){ var o = []; for(var i = 0; i < SS.length; i++){ var k = _key.call(SS, i); if(k && k.indexOf(P) === 0) o.push(k.slice(P.length)); } return o; }
+  Storage.prototype.getItem = function(k){ return esLS(this) ? _get.call(SS, P + k) : _get.call(this, k); };
+  Storage.prototype.setItem = function(k, v){ return esLS(this) ? _set.call(SS, P + k, String(v)) : _set.call(this, k, v); };
+  Storage.prototype.removeItem = function(k){ return esLS(this) ? _rem.call(SS, P + k) : _rem.call(this, k); };
+  Storage.prototype.key = function(i){ return esLS(this) ? (misLlaves()[i] || null) : _key.call(this, i); };
+  Storage.prototype.clear = function(){ if(esLS(this)){ misLlaves().forEach(function(k){ _rem.call(SS, P + k); }); return; } return _clr.call(this); };
+  try{ Object.defineProperty(Storage.prototype, 'length', { configurable:true, get:function(){ if(esLS(this)) return misLlaves().length; var n = 0; while(_key.call(this, n) !== null) n++; return n; } }); }catch(e){}
+
+  /* ── 2 · un azar que siempre sale igual (la obra es la misma cada vez que se abre) ── */
+  var semilla = 20261201;
+  function az(){ semilla = (semilla * 1664525 + 1013904223) % 4294967296; return semilla / 4294967296; }
+  function ent(a, b){ return a + Math.floor(az() * (b - a + 1)); }
+  function uno(l){ return l[Math.floor(az() * l.length)]; }
+  function uuid(n){ var h = ('00000000' + (n >>> 0).toString(16)).slice(-8); return 'de300000-0000-4000-8000-0000' + h; }
+  var nid = 1000; function id(){ return uuid(++nid); }
+  function dos(n){ return (n < 10 ? '0' : '') + n; }
+  var HOY = new Date(); /* la hora del navegador, la misma con que el portal dice «hoy» */
+  function dia(menos){ var d = new Date(HOY.getFullYear(), HOY.getMonth(), HOY.getDate() - menos, 12); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
+  function local(diaIso, h, m){ var a = diaIso.split('-'); return new Date(+a[0], +a[1] - 1, +a[2], h, m || 0).getTime(); }
+  function msDe(diaIso, h, m){ return local(diaIso, h, m); }
+  /* lo de hoy nunca queda en el futuro: si la hora todavía no llega, se registró hace un rato */
+  function iso(diaIso, h){ var t = local(diaIso, h || 9, 0); if(t > Date.now()) t = Date.now() - ent(10, 120) * 60000; return new Date(t).toISOString(); }
+  var ORIGEN = location.origin + location.pathname.replace(/[^\/]*$/, '');
+  var FOTO = function(n){ return ORIGEN + 'central-demo/' + n + '.jpg'; };
+  var PDF = ORIGEN + 'central-demo/documento-ejemplo.pdf';
+
+  /* ── 3 · la obra ── */
+  var OID = uuid(1), COD = 'DEMO-OBR';
+  var EMP = 'Constructora Andina del Sur S.A.C. (ejemplo)', OBRA_N = 'Residencial Los Olivos · Torres A y B (ejemplo)';
+  var CONTRATAS = ['', 'Encofrados Lima S.A.C. (ejemplo)', 'Instalaciones Eléctricas Rímac E.I.R.L. (ejemplo)', 'Acabados del Pacífico S.A.C. (ejemplo)'];
+  var FRENTES = ['Torre A', 'Torre B', 'Sótano', 'Almacén'];
+  var NOM = ['Luis', 'Jorge', 'Carlos', 'Pedro', 'Miguel', 'José', 'Juan', 'Víctor', 'Raúl', 'César', 'Walter', 'Edwin', 'Hugo', 'Óscar', 'Iván', 'Wilmer', 'Rosa', 'Ana', 'Nilda', 'Carmen', 'Julio', 'Elmer', 'Frank', 'Henry'];
+  var APE = ['Quispe', 'Huamán', 'Mamani', 'Flores', 'Rojas', 'Torres', 'Díaz', 'Vargas', 'Ramos', 'Castillo', 'Chávez', 'Mendoza', 'Paredes', 'Salazar', 'Condori', 'Ccori', 'Ticona', 'Apaza', 'Gutiérrez', 'Cárdenas', 'Rivera', 'Espinoza', 'Medina', 'Aguilar'];
+  var PUESTOS = [['Operario', 14], ['Oficial', 9], ['Peón', 9], ['Fierrero', 4], ['Encofrador', 4], ['Electricista', 3], ['Gasfitero', 2], ['Soldador', 2], ['Operador de grúa', 1],
+                 ['Capataz', 2], ['Maestro de obra', 1], ['Almacenero', 1], ['Ingeniero residente', 1], ['Ingeniero de campo', 2], ['Supervisor SST', 1], ['Prevencionista de riesgos', 1]];
+  var TRAB = [], k = 0, USADOS = {};
+  PUESTOS.forEach(function(pu){
+    for(var i = 0; i < pu[1]; i++){
+      k++;
+      var c = /Ingeniero|Supervisor|Prevencionista|Almacenero|Maestro/.test(pu[0]) ? '' : (pu[0] === 'Electricista' ? CONTRATAS[2] : (pu[0] === 'Encofrador' ? CONTRATAS[1] : (k % 7 === 0 ? CONTRATAS[3] : uno(['', '', '', CONTRATAS[1]]))));
+      var nom; do { nom = uno(APE) + ' ' + uno(APE) + ', ' + uno(NOM) + ' (ejemplo)'; } while(USADOS[nom] || nom.split(' ')[0] === nom.split(' ')[1]); USADOS[nom] = 1;
+      var t = { id:uuid(100 + k), duenio:OID, ext:'T' + k, nombre:nom, dni:String(70000000 + k * 13711), puesto:pu[0], area:FRENTES[k % 4], ubicacion:FRENTES[k % 4],
+        estatus:k === 61 ? 'cesado' : 'activo', creado:iso(dia(200 - k)), sangre:uno(['O+', 'O+', 'O+', 'A+', 'B+', 'O-']), emergencia:'9' + (10000000 + k * 739021 % 89999999),
+        emer_quien:uno(['Esposa', 'Madre', 'Hermano', 'Padre']), td:'DNI', contrata:c, ingreso:dia(ent(20, 240)), proyecto:OBRA_N, verificado:true,
+        ind_ok:iso(dia(ent(15, 200))), historial:[], estatus_desde:dia(ent(10, 200)), foto_url:null, almacenero:pu[0] === 'Almacenero' };
+      t._alto = /Operario|Fierrero|Encofrador|Soldador|Electricista|Oficial/.test(pu[0]);
+      TRAB.push(t);
+    }
+  });
+  var ACT = TRAB.filter(function(t){ return t.estatus === 'activo'; });
+  var YO_N = 'Rojas Paredes, Ana (ejemplo)';
+
+  /* ── 4 · las tablas ── */
+  var T = {};
+  T.sst_trabajador = TRAB.map(function(t){ var o = {}; for(var x in t) if(x.charAt(0) !== '_') o[x] = t[x]; return o; });
+
+  /* capacitaciones con su examen: la mayoría al día, algunas que faltan (para que la matriz tenga qué mostrar) */
+  var TEMAS = [['Inducción de seguridad', 1], ['Uso correcto de EPP', 1], ['Orden y limpieza', 0.9], ['Trabajos en altura', 'alto'], ['Riesgo eléctrico', 0.6], ['Uso de extintores', 0.8],
+               ['Manejo de materiales peligrosos (MATPEL)', 0.7], ['Excavaciones y zanjas', 0.55], ['Primeros auxilios', 0.5], ['IPERC continuo', 0.75]];
+  T.sst_constancia = []; var folio = 1;
+  ACT.forEach(function(t){
+    TEMAS.forEach(function(tm){
+      var p = tm[1] === 'alto' ? (t._alto ? 0.9 : 0) : tm[1];
+      if(az() > p) return;
+      var tot = 10, pun = ent(7, 10), f = dia(ent(3, 160));
+      T.sst_constancia.push({ id:id(), empresa:OID, trabajador:t.nombre, dni:t.dni, cargo:t.puesto, tipo:'evaluacion', tema:tm[0], resultado:'aprobado', folio:'CAP-' + ('000' + folio++).slice(-4),
+        fecha:f, subido:iso(f, 16), puntaje:pun, total:tot, minimo:7, detalle:{ evaluador:YO_N, horas:1, modalidad:uno(['virtual', 'presencial']) }, firma:null, firmado:iso(f, 16), ubicacion:t.ubicacion });
+    });
+  });
+
+  /* el EPP: el kardex de seis meses, con su consumo (cambio y pérdida) */
+  var EPP = [['Casco de seguridad', 'UND', 0.05], ['Lentes de seguridad', 'UND', 0.45], ['Guantes de cuero', 'PAR', 1.1], ['Guantes de nitrilo', 'PAR', 0.4], ['Botas de seguridad', 'PAR', 0.07],
+             ['Tapones auditivos', 'PAR', 0.9], ['Respirador media cara', 'UND', 0.12], ['Chaleco reflectivo', 'UND', 0.06], ['Arnés de cuerpo entero', 'UND', 0.03]];
+  T.sst_kardex = [];
+  ACT.forEach(function(t){
+    var ing = t.ingreso < dia(180) ? dia(180) : t.ingreso;
+    EPP.forEach(function(e){
+      if(e[0] === 'Arnés de cuerpo entero' && !t._alto) return;
+      T.sst_kardex.push({ id:id(), duenio:OID, ext:'K' + nid, trabajador:t.dni, trab_nombre:t.nombre, epp:e[0], tipo:'N', fecha:ing, cantidad:1, unidad:e[1], firma:'demo', creado:iso(ing), actividad:t.puesto, lugar:'Almacén de obra', ubicacion:t.ubicacion });
+      for(var m = 0; m < 6; m++){
+        if(az() < e[2] * (m < 2 ? 1.25 : 1)){
+          var f = dia(ent(m * 30, m * 30 + 29)); if(f < ing) continue;
+          T.sst_kardex.push({ id:id(), duenio:OID, ext:'K' + nid, trabajador:t.dni, trab_nombre:t.nombre, epp:e[0], tipo:az() < 0.12 ? 'P' : 'C', fecha:f, cantidad:1, unidad:e[1], firma:'demo', creado:iso(f), actividad:t.puesto, lugar:'Almacén de obra', ubicacion:t.ubicacion });
+        }
+      }
+    });
+  });
+  ACT.slice(10, 19).forEach(function(t, i){ var e = EPP[[2, 1, 5, 2, 3, 1, 2, 5, 6][i]]; T.sst_kardex.push({ id:id(), duenio:OID, ext:'KH' + i, trabajador:t.dni, trab_nombre:t.nombre, epp:e[0], tipo:i === 4 ? 'P' : 'C', fecha:dia(0), cantidad:1, unidad:e[1], firma:'demo', creado:iso(dia(0), 7), actividad:t.puesto, lugar:'Almacén de obra', ubicacion:t.ubicacion }); });
+  T.sst_epp_pedido = ACT.slice(0, 6).map(function(t, i){ return { id:id(), empresa:OID, ext:'EP' + i, trabajador:t.id, t_ext:t.ext, t_nombre:t.nombre, t_doc:t.dni, t_puesto:t.puesto,
+    epp:uno(['Guantes de cuero', 'Lentes de seguridad', 'Tapones auditivos', 'Botas de seguridad']), cantidad:1, talla:uno(['M', 'L', '41', '42']), tipo:'cambio', motivo:'Desgaste por uso', para:dia(-2), estado:i < 3 ? 'pendiente' : 'entregado', creado:iso(dia(i + 1)) }; });
+
+  /* el tareo y las horas hombre: 4 meses de días hábiles */
+  T.sst_estado = []; T.sst_hht = [];
+  for(var d = 120; d >= 0; d--){
+    var di = dia(d), wd = new Date(di + 'T12:00:00Z').getUTCDay(); if(wd === 0) continue;
+    var pres = {}, nOb = 0, nSt = 0;
+    ACT.forEach(function(t, i){
+      if(t.ingreso > di || az() < 0.06) return;
+      var e = msDe(di, 7, ent(15, 35)), s = msDe(di, wd === 6 ? 13 : 17, ent(0, 30));
+      if(e > Date.now()) return;
+      pres[t.dni] = { n:t.nombre, d:t.dni, m:s > Date.now() ? [[e, 'e', 'qr']] : [[e, 'e', 'qr'], [s, 's', 'qr']], x:[] };
+      if(/Ingeniero|Supervisor|Prevencionista|Almacenero/.test(t.puesto)) nSt++; else nOb++;
+    });
+    T.sst_estado.push({ empresa:OID, clave:'tareo_' + di, valor:{ v:1, p:pres }, actualizado:iso(di, 18), quien:YO_N });
+    var hd = wd === 6 ? 5 : 9;
+    T.sst_hht.push({ id:id(), duenio:OID, fecha:di, ob_n:nOb, ob_h:hd, st_n:nSt, st_h:hd, hhc:wd === 1 ? Math.round((nOb + nSt) * 0.25) : 0, creado:iso(di, 18), hhc_ob:0, hhc_st:0, lugar:OBRA_N, ob_entrada:'07:30', ob_salida:wd === 6 ? '13:00' : '17:00', st_entrada:'07:30', st_salida:'17:30' });
+  }
+  T.sst_estado.push({ empresa:OID, clave:'tareo_cfg', valor:{ refri:60, refriDesde:6, jor:8, maxDia:12, maxSem:60 }, actualizado:iso(dia(90)), quien:YO_N });
+
+  /* reportes de actos y condiciones, con su foto del antes y del después */
+  var FOT = [['baranda', 'Baranda perimetral retirada en losa del piso 4', 'condicion'], ['andamio', 'Andamio sin plataforma completa ni rodapié', 'condicion'], ['cable', 'Cable eléctrico sin canalizar cruzando el pase', 'condicion'],
+             ['extintor', 'Extintor sin señalización y con carga vencida', 'condicion'], ['hueco', 'Abertura en losa sin tapa ni señal', 'condicion'], ['orden', 'Material y desmonte acumulado en la circulación', 'condicion'],
+             ['tablero', 'Tablero eléctrico abierto y sin rotular', 'condicion'], ['zanja', 'Zanja sin entibado ni baranda', 'condicion']];
+  var ACTOS = ['Trabajador en altura sin enganchar su línea de vida', 'Operario sin lentes al usar la amoladora', 'Personal sin casco en zona de izaje', 'Uso del celular operando el montacargas', 'Retiro de la guarda de la sierra circular'];
+  T.sst_reporte = [];
+  for(var r = 0; r < 26; r++){
+    var esC = r % 3 !== 2, f = FOT[r % FOT.length], fe = r < 3 ? dia(ent(0, 5)) : dia(ent(8, 75)), st = r < 5 ? 'abierto' : (r < 8 ? 'levantado' : 'atendido'), aut = uno(ACT).nombre;
+    var tieneDesp = esC && st !== 'abierto' && f[0] !== 'cable' && f[0] !== 'hueco';
+    T.sst_reporte.push({ id:id(), empresa:OID, clase:esC ? 'condicion' : 'acto', descripcion:esC ? f[1] : uno(ACTOS), lugar:uno(FRENTES) + ' · piso ' + ent(1, 12), foto_url:esC ? FOTO(f[0] === 'cable' || f[0] === 'hueco' ? f[0] : f[0] + '-antes') : null,
+      anonimo:r % 9 === 4, autor:r % 9 === 4 ? null : aut, estado:st, fecha:fe, creado:iso(fe, ent(8, 16)),
+      foto_cierre:tieneDesp ? FOTO(f[0] + '-despues') : (st !== 'abierto' && f[0] === 'cable' ? FOTO('cable-canalizado') : (st !== 'abierto' && f[0] === 'hueco' ? FOTO('hueco-tapado') : null)),
+      accion:st === 'abierto' ? null : (esC ? 'Se corrigió en el día y se verificó en campo' : 'Retroalimentación al trabajador y charla de 5 minutos a la cuadrilla'),
+      cerrado:st === 'atendido' ? dia(Math.max(0, (75 - r))) : null, cerrado_por:st === 'atendido' ? YO_N : null, actividad:uno(['Encofrado', 'Vaciado de concreto', 'Instalaciones eléctricas', 'Acabados', 'Izaje']),
+      /* 01/12/2026 · el reporte único: del chat, de la app o de la web, con su responsable y su plazo */
+      origen:['app', 'chat', 'web', 'chat'][r % 4], responsable:['Capataz Torre A (ejemplo)', 'Salazar Medina, Julio (ejemplo)', 'Almacén de obra (ejemplo)', 'Capataz Torre B (ejemplo)'][r % 4],
+      vence:dia(r < 3 ? -2 : (r < 5 ? 4 : 60 - r)) });
+  }
+
+  /* inspecciones con lista (C / NC / NA) */
+  var LISTAS = [['Inspección de andamios', ['Plataforma completa y asegurada', 'Barandas y rodapiés', 'Base nivelada sobre placas', 'Arriostramientos colocados', 'Tarjeta de inspección visible']],
+                ['Inspección de extintores', ['Carga vigente', 'Presión en el rango verde', 'Señalización y acceso libre', 'Precinto y pasador', 'Manguera sin daños']],
+                ['Inspección de arnés y línea de vida', ['Costuras sin desgaste', 'Hebillas y anillo D en buen estado', 'Absorbedor sin activar', 'Etiqueta legible', 'Punto de anclaje certificado']],
+                ['Orden y limpieza', ['Circulaciones despejadas', 'Desmonte en su punto de acopio', 'Materiales apilados', 'Señalización de zonas', 'Residuos segregados']],
+                ['Herramientas eléctricas', ['Cable sin empalmes', 'Guarda colocada', 'Enchufe industrial', 'Interruptor diferencial', 'Cinta del mes']]];
+  T.sst_inspeccion = [];
+  for(var n = 0; n < 34; n++){
+    var L = LISTAS[n % LISTAS.length], fe2 = n < 2 ? dia(0) : dia(ent(1, 90)), its = L[1].map(function(x){ var v = az(); return { b:L[0], e:v < 0.12 ? 'NC' : (v < 0.18 ? 'NA' : 'C'), t:x, u:uno(FRENTES) }; });
+    var nc = its.filter(function(x){ return x.e === 'NC'; });
+    T.sst_inspeccion.push({ id:id(), empresa:OID, tipo:L[0], items:its, observacion:nc.length ? nc.length + ' observacion(es): ' + nc.map(function(x, i){ return x.t + (n % 4 === 0 && i === 0 ? ' [abierta]' : ' [levantada]'); }).join(' | ') : 'Conforme',
+      foto_url:nc.length ? FOTO(uno(['andamio-antes', 'extintor-antes', 'orden-antes', 'tablero-antes'])) : null, inspector:uno([YO_N, 'Paredes Ramos, Iván (ejemplo)']), resultado:nc.length ? 'observado' : 'conforme', fecha:fe2, creado:iso(fe2, 10), ext:'INS' + n, hallazgos:null });
+  }
+
+  /* MATPEL: los productos del almacén con su hoja de seguridad, rombo y pictogramas */
+  var QUIM = [['Thinner acrílico', 'Tekno', [1, 3, 0], ['GHS02', 'GHS07']], ['Gasolina 90', 'Repsol', [1, 3, 0], ['GHS02', 'GHS07', 'GHS08']], ['Pintura esmalte', 'Anypsa', [1, 3, 0], ['GHS02', 'GHS07']],
+              ['Aditivo acelerante de fragua', 'Sika', [2, 0, 0], ['GHS05']], ['Desmoldante para encofrado', 'Sika', [1, 1, 0], ['GHS07']], ['Gas licuado de petróleo (GLP)', 'Solgas', [1, 4, 0], ['GHS02', 'GHS04']],
+              ['Oxígeno industrial', 'Linde', [0, 0, 0], ['GHS03', 'GHS04']], ['Acetileno', 'Linde', [1, 4, 3], ['GHS02', 'GHS04']], ['Cemento portland', 'Pacasmayo', [2, 0, 0], ['GHS05', 'GHS07']],
+              ['Pegamento PVC', 'Oatey', [1, 3, 0], ['GHS02', 'GHS07']], ['Asfalto líquido RC-250', 'Tecnología de Materiales', [2, 2, 0], ['GHS02', 'GHS08']], ['Ácido muriático', 'Clorox', [3, 0, 1], ['GHS05', 'GHS07']]];
+  T.sst_msds = QUIM.map(function(q, i){ return { id:id(), empresa:OID, producto:q[0], proveedor:q[1], ficha_url:i === 10 ? '' : PDF, archivo:null, nota:uno(['Almacén 1, estante rojo', 'Caseta de pinturas', 'Patio de cilindros']), subido:iso(dia(ent(5, 120))),
+    extra:{ nfpa:{ s:q[2][0], i:q[2][1], r:q[2][2], e:'' }, sga:{ p:q[3], sw:q[2][1] >= 3 || q[2][0] >= 3 ? 'Peligro' : 'Atención', h:[], pp:[] }, aviso:'', cat:'' } }; });
+
+  /* los documentos de la obra: políticas, IPERC, PETS, plan de emergencia (el mural los muestra) */
+  T.sst_doc = [];
+  [['politicas', 'Política de SST'], ['iperc', 'IPERC de línea base'], ['pets', 'PETS de encofrado'], ['pets', 'PETS de vaciado de concreto'], ['pets', 'PETS de trabajos en altura'],
+   ['plan-emergencia', 'Plan de respuesta ante emergencias'], ['prog-anual', 'Programa anual de SST 2026'], ['risst', 'Reglamento interno de SST'], ['mapa-riesgos', 'Mapa de riesgos'], ['comite', 'Acta de instalación del comité']]
+    .forEach(function(x, i){ T.sst_doc.push({ id:id(), empresa:OID, hoja:x[0], nombre:x[1], url:PDF, nota:null, creado:iso(dia(ent(10, 150))) }); });
+
+  /* el plan de capacitación por puesto (lo que exige cada puesto): la matriz mide contra esto */
+  var TB = ['Inducción de seguridad', 'Uso correcto de EPP', 'Orden y limpieza', 'Uso de extintores'];
+  var PXP = { 'Operario':TB.concat(['Trabajos en altura', 'IPERC continuo']), 'Oficial':TB.concat(['Trabajos en altura']), 'Peón':TB.slice(), 'Fierrero':TB.concat(['Trabajos en altura']),
+    'Encofrador':TB.concat(['Trabajos en altura', 'IPERC continuo']), 'Electricista':TB.concat(['Riesgo eléctrico', 'Trabajos en altura']), 'Gasfitero':TB.concat(['Excavaciones y zanjas']),
+    'Soldador':TB.concat(['Manejo de materiales peligrosos (MATPEL)', 'Trabajos en altura']), 'Operador de grúa':TB.concat(['IPERC continuo']), 'Capataz':TB.concat(['IPERC continuo', 'Primeros auxilios']),
+    'Maestro de obra':TB.concat(['IPERC continuo', 'Primeros auxilios']), 'Almacenero':TB.concat(['Manejo de materiales peligrosos (MATPEL)']) };
+  var pu2 = {}; Object.keys(PXP).forEach(function(k){ pu2[k.toLowerCase()] = { n:k, l:PXP[k] }; });
+  T.sst_doc.push({ id:id(), empresa:OID, hoja:'temas', nombre:'Plan de capacitación por puesto', url:null, creado:iso(dia(95)),
+    nota:JSON.stringify({ pc:1, v:3, meses:12, act:dia(95), todos:TEMAS.map(function(t){ return t[0]; }), puestos:pu2 }) });
+
+  /* los ATS firmados en el celular (cuatro cuadrillas por día, el último mes) */
+  function trazo(){ var p = [], x = ent(80, 200), y = ent(200, 400); for(var i = 0; i < 18; i++){ x += ent(20, 60); y += ent(-90, 90); p.push(x, Math.max(40, y)); } return { h:500, p:[p] }; }
+  var TRAB_ATS = [['Encofrado de muros', 'Torre A', [['Traslado de paneles', 'Paneles pesados', 'Sobreesfuerzo', 'Lumbalgia', 'Traslado entre dos personas'], ['Armado y aplomado', 'Borde de losa sin protección', 'Caída a distinto nivel', 'Fracturas', 'Baranda perimetral y arnés enganchado']]],
+                  ['Vaciado de concreto', 'Torre B', [['Bombeo de concreto', 'Manguera con presión', 'Golpe por latigazo', 'Contusiones', 'Amarre de la manguera y zona delimitada'], ['Vibrado', 'Vibradora eléctrica', 'Contacto eléctrico', 'Quemaduras', 'Cable sin empalmes y diferencial']]],
+                  ['Instalaciones eléctricas', 'Sótano', [['Tendido de cable', 'Escalera de tijera', 'Caída al mismo nivel', 'Contusiones', 'Escalera abierta y asegurada'], ['Conexión de tableros', 'Tablero energizado', 'Contacto eléctrico', 'Electrocución', 'Bloqueo y etiquetado']]],
+                  ['Habilitación de acero', 'Patio de fierro', [['Corte con cizalla', 'Fierro con filo', 'Cortes', 'Heridas en manos', 'Guantes de cuero'], ['Doblado', 'Postura forzada', 'Sobreesfuerzo', 'Lumbalgia', 'Banco a la altura de la cintura']]]];
+  for(var da = 29; da >= 0; da--){
+    var dd = dia(da), wdd = new Date(dd + 'T12:00:00Z').getUTCDay(); if(wdd === 0) continue;
+    TRAB_ATS.forEach(function(ta, j){
+      var gente = []; for(var g2 = 0; g2 < ent(3, 6); g2++){ var w = ACT[(j * 11 + g2 * 3 + da) % 50]; gente.push({ d:w.dni, n:w.nombre, p:w.puesto, t:Date.parse(iso(dd, 7)), tr:trazo() }); }
+      var nota = { v:1, id:'ats' + dd.replace(/-/g, '') + j, fecha:dd, hora:'07:' + (40 + j), turno:'dia', trabajo:ta[0], area:ta[1], ubic:ta[1], codigo:'ATS-' + dd.slice(5).replace('-', '') + '-' + (j + 1), rev:'00', obs:'', req:{}, epp:{ casco:1, lentes:1, guantes:1, botas:1 }, epc:{}, perm:{},
+        acts:ta[2].map(function(a){ return { a:a[0], filas:[{ p:a[1], r:a[2], c:a[3], m:a[4] }] }; }), gente:gente, estado:'vigente',
+        vb:{ cap:{ n:'Capataz ' + ta[1] + ' (ejemplo)', t:msDe(dd, 7, 50), tr:trazo(), conforme:true }, ing:{ n:'Salazar Medina, Julio (ejemplo)', t:msDe(dd, 7, 55), tr:trazo(), conforme:true }, sst:{ n:YO_N, t:msDe(dd, 8, 0), tr:trazo(), conforme:true } } };
+      T.sst_doc.push({ id:id(), empresa:OID, hoja:'ats', nombre:'ATS', url:null, nota:JSON.stringify(nota), creado:iso(dd, 8) });
+    });
+  }
+
+  /* accidentes e incidentes del año (pocos: la obra va bien) */
+  T.sst_accidente = [
+    { id:id(), empresa:OID, ext:'AC1', fecha:dia(48), hora:'10:20', clase:'incidente', t_nombre:ACT[3].nombre, t_tipodoc:'DNI', t_doc:ACT[3].dni, t_puesto:ACT[3].puesto, lugar:'Torre A · piso 6', descripcion:'Caída de una plancha de triplay desde el piso 7 a zona delimitada, sin personas', parte:'', agente:'Caída de objetos', dias:0, causas:'Material sin amarrar en el borde', medidas:'Amarre de materiales y malla en el borde', responsable:'Capataz Torre A', plazo:dia(45), mtpe:false, potencial:true, creado:iso(dia(48)) },
+    { id:id(), empresa:OID, ext:'AC2', fecha:dia(21), hora:'15:40', clase:'accidente_leve', t_nombre:ACT[9].nombre, t_tipodoc:'DNI', t_doc:ACT[9].dni, t_puesto:ACT[9].puesto, lugar:'Sótano', descripcion:'Corte superficial en la mano izquierda al manipular fierro', parte:'Mano izquierda', agente:'Objeto cortante', dias:1, causas:'Guante gastado', medidas:'Cambio de guantes y revisión del kardex', responsable:'Almacén', plazo:dia(19), mtpe:false, potencial:false, creado:iso(dia(21)) }];
+  T.sst_buena = [0, 1, 2].map(function(i){ var f = dia(ent(2, 50)); return { id:id(), empresa:OID, ext:'B' + i, fecha:f, titulo:['Orden ejemplar en el almacén', 'Cuadrilla con 30 días sin observaciones', 'Señalización hecha por la propia cuadrilla'][i], descripcion:'Reconocida en la charla de los lunes', lugar:uno(FRENTES), actividad:'', autor:YO_N, foto_url:FOTO(['orden-despues', 'baranda-despues', 'zanja-despues'][i]), destacada:i === 0, creado:iso(f) }; });
+
+  /* equipos con su QR y su inspección del mes */
+  T.sst_equipo_qr = [['EXT-001', 'extintor', 'Extintor PQS 6 kg'], ['EXT-002', 'extintor', 'Extintor PQS 6 kg'], ['AND-01', 'andamio', 'Andamio multidireccional Torre A'], ['ARN-07', 'arnes', 'Arnés de cuerpo entero'],
+    ['AMO-02', 'amoladora', 'Amoladora 7"'], ['GRU-01', 'grua', 'Grúa torre'], ['TAB-03', 'tablero', 'Tablero eléctrico de distribución']].map(function(e, i){
+    var ok = i !== 4; return { id:id(), empresa:OID, codigo:e[0], tipo:e[1], detalle:e[2], etiqueta:e[0], contenido:{}, responsable:YO_N, estado:'activo', token:'demo' + i, ult_fecha:dia(ent(1, 25)), ult_resultado:ok ? 'conforme' : 'observado', ult_color:ok ? 'verde' : 'amarillo',
+      ult_obs:ok ? '' : 'Guarda floja', historial:[], escaneos:ent(3, 40), creado:iso(dia(150)), marca:'', modelo:'', serie:'Ejemplo-' + (400 + i), ubicacion:uno(FRENTES), certificados:[] }; });
+
+  /* ── 5 · las funciones del servidor que se piden por nombre ── */
+  var OBRA = { id:OID, codigo:COD, nombre:EMP, obra_nombre:OBRA_N, rol:'dueno', plan:plan, vence:'2099-12-31', sector:'construccion', pais:'PE', ruc:'20999999991' };
+  var R = {
+    sst_mis_empresas:[OBRA], sst_soy_admin:false,
+    sst_mi_plan:{ plan:plan, vence:'2099-12-31', obras:1, tope_obras:5, tope_gestores:8 },
+    sst_equipo:{ ok:true, miembros:[{ user_id:'u-demo', nombre:YO_N, correo:'demo@obra.test', area:'sst', rol:'dueno', estado:'activo' },
+      { user_id:'u-demo2', nombre:'Paredes Ramos, Iván (ejemplo)', correo:'ivan@obra.test', area:'sst', rol:'gestor', estado:'activo' },
+      { user_id:'u-demo3', nombre:'Salazar Medina, Julio (ejemplo)', correo:'julio@obra.test', area:'produccion', rol:'gestor', estado:'activo' }] },
+    sst_obs_obra:function(){ return { ok:true, obs:T.sst_reporte.slice(0, 10).map(function(x, i){ return { id:x.id, grupo:'SST de la obra', creado:x.creado, fecha:x.fecha, estado:x.estado === 'abierto' ? 'abierto' : 'cumplido', texto:x.descripcion,
+      por:YO_N, resp:uno(['Salazar Medina, Julio (ejemplo)', 'Capataz Torre A (ejemplo)']), disc:'sst', tipo_h:x.clase, subcat:'', frente:x.lugar.split(' · ')[0], ubic:x.lugar, antes:null, despues:null, despues_tx:x.accion, lev:x.cerrado }; }) }; },
+    sst_tareo_cel:{ ok:true, l:[] }
+  };
+
+  /* el ejemplo de arriba (Control de contratistas): su obra es la que muestra el portal */
+  R.sst_mis_empresas = function(){ return BASE && window.YO && window.YO.obra ? [Object.assign({}, OBRA, { id:window.YO.obra.id, nombre:window.YO.obra.nombre || OBRA.nombre })] : [OBRA]; };
+
+  /* ── 5b · «Informes de las subcontratas»: la principal arma el informe (las carpetas y lo que va en cada una), lo publica y
+     ve el avance de cada una. Las mismas pantallas de la cuenta de verdad (portal/informe-sub.js); aquí lo guarda la pestaña. */
+  var INFS = null;
+  function subs(){
+    if(window.CEN_EMPRESAS) return window.CEN_EMPRESAS.filter(function(e){ return !e.principal; }).map(function(e){ return { k:e.id, enl:'enl-' + e.id, nombre:e.nombre, corto:e.corto, ruc:e.ruc, gente:e.gente }; });
+    var ini = window.CADP && window.CADP.ini;   /* Mandante y Estado: sus contratistas (portal/demo-arriba.js) */
+    return ((ini && ini.abajo) || []).filter(function(l){ return l.estado === 'activa'; }).map(function(l){ return { k:l.id, enl:l.id, nombre:l.nombre, corto:l.nombre, ruc:l.ruc, gente:(l.ind && l.ind.gente) || 60 }; });
+  }
+  function infSeed(){
+    if(INFS) return INFS;
+    INFS = (T.__infs && T.__infs.length) ? T.__infs : [];
+    if(!INFS.length && typeof window.isbPlantilla === 'function'){
+      var t = window.isbPlantilla('mensual');
+      INFS.push({ id:'inf-demo-1', nombre:t.nombre, cada:t.cada, modo:t.modo, cierre:t.cierre, suma:t.suma, para:'todas', enlaces:[], estado:'publicado', version:2, estructura:{ carpetas:t.carpetas }, desde:dia(70) });
+      var w = window.isbPlantilla('semanal');
+      if(w) INFS.push({ id:'inf-demo-2', nombre:'Horas hombre de la semana', cada:'semana', modo:'auto', cierre:w.cierre || 0, suma:true, para:'todas', enlaces:[], estado:'publicado', version:1, estructura:{ carpetas:w.carpetas }, desde:dia(40) });
+    }
+    T.__infs = INFS; return INFS;
+  }
+  function infDe(id){ return infSeed().filter(function(x){ return x.id === id; })[0]; }
+  var AV = { rimac:['presentada', 100, 0], sur:['abierta', 86, 2], pacif:['aprobada', 100, 0], chavin:['observada', 57, 4] };
+  function filas(i){
+    return subs().filter(function(e){ return i.para !== 'algunas' || i.enlaces.indexOf(e.enl) > -1; }).map(function(e, k){
+      var a = i.id === 'inf-demo-1' ? (AV[e.k] || [['presentada', 100, 0], ['abierta', 78, 2], ['aprobada', 100, 0], ['observada', 61, 3]][k % 4]) : ['abierta', [72, 40, 90, 15][k % 4], [2, 5, 1, 7][k % 4]];
+      return { enlace:e.enl, nombre:e.nombre, ruc:e.ruc, estado:a[0], cumple:a[1], faltan:a[2], presentado:a[0] === 'abierta' ? null : iso(dia(1 + k), 17), entrega:null,
+        tarde:i.id === 'inf-demo-1' && (e.k === 'chavin' || k === 3), hht:Math.round((e.gente || 60) * 9 * 26) };
+    });
+  }
+  function resumen(i){
+    var F = i.estado === 'publicado' ? filas(i) : [], cs = F.map(function(f){ return f.cumple; });
+    var per = i.cada === 'semana' ? (window.isbSemanaDe ? window.isbSemanaDe(dia(0)) : dia(0)) : dia(0).slice(0, 7);
+    return { id:i.id, nombre:i.nombre, cada:i.cada, version:i.version, estado:i.estado, limite:i.limite || null, periodo:per, cierre:i.cada === 'una' ? i.limite : null,
+      presentadas:F.filter(function(f){ return f.estado === 'presentada'; }).length, aprobadas:F.filter(function(f){ return f.estado === 'aprobada'; }).length,
+      observadas:F.filter(function(f){ return f.estado === 'observada'; }).length, tarde:F.filter(function(f){ return f.tarde; }).length, empresas:F.length,
+      promedio:cs.length ? cs.reduce(function(a, b){ return a + b; }, 0) / cs.length : null };
+  }
+  R.sst_inf_lista = function(){ return { ok:true, puede_pedir:true, manda:true, arriba:infSeed().filter(function(x){ return x.estado !== 'archivado'; }).map(resumen), abajo:[] }; };
+  R.sst_inf_uno = function(b){ var p = (b && b.p) || {}; if(!p.id) return { ok:true, otras:[] }; var i = infDe(p.id); if(!i) return { ok:false, motivo:'no_existe' };
+    return { ok:true, manda:true, inf:JSON.parse(JSON.stringify(i)), empresas:subs().map(function(e){ return { enlace:e.enl, nombre:e.corto || e.nombre, estado:'activa' }; }) }; };
+  R.sst_inf_guardar = function(b){ var p = (b && b.p) || {}, i = p.id ? infDe(p.id) : null;
+    if(!i){ i = { id:'inf-' + Date.now(), estado:'borrador', version:1, desde:dia(0) }; infSeed().push(i); } else if(i.estado === 'publicado') i.version++;
+    ['nombre', 'cada', 'modo', 'cierre', 'suma', 'para', 'enlaces', 'estructura', 'limite'].forEach(function(k){ if(p[k] !== undefined) i[k] = p[k]; });
+    guardar(); return { ok:true, inf:{ id:i.id, version:i.version, estado:i.estado } }; };
+  R.sst_inf_publicar = function(b){ var i = infDe(((b && b.p) || {}).id); if(!i) return { ok:false, motivo:'no_existe' }; i.estado = 'publicado'; guardar();
+    return { ok:true, empresas:filas(i).length, inf:{ id:i.id } }; };
+  R.sst_inf_archivar = function(b){ var i = infDe(((b && b.p) || {}).id); if(i){ i.estado = 'archivado'; guardar(); } return { ok:true }; };
+  R.sst_inf_tablero = function(b){ var p = (b && b.p) || {}, i = infDe(p.inf); if(!i) return { ok:false, motivo:'no_existe' }; var r = resumen(i);
+    var per = p.periodo || r.periodo, fin = per.length === 7 ? (function(){ var a = per.split('-'); var d = new Date(+a[0], +a[1], 0); return a[0] + '-' + a[1] + '-' + dos(d.getDate()); })() : (i.limite || dia(-3));
+    return { ok:true, inf:JSON.parse(JSON.stringify(i)), filas:filas(i), periodo:per, cierre:fin }; };
+
+  /* ── 5c · «Lista para SUNAFIL» (sst_cad_fiscaliza): cada empresa del ejemplo con lo suyo, y lo que se observe aquí ── */
+  var FIS_IT = [['doc-politica', 'doc', 'Política de SST', 'Ley 29783, art. 22'], ['doc-risst', 'doc', 'Reglamento interno de SST (RISST)', 'DS 005-2012-TR, art. 74'],
+    ['doc-iperc', 'doc', 'IPERC de línea base', 'Ley 29783, art. 57'], ['doc-pets', 'doc', 'PETS de sus trabajos', 'G.050 · DS 005-2012-TR, art. 32'], ['doc-mapa', 'doc', 'Mapa de riesgos', 'DS 005-2012-TR, art. 32'],
+    ['doc-emergencia', 'doc', 'Plan de respuesta ante emergencias', 'DS 005-2012-TR, art. 32'], ['doc-programa', 'doc', 'Programa anual de SST', 'Ley 29783, art. 38'], ['doc-comite', 'doc', 'Comité de SST (actas)', 'Ley 29783, art. 29 y 30'],
+    ['reg-insp', 'reg', 'Registro de inspecciones internas', 'RM 050-2013-TR'], ['reg-cap', 'reg', 'Registro de capacitaciones, inducción y simulacros', 'RM 050-2013-TR'],
+    ['reg-epp', 'reg', 'Registro de entrega de EPP y equipos de emergencia', 'RM 050-2013-TR'], ['reg-est', 'reg', 'Estadísticas de seguridad (horas hombre)', 'RM 050-2013-TR'],
+    ['reg-acc', 'reg', 'Registro de accidentes e incidentes', 'RM 050-2013-TR'], ['reg-monitoreo', 'reg', 'Monitoreo de agentes (ruido, polvo…)', 'RM 050-2013-TR'],
+    ['p-cap', 'per', 'Capacitación vigente', 'Ley 29783, art. 35'], ['p-ind', 'per', 'Inducción', 'G.050'], ['p-emo', 'per', 'Examen médico ocupacional vigente', 'Ley 29783, art. 49'], ['p-sctr', 'per', 'SCTR vigente', 'Ley 26790 · DS 003-98-SA']];
+  /* lo que le falta a cada una (por su orden en la obra): una casi lista, una con el IPERC sin firmas y sin PETS, otra atrasada, otra con mucho por hacer */
+  var FIS_PERFIL = [
+    { 'reg-monitoreo':['falta'] },
+    { 'doc-pets':['falta', 'Ninguno subido'], 'doc-iperc':['obs', null, 'Faltan firmas del comité de SST'], 'p-emo':['falta', 0.86] },
+    { 'doc-programa':['vence', 'El que está es del año pasado'], 'reg-insp':['falta', 'Ninguna en los últimos 30 días'], 'p-sctr':['falta', 0.95] },
+    { 'doc-risst':['falta'], 'doc-mapa':['falta'], 'doc-emergencia':['falta'], 'doc-pets':['obs', '1 subido', 'No es de esta obra: es de otro proyecto'], 'reg-est':['falta', 'Sin horas hombre este mes ni el anterior'], 'p-cap':['falta', 0.78], 'p-sctr':['falta', 0.9] },
+    { 'doc-comite':['falta'], 'p-ind':['falta', 0.93] }];
+  function fisEmpresas(){
+    if(window.CEN_EMPRESAS) return window.CEN_EMPRESAS.map(function(e){ return { emp:'fis-' + e.id, enlace:e.principal ? null : 'enl-' + e.id, nombre:e.nombre, ruc:e.ruc, gente:e.gente || 60, via:e.principal ? 'propia' : 'subcontrata', detalle:true }; });
+    var ini = window.CADP && window.CADP.ini;
+    return ((ini && ini.abajo) || []).filter(function(l){ return l.estado === 'activa'; }).map(function(l){ return { emp:'fis-' + l.id, enlace:l.id, nombre:l.nombre, ruc:l.ruc, gente:(l.ind && l.ind.gente) || 60, via:l.incluida ? 'supervisora' : 'contratista', detalle:true }; });
+  }
+  function fisRev(){ T.__fisrev = T.__fisrev || {}; return T.__fisrev; }
+  R.sst_cad_fiscaliza = function(){
+    var RV = fisRev();
+    var L = fisEmpresas().map(function(e, n){
+      var P = FIS_PERFIL[n % FIS_PERFIL.length];
+      var items = FIS_IT.map(function(x){
+        var pf = P[x[0]], est = pf ? pf[0] : 'ok', det = null;
+        if(x[0] === 'doc-risst' && e.gente < 20){ est = 'na'; det = 'Con menos de 20 trabajadores no es obligatorio'; }
+        if(x[1] === 'per'){ var r0 = pf && typeof pf[1] === 'number' ? pf[1] : 1; det = Math.round(e.gente * r0) + ' de ' + e.gente; }
+        else if(pf && typeof pf[1] === 'string') det = pf[1];
+        else if(x[0] === 'doc-pets') det = (3 + n % 3) + ' subidos';
+        else if(x[0] === 'reg-insp') det = (6 + n * 2) + ' en los últimos 30 días';
+        else if(x[0] === 'reg-epp') det = (40 + n * 13) + ' entregas en los últimos 90 días';
+        else if(x[0] === 'reg-acc') det = n === 3 ? '1 registrado este año' : 'Ninguno registrado este año';
+        else if(x[0] === 'reg-cap') det = 'Con registros en los últimos 30 días';
+        var it = { k:x[0], g:x[1], n:x[0] === 'doc-comite' && e.gente < 20 ? 'Supervisor de SST (designación)' : x[2], e:est, base:x[3] };
+        if(det) it.d = det;
+        if(pf && pf[2]) it.rev = { estado:'obs', motivo:pf[2], por:'Revisión de SSOMA (ejemplo)', cuando:iso(dia(3 + n), 10) };
+        var mio = RV[e.emp + '|' + x[0]];
+        if(mio === null) delete it.rev; else if(mio){ it.rev = mio; if(mio.estado === 'obs') it.e = 'obs'; else if(it.e === 'obs') it.e = 'ok'; }
+        if(!it.rev && it.e === 'obs') it.e = pf && pf[1] ? 'ok' : 'ok';
+        return it;
+      });
+      var ok = items.filter(function(i){ return i.e === 'ok'; }).length, tot = items.filter(function(i){ return i.e !== 'na'; }).length;
+      return Object.assign({}, e, { pct:Math.round(100 * ok / tot), ok:ok, tot:tot, items:items, faltan:items.filter(function(i){ return /^(falta|obs|vence)$/.test(i.e); }).map(function(i){ return i.n; }) });
+    });
+    return { ok:true, hoy:dia(0), manda:true, empresas:L };
+  };
+  R.sst_cad_fiscaliza_rev = function(b){
+    var p = (b && b.p) || {}, RV = fisRev(), k = p.de + '|' + p.item;
+    if(p.estado === 'quitar') RV[k] = null;
+    else if(p.estado === 'obs' && !String(p.motivo || '').trim()) return { ok:false, motivo:'sin_motivo' };
+    else RV[k] = { estado:p.estado, motivo:p.motivo || null, por:'Tú (ejemplo)', cuando:new Date().toISOString() };
+    guardar(); return { ok:true };
+  };
+  /* lo digital en la obra (sst_obra_digital_*): en el ejemplo, el PETAR va en papel */
+  R.sst_obra_digital_leer = function(){ var D = T.__digital = T.__digital || { petar:{ aplica:false, nota:'El cliente pide el PETAR físico firmado', por:'Jefe de SSOMA (ejemplo)', cuando:iso(dia(20), 9) } };
+    return { ok:true, puede:true, no_aplica:Object.keys(D).filter(function(k){ return !D[k].aplica; }), propias:Object.keys(D).map(function(k){ return Object.assign({ clave:k }, D[k]); }) }; };
+  R.sst_obra_digital_poner = function(b){ var p = (b && b.p) || {}; T.__digital = T.__digital || {}; T.__digital[p.clave] = { aplica:!!p.aplica, por:'Tú (ejemplo)', cuando:new Date().toISOString() }; guardar(); return { ok:true }; };
+  /* los supervisores SST de las contratistas (sst_cad_supervisores): uno o dos por empresa, uno que ya se fue */
+  R.sst_cad_supervisores = function(){
+    var NOMS = ['Cárdenas Vela, Rosa (ejemplo)', 'Huamán Soto, Diego (ejemplo)', 'Paredes León, Karina (ejemplo)', 'Ticona Ramos, Wilber (ejemplo)', 'Flores Díaz, Milagros (ejemplo)', 'Rojas Inga, Percy (ejemplo)', 'Medina Paz, Lucía (ejemplo)'];
+    var FR = ['Torre A', 'Torre B', 'Sótano', 'Fachada', 'Calle 4', 'Patio de prefabricados'], L = [], k = 0;
+    fisEmpresas().filter(function(e){ return e.via !== 'propia'; }).forEach(function(e, n){
+      [0, 1].slice(0, n % 2 ? 2 : 1).forEach(function(z){
+        var fue = z === 1, d = fue ? 95 : 40 + n * 37, rec = 6 + n * 3 + z, at = Math.max(0, rec - (n % 3) - 1 - z * 2), ven = n === 3 && !fue ? 2 : 0, rep = 8 + n * 4, ins = 4 + n * 2;
+        var pct = Math.round(100 * at / rec), act = Math.min(100, Math.round(10 * (rep + ins) / Math.max(1, d / 30)));
+        L.push({ emp:e.emp, empresa:e.nombre, via:e.via, uid:'sup-' + (++k), nombre:NOMS[k % NOMS.length], desde:dia(d + (fue ? 120 : 0)), hasta:fue ? dia(120) : null, activo:!fue, dias:d,
+          frentes:[FR[(n + z) % FR.length], FR[(n + z + 2) % FR.length]].slice(0, 1 + (n % 2)), obs:{ recibidas:rec, levantadas:at + 1, a_tiempo:at, vencidas:ven },
+          reportes:rep, inspecciones:ins, a_tiempo_pct:pct, actividad:act, nota:Math.max(0, Math.min(100, Math.round(0.6 * pct + 0.4 * act) - 10 * ven)) });
+      });
+    });
+    return { ok:true, hoy:dia(0), supervisores:L };
+  };
+  window.OBRASST_DEMO.rpc = function(fn, p){ var f = R[fn]; return typeof f === 'function' ? f({ p:p || {} }) : f; };
+
+  /* ── 6 · el servidor de mentira ── */
+  function filtrar(filas, qs){
+    var r = filas.slice();
+    qs.forEach(function(v, k){
+      if(['select', 'order', 'limit', 'offset', 'on_conflict', 'columns', 'apikey'].indexOf(k) > -1) return;
+      if(k === 'or' || k === 'and') return;
+      if(BASE && (k === 'empresa' || k === 'duenio')) return;   /* la obra del ejemplo de arriba tiene su propio id */
+      var m = /^(not\.)?(eq|neq|gte|lte|gt|lt|in|is|like|ilike|cs)\.(.*)$/.exec(v); if(!m) return;
+      var no = !!m[1], op = m[2], val = m[3];
+      r = r.filter(function(f){
+        var x = f[k], ok;
+        if(op === 'eq') ok = String(x) === val; else if(op === 'neq') ok = String(x) !== val;
+        else if(op === 'gte') ok = String(x) >= val; else if(op === 'lte') ok = String(x) <= val;
+        else if(op === 'gt') ok = String(x) > val; else if(op === 'lt') ok = String(x) < val;
+        else if(op === 'in') ok = val.replace(/^\(|\)$/g, '').split(',').map(function(s){ return s.replace(/^"|"$/g, ''); }).indexOf(String(x)) > -1;
+        else if(op === 'is') ok = val === 'null' ? x == null : String(x) === val;
+        else if(op === 'like' || op === 'ilike'){ var re = new RegExp('^' + val.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/%/g, '.*') + '$', op === 'ilike' ? 'i' : ''); ok = re.test(String(x == null ? '' : x)); }
+        else ok = true;
+        return no ? !ok : ok;
+      });
+    });
+    var ord = qs.get('order');
+    if(ord){ var o = ord.split(',')[0].split('.'), c = o[0], desc = o[1] === 'desc'; r.sort(function(a, b){ var x = a[c], y = b[c]; if(x === y) return 0; if(x == null) return 1; if(y == null) return -1; return (x > y ? 1 : -1) * (desc ? -1 : 1); }); }
+    var off = +(qs.get('offset') || 0), lim = qs.get('limit'); r = r.slice(off, lim ? off + (+lim) : undefined);
+    return r;
+  }
+  function resp(o, st, tipo){ return new Response(typeof o === 'string' ? o : JSON.stringify(o), { status:st || 200, headers:{ 'Content-Type':tipo || 'application/json' } }); }
+  var archivos = {};
+  function manejar(url, opt){
+    var u = new URL(url), met = ((opt && opt.method) || 'GET').toUpperCase(), p = u.pathname, cuerpo = null;
+    try{ cuerpo = opt && opt.body && typeof opt.body === 'string' ? JSON.parse(opt.body) : (opt && opt.body) || null; }catch(e){ cuerpo = opt.body; }
+    if(p.indexOf('/auth/v1/user') === 0) return resp({ id:'u-demo', email:'demo@obra.test', user_metadata:{ nombres:'Ana', apellidos:'Rojas Paredes (ejemplo)', cel:'900000000' } });
+    if(p.indexOf('/auth/v1/token') === 0) return resp({ access_token:'tok-demo', refresh_token:'ref-demo', expires_in:360000, user:{ id:'u-demo', email:'demo@obra.test' } });
+    if(p.indexOf('/auth/v1/') === 0) return resp({});
+    if(p.indexOf('/storage/v1/object/') === 0){
+      var ruta = decodeURIComponent(p.replace(/^\/storage\/v1\/object\/(public\/|authenticated\/|sign\/)?/, ''));
+      if(met === 'POST' || met === 'PUT'){ archivos[ruta] = opt.body; return resp({ Key:ruta }); }
+      if(archivos[ruta]) return new Response(archivos[ruta], { status:200 });
+      return resp({}, 404);
+    }
+    if(p.indexOf('/storage/v1/') === 0) return resp(met === 'GET' ? [] : { Key:'x' });
+    if(p.indexOf('/functions/v1/') === 0) return resp({ ok:false, motivo:'demo' });
+    var m = /^\/rest\/v1\/rpc\/([a-z0-9_]+)/.exec(p);
+    if(m){ var f = R[m[1]]; if(typeof f === 'function') return resp(f(cuerpo || {})); if(f !== undefined) return resp(f); return resp(m[1].indexOf('sst_') === 0 && /_(de|leer|resumen|cfg)$/.test(m[1]) ? null : []); }
+    m = /^\/rest\/v1\/([a-z0-9_]+)/.exec(p);
+    if(m){
+      var t = m[1]; T[t] = T[t] || [];
+      if(met === 'GET' || met === 'HEAD') return resp(filtrar(T[t], u.searchParams));
+      if(met === 'POST'){
+        var filas = Array.isArray(cuerpo) ? cuerpo : [cuerpo], conf = (u.searchParams.get('on_conflict') || '').split(',').filter(Boolean), hechas = [];
+        var pref = (opt && opt.headers && (opt.headers.Prefer || opt.headers.prefer)) || '';
+        if(!conf.length && /merge-duplicates/.test(pref)) conf = t === 'sst_estado' ? ['empresa', 'clave'] : ['id'];
+        filas.forEach(function(f){
+          if(!f || typeof f !== 'object') return;
+          var i = conf.length ? T[t].findIndex(function(x){ return conf.every(function(c){ return String(x[c]) === String(f[c]); }); }) : -1;
+          if(i > -1){ T[t][i] = Object.assign({}, T[t][i], f); hechas.push(T[t][i]); }
+          else { var nw = Object.assign({ id:id(), creado:new Date().toISOString() }, f); T[t].push(nw); hechas.push(nw); }
+        });
+        guardar(); return resp(hechas, 201);
+      }
+      if(met === 'PATCH'){ var Lp = filtrar(T[t], u.searchParams); Lp.forEach(function(f){ Object.assign(f, cuerpo || {}); }); guardar(); return resp(Lp); }
+      if(met === 'DELETE'){ var Ld = filtrar(T[t], u.searchParams); T[t] = T[t].filter(function(f){ return Ld.indexOf(f) < 0; }); guardar(); return resp(Ld); }
+    }
+    return resp([]);
+  }
+  /* lo que se registra en la demo dura lo que dura la pestaña */
+  var LLAVE_T = P + '__tablas';
+  function guardar(){ try{ _set.call(SS, LLAVE_T, JSON.stringify(T)); }catch(e){} }
+  try{ var g = _get.call(SS, LLAVE_T); if(g){ var o = JSON.parse(g); for(var x in o) T[x] = o[x]; } }catch(e){}
+
+  var _fetch = window.fetch.bind(window);
+  window.fetch = function(rec, opt){
+    var url = typeof rec === 'string' ? rec : (rec && rec.url) || '';
+    if(/\.supabase\.co\//.test(url)) return new Promise(function(ok){ setTimeout(function(){ try{ ok(manejar(url, opt || {})); }catch(e){ ok(resp({ ok:false, motivo:'demo' }, 200)); } }, 60); });
+    return _fetch(rec, opt);
+  };
+  var _WS = window.WebSocket;
+  /* el «En vivo»: un socket que abre y acepta la suscripción (los cambios los avisa el propio portal al guardar) */
+  window.WebSocket = function(url, pr){
+    if(!/supabase\.co/.test(String(url))) return new _WS(url, pr);
+    var w = { readyState:0, close:function(){ w.readyState = 3; }, addEventListener:function(){} };
+    w.send = function(tx){ try{ var m = JSON.parse(tx); if(m.event === 'phx_join') setTimeout(function(){ if(w.onmessage) w.onmessage({ data:JSON.stringify({ topic:m.topic, event:'phx_reply', ref:m.ref, payload:{ status:'ok', response:{} } }) }); }, 120); }catch(e){} };
+    setTimeout(function(){ w.readyState = 1; if(w.onopen) w.onopen({}); }, 150);
+    return w;
+  };
+  window.WebSocket.prototype = _WS.prototype;
+
+  /* ── 7 · la sesión de la demo (en su almacenamiento aparte) ── */
+  if(!BASE && !LS.getItem('sstp_cuenta')){
+    LS.setItem('sstp_cuenta', JSON.stringify({ access_token:'tok-demo', refresh_token:'ref-demo', expira:Date.now() + 3600e3 * 24 * 365, correo:'demo@obra.test', uid:'u-demo' }));
+    LS.setItem('sstp_obra', OID); LS.setItem('sstp_menu', 'todo'); LS.setItem('sstp_bienvenida', '1'); LS.setItem('sstp_guia_v1', '1');
+  }
+
+  /* ── 8 · la cinta «Obra de ejemplo» y sus botones ── */
+  window.OBRASST_DEMO.tablas = function(){ return T; };
+  window.OBRASST_DEMO.reiniciar = function(){ misLlaves().forEach(function(k){ _rem.call(SS, P + k); }); _rem.call(SS, LLAVE_T); location.reload(); };
+  window.OBRASST_DEMO.salir = function(){ misLlaves().forEach(function(k){ _rem.call(SS, P + k); }); _rem.call(SS, LLAVE_T); location.href = location.pathname; };
+  var NOMBRES = { prevencionista:'Prevencionista de riesgos', ssoma:'SSOMA', gestion:'Gestión SST', central:'Control de contratistas', corporativo:'Corporativo' };
+  function cinta(){
+    if(document.getElementById('demo-cinta')) return;
+    var c = document.createElement('div'); c.id = 'demo-cinta';
+    c.setAttribute('style', 'position:fixed;right:14px;bottom:14px;z-index:99999;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;background:#0E1B2C;color:#fff;font:600 12px/1.2 system-ui,sans-serif;padding:6px 8px 6px 12px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100vw - 24px)');
+    c.innerHTML = '<span style="color:#F5B700">●</span><span title="Datos inventados: viven solo en este navegador">Obra de ejemplo</span>' +
+      '<select id="demo-plan" aria-label="Ver otro plan" style="flex:0 0 auto!important;width:auto!important;max-width:190px!important;min-width:0!important;height:auto!important;margin:0!important;font:600 12px system-ui;border-radius:999px;border:0;padding:5px 8px">' + PLANES.map(function(x){ return '<option value="' + x + '"' + (x === plan ? ' selected' : '') + '>' + NOMBRES[x] + '</option>'; }).join('') + '<option value="d:central">Control de contratistas</option><option value="d:mandante">Mandante</option><option value="d:estado">Estado</option>' + '</select>' +
+      '<button type="button" id="demo-rei" style="font:600 12px system-ui;border:0;border-radius:999px;padding:6px 10px;background:#F5B700;color:#0E1B2C;cursor:pointer">Reiniciar</button>' +
+      '<button type="button" id="demo-sal" style="font:600 12px system-ui;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:6px 10px;background:transparent;color:#fff;cursor:pointer">Salir</button>';
+    document.body.appendChild(c);
+    document.getElementById('demo-plan').onchange = function(){ location.href = location.pathname + (this.value.indexOf('d:') === 0 ? '?demo=' + this.value.slice(2) : '?demo=obra&plan=' + this.value); };
+    document.getElementById('demo-rei').onclick = window.OBRASST_DEMO.reiniciar;
+    document.getElementById('demo-sal').onclick = window.OBRASST_DEMO.salir;
+  }
+  if(!BASE){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cinta); else cinta(); }
+})();

@@ -476,7 +476,7 @@ function iswPido(c, j){
     c.innerHTML = '<div class="tarj"><div class="tarj-cuerpo isw-cuerpo"><h2>Pedir informes a tus subcontratas</h2><p>Con el Control de contratistas (o un plan de arriba) armas las carpetas y lo que va en cada una, se lo publicas a tus subcontratas y ves el avance de cada una, mes a mes.</p></div></div>';
     return;
   }
-  var h = '<div class="tarj"><div class="tarj-cab"><div><h2>Lo que pides a tus subcontratas</h2><p class="sub">Arma las carpetas y lo que va en cada una; publícalo y les sale a sus supervisores y jefes, en la app y en la web. Lo de la app entra solo.</p></div>' +
+  var h = '<div class="tarj"><div class="tarj-cab"><div><h2>Lo que pides a tus ' + (iswGrado() >= 3 ? 'contratistas' : 'subcontratas') + '</h2><p class="sub">Arma las carpetas y lo que va en cada una; publícalo y les sale a sus supervisores y jefes, en la app y en la web. Lo de la app entra solo.</p></div>' +
     (m && j.puede_pedir ? '<div class="isw-nuevos"><button type="button" class="bt chico" data-nuevo="mensual">+ Informe mensual</button><button type="button" class="bt sec chico" data-nuevo="ocho" title="La estructura de 8 carpetas: comité, estadística, simulacros, registros, capacitaciones, salud, personal nuevo y otros">+ Informe en 8 carpetas</button><button type="button" class="bt sec chico" data-nuevo="semanal">+ Reporte semanal</button>' +
       '<button type="button" class="bt sec chico" data-nuevo="fecha">+ Pedido con fecha</button><button type="button" class="bt sec chico" id="isw-copiar">Copiar de otra obra</button></div>' : '') + '</div>';
   if(!L.length) h += iswVacio('Todavía no pides nada', m ? 'Empieza con el informe mensual: trae 8 carpetas listas (panel fotográfico, ATS, asistencia, inspecciones, EPP, reportes, indicadores y documentos) y lo cambias a tu gusto.' : 'Lo arma un jefe o un gerente de la obra.');
@@ -543,7 +543,8 @@ function iswEditar(id){
   }, function(e){ toast(iswMotivo(null, e)); iswRender(); });
 }
 function iswEmpresas(){
-  var i = iswIni(), E = ((i && i.abajo) || []).filter(function(l){ return l.clase === 'subcontrata' && (l.estado === 'activa' || l.estado === 'invitada'); })
+  /* 01/12/2026 · el Mandante y el Estado (grado 3 y 4) piden a sus contratistas, que les llegan como «supervision» */
+  var i = iswIni(), g = iswGrado(), E = ((i && i.abajo) || []).filter(function(l){ return (l.clase === 'subcontrata' || (g >= 3 && l.clase === 'supervision' && !l.incluida)) && (l.estado === 'activa' || l.estado === 'invitada'); })
     .map(function(l){ return { enlace:l.id, nombre:cadCorto(l.nombre || l.razon || ''), estado:l.estado }; });
   if(ISW.ed) ISW.ed.empresas = E;
 }

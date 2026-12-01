@@ -520,6 +520,12 @@ function cadTraerObs(lado){
     CAD.obs[k] = { t:Date.now(), l:j.lista || [] }; return CAD.obs[k].l;
   });
 }
+function _cadFotoAD(u, t){
+  if(!u) return '<span class="rep-foto vacia" title="' + t + ': sin foto">' + t.charAt(0) + '</span>';
+  /* 01/12/2026 · levantada desde el chat de la empresa de abajo: la foto está en su chat y se baja con la sesión */
+  if(/^chat:/.test(u)){ if(typeof repFotosChat === 'function') setTimeout(repFotosChat, 0); return '<img class="rep-foto" alt="' + t + '" title="' + t + '" data-chat-ruta="' + esc(u.slice(5)) + '">'; }
+  return '<img class="rep-foto" src="' + esc(u) + '" alt="' + t + '" title="' + t + '" loading="lazy">';
+}
 function cadVistaObs(caja){
   var i = cadIni(); if(!i) return;
   var hayAb = (i.abajo || []).some(function(l){ return l.estado === 'activa'; }), hayAr = (i.arriba || []).some(function(l){ return l.estado === 'activa'; }), c = i.cuenta || {};
@@ -559,7 +565,15 @@ function cadVistaObs(caja){
     tabla($('cad-o-t'), [
       { k:'num', t:'N°', num:false, v:function(o){ return o.n; }, h:function(o){ return '<span class="mono">' + esc(o.n) + '</span>'; } },
       { k:'emp', t:lado === 'arriba' ? 'Empresa' : 'La puso', v:function(o){ return cadCorto(lado === 'arriba' ? o.abajo : o.arriba); } },
-      { k:'titulo', t:'Observación', v:function(o){ return o.titulo + (o.lugar ? ' · ' + o.lugar : ''); }, h:function(o){ return '<b class="cad-ot">' + esc(o.titulo) + '</b>' + (o.lugar ? '<small class="cad-ol">' + esc(o.lugar) + '</small>' : ''); } },
+      /* 01/12/2026 · Marcelo: «colocar al responsable, empresa, fecha, descripción del acto/condición, y usar el mismo formato del
+         antes/después que se está usando en los planes de gestión». Lo mismo que en Reportes: el acto o la condición, su descripción,
+         quién la levanta y hasta cuándo, y las dos fotos lado a lado. */
+      { k:'titulo', t:'Acto o condición', v:function(o){ return (o.cond === false ? 'Acto: ' : 'Condición: ') + o.titulo + (o.lugar ? ' · ' + o.lugar : ''); },
+        h:function(o){ return '<span class="pill ' + (o.cond === false ? 'ojo' : 'gris') + '">' + (o.cond === false ? 'Acto' : 'Condición') + '</span> <b class="cad-ot">' + esc(o.titulo) + '</b>' + (o.lugar ? '<small class="cad-ol">' + esc(o.lugar) + '</small>' : ''); } },
+      { k:'fotos', t:'Antes · después', v:function(o){ return (o.foto ? 'antes ' : '') + (o.foto_lev ? 'después' : ''); }, h:function(o){ return _cadFotoAD(o.foto, 'Antes') + ' ' + _cadFotoAD(o.foto_lev, 'Después'); } },
+      { k:'resp', t:'Responsable · plazo', v:function(o){ return (o.resp || cadCorto(o.abajo)) + (o.vence ? ' · ' + _cadHora(o.vence) : ''); },
+        h:function(o){ var tarde = o.vence && o.estado === 'abierta' && new Date(o.vence) < new Date();
+          return esc(o.resp || cadCorto(o.abajo)) + (o.vence ? '<small class="cad-ol">' + (tarde ? '<span class="pill mal">Venció</span> ' : '') + 'hasta el ' + esc(fechaLarga(o.vence)) + '</small>' : ''); } },
       { k:'riesgo', t:'Riesgo', v:function(o){ return (CAD_RIESGO[o.riesgo] || {}).t || o.riesgo; }, h:function(o){ return cadRiesgoHTML(o.riesgo); } },
       { k:'estado', t:'Estado', v:function(o){ return cadEstadoT(o); }, h:function(o){ return cadEstadoHTML(o); } },
       { k:'por', t:'Observó', v:function(o){ return (o.por && o.por.n) || ''; } },
@@ -586,6 +600,19 @@ function cadVerObs(id){
     cadObsPintar(j);
   }, function(e){ if(HOJA.abierta && HOJA.id === id) $('hoja-cuerpo').innerHTML = '<div class="aviso mal">' + esc(cadMotivo(null, e)) + '</div>'; });
 }
+/* 01/12/2026 · el jefe de la empresa de abajo pone (o cambia) a quién le toca levantarla: le llega a su chat */
+function cadObsResp(o){
+  sbRpc('sst_equipo', { p_emp:YO.obra.id }).then(function(j){
+    var L = (Array.isArray(j) ? j : ((j && (j.miembros || j.equipo)) || [])).filter(function(m){ return m.estado === 'activo' || !m.estado; });
+    if(!L.length){ toast('Primero suma a tu equipo en «Empresa y equipo».'); return; }
+    var c = document.createElement('div'); c.className = 'cad-ob-resp-sel';
+    c.innerHTML = '<label for="cad-ob-rs">¿Quién la levanta?</label><select id="cad-ob-rs">' + L.map(function(m){ return '<option value="' + esc(m.user_id) + '">' + esc(m.nombre || m.correo || '') + '</option>'; }).join('') +
+      '</select><button type="button" class="bt chico" id="cad-ob-rs-ok">Asignar</button>';
+    var b = $('cad-ob-resp'); b.parentNode.appendChild(c); b.remove();
+    $('cad-ob-rs-ok').onclick = function(){ sbRpc('sst_cad_obs_resp', { p:{ id:o.id, uid:$('cad-ob-rs').value } }).then(function(k){
+      if(!k || !k.ok){ toast(cadMotivo(k)); return; } toast('Asignada a ' + k.resp + ': le llegó a su chat'); try{ CAD.obs = {}; }catch(e){} cadVerObs(o.id); }, function(e){ toast(cadMotivo(null, e)); }); };
+  }, function(e){ toast(cadMotivo(null, e)); });
+}
 function cadObsPintar(j){
   var o = j.obs, lado = j.lado, i = cadIni() || {}, ct = j.contacto || {}, pasos = o.pasos || [];
   o.abajo = cadCorto(o.abajo); o.arriba = cadCorto(o.arriba);
@@ -594,6 +621,12 @@ function cadObsPintar(j){
   var sub = $('hoja-s'); if(!sub){ $('hoja-t').insertAdjacentHTML('afterend', '<p class="sub" id="hoja-s"></p>'); sub = $('hoja-s'); }
   sub.textContent = (lado === 'arriba' ? o.abajo : 'La puso ' + o.arriba) + (o.lugar ? ' · ' + o.lugar : '');
   var h = '<div class="cad-ob-top">' + cadRiesgoHTML(o.riesgo) + cadEstadoHTML(o) + (o.nivel >= 1 ? '<span class="pill ojo">Subió ' + (o.nivel >= 2 ? 'al jefe y al gerente' : 'al jefe') + '</span>' : '') + '</div>';
+  /* 01/12/2026 · una sola línea: acto o condición, quién la levanta (una persona de la empresa de abajo) y si vino escalada de abajo */
+  h += '<p class="cad-ob-resp"><span class="pill ' + (o.cond === false ? 'ojo' : 'gris') + '">' + (o.cond === false ? 'Acto' : 'Condición') + '</span> ' +
+    'Responsable de levantarla: <b>' + esc(o.resp || o.abajo) + '</b>' + (lado === 'abajo' && o.estado === 'abierta' ? ' <button type="button" class="bt sec chico" id="cad-ob-resp">Cambiar</button>' : '') +
+    (o.escalada ? ' <span class="pill azul">Escalada por la contratista</span>' : '') + ' <small class="cad-ol">También le llegó a su chat de la obra: puede levantarla desde ahí, la app o aquí.</small></p>';
+  setTimeout(function(){ if(typeof repFotosChat === 'function') repFotosChat();
+    var bR = $('cad-ob-resp'); if(bR) bR.onclick = function(){ cadObsResp(o); }; }, 0);
   h += '<div class="cad-fotos"><figure>' + (o.foto ? '<a href="' + esc(o.foto) + '" target="_blank" rel="noopener"><img src="' + esc(o.foto) + '" alt="La foto de lo observado" loading="lazy"></a>' : '<span class="cad-sinfoto">Se observó sin foto</span>') +
     '<figcaption>Lo observado · ' + esc(fechaLarga(o.creado)) + '</figcaption></figure><figure>' +
     (o.foto_lev ? '<a href="' + esc(o.foto_lev) + '" target="_blank" rel="noopener"><img src="' + esc(o.foto_lev) + '" alt="La foto del levantamiento" loading="lazy"></a>' : '<span class="cad-sinfoto">' + (o.levantado ? 'Se levantó sin foto' : 'Todavía sin levantar') + '</span>') +

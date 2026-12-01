@@ -1127,8 +1127,11 @@ function dmaFetch(url, opt){
       if(m){
         var f = DMA_RPC[m[1]];
         if(f){ var r; try{ r = f(cuerpo); }catch(e){ r = { ok:false, motivo:'demo' }; try{ console.warn('demo', m[1], e); }catch(_w){} } res(dmaResp(r)); return; }
+        if(window.OBRASST_DEMO && window.OBRASST_DEMO.base){ fetch(url, opt).then(res, function(){ res(dmaResp(null, 404)); }); return; }
         res(dmaResp(null, 404)); return;
       }
+      /* 01/12/2026 · las tablas de la propia gestión SST: las contesta la obra de portal/demo-obra.js */
+      if(window.OBRASST_DEMO && window.OBRASST_DEMO.base && /\/rest\/v1\//.test(u)){ fetch(url, opt).then(res, function(){ res(dmaResp([])); }); return; }
       /* lo demás de la cuenta (tablas, archivos): en el ejemplo no hay */
       if(/\/storage\/v1\//.test(u)) { res(dmaResp({ Key:'demo' })); return; }
       res(dmaResp([]));
@@ -1155,6 +1158,8 @@ function demoArribaAbrir(t){
   YO = { empresas:[obra], obra:obra, rol:'lider', nombre:yo.n, dueno:yo.rango === 'gerente', admin:false, demo:t };
   TOK = { correo:'', demo:true, cap:yo.n, nombre:yo.n };
   CADP.de = String(obra.id); CADP.ini = DMA_RPC.sst_cad_inicio(); CADP.t = Date.now();
+  /* 01/12/2026 · en el ejemplo, «Tu propia gestión SST» empieza abierta (en la cuenta de verdad la abre cada uno) */
+  try{ if(window.OBRASST_DEMO && window.OBRASST_DEMO.base && !localStorage.getItem('dma_propia_ini')){ localStorage.setItem('dma_propia_ini', '1'); localStorage.setItem(LS_PROPIA, '1'); } }catch(e){}
   try{ document.title = 'OBRASST ' + d.ent.papel + ' · Obra de ejemplo'; }catch(e){}
   _soloVer('portal'); try{ document.title = 'OBRASST ' + d.ent.papel + ' · Obra de ejemplo'; }catch(e){}
   $('portal').className = 'on dma-demo';
@@ -1231,7 +1236,7 @@ function _dmaCss(){
   document.head.appendChild(st);
 }
 /* lo que la obra de ejemplo no lleva (los datos de tu entidad, tu equipo, tu plan): la sección dice qué es, sin servidor */
-var DMA_VISTAS_SI = /^(arr-ini|sup-|car-|fis-|cum-|est-|cad-obs$|cad-equipo$)/;
+var DMA_VISTAS_SI = /^(arr-ini|sup-|car-|fis-|cum-|est-|cad-obs$|cad-equipo$|cad-inf$|cad-digital$)/;
 var DMA_EXPLICA = {
   equipo:['Tu equipo', 'En la cuenta de verdad, aquí sumas a tu equipo con su correo (jefes e inspectores) y ves quién pidió entrar. Cada uno entra con su cuenta, en la app y en la web; sus rangos van en «Rangos del equipo».'],
   empresa:['Los datos y el logo de tu entidad', 'Tu razón social, tu RUC y tu logo: salen en las actas, en el expediente probatorio y en el informe del mes.'],
@@ -1239,6 +1244,8 @@ var DMA_EXPLICA = {
 };
 function dmaVistaDemo(v){
   if(!DMA.t || DMA_VISTAS_SI.test(v.id)) return v;
+  /* 01/12/2026 · «Tu propia gestión SST» (Inspecciones, Reportes, EPP…): las pantallas de Gestión SST con la obra de portal/demo-obra.js */
+  if(window.OBRASST_DEMO && window.OBRASST_DEMO.base && !DMA_EXPLICA[v.id]) return v;
   return Object.assign({}, v, { mira:true, pintar:function(caja){
     var x = DMA_EXPLICA[v.id] || [v.n, 'En la cuenta de verdad, aquí va esta sección. La obra de ejemplo muestra lo de ' + (DMA.d ? DMA.d.ent.papel : 'tu plan') + '.'];
     var ac = $('acciones'); if(ac) ac.innerHTML = '';

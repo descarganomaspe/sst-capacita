@@ -373,11 +373,14 @@ var CEN_V = {
   /* 28/10/2026 · el cumplimiento: las mismas pantallas de la cuenta de verdad (portal/cumple.js), con los datos de esta obra (cenCumRpc) */
   cumemp:   { id:'cum-emp', ic:'✅', n:'Comparativo de contratistas', tab:'Comparativo de contratistas', s:'Cada empresa de tu obra, lado a lado: lo que cumple hoy de sus propios registros (capacitación, EMO, inducción, ATS, charla, PETAR, papeletas y observaciones) y su nota' },
   cummatriz:{ id:'cum-matriz', ic:'▦', n:'Matriz de capacitación', s:'Cada trabajador, tema por tema: lo que pide su puesto, lo que tiene al día, lo que vence y lo que falta' },
+  digital:  { id:'cad-digital', ic:'📲', n:'Lo digital en la obra', tab:'Lo digital en la obra', s:'Qué va digital y qué va en papel en tu obra: ATS, PETAR, asistencia, charlas, firma del EPP, tareo e inspecciones' },
+  cumsup:   { id:'cum-sup', ic:'🦺', n:'Supervisores de contratistas', tab:'Supervisores', s:'El historial de cada supervisor SST de tus contratistas y subcontratas: cuánto duró, sus frentes, sus observaciones y su evaluación. Solo el jefe de SST' },
+  cumfis:   { id:'cum-fis', ic:'⚖', n:'Lista para SUNAFIL', tab:'Lista para SUNAFIL', s:'El % de cada empresa para una fiscalización y lo que le falta, punto por punto: documentos, registros y su gente' },
   cumconsol:{ id:'cum-consol', ic:'📈', n:'Informe consolidado', s:'Todas las empresas juntas, mes a mes: la tendencia, cada empresa, el IF y el IG, y su PDF' },
   cumqr:    { id:'cum-qr', ic:'🪪', n:'Verificar a un trabajador', s:'Por el QR de su casco o de su carné, o por su documento: su EMO, su SCTR, su capacitación, el alto riesgo, la charla y el ATS de hoy y sus papeletas' },
   cumcomp:  { id:'cum-comp', ic:'⇄', n:'Comparativo de contratistas de todas tus obras', tab:'Contratistas en todas tus obras', s:'Cada contratista en todas tus obras, lado a lado: lo que cumple en cada una y su nota' }
 };
-var CEN_CENTRAL = ['tablero', 'cumemp', 'cummatriz', 'cumconsol', 'cumqr', 'obs', 'infsub', 'estsub', 'equipo'];
+var CEN_CENTRAL = ['tablero', 'cumemp', 'cumfis', 'cumsup', 'cummatriz', 'cumconsol', 'cumqr', 'obs', 'infsub', 'estsub', 'digital', 'equipo'];
 var CEN_POR_ROL = { corp:1, gerente:1, jefe:1, supervisor:1, sub:1 };
 /* las áreas del ejemplo, en el orden de la cuenta de verdad (la de abajo, de AREAS del portal) */
 function cenAreasOrden(){
@@ -400,11 +403,22 @@ function centralVistas(){
       var k = CEN_KEY[id];
       if(k){ var v = CEN_V[k]; out.push({ id:v.id, a:A.id, g:A.n, ic:v.ic, n:v.n, tab:v.tab || v.n, s:v.s, tablas:[], mira:true, pintar:function(caja){ CEN.d.ahora = Date.now(); CEN_PINTA[k](caja); } }); return; }
       /* lo que en la cuenta de verdad es de la principal (o de la subcontrata) y en el ejemplo se explica */
+      /* 01/12/2026 · Marcelo: «no veo el tema de inspecciones que sean iguales a los planes de gestión, ssoma». Lo de la propia
+         empresa (Inspecciones, Reportes, EPP, Capacitación…) ya no se explica: es la misma pantalla de Gestión SST, con los datos
+         de la obra de ejemplo de portal/demo-obra.js (que contesta en este navegador, sin servidor) */
+      var R0 = (typeof AREAS !== 'undefined' ? AREAS : []).filter(function(x){ return x.id === A.id; })[0];
+      var reales = id.indexOf('cen-x-a-') === 0 && R0 ? R0.v.map(cenVistaReal).filter(Boolean) : [];
+      if(reales.length){ reales.forEach(function(real){ out.push(Object.assign({}, real, { a:A.id, g:A.n, ic:real.ic || A.ic, mira:true })); }); return; }
       var nx = id === 'cen-x-rangos' ? 'Rangos del equipo' : A.n;
       out.push({ id:id, a:A.id, g:A.n, ic:A.ic, n:nx, tab:nx, s:'En la cuenta de verdad', tablas:[], mira:true, explica:true, pintar:function(caja){ cenVistaExplica(caja, id, A); } });
     });
   });
   return out;
+}
+function cenVistaReal(id){
+  if(!(window.OBRASST_DEMO && window.OBRASST_DEMO.base) || typeof VISTAS_LIDER === 'undefined') return null;
+  var v = VISTAS_LIDER.filter(function(x){ return x.id === id && typeof x.pintar === 'function'; })[0];
+  return v || null;
 }
 /* la primera sección que el ejemplo sí muestra (la subcontrata empieza por «Supervisión») */
 function cenInicio(){ var vs = centralVistas(); return (vs.filter(function(v){ return !v.explica; })[0] || vs[0]).id; }
@@ -1570,6 +1584,8 @@ function _cenCumConsol(p){
 }
 /* las funciones del servidor, aquí (cumple.js las pide con cumRpc) */
 function cenCumRpc(fn, p){
+  /* 01/12/2026 · la lista para SUNAFIL del ejemplo la contesta portal/demo-obra.js */
+  if(/^sst_cad_(fiscaliza|supervisores)/.test(fn) && window.OBRASST_DEMO && window.OBRASST_DEMO.rpc) return window.OBRASST_DEMO.rpc(fn, p);
   var d = CEN.d, C = cenCum(); d.ahora = Date.now(); p = p || {};
   var hora = new Date(d.ahora), dos = function(n){ return (n < 10 ? '0' : '') + n; };
   if(fn === 'sst_cad_cumple'){
@@ -1662,6 +1678,21 @@ function cenVistaInfSub(caja){
   $('cen-is-nuevo').onclick = function(){ toast('En la obra de ejemplo se mira. En la tuya lo armas con una plantilla (informe mensual, horas hombre semanales o un pedido con fecha) o desde cero.'); };
   Array.prototype.forEach.call(caja.querySelectorAll('[data-is]'), function(tr){ tr.onclick = function(){ cenInfCarpetas(tr.getAttribute('data-is'), true); }; });
 }
+/* 01/12/2026 · Marcelo: «no se tiene la opción de armar el informe, de como quieren que sea para las subcontratas». En el ejemplo,
+   el armador de verdad (portal/informe-sub.js): las plantillas, las carpetas y lo que va en cada una, cada cuánto, el cierre,
+   para quiénes, publicar y el tablero del avance. Lo guarda la pestaña (portal/demo-obra.js contesta); sin él, la vista de antes. */
+function cenVistaInfSubReal(caja){
+  if(!(window.OBRASST_DEMO && window.OBRASST_DEMO.base) || typeof cargarInfSub !== 'function') return cenVistaInfSub(caja);
+  _cenAcc('');
+  cargando(caja);
+  (typeof cargarCadena === 'function' ? cargarCadena() : Promise.resolve()).then(cargarInfSub).then(function(){
+    if(typeof CADP !== 'undefined'){
+      CADP.de = String(YO.obra.id);
+      CADP.ini = { ok:true, grado:1, arriba:[], abajo:_cenSubs().map(function(e){ return { id:'enl-' + e.id, clase:'subcontrata', estado:'activa', nombre:e.nombre, razon:e.nombre }; }) };
+    }
+    iswPintar('inf', caja);
+  }, function(){ cenVistaInfSub(caja); });
+}
 function cenInfCarpetas(emp, principal){
   var e = cenEmp(emp), a = CEN_INF_AVANCE[emp] || [0, 'abierta'], E = CEN_INF_EST[a[1]];
   var h = '<ul class="cen-plana">' + CEN_INF_CARPETAS.map(function(c, i){ var ok = i < a[0];
@@ -1721,8 +1752,8 @@ function _cenLinksDemo(){
 var CEN_PINTA = { obras:cenVistaObras, contratistas:cenVistaContratistas, tablero:cenVistaTablero, subio:cenVistaSubio, obs:cenVistaObs,
   pend:cenVistaPend, levantar:cenVistaLevantar, miemp:cenVistaMiEmp, empresas:cenVistaEmpresas, personal:cenVistaPersonal,
   matriz:cenVistaMatriz, informe:cenVistaInforme, uso:cenVistaUso, equipo:cenVistaEquipo, estandar:cenVistaEstandar,
-  infsub:cenVistaInfSub, estsub:cenVistaEstSub, infpide:cenVistaInfPide, estllega:cenVistaEstLlega,
-  cumemp:function(c){ cenCumPintar('emp', c); }, cummatriz:function(c){ cenCumPintar('matriz', c); }, cumconsol:function(c){ cenCumPintar('consol', c); },
+  infsub:cenVistaInfSubReal, estsub:cenVistaEstSub, infpide:cenVistaInfPide, estllega:cenVistaEstLlega,
+  cumemp:function(c){ cenCumPintar('emp', c); }, cummatriz:function(c){ cenCumPintar('matriz', c); }, cumconsol:function(c){ cenCumPintar('consol', c); }, cumfis:function(c){ cenCumPintar('fis', c); }, digital:function(c){ vistaDigital(c); }, cumsup:function(c){ cenCumPintar('sup', c); },
   cumqr:function(c){ cenCumPintar('qr', c); }, cumcomp:function(c){ cenCumPintar('comp', c); } };
 function centralDemo(){
   CEN.demo = true; _cenLinksDemo();

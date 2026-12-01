@@ -495,7 +495,7 @@ function adwCargar(){
     if(j && j.ok === false){ if(j.motivo === 'solo_supervisores') ADW.aviso = 'Las observaciones del chat las ven los supervisores de la obra.'; return []; }
     return ((j && j.obs) || []).map(adDeChat);
   }, function(e){ if(e === 404) ADW.aviso = 'Las observaciones del chat aparecen cuando se active la actualización del servidor.'; return []; });
-  var pRep = traer('sst_reporte', '&select=id,clase,descripcion,lugar,foto_url,foto_cierre,accion,cerrado,cerrado_por,estado,fecha,creado,actividad,lev&order=creado.desc', 500)
+  var pRep = traer('sst_reporte', '&origen=neq.chat&select=id,clase,descripcion,lugar,foto_url,foto_cierre,accion,cerrado,cerrado_por,estado,fecha,creado,actividad,lev&order=creado.desc', 500)
     .then(function(r){ return (r || []).map(adDeReporte); }, function(){ return []; });
   var pIns = sbGet('sst_inspeccion?empresa=eq.' + encodeURIComponent(id) + '&hallazgos=not.is.null&select=id,ext,tipo,fecha,hallazgos&order=fecha.desc&limit=300')
     .then(function(r){ var L = []; (r || []).forEach(function(g){ L = L.concat(adDeInspeccion({ id:g.id, ext:g.ext, nombre:g.tipo, fecha:g.fecha, hallazgos:g.hallazgos })); }); return L; },

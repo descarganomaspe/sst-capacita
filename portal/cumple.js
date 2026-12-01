@@ -26,9 +26,10 @@ var CUM_MOTIVO = {
   no_existe:'Eso ya no existe.', enlace:'Esa empresa ya no está entre las que ves.', datos:'Revisa lo escrito.',
   rango:'Eso lo pone el jefe o el gerente de tu equipo.',
   solo_cifras:'Esta empresa comparte contigo solo sus cifras: su gente no se abre. Sus números sí cuentan en el cumplimiento por empresa y en el informe consolidado.',
-  muy_seguido:'Demasiadas consultas seguidas; espera unos minutos.'
+  muy_seguido:'Demasiadas consultas seguidas; espera unos minutos.',
+  solo_jefe_sst:'El historial y la evaluación de los supervisores solo los ve el jefe de SST de la obra.'
 };
-var CUM_MOTIVO_TIT = { solo_cifras:'Comparte solo sus cifras', muy_seguido:'Espera unos minutos' };
+var CUM_MOTIVO_TIT = { solo_jefe_sst:'Solo lo ve el jefe de SST de la obra', solo_cifras:'Comparte solo sus cifras', muy_seguido:'Espera unos minutos' };
 var CUM_EST = { ok:['Al día', 'ok'], ojo:['Con pendientes', 'ojo'], mal:['No cumple', 'mal'] };
 var CUM_MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -137,7 +138,7 @@ function cumPintar(cual, caja){
   _cumCss();
   CUM.caja = caja; CUM.cual = cual;
   if(cual !== 'emp') CUM.emp.trab = null;
-  var F = { emp:cumEmp, qr:cumQr, matriz:cumMatriz, consol:cumConsol, comp:cumComp }[cual];
+  var F = { emp:cumEmp, qr:cumQr, matriz:cumMatriz, consol:cumConsol, comp:cumComp, fis:cumFis, sup:cumSup }[cual];
   if(!F){ caja.innerHTML = cumVacio('No se encontró esta sección', ''); return; }
   F(caja);
 }
@@ -970,10 +971,118 @@ function _cumConsolDoc(j, logo){
 }
 
 /* ══ CÓMO SE VE ═══════════════════════════════════════════════════════════════════════════════════════════════════ */
+/* ══ 01/12/2026 · LISTA PARA SUNAFIL ══════════════════════════════════════════════════════════════════════════════
+   Marcelo: «no veo el tema de sunafil… el % … que falta… detalloso… falta un PETS, o faltan firmas al IPERC». Cada empresa
+   de la obra con su %: sus documentos del sistema, sus registros obligatorios (RM 050-2013-TR) y su gente. Lo que el sistema
+   no puede saber (las firmas de un PDF, si es de esta obra) lo marca quien revisa: «Observar», con su motivo.
+   Servidor: sst_cad_fiscaliza y sst_cad_fiscaliza_rev (sql/2026-12-01-lista-sunafil.sql). */
+var CUM_FIS_G = { doc:'Documentos del sistema', reg:'Registros obligatorios', per:'Su gente' };
+var CUM_FIS_E = { ok:['Está', 'ok'], falta:['Falta', 'mal'], obs:['Observado', 'mal'], vence:['Desactualizado', 'ojo'], na:['No aplica', 'gris'] };
+var CUM_FIS_MOT = ['Faltan firmas', 'Falta la firma del gerente', 'Falta la firma del comité o del supervisor de SST', 'No es de esta obra', 'Está desactualizado', 'Está incompleto', 'No se puede leer'];
+function _fisCl(v){ return v == null ? 'gris' : (v >= 90 ? 'ok' : (v >= 70 ? 'ojo' : 'mal')); }
+function cumFis(caja){
+  cumPedir('fis', caja, 'sst_cad_fiscaliza', { emp:YO.obra.id }, function(j){ CUM.ult.fis = j; cumFisPintar(caja, j); });
+}
+function cumFisPintar(caja, j){
+  var L = (j.empresas || []).slice().sort(function(a, b){ return (a.pct == null ? 999 : a.pct) - (b.pct == null ? 999 : b.pct); });
+  var con = L.filter(function(e){ return e.pct != null; }), prom = con.length ? Math.round(con.reduce(function(s, e){ return s + e.pct; }, 0) / con.length) : null;
+  var listas = L.filter(function(e){ return e.pct === 100; }).length, falt = L.reduce(function(s, e){ return s + ((e.faltan || []).length); }, 0);
+  var h = '<div class="tarj"><div class="tarj-cab"><div><h2>¿Están listas para una fiscalización de SUNAFIL?</h2><p class="sub">Lo que cada empresa tiene en OBRASST hoy: sus documentos del sistema, sus registros obligatorios y su gente. Toca una para ver qué le falta, punto por punto' +
+    (j.manda ? ', y observar lo que no está bien (firmas, vigencia)' : '') + '.</p></div></div>' +
+    '<div class="tarj-cuerpo"><div class="cum-fis-cifras">' +
+      '<div><span>Promedio de la obra</span><b class="' + _fisCl(prom) + '">' + (prom == null ? '—' : prom + ' %') + '</b></div>' +
+      '<div><span>Empresas listas</span><b>' + listas + ' de ' + L.length + '</b></div>' +
+      '<div><span>Puntos por resolver</span><b class="' + (falt ? 'mal' : 'ok') + '">' + falt + '</b></div></div></div>';
+  if(!L.length) h += '<div class="vacio"><b>Todavía no hay empresas</b>Cuando tus contratistas acepten la invitación, salen aquí.</div>';
+  else h += '<div class="tabla-caja"><table class="cum-fis-t"><thead><tr><th>Empresa</th><th>Listo para fiscalización</th><th>Lo que falta</th><th></th></tr></thead><tbody>' + L.map(function(e, i){
+    var f = e.faltan || [];
+    return '<tr class="clic" data-fis="' + i + '"><td><b>' + esc(e.nombre || '') + '</b><small>' + (e.ruc ? 'RUC ' + esc(e.ruc) + ' · ' : '') + _cumPl(e.gente || 0, 'persona', 'personas') + '</small></td>' +
+      '<td><span class="cum-fis-barra ' + _fisCl(e.pct) + '"><i style="width:' + Math.max(0, Math.min(100, e.pct || 0)) + '%"></i></span><b class="cum-fis-pct">' + (e.pct == null ? '—' : e.pct + ' %') + '</b><small>' + (e.ok || 0) + ' de ' + (e.tot || 0) + ' puntos</small></td>' +
+      '<td>' + (!e.detalle ? '<small>Comparte solo sus cifras</small>' : (f.length ? f.slice(0, 4).map(function(t){ return '<span class="pill mal">' + esc(t) + '</span>'; }).join(' ') + (f.length > 4 ? ' <small>y ' + (f.length - 4) + ' más</small>' : '') : '<span class="pill ok">Todo en orden</span>')) + '</td>' +
+      '<td class="num"><button type="button" class="bt sec chico">Ver</button></td></tr>';
+  }).join('') + '</tbody></table></div>';
+  h += '<p class="cum-fis-nota">Se mira lo que está en OBRASST. Que un documento esté subido no prueba que tenga sus firmas: eso lo revisa tu equipo y lo marca aquí. Base: Ley 29783 y su reglamento (DS 005-2012-TR), RM 050-2013-TR y la G.050.</p></div>';
+  caja.innerHTML = h;
+  Array.prototype.forEach.call(caja.querySelectorAll('[data-fis]'), function(tr){ tr.onclick = function(){ var e = L[+tr.getAttribute('data-fis')]; if(e && e.detalle) cumFisHoja(e, j.manda); else toast('Esta empresa comparte solo sus cifras.'); }; });
+}
+function cumFisHoja(e, manda){
+  var it = e.items || [], h = '<div class="cum-fis-cab"><span class="cum-fis-barra ' + _fisCl(e.pct) + '"><i style="width:' + (e.pct || 0) + '%"></i></span><b class="cum-fis-pct">' + (e.pct == null ? '—' : e.pct + ' %') + '</b><small>' + (e.ok || 0) + ' de ' + (e.tot || 0) + ' puntos en orden</small></div>';
+  ['doc', 'reg', 'per'].forEach(function(g){
+    var G = it.filter(function(x){ return x.g === g; }); if(!G.length) return;
+    h += '<h3 class="cum-fis-g">' + esc(CUM_FIS_G[g]) + '</h3><ul class="cum-fis-l">' + G.map(function(x){
+      var E = CUM_FIS_E[x.e] || CUM_FIS_E.falta, rv = x.rev;
+      return '<li><div><b>' + esc(x.n) + '</b>' + (x.d ? '<small>' + esc(x.d) + '</small>' : '') + (rv && rv.estado === 'obs' ? '<small class="cum-fis-obs">Observado: ' + esc(rv.motivo || '') + (rv.por ? ' · ' + esc(rv.por) : '') + '</small>' : '') +
+        (rv && rv.estado === 'ok' ? '<small>Revisado conforme' + (rv.por ? ' · ' + esc(rv.por) : '') + '</small>' : '') + (x.base ? '<small class="cum-fis-base">' + esc(x.base) + '</small>' : '') + '</div>' +
+        '<div class="cum-fis-acc"><span class="pill ' + E[1] + '">' + E[0] + '</span>' +
+        (manda && x.e !== 'na' && x.g !== 'per' ? (rv ? '<button type="button" class="bt sec chico" data-fq="' + esc(x.k) + '">Quitar la revisión</button>' :
+          '<button type="button" class="bt sec chico" data-fo="' + esc(x.k) + '">Observar</button>' + (x.e === 'ok' ? '<button type="button" class="bt sec chico" data-fc="' + esc(x.k) + '">Conforme</button>' : '')) : '') + '</div></li>';
+    }).join('') + '</ul>';
+  });
+  abrirHoja(e.nombre || 'Empresa', 'Lista para fiscalización de SUNAFIL · lo que falta, punto por punto', h);
+  function rev(k, est, mot){
+    cumRpc('sst_cad_fiscaliza_rev', { emp:YO.obra.id, de:e.emp, item:k, estado:est, motivo:mot || '' }).then(function(j){
+      if(!j || !j.ok){ toast(cumMotivo(j)); return; }
+      toast(est === 'obs' ? 'Observado: le sale a la empresa como punto por resolver' : (est === 'ok' ? 'Marcado conforme' : 'Revisión quitada'));
+      cumRpc('sst_cad_fiscaliza', { emp:YO.obra.id }).then(function(k2){ if(!k2 || !k2.ok) return; CUM.ult.fis = k2;
+        var e2 = (k2.empresas || []).filter(function(x){ return String(x.emp) === String(e.emp); })[0];
+        if(CUM.caja && CUM.caja.isConnected && CUM.cual === 'fis') cumFisPintar(CUM.caja, k2);
+        if(e2) cumFisHoja(e2, manda); });
+    }, function(er){ toast(cumMotivo(null, er)); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-fo]'), function(b){ b.onclick = function(){
+    var k = b.getAttribute('data-fo'), x = it.filter(function(y){ return y.k === k; })[0];
+    var li = b.closest('li'), box = document.createElement('div'); box.className = 'cum-fis-mot';
+    box.innerHTML = '<label for="cum-fis-m">¿Qué le falta a «' + esc(x ? x.n : '') + '»?</label><select id="cum-fis-m">' + CUM_FIS_MOT.map(function(m){ return '<option>' + esc(m) + '</option>'; }).join('') + '<option value="">Otro…</option></select>' +
+      '<input id="cum-fis-otro" maxlength="300" placeholder="Escribe el motivo" hidden><button type="button" class="bt chico" id="cum-fis-ok">Observar</button>';
+    var prev = document.querySelector('.cum-fis-mot'); if(prev) prev.remove();
+    li.appendChild(box);
+    $('cum-fis-m').onchange = function(){ $('cum-fis-otro').hidden = !!this.value; if(!this.value) $('cum-fis-otro').focus(); };
+    $('cum-fis-ok').onclick = function(){ var m = $('cum-fis-m').value || $('cum-fis-otro').value.trim(); if(!m){ $('cum-fis-otro').focus(); return; } rev(k, 'obs', m); };
+  }; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-fc]'), function(b){ b.onclick = function(){ rev(b.getAttribute('data-fc'), 'ok'); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-fq]'), function(b){ b.onclick = function(){ rev(b.getAttribute('data-fq'), 'quitar'); }; });
+}
+/* ══ 01/12/2026 · LOS SUPERVISORES SST DE LAS CONTRATISTAS Y SUBCONTRATAS ══════════════════════════════════════════
+   Marcelo: «historial de supervisores… cuánto duró, en qué frente estuvo, cuántas observaciones, tipo una evaluación del
+   supervisor SST… solo tendrá acceso el jefe de SST». Servidor: sst_cad_supervisores (solo el rango jefe). */
+function cumSup(caja){
+  cumPedir('sup', caja, 'sst_cad_supervisores', { emp:YO.obra.id }, function(j){
+    var L = (j.supervisores || []).slice().sort(function(a, b){ return (b.activo - a.activo) || (a.nota - b.nota); });
+    var act = L.filter(function(x){ return x.activo; }), prom = act.length ? Math.round(act.reduce(function(s, x){ return s + (x.nota || 0); }, 0) / act.length) : null;
+    var h = '<div class="tarj"><div class="tarj-cab"><div><h2>Supervisores SST de tus contratistas y subcontratas</h2><p class="sub">Cuánto estuvo cada uno, en qué frentes, sus observaciones (recibidas, levantadas, a tiempo, vencidas) y lo que registró. Solo lo ve el jefe de SST de la obra.</p></div></div>' +
+      '<div class="tarj-cuerpo"><div class="cum-fis-cifras"><div><span>Supervisores en la obra hoy</span><b>' + act.length + '</b></div><div><span>Promedio de su evaluación</span><b class="' + _fisCl(prom) + '">' + (prom == null ? '—' : prom + ' / 100') + '</b></div>' +
+      '<div><span>Ya no están</span><b>' + (L.length - act.length) + '</b></div></div></div>';
+    if(!L.length) h += '<div class="vacio"><b>Todavía no hay supervisores</b>Salen cuando tus contratistas suman a su equipo de SST en OBRASST.</div>';
+    else h += '<div class="tabla-caja"><table class="cum-fis-t"><thead><tr><th>Supervisor</th><th>Empresa</th><th>Tiempo en la obra</th><th>Frentes</th><th>Observaciones</th><th>Registró</th><th>Evaluación</th></tr></thead><tbody>' + L.map(function(x){
+      var o = x.obs || {};
+      return '<tr><td><b>' + esc(x.nombre || '') + '</b>' + (x.activo ? '' : '<small>Ya no está</small>') + '</td><td>' + esc(x.empresa || '') + '<small>' + esc(x.via === 'subcontrata' ? 'Subcontrata' : 'Contratista') + '</small></td>' +
+        '<td>' + ((x.dias || 0) >= 45 ? _cumPl(Math.round(x.dias / 30), 'mes', 'meses') : _cumPl(x.dias || 0, 'día', 'días')) +
+          '<small>' + esc(fechaLarga(x.desde)) + ' – ' + (x.hasta ? esc(fechaLarga(x.hasta)) : 'hoy') + '</small></td>' +
+        '<td>' + ((x.frentes || []).length ? x.frentes.map(function(f){ return '<span class="pill gris">' + esc(f) + '</span>'; }).join(' ') : '<small>—</small>') + '</td>' +
+        '<td>' + (o.recibidas || 0) + ' recibidas<small>' + (o.levantadas || 0) + ' levantadas · ' + (o.a_tiempo || 0) + ' a tiempo' + (o.vencidas ? ' · <b style="color:var(--mal)">' + o.vencidas + ' vencidas</b>' : '') + '</small></td>' +
+        '<td>' + (x.reportes || 0) + ' reportes<small>' + (x.inspecciones || 0) + ' inspecciones</small></td>' +
+        '<td><span class="cum-fis-barra ' + _fisCl(x.nota) + '"><i style="width:' + (x.nota || 0) + '%"></i></span><b class="cum-fis-pct">' + (x.nota == null ? '—' : x.nota) + '</b><small>' + (x.a_tiempo_pct != null ? x.a_tiempo_pct + ' % a tiempo · ' : '') + 'actividad ' + (x.actividad || 0) + '</small></td></tr>';
+    }).join('') + '</tbody></table></div>';
+    h += '<p class="cum-fis-nota">La evaluación: 60 % lo que levantó a tiempo de lo que le tocó y 40 % lo que registra al mes (reportes e inspecciones); cada observación vencida que tiene abierta resta 10. Sale de lo que hay en OBRASST.</p></div>';
+    caja.innerHTML = h;
+  });
+}
 function _cumCss(){
   if($('cum-css')) return;
   var s = document.createElement('style'); s.id = 'cum-css';
   s.textContent = [
+    /* 01/12/2026 · la lista para fiscalización */
+    '.cum-fis-cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.cum-fis-cifras div{border:1px solid var(--raya);border-radius:10px;padding:12px 14px;display:grid;gap:4px}',
+    '.cum-fis-cifras span{font-size:12.5px;color:var(--gris)}.cum-fis-cifras b{font-size:24px;font-weight:700}.cum-fis-cifras b.ok{color:var(--ok)}.cum-fis-cifras b.ojo{color:var(--ojo)}.cum-fis-cifras b.mal{color:var(--mal)}',
+    '@media (max-width:700px){.cum-fis-cifras{grid-template-columns:1fr}}',
+    '.cum-fis-t td small{display:block;color:var(--gris);font-size:12px;margin-top:2px}.cum-fis-t td .pill{margin:2px 2px 2px 0}',
+    '.cum-fis-barra{display:inline-block;vertical-align:middle;width:110px;height:8px;border-radius:99px;background:var(--raya);overflow:hidden;margin-right:8px}.cum-fis-barra i{display:block;height:100%;background:var(--gris)}',
+    '.cum-fis-barra.ok i{background:var(--ok)}.cum-fis-barra.ojo i{background:var(--ojo)}.cum-fis-barra.mal i{background:var(--mal)}.cum-fis-pct{font-variant-numeric:tabular-nums}',
+    '.cum-fis-nota{font-size:12.5px;color:var(--gris);padding:12px 16px;margin:0}.cum-fis-cab{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}.cum-fis-cab small{color:var(--gris)}',
+    '.cum-fis-g{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--gris);margin:18px 0 6px}.cum-fis-l{list-style:none;margin:0;padding:0;display:grid}',
+    '.cum-fis-l li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 0;border-bottom:1px solid var(--raya)}.cum-fis-l li>div:first-child{display:grid;gap:2px;flex:1 1 240px}',
+    '.cum-fis-l small{color:var(--gris);font-size:12.5px}.cum-fis-l .cum-fis-obs{color:var(--mal)}.cum-fis-l .cum-fis-base{font-size:11.5px}.cum-fis-acc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
+    '.cum-fis-mot{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0}.cum-fis-mot label{flex-basis:100%;font-size:13px}.cum-fis-mot select,.cum-fis-mot input{width:auto;flex:1 1 200px}',
     '.rej.cum-cifras{grid-template-columns:repeat(4,minmax(0,1fr))}@media (max-width:1000px){.rej.cum-cifras{grid-template-columns:repeat(2,minmax(0,1fr))}}',
     '.cum-filtros{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--raya)}',
     '.cum-filtros input[type=search]{flex:1 1 220px;min-width:0;max-width:340px}.cum-filtros select{width:auto;min-width:160px;max-width:100%}',
