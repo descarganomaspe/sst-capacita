@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OBRASST para gerencia</title>
+<meta name="description" content="OBRASST: la seguridad de tu obra, en el celular y en la oficina. Mira el video en un minuto.">
+<link rel="icon" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0E1B2C;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
+.top{width:100%;max-width:460px;display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:2px;font-size:18px;margin-bottom:14px}
+.top img{width:34px;height:34px;border-radius:8px}
+.caja{position:relative;width:100%;max-width:460px;aspect-ratio:9/16;max-height:72vh;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.son{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#F5B700;color:#0E1B2C;border:0;border-radius:30px;padding:10px 18px;font-weight:800;font-size:15px;cursor:pointer}
+.son[hidden]{display:none}
+.cta{width:100%;max-width:460px;display:grid;gap:10px;margin-top:16px}
+.cta a{display:block;text-align:center;text-decoration:none;font-weight:800;font-size:16px;border-radius:12px;padding:14px}
+.cta .wa{background:#F5B700;color:#0E1B2C}
+.cta .web{border:2px solid rgba(255,255,255,.35);color:#fff}
+small{display:block;margin-top:14px;color:#9FB2C0;font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="top"><img src="favicon-192.png" alt="">OBRASST</div>
+<div class="caja">
+  <video id="v" src="https://descarganomaspe.github.io/sst-capacita/videos/obrasst-gerencia.mp4"
+         poster="https://descarganomaspe.github.io/sst-capacita/videos/obrasst-gerencia.jpg"
+         autoplay muted playsinline controls preload="auto"></video>
+  <button class="son" id="son" type="button">🔊 Activar sonido</button>
+</div>
+<div class="cta">
+  <a class="wa" href="https://wa.me/51967991730?text=Hola%20Marcelo%2C%20vi%20el%20video%20de%20OBRASST%20y%20quiero%20una%20demo">Quiero una demo por WhatsApp</a>
+  <a class="web" href="/">Conocer OBRASST</a>
+</div>
+<small>info@obrasstapp.com · +51 967 991 730</small>
+<script>
+(function(){
+  var v=document.getElementById('v'), b=document.getElementById('son');
+  var p=v.play(); if(p&&p.catch) p.catch(function(){});
+  b.addEventListener('click',function(){ v.muted=false; v.currentTime=0; v.play(); b.hidden=true; });
+  v.addEventListener('volumechange',function(){ if(!v.muted) b.hidden=true; });
+})();
+</script>
+</body>
+</html>
