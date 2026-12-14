@@ -174,6 +174,87 @@ function cadMatrizDocs(abajo){
     Array.prototype.forEach.call(document.querySelectorAll('#hoja-cuerpo tr[data-mat]'), function(tr){ tr.onclick = function(){ cadDocsDe(tr.getAttribute('data-mat')); }; });
   });
 }
+/* ══ 14/12/2026 · LA MATRIZ DE SEGUIMIENTO DE UNA SUBCONTRATA, EN VIVO ═════════════════════════════════════════════════
+   Marcelo: «que sea automático el informe de las subcontratas hacia la central: se capacita al trabajador de la subcontrata,
+   se actualiza la matriz y la central automáticamente ve su matriz actualizada». La matriz se arma aquí con lo que la
+   subcontrata tiene HOY en su OBRASST (sst_cad_matseg): la misma de ella, con su Excel. Mientras está abierta, se vuelve a
+   pedir cada minuto: lo que rinde su gente aparece solo. Sin las respuestas ni las firmas (eso es de ella). */
+var CAD_MS = { enlace:'', per:'', j:null, reloj:null };
+CAD_MOTIVO.sin_detalle = 'Esa empresa te comparte solo sus cifras: para ver su matriz tiene que darte «cifras y detalle».';
+function cadMatsegDe(enlace, nombre){
+  CAD_MS.enlace = enlace; CAD_MS.j = null;
+  if(!CAD_MS.per){ try{ CAD_MS.per = localStorage.getItem('obrasst_portal_rcap_per') || 'trim'; }catch(_e){ CAD_MS.per = 'trim'; } }
+  abrirHoja('Matriz de seguimiento' + (nombre ? ' · ' + cadCorto(nombre) : ''), 'Cargando…', '<div class="vacio">Cargando su matriz…</div>', '', { ancha:true, id:'cad-ms-' + enlace });
+  var traerla = function(silencio){
+    return Promise.all([sbRpc('sst_cad_matseg', { p:{ enlace:enlace } }), (typeof cargarEvPDF === 'function' ? cargarEvPDF() : null)]).then(function(R){
+      if(!HOJA.abierta || HOJA.id !== 'cad-ms-' + enlace) return;
+      var j = R[0];
+      if(!j || !j.ok){ if(!silencio) $('hoja-cuerpo').innerHTML = '<div class="aviso mal">' + esc(cadMotivo(j)) + '</div>'; return; }
+      CAD_MS.j = j; CAD_MS.t = Date.now(); cadMatsegPintar();
+    }, function(e){ if(!silencio && HOJA.abierta && HOJA.id === 'cad-ms-' + enlace) $('hoja-cuerpo').innerHTML = '<div class="aviso mal">' + esc(cadMotivo(null, e)) + '</div>'; });
+  };
+  clearInterval(CAD_MS.reloj);
+  CAD_MS.reloj = setInterval(function(){
+    if(!HOJA.abierta || HOJA.id !== 'cad-ms-' + enlace){ clearInterval(CAD_MS.reloj); return; }
+    if(!document.hidden) traerla(true);
+  }, 60000);
+  traerla(false);
+}
+/* lo que llegó del servidor, como lo arma la matriz de la propia obra (_pregEnt) */
+function _cadMsEnt(j){
+  var rg = RCAP.rango(CAD_MS.per, HOY), d = new Date();
+  var cons = (j.cons || []).slice();
+  if(typeof gesCapDeFilas === 'function') cons = cons.concat(gesCapDeFilas(j.ges || []));
+  (j.asis || []).forEach(function(a){
+    if(!a || !a.tema) return;
+    var hs = (parseFloat(a.minutos) || 0) / 60, dia = (typeof _diaLima === 'function') ? _diaLima(a.inicio) : String(a.inicio || '').slice(0, 10);
+    (a.m || []).forEach(function(m){ if(!m || !m.nombre) return;
+      cons.push({ fecha:dia, trabajador:m.nombre, dni:m.doc || '', cargo:'', tema:a.tema, tipo:(a.tipo === 'taller' ? 'taller' : 'asistencia'), resultado:'completado',
+        folio:'AS-' + String(a.id).replace(/[^A-Za-z0-9]/g, '').slice(-6).toUpperCase(), ev:a.dicta || '', hs:hs || null, detalle:{ evaluador:a.dicta || '', horas:hs || null, via:'asistencia' } }); });
+  });
+  return {
+    empresa:{ razon:j.razon || cadCorto(j.nombre || ''), ruc:j.ruc || '', obra:(typeof nombreObraP === 'function' ? nombreObraP() : ((YO.obra || {}).nombre || '')), responsable:'' },
+    trabajadores:(j.trab || []).map(function(t){ return { id:t.id, nombre:t.nombre, dni:t.dni, cargo:t.puesto, empresa:t.contrata, frente:t.area, estatus:t.estatus || 'activo',
+      desde:t.estatus_desde || '', ingreso:t.ingreso || '', hist:Array.isArray(t.historial) ? t.historial : [], ubicacion:t.ubicacion || '' }; }),
+    constancias:cons, programadas:RCAP.programadasDe(j.prog || []),
+    hoy:HOY, desde:rg.desde, hasta:rg.hasta, hora:('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2), por:cadYo()
+  };
+}
+function cadMatsegPintar(){
+  var j = CAD_MS.j, c = $('hoja-cuerpo'); if(!j || !c) return;
+  var ent = _cadMsEnt(j), D;
+  try{ D = RCAP.preparar(ent); }catch(e){ c.innerHTML = '<div class="aviso mal">No se pudo armar su matriz: ' + esc((e && e.message) || e) + '</div>'; return; }
+  var ses = D.ses || [], gente = D.gente || [], rend = 0, falta = 0, desap = 0;
+  gente.forEach(function(p){ ses.forEach(function(s){ var x = p.cel[s.k]; if(!x) return; if(x.t === 'nota' || x.t === 'si') rend++; if(x.t === 'falto') falta++; if((x.t === 'nota' && !x.ok) || x.t === 'no') desap++; }); });
+  $('hoja-s').textContent = 'En vivo desde su OBRASST · ' + (ent.trabajadores.length) + (ent.trabajadores.length === 1 ? ' persona' : ' personas') + ' · actualizada a las ' + ent.hora;
+  var h = '<div class="seg" role="tablist" aria-label="Periodo">' + RCAP.PERIODOS.map(function(x){ return '<button type="button" role="tab" data-ms-per="' + x[0] + '"' + (CAD_MS.per === x[0] ? ' class="on" aria-selected="true"' : ' aria-selected="false"') + '>' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
+    '<div class="rej cad-cifras">' + cifra('Capacitaciones', String(ses.length), 'en el periodo', '') + cifra('Rendidas', String(rend), 'evaluaciones y asistencias', rend ? 'ok' : '') +
+    cifra('Faltaron', String(falta), 'les tocaba y no la rindieron', falta ? 'ojo' : '') + cifra('Desaprobadas', String(desap), 'por volver a rendir', desap ? 'mal' : '') + '</div>' +
+    '<div id="cad-ms-grid"></div><p class="cad-nota">Es la matriz de la subcontrata, tal como la tiene en su OBRASST: cada evaluación que rinde su gente (en la app o por el QR) y lo que registra a mano llegan solos, sin que te mande nada. ' +
+    (j.asis ? 'Cuenta también lo dictado con «Asistencia con QR» (ella lo eligió). ' : '') + 'Las respuestas y las firmas se quedan en su OBRASST.</p>';
+  var g = document.querySelector('#cad-ms-grid .seg-caja'), sp = g ? [g.scrollTop, g.scrollLeft] : null;
+  c.innerHTML = h;
+  var grid = $('cad-ms-grid');
+  if(typeof pintarGridSegP === 'function'){
+    pintarGridSegP(grid, D);
+    /* aquí no se abren las evaluaciones (son de la subcontrata): solo se ve */
+    grid.onclick = function(ev){ if(ev.target.closest('.seg-n,.seg-p,.seg-c')) toast('La evaluación con sus respuestas la ve la subcontrata en su OBRASST. Aquí ves la nota y la fecha.'); };
+    var ff = $('seg-f'), qq = $('seg-q');
+    if(ff) ff.onchange = function(){ PREG.soloF = ff.checked; cadMatsegPintar(); };
+    if(qq) qq.oninput = function(){ PREG.q = qq.value; var pos = qq.selectionStart; cadMatsegPintar(); var q2 = $('seg-q'); if(q2){ q2.focus(); try{ q2.setSelectionRange(pos, pos); }catch(_s){} } };
+    if(sp){ var n = document.querySelector('#cad-ms-grid .seg-caja'); if(n){ n.scrollTop = sp[0]; n.scrollLeft = sp[1]; } }
+  }
+  Array.prototype.forEach.call(c.querySelectorAll('[data-ms-per]'), function(b){ b.onclick = function(){ CAD_MS.per = b.getAttribute('data-ms-per'); cadMatsegPintar(); }; });
+  var pie = $('hoja-pie'); if(!pie){ $('hoja').insertAdjacentHTML('beforeend', '<div class="hoja-pie" id="hoja-pie"></div>'); pie = $('hoja-pie'); }
+  pie.innerHTML = '<button type="button" class="bt" id="cad-ms-xls">Descargar su matriz (Excel)</button>';
+  $('cad-ms-xls').onclick = function(){
+    try{
+      var R = RCAP.armar(_cadMsEnt(CAD_MS.j));
+      bajarBlob(R.blob, RCAP.nombreArchivo(cadCorto(CAD_MS.j.nombre || 'subcontrata'), RCAP.rango(CAD_MS.per, HOY), HOY));
+      toast('Listo: su matriz, con ' + R.numeros.kpi.personas + ' personas y ' + R.numeros.kpi.capacitaciones + ' capacitaciones.');
+    }catch(e){ toast('No se pudo armar el Excel: ' + ((e && e.message) || e)); }
+  };
+}
 /* los documentos que se le piden a una empresa (portal/arriba.js, arrDocs) */
 function cadDocsDe(enlace){
   var ir = function(){ if(typeof arrDocs === 'function') arrDocs(enlace); else toast('No se pudo abrir. Revisa tu conexión.'); };
@@ -704,7 +785,7 @@ function cadVerEmpresa(id){
     if(l.ve !== 'detalle') h += '<p class="cad-nota">Este enlace te da las cifras. La lista de su personal y sus ATS se ven cuando esa empresa te da «cifras y detalle».</p>';
     $('hoja-cuerpo').innerHTML = h;
     var manda = (cadIni() || {}).rango !== 'supervisor';
-    var pie = (l.modo === 'observa' ? '<button type="button" class="bt" id="cad-e-obs">＋ Observar</button>' : '') + '<button type="button" class="bt sec" id="cad-e-docs">📄 Sus documentos</button><button type="button" class="bt sec" id="cad-e-lista">Ver sus observaciones</button>' +
+    var pie = (l.modo === 'observa' ? '<button type="button" class="bt" id="cad-e-obs">＋ Observar</button>' : '') + '<button type="button" class="bt sec" id="cad-e-ms">▦ Su matriz de seguimiento</button><button type="button" class="bt sec" id="cad-e-docs">📄 Sus documentos</button><button type="button" class="bt sec" id="cad-e-lista">Ver sus observaciones</button>' +
       (l.cel ? '<a class="bt sec" target="_blank" rel="noopener" href="' + esc(_cadWA(l.cel, 'Hola' + (l.contacto ? ' ' + String(l.contacto).split(' ')[0] : '') + ', te escribo por ' + ((YO.obra || {}).nombre || 'la obra') + '.')) + '">WhatsApp</a>' : '') +
       (manda ? '<button type="button" class="bt mal" id="cad-e-fin">Terminar el enlace</button>' : '');
     var cp = $('hoja-pie');
@@ -717,6 +798,7 @@ function cadVerEmpresa(id){
     ], j.personal, { orden:'n', unidad:'personas', archivo:'personal-' + String(cadCorto(l.nombre)).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40), vacio:'Sin personal registrado', vacioSub:'Cuando esa empresa cargue su personal en OBRASST, aparece aquí.' });
     if($('cad-e-obs')) $('cad-e-obs').onclick = function(){ cadNuevaObs(id); };
     if($('cad-e-docs')) $('cad-e-docs').onclick = function(){ cadDocsDe(id); };
+    if($('cad-e-ms')) $('cad-e-ms').onclick = function(){ cadMatsegDe(id, l0.nombre); };
     if($('cad-e-insp')) sbGet('sst_inspeccion?empresa=eq.' + encodeURIComponent((YO.obra || {}).id) + '&inspeccionada=not.is.null&select=tipo,fecha,resultado,inspector,inspeccionada&order=fecha.desc&limit=500').then(function(L){
       var k = _cadNomK(cadCorto(l0.nombre)), M = (L || []).filter(function(r){ return _cadNomK(r.inspeccionada) === k; }), mes = (typeof MES === 'string' ? MES : '');
       var z = $('cad-e-insp'); if(!z) return;

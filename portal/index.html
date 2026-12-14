@@ -20486,7 +20486,11 @@ function planesHoja(){
 var GES_CAP_MATRIZ = { capacitacion:1, induccion:1, entrenamiento:1, taller:1 };
 function gesCapComoCons(soloFecha){
   if(!YO || !YO.obra) return Promise.resolve([]);
-  return traer('sst_doc', '&select=id,hoja,nota&hoja=eq.ges-act&order=creado.desc', 2000).then(function(rows){
+  return traer('sst_doc', '&select=id,hoja,nota&hoja=eq.ges-act&order=creado.desc', 2000).then(function(rows){ return gesCapDeFilas(rows, soloFecha); }, function(){ return []; });
+}
+/* 14/12/2026 · lo mismo, de filas ya traídas (la matriz de una subcontrata, que llega del servidor: sst_cad_matseg) */
+function gesCapDeFilas(rows, soloFecha){
+  {
     var out=[];
     (rows||[]).forEach(function(r){
       if(!r || (r.hoja && r.hoja!=='ges-act')) return;
@@ -20503,7 +20507,7 @@ function gesCapComoCons(soloFecha){
       });
     });
     return out;
-  }, function(){ return []; });
+  }
 }
 /* 14/12/2026 · SINCRONÍA: las capacitaciones dictadas con «Asistencia con QR» (sst_asist, tipo capacitación, inducción,
    entrenamiento o taller) también entran a la matriz de seguimiento: quien marcó su asistencia (y no fue quitado) la tiene
@@ -23718,7 +23722,7 @@ function cargarCentral(){
    Aquí va solo lo que hace falta desde el arranque: saber si esta obra tiene algo en la cadena (para el menú y sus
    contadores), y la invitación que llega en la dirección (…/?cad=<ficha>). Lo demás es portal/cadena.js, que se
    pide al abrir sus secciones. Sin el SQL en el servidor (sql/2026-10-25-cadena.sql), nada de esto aparece. */
-var CADENA_VER='79d55f54a6';   /* lo pone armar.py: el hash de portal/cadena.js */
+var CADENA_VER='15b6330d71';   /* lo pone armar.py: el hash de portal/cadena.js */
 var _CAD_CARGA=null;
 function cargarCadena(){
   if(typeof cadPintar==='function') return Promise.resolve(true);
@@ -23856,7 +23860,7 @@ function linVistasDe(g){ g = +g || 0; return LIN_VISTAS.filter(function(v){ retu
 /* 15/10/2026 · lote 12 · EL INFORME DE LAS SUBCONTRATAS Y LOS ESTÁNDARES (portal/informe-sub.js, que necesita portal/cadena.js):
    lo que pido (armar, publicar, el tablero, revisar, el ZIP, el año) y lo que me piden (llenar y presentar); los estándares y
    boletines de la principal (acuse, difusión con firma, quién lo vio). Servidor: sql/2026-11-26-informe.sql */
-var INFSUB_VER='1ca7e80784';   /* lo pone armar.py: el hash de portal/informe-sub.js */
+var INFSUB_VER='b992f41cfc';   /* lo pone armar.py: el hash de portal/informe-sub.js */
 var _INFSUB_CARGA=null;
 function cargarInfSub(){
   if(typeof iswPintar==='function') return Promise.resolve(true);

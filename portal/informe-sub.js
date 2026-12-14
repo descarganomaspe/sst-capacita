@@ -35,7 +35,9 @@ var ISB_FUENTES = [
   ['asis:parada', 'Paradas de seguridad'], ['asis:otra', 'Otras reuniones'],
   ['herramientas', 'Revisión del mes de herramientas y equipos'], ['equipos', 'Inspecciones de equipos con QR'], ['inspecciones', 'Inspecciones de obra'],
   ['epp', 'Entregas de EPP'], ['reportes', 'Reportes de actos y condiciones'], ['incidentes', 'Incidentes y accidentes'], ['est', 'Estándares difundidos'],
-  ['programa', 'Lo programado del mes (su programa anual)'], ['objetivos', 'Sus objetivos y metas']
+  ['programa', 'Lo programado del mes (su programa anual)'], ['objetivos', 'Sus objetivos y metas'],
+  /* 14/12/2026 · las capacitaciones evaluadas: lo de su matriz de seguimiento, solo (sql/2026-12-14-matseg-subcontratas.sql) */
+  ['evaluaciones', 'Capacitaciones evaluadas (su matriz de seguimiento)']
 ];
 var ISB_DATOS = [['hht', 'Horas hombre trabajadas'], ['trab', 'Trabajadores'], ['acc', 'Accidentes'], ['numero', 'Un número'], ['texto', 'Un texto']];
 var ISB_FORMATOS = [['pdf', 'PDF'], ['excel', 'Excel'], ['word', 'Word'], ['foto', 'Foto']];
@@ -144,7 +146,8 @@ var ISB_PLANTILLAS = {
     { k:'asistencia', n:'Registro de asistencia', items:[
       { k:'charlas', n:'Charlas de inicio de jornada', tipo:'app', fuente:'asis:charla', min:20, papel:true },
       { k:'difusiones', n:'Difusiones', tipo:'app', fuente:'asis:difusion', min:2, papel:true },
-      { k:'capacitaciones', n:'Capacitaciones', tipo:'app', fuente:'asis:capacitacion', min:1, papel:true }] },
+      { k:'capacitaciones', n:'Capacitaciones', tipo:'app', fuente:'asis:capacitacion', min:1, papel:true },
+      { k:'evaluadas', n:'Capacitaciones evaluadas (su matriz de seguimiento)', tipo:'app', fuente:'evaluaciones', min:0, papel:false, ayuda:'Entran solas: cada evaluación que rinde su gente (en la app o por el QR) y lo que registra a mano. Su matriz completa se ve en «Empresas de la obra».' }] },
     { k:'cinsp', n:'Inspecciones', items:[
       { k:'herramientas', n:'Revisión del mes de herramientas y equipos', tipo:'app', fuente:'herramientas', min:0, papel:true, ayuda:'Se mide contra todos sus equipos con QR.' },
       { k:'equipos', n:'Inspecciones de equipos con QR', tipo:'app', fuente:'equipos', min:4, papel:true },
