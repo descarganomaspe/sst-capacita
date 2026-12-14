@@ -5161,7 +5161,7 @@ var MENU_ESENCIAL = [
   { g:'Supervisión', v:['cad', 'cad-obs', 'cad-inf', 'cad-est'] },
   /* 16/11/2026 · el chat de la obra y la videollamada */
   { g:'Comunicación', v:['chat', 'llamada'] },
-  { g:'Mi gente', v:[['personal','personas'], 'cred', ['registro','matriz'], 'instructivo', 'emo', 'sctr'] },
+  { g:'Mi gente', v:[['personal','personas'], 'cred', ['registro','matriz'], 'emo', 'sctr'] },
   { g:'EPP y almacén', v:[['kardex','epp'], 'eppobra', 'reqs', 'quimicos'] },
   { g:'Cumplimiento e informes', v:['aud', 'cert', 'os', 'comite', 'acc', 'informe', 'ambiente'] },
   { g:'Contratistas y proveedores', v:[{ id:'os', tab:'cont', n:'Mis contratistas', ic:'🤝' }, { id:'os', tab:'mkt', n:'Pedir lo que me falta', ic:'🛒' }] }
@@ -8749,7 +8749,8 @@ function pintarRegistroP(caja){
        '<div class="acciones" style="justify-content:flex-start;flex-wrap:wrap;margin-top:10px"><button type="button" class="bt" id="preg-bajar">Descargar la matriz de seguimiento (Excel)</button>' +
        '<button type="button" class="bt sec" id="preg-zip-cap">Evaluaciones resueltas · una por capacitación (ZIP)</button>' +
        '<button type="button" class="bt sec" id="preg-zip-per">Evaluaciones resueltas · una por trabajador (ZIP)</button></div>' +
-       '<p class="ayuda" style="margin:6px 0 0">Las evaluaciones resueltas llevan lo que respondió cada uno, su nota y su firma.</p></div>';
+       '<p class="ayuda" style="margin:6px 0 0">Las evaluaciones resueltas llevan lo que respondió cada uno, su nota y su firma.</p>' +
+       '<label class="check" style="margin:10px 0 0"><input type="checkbox" id="preg-asis"' + ((MATSEG_CFG.v && MATSEG_CFG.v.asis) ? ' checked' : '') + '><span>Contar también lo dictado con «Asistencia con QR» (capacitaciones sin evaluación: quien marcó, la tiene). Es de la obra: vale en la web y en la app.</span></label></div>';
   var VS = [['trab', 'Por trabajador'], ['cap', 'Por capacitación'], ['falta', 'Quién falta'], ['puesto', 'Al día según su puesto']];
   if(!VS.some(function(x){ return x[0] === PREG.vista; })) PREG.vista = 'trab';
   h += '<div class="seg seg-4 matseg-v" role="tablist" aria-label="Qué ver de la matriz" style="margin:4px 0 14px">' + VS.map(function(x){
@@ -8773,6 +8774,9 @@ function pintarRegistroP(caja){
     $('preg-p-' + x[0]).onclick = function(){ PREG.per = x[0]; try{ localStorage.setItem('obrasst_portal_rcap_per', x[0]); }catch(_e){} pintarRegistroP(caja); };
   });
   pintarGridSegP($('t-reg-grid'), D);
+  var _pa = $('preg-asis'); if(_pa) _pa.onchange = function(){ var on = _pa.checked; _pa.disabled = true;
+    matsegCfgPoner('asis', on).then(function(){ toast(on ? 'Listo: lo dictado con asistencia por QR cuenta en la matriz' : 'Listo: solo cuentan las evaluaciones y lo registrado'); if(VISTA.recargar) VISTA.recargar(); },
+      function(){ _pa.checked = !on; _pa.disabled = false; toast('No se pudo guardar. Revisa tu conexión y tu permiso sobre la obra.'); }); };
   $('preg-zip-cap').onclick = function(){ bajarEvsZipP(rg.desde, rg.hasta, 'cap', this); };
   $('preg-zip-per').onclick = function(){ bajarEvsZipP(rg.desde, rg.hasta, 'persona', this); };
   $('preg-bajar').onclick = function(){
@@ -9654,13 +9658,18 @@ function vistaInduccion(caja){
   caja.innerHTML='<div class="seg" role="tablist" aria-label="Inducción">'+
     '<button type="button" role="tab" id="pi-t-gente" aria-selected="'+(tab==='gente')+'" class="'+(tab==='gente'?'on':'')+'">El personal nuevo</button>'+
     '<button type="button" role="tab" id="pi-t-docs" aria-selected="'+(tab==='docs')+'" class="'+(tab==='docs'?'on':'')+'">Las difusiones y sus documentos</button>'+
-    '<button type="button" role="tab" id="pi-t-firm" aria-selected="'+(tab==='firm')+'" class="'+(tab==='firm'?'on':'')+'">Documentos firmados</button></div>'+
+    '<button type="button" role="tab" id="pi-t-firm" aria-selected="'+(tab==='firm')+'" class="'+(tab==='firm'?'on':'')+'">Documentos firmados</button>'+
+    /* 14/12/2026 · Marcelo: «en la inducción debería estar el instructivo, no aparte» */
+    '<button type="button" role="tab" id="pi-t-rpi" aria-selected="'+(tab==='rpi')+'" class="'+(tab==='rpi'?'on':'')+'">🦺 Instructivo de riesgos por puesto</button></div>'+
     '<div id="pi-cuerpo"></div>';
   $('pi-t-gente').onclick=function(){ if(PINDG.tab!=='gente'){ PINDG.tab='gente'; vistaInduccion(caja); } };
   $('pi-t-docs').onclick=function(){ if(PINDG.tab!=='docs'){ PINDG.tab='docs'; vistaInduccion(caja); } };
   $('pi-t-firm').onclick=function(){ if(PINDG.tab!=='firm'){ PINDG.tab='firm'; vistaInduccion(caja); } };
+  $('pi-t-rpi').onclick=function(){ if(PINDG.tab!=='rpi'){ PINDG.tab='rpi'; vistaInduccion(caja); } };
   var ac=$('acciones'); if(ac) ac.innerHTML='';
-  if(tab==='docs') _pindDocs($('pi-cuerpo')); else if(tab==='firm') _pdifuVista($('pi-cuerpo')); else _pindGente($('pi-cuerpo'));
+  if(tab==='docs') _pindDocs($('pi-cuerpo')); else if(tab==='firm') _pdifuVista($('pi-cuerpo'));
+  else if(tab==='rpi'){ VISTA.recargar=null; cargando($('pi-cuerpo')); rpiwIr('rpiwVista', $('pi-cuerpo')); }
+  else _pindGente($('pi-cuerpo'));
 }
 /* ══ 01/10/2026 · LOS DOCUMENTOS QUE CADA TRABAJADOR LEYÓ Y FIRMÓ ══════
    Marcelo: «sin llenar cada registro de difusión … todo digital». El
@@ -19927,7 +19936,7 @@ var V = {
            pintar:function(caja){ cargando(caja); ipetsIr('vistaIpercLB', caja); }, tablas:['sst_doc']},
   pets:   {id:'pets', g:'Registros', ic:'📘', n:'PETS', s:'Los procedimientos escritos de trabajo seguro de la obra, paso a paso: personal, EPP, equipos, procedimiento y restricciones, con el logo de tu empresa, su índice y sus firmas',
            pintar:function(caja){ cargando(caja); ipetsIr('vistaPets', caja); }, tablas:['sst_doc']},
-  ind:    {id:'induccion', g:'Capacitación', ic:'📘', n:'Inducción', s:'El personal nuevo, tema por tema con su firma, los documentos de cada difusión y los que cada trabajador leyó y firmó', pintar:vistaInduccion, tablas:['sst_ind_item', 'sst_ind_reg', 'sst_difusion']},
+  ind:    {id:'induccion', g:'Capacitación', ic:'📘', n:'Inducción', s:'El personal nuevo, tema por tema con su firma, los documentos de cada difusión, el instructivo de riesgos de cada puesto y lo que cada trabajador leyó y firmó', pintar:vistaInduccion, tablas:['sst_ind_item', 'sst_ind_reg', 'sst_difusion']},
   /* 05/10/2026 · el cartel de cargos de la app: designar la brigada, el comité, el sub-comité y el supervisor SST */
   cargos: {id:'cargos', g:'Mi obra', ic:'🖼', n:'Brigada y carteles', s:'El cartel con fotos de la brigada, del comité o del supervisor de SST y de los responsables de área, cada uno con su función · el comité viene de su padrón; la designación es la misma de la app', pintar:vistaCargos, tablas:['sst_trabajador']},
   /* 07/10/2026 · «más por la web» (portal/mas.js): lo que solo estaba en la app */
@@ -20003,7 +20012,7 @@ var V = {
         pintar:function(caja){ cargando(caja); chwIr('chwVista', caja); }, tablas:[]},
   /* 16/11/2026 · el instructivo de riesgos del puesto y su registro de entrega (portal/instructivo.js: el PDF de la app, tal cual) */
   instructivo:{id:'instructivo', g:'Capacitación', ic:'🧩', n:'Instructivo de riesgos del puesto', s:'Los peligros, riesgos y controles de cada puesto, con la declaración del trabajador: le llega en su inducción y lo firma en su celular. Y el registro de entrega del mes, con las firmas',
-               pintar:function(caja){ cargando(caja); rpiwIr('rpiwVista', caja); }, tablas:['sst_ind_reg']},
+               pintar:function(caja){ PINDG.tab='rpi'; vistaInduccion(caja); }, tablas:['sst_ind_reg'], dentro:'induccion'},
   /* 12/11/2026 · Orden 18 Etapa 1: prototipo interno Peligros del sitio (portal/peligros-sitio.js, sin tocar index.html ni publicar IGN) */
   peligrosSitio:{id:'peligros-sitio', g:'Registros', ic:'🗺️', n:'Peligros del sitio (prototipo)', s:'Prototipo interno Etapa 1: altitud estimada Terrarium y proximidad IGN sin guardar filas IPERC sin confirmación',
                  pintar:function(caja){ cargando(caja); psIr('vistaPeligrosSitio', caja); }, tablas:[]},
@@ -20489,8 +20498,26 @@ function gesCapComoCons(soloFecha){
    ✓, aunque no haya rendido una evaluación. Antes no llegaban: se dictaban y la matriz decía que faltaban. */
 var ASIS_EN_MATRIZ = { capacitacion:1, induccion:1, entrenamiento:1, taller:1 };
 function _diaLima(t){ try{ return new Date(t).toLocaleString('sv-SE', { timeZone:'America/Lima' }).slice(0, 10); }catch(_e){ return String(t || '').slice(0, 10); } }
+/* 14/12/2026 · Marcelo: «no lo quiero por el momento, o quizás colocarlo como opción». Es una OPCIÓN de la obra (sst_estado
+   «matseg» = { asis:true }), apagada si nadie la prende: la misma en la web y en la app */
+var MATSEG_CFG = { obra:'', v:null, p:null, t:0 };
+function matsegCfg(){
+  if(!YO || !YO.obra) return Promise.resolve({});
+  var de = String(YO.obra.id);
+  if(MATSEG_CFG.obra === de && MATSEG_CFG.v && Date.now() - MATSEG_CFG.t < 60000) return Promise.resolve(MATSEG_CFG.v);
+  if(MATSEG_CFG.obra === de && MATSEG_CFG.p) return MATSEG_CFG.p;
+  MATSEG_CFG.obra = de; MATSEG_CFG.v = null;
+  MATSEG_CFG.p = estadoLeerP('matseg').then(function(f){ var v = (f && f.valor && typeof f.valor === 'object') ? f.valor : {}; if(MATSEG_CFG.obra === de){ MATSEG_CFG.v = v; MATSEG_CFG.t = Date.now(); MATSEG_CFG.p = null; } return v; }, function(){ MATSEG_CFG.p = null; return {}; });
+  return MATSEG_CFG.p;
+}
+function matsegCfgPoner(k, val){
+  return matsegCfg().then(function(v){ var n = {}; for(var x in v) n[x] = v[x]; n[k] = val; return estadoEscribirP('matseg', n).then(function(){ MATSEG_CFG.v = n; MATSEG_CFG.t = Date.now(); return n; }); });
+}
 function asisComoCons(soloFecha){
   if(!YO || !YO.obra) return Promise.resolve([]);
+  return matsegCfg().then(function(cfg){ if(!cfg || !cfg.asis) return []; return _asisComoCons(soloFecha); });
+}
+function _asisComoCons(soloFecha){
   var E = _enc(YO.obra.id);
   return sbGet('sst_asist?empresa=eq.' + E + '&tipo=in.(capacitacion,induccion,entrenamiento,taller)&select=id,tipo,tema,dicta,minutos,inicio&order=inicio.desc&limit=2000').then(function(S){
     S = (S || []).filter(function(a){ return a && a.tema && ASIS_EN_MATRIZ[a.tipo] && (!soloFecha || _diaLima(a.inicio) === soloFecha); });
@@ -20960,7 +20987,7 @@ function evIr(fn){
    (sst_chat_canales, la misma de la app); con el chat abierto, lo lleva él. Si la cuenta no está en el chat de la obra o el
    servidor no lo tiene, no se vuelve a preguntar en esta visita. */
 var CHATW_VER='8f4d943792';      /* lo pone herr/huellas.py: el hash de chat.js */
-var RPIW_VER='855ca0b98a';       /* lo pone herr/huellas.py: el hash de instructivo.js */
+var RPIW_VER='4d10dc7757';       /* lo pone herr/huellas.py: el hash de instructivo.js */
 var _CHW_CARGA=null, _RPIW_CARGA=null;
 function cargarChatW(){
   if(typeof chwVista==='function') return Promise.resolve(true);
@@ -20987,7 +21014,8 @@ function rpiwIr(fn){
                            function(){ if(a[0] && a[0].nodeType===1) fallo(a[0], 0); else toast('No se pudo abrir esta parte. Revisa tu conexión e inténtalo otra vez.'); });
 }
 /* desde la difusión del puesto (la inducción): al instructivo, en su pestaña */
-function rpiwAbrir(tab){ window.RPIW_TAB=tab||'armar'; try{ cerrarHoja(); }catch(_h){} if(VISTA.actual==='instructivo' && typeof rpiwVista==='function') rpiwVista($('vista')); else navegar('instructivo'); }
+function rpiwAbrir(tab){ window.RPIW_TAB=tab||'armar'; try{ cerrarHoja(); }catch(_h){}
+  if(VISTA.actual==='induccion' || VISTA.actual==='instructivo'){ PINDG.tab='rpi'; vistaInduccion($('vista')); } else navegar('instructivo'); }
 var CHWB={ emp:'', nl:0, pend:0, t:0, off:'', yendo:null };
 function chwbPoner(emp, nl, pend, off){
   emp=String(emp||''); if(!YO || !YO.obra || String(YO.obra.id)!==emp) return;

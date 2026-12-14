@@ -139,65 +139,141 @@ function _rpiDoc(titulo, fmtClave){
   return K;
 }
 function rpiPDF(E){
-  var K = _rpiDoc(['INSTRUCTIVO', 'RIESGOS ASOCIADOS AL PUESTO DE TRABAJO'], 'instructivo-puesto'), doc = K.doc, emp = K.emp;
+  /* 14/12/2026 · Marcelo: «yo te pasé un formato y no lo veo». Es el suyo, «Instructivo por PT Rev.01»: la cabecera con el logo y el
+     título, Empresa · RUC · Nivel de riesgo y el Alcance, el EPP básico y el específico lado a lado, una tabla por frente
+     (N.° · Riesgo identificado · Medida preventiva / control) y la declaración con firma, fecha y huella. Cabe en dos hojas. */
+  var doc = new jspdf.jsPDF({ unit:'pt', format:'a4' });
+  var W = 595.28, H = 841.89, M = 30, AN = W - 2 * M, y = 0;
+  var AZUL = [0, 112, 192], AZCL = [222, 235, 247], LINEA = [140, 140, 140], TINTA = [20, 20, 20], ROJO = [204, 0, 0];
+  var emp = {}; try{ emp = empleador() || {}; }catch(_e){}
+  var fmt = {}; try{ fmt = formatoDe('instructivo-puesto') || {}; }catch(_f){}
+  var ob = (typeof indsEmp === 'function' ? indsEmp() : null) || {};
+  var obra = ''; try{ obra = (typeof nombreDeLaObra === 'function' ? nombreDeLaObra() : '') || ob.obra_nombre || ob.nombre || ''; }catch(_o){ obra = ob.nombre || ''; }
+  var empN = emp.razon || emp.nombre || ob.nombre || '';
   var nivel = ''; RPI_NIVEL.forEach(function(n){ if(n[0] === E.nivel) nivel = n[1]; });
-  var donde = [E.donde.oficina ? 'en la oficina (gabinete)' : '', E.donde.obra ? 'en la obra (campo)' : ''].filter(Boolean).join(' y ');
-  /* 1 · los datos generales */
-  K.titulo('1. Datos generales');
-  K.tabla([{ t:'', w:0.24, b:true }, { t:'', w:0.76 }], [
-    ['Empresa', (emp.razon || emp.nombre || K.ob.nombre || '—') + (emp.ruc ? '   ·   RUC ' + emp.ruc : '')],
-    ['Obra o proyecto', K.obra || '—'],
-    [E.puestos.length > 1 ? 'Puestos de trabajo' : 'Puesto de trabajo', E.puestos.join(', ')],
-    ['Nivel de riesgo del puesto', (nivel || '—') + '   (según el IPERC del puesto)'],
-    ['Alcance', 'Todo trabajador de ' + (E.puestos.length > 1 ? 'estos puestos' : 'este puesto') + (donde ? ', ' + donde : '') + ', antes de empezar a trabajar y cada vez que cambie de puesto o de frente de trabajo.']
-  ], { sinCab:true, sz:8, fill:[K.CL, null] });
-  /* 2 · para qué es */
-  K.titulo('2. Para qué es este instructivo');
-  K.parrafo(RPI_CAT.para, { sz:8.8, despues:6 });
-  K.tabla([{ t:'Base legal', w:0.27, b:true }, { t:'Qué dice', w:0.73 }], RPI_CAT.base.map(function(b){ return [b[0], b[1]]; }), { sz:7.6 });
-  K.parrafo('Peligro: lo que puede hacerte daño.   Riesgo: lo que te puede pasar si el peligro no se controla.   Medidas de control: lo que haces tú y lo que pone la empresa para que no pase.', { sz:7.6, c:K.AZUL, despues:6 });
-  /* 3 · el EPP */
-  K.titulo('3. Equipo de protección personal (EPP)');
-  var B = RPI_CAT.epp_basico.filter(function(x){ return E.eppB[x.k]; }).map(function(x){ return x.n; });
-  if(B.length) K.parrafo('EPP básico, obligatorio en toda zona operativa: ' + B.join(' · ') + '.', { sz:8.2, despues:6 });
-  var Es = RPI_CAT.epp_especifico.filter(function(x){ return E.eppE[x.k]; });
-  if(Es.length) K.tabla([{ t:'EPP específico de este puesto', w:0.42, b:true }, { t:'Cuándo se usa', w:0.58 }], Es.map(function(x){ return [x.n, x.c]; }), { sz:7.6 });
-  else K.parrafo('EPP específico: el que pida tu tarea, según tu ATS o tu permiso de trabajo.', { sz:8.2 });
-  K.parrafo('Revisa tu EPP antes de usarlo. Si está dañado, vencido o no es de tu talla, no lo uses: pide el cambio.', { sz:8, b:true, despues:6 });
-  /* 4… · los riesgos y sus controles */
-  var n = 4;
-  _rpiVan(E).forEach(function(g){
-    K.titulo(n + '. Riesgos y controles — ' + g.n); n++;
-    var filas = [], k = 0;
-    g.sub.forEach(function(s){ filas.push({ grupo:s.n }); s.riesgos.forEach(function(r){ k++; filas.push([String(k), r.p, r.r, r.m]); }); });
-    K.tabla([{ t:'N.°', w:0.055, c:true, b:true }, { t:'Peligro', w:0.255 }, { t:'Riesgo', w:0.25, b:true }, { t:'Medidas de control', w:0.44 }], filas, { sz:7.4 });
-  });
-  /* lo que siempre se hace y la emergencia */
-  K.titulo(n + '. Lo que siempre debes hacer'); n++;
-  RPI_CAT.reglas.forEach(function(t){ K.parrafo('•  ' + t, { sz:8.2, x:K.M + 6, despues:2 }); });
-  K.y += 6;
-  K.titulo(n + '. En una emergencia'); n++;
-  RPI_CAT.emergencia.forEach(function(t){ K.parrafo('•  ' + t, { sz:8.2, x:K.M + 6, despues:2 }); });
-  K.parrafo('Números de emergencia en el Perú: ' + RPI_CAT.numeros + '.', { sz:8.4, b:true, c:[192, 0, 0], despues:8 });
-  /* la declaración de recepción y compromiso, entera en una hoja */
-  if(K.y + 330 > K.H - 42) K.nueva();
-  K.titulo(n + '. Declaración de recepción y compromiso');
-  K.parrafo(RPI_CAT.declaracion, { sz:8.6, despues:8 });
-  var M = K.M, AN = K.AN, y = K.y;
-  function caja(x, yy, w, h, et, val){
-    doc.setDrawColor.apply(doc, K.LINEA); doc.setLineWidth(0.6); doc.rect(x, yy, w, h);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(6.6); doc.setTextColor.apply(doc, K.GRIS); doc.text(_rpiTx(et).toUpperCase(), x + 5, yy + 9);
-    if(val){ doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4); doc.setTextColor.apply(doc, K.TINTA); doc.text(doc.splitTextToSize(_rpiTx(val), w - 10).slice(0, 2), x + 5, yy + 22); }
+  var tx = function(s){ return _rpiTx(s == null ? '' : String(s)); };
+  function rpqCab(){
+    var y0 = 20, hL = 34, wL = 118;
+    var hayLogo = false;
+    if(emp.logo){ try{ pdfLogo(doc, M, y0, wL, hL); hayLogo = true; }catch(_l){} }
+    if(!hayLogo){
+      doc.setFillColor.apply(doc, AZUL); doc.rect(M, y0, wL, hL, 'F');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(7.4); doc.setTextColor(255, 255, 255);
+      doc.text(doc.splitTextToSize(tx(empN || 'CONTRATISTA').toUpperCase(), wL - 10).slice(0, 3), M + 5, y0 + 10);
+    }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12.5); doc.setTextColor.apply(doc, TINTA);
+    doc.text(['RIESGOS ASOCIADOS AL PUESTO DE', 'TRABAJO'], M + wL + (AN - wL - 96) / 2, y0 + 12, { align:'center' });
+    if(fmt.cod){
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(6.8); doc.setTextColor(90, 90, 90);
+      doc.text(['Código: ' + tx(fmt.cod), 'Revisión: ' + tx(fmt.rev || '—'), 'Fecha: ' + tx(fmt.fecha || hoyISO().split('-').reverse().join('/'))], W - M, y0 + 8, { align:'right' });
+    }
+    y = y0 + hL + 12;
   }
-  caja(M, y, AN * 0.62, 34, 'Nombres y apellidos'); caja(M + AN * 0.62, y, AN * 0.38, 34, 'DNI o carné de extranjería'); y += 34;
-  caja(M, y, AN * 0.62, 34, 'Puesto de trabajo', E.puestos.length === 1 ? E.puestos[0] : ''); caja(M + AN * 0.62, y, AN * 0.38, 34, 'Área o frente de trabajo'); y += 44;
-  caja(M, y, AN / 3, 70, 'Fecha de entrega', '___ / ___ / ______'); caja(M + AN / 3, y, AN / 3, 70, 'Firma del trabajador'); caja(M + 2 * AN / 3, y, AN / 3, 70, 'Huella digital (índice derecho)'); y += 82;
+  function rpqNueva(){ doc.addPage(); rpqCab(); }
+  function rpqLineas(t, w, sz, b){ doc.setFont('helvetica', b ? 'bold' : 'normal'); doc.setFontSize(sz); return doc.splitTextToSize(tx(t), w); }
+  function rpqCelda(x, yy, w, h, o){
+    o = o || {};
+    if(o.fill){ doc.setFillColor.apply(doc, o.fill); doc.rect(x, yy, w, h, 'F'); }
+    doc.setDrawColor.apply(doc, LINEA); doc.setLineWidth(0.5); doc.rect(x, yy, w, h);
+    if(o.L){ doc.setFont('helvetica', o.b ? 'bold' : 'normal'); doc.setFontSize(o.sz || 7.4); doc.setTextColor.apply(doc, o.c || TINTA); doc.text(o.L, x + 4, yy + 3 + (o.sz || 7.4)); }
+  }
+  rpqCab();
+  /* Empresa · RUC · Nivel de riesgo, y el alcance */
+  var c1 = AN * 0.14, c2 = AN * 0.32, c3 = AN * 0.10, c4 = AN * 0.18, c5 = AN * 0.13, c6 = AN - c1 - c2 - c3 - c4 - c5, h1 = 17;
+  var x = M;
+  [[c1, 'Empresa:', 1], [c2, empN || '', 0], [c3, 'RUC:', 1], [c4, emp.ruc || '', 0], [c5, 'Nivel de riesgo:', 1], [c6, (nivel || '—').toUpperCase(), 2]].forEach(function(z){
+    rpqCelda(x, y, z[0], h1, { fill:z[2] === 1 ? AZUL : null, b:z[2] !== 0, c:z[2] === 1 ? [255, 255, 255] : (z[2] === 2 ? ROJO : TINTA), L:rpqLineas(z[1], z[0] - 8, 7.4, z[2] !== 0).slice(0, 1) });
+    x += z[0];
+  });
+  y += h1;
+  var alc = 'Puesto' + (E.puestos.length > 1 ? 's' : '') + ' de trabajo: ' + E.puestos.join(', ') + (obra ? ', asignado' + (E.puestos.length > 1 ? 's' : '') + ' a la obra ' + obra : '') + '.';
+  var La = rpqLineas('•  ' + alc, AN - c1 - 8, 7.4), ha = Math.max(h1, La.length * 9.6 + 7);
+  rpqCelda(M, y, c1, ha, { fill:AZUL, b:1, c:[255, 255, 255], L:['Alcance'] }); rpqCelda(M + c1, y, AN - c1, ha, { L:La });
+  y += ha + 6;
+  /* el EPP, lado a lado */
+  var B = RPI_CAT.epp_basico.filter(function(z){ return E.eppB[z.k]; }).map(function(z){ return '•  ' + z.n; });
+  var Es = RPI_CAT.epp_especifico.filter(function(z){ return E.eppE[z.k]; }).map(function(z){ return '•  ' + z.n + ' — ' + z.c.charAt(0).toLowerCase() + z.c.slice(1); });
+  if(!Es.length) Es = ['•  El que pida la tarea, según el ATS o el permiso de trabajo.'];
+  var wE = AN / 2, LB = [], LE = [];
+  B.forEach(function(t){ LB = LB.concat(rpqLineas(t, wE - 10, 7.4)); });
+  Es.forEach(function(t){ LE = LE.concat(rpqLineas(t, wE - 10, 7.4)); });
+  var he = 14 + Math.max(LB.length, LE.length) * 9.4 + 6;
+  [[M, 'EPP básico (obligatorio en toda zona operativa):', LB], [M + wE, 'EPP específico (según riesgo identificado):', LE]].forEach(function(z){
+    rpqCelda(z[0], y, wE, he);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.6); doc.setTextColor.apply(doc, TINTA); doc.text(z[1], z[0] + 4, y + 10);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.text(z[2], z[0] + 4, y + 20);
+  });
+  y += he + 10;
+  /* una tabla por frente: N.° · Riesgo identificado · Medida preventiva / control */
+  var wN = AN * 0.045, wR = AN * 0.36, wM = AN - wN - wR, sz = 7.1, lh = sz * 1.27;
+  function rpqCabT(){
+    doc.setFillColor.apply(doc, AZUL); doc.rect(M, y, AN, 13, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.2); doc.setTextColor(255, 255, 255);
+    doc.text('N.°', M + wN / 2, y + 9, { align:'center' }); doc.text('Riesgo identificado', M + wN + 4, y + 9); doc.text('Medida preventiva / control', M + wN + wR + 4, y + 9);
+    y += 13;
+  }
+  var sec = 0;
+  _rpiVan(E).forEach(function(g){
+    sec++;
+    if(y + 50 > H - 36) rpqNueva();
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8.4); doc.setTextColor.apply(doc, TINTA);
+    doc.text(tx(sec + '.  RIESGOS Y CONTROLES — ' + g.n).toUpperCase(), M + 14, y + 8); y += 12;
+    rpqCabT();
+    var k = 0;
+    g.sub.forEach(function(s){ s.riesgos.forEach(function(r){
+      k++;
+      var rTxt = r.r + (r.p ? ' — ' + r.p : '');
+      var LR = rpqLineas(rTxt, wR - 8, sz), LM = rpqLineas(r.m, wM - 8, sz);
+      var hf = Math.max(LR.length, LM.length) * lh + 5;
+      if(y + hf > H - 36){ rpqNueva(); rpqCabT(); }
+      var f = (k % 2) ? null : AZCL;
+      rpqCelda(M, y, wN, hf, { fill:f, b:1, sz:sz, L:[String(k)] });
+      rpqCelda(M + wN, y, wR, hf, { fill:f, sz:sz, L:LR });
+      rpqCelda(M + wN + wR, y, wM, hf, { fill:f, sz:sz, L:LM });
+      y += hf;
+    }); });
+    y += 10;
+  });
+  /* la declaración de recepción y compromiso, entera */
+  var decl = 'Por medio de la presente declaro haber recibido y estar debidamente notificado, en forma verbal y escrita, de los riesgos a los que estaré expuesto durante mi relación laboral con la empresa ' + (empN || '________________') + (obra ? ' para la obra ' + obra : '') + '. Asimismo, me comprometo a cumplir todas las normas de seguridad y salud en el trabajo que me han sido informadas, de acuerdo con las actividades propias de mi cargo, incluyendo el uso correcto de los EPP, la participación en las capacitaciones programadas y la comunicación oportuna de las condiciones inseguras.';
+  var wT = AN * 0.62, wF = AN * 0.15, wH = AN - wT - wF;
+  var LD = rpqLineas(decl, wT - 10, 7.6), hD = Math.max(92, LD.length * 10 + 26);
+  if(y + 14 + hD + 64 + 24 > H - 36) rpqNueva();
+  doc.setFillColor.apply(doc, AZUL); doc.rect(M, y, AN, 15, 'F');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(255, 255, 255); doc.text('DECLARACIÓN DE RECEPCIÓN Y COMPROMISO', M + 5, y + 10.4); y += 15;
+  rpqCelda(M, y, wT, hD, { sz:7.6, L:LD });
+  doc.setFont('helvetica', 'italic'); doc.setFontSize(6.6); doc.setTextColor(70, 70, 70); doc.text('* Documento de carácter obligatorio — entregar una copia al trabajador.', M + 4, y + hD - 6);
+  rpqCelda(M + wT, y, wF, hD, { fill:AZCL });
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(7.4); doc.setTextColor.apply(doc, TINTA); doc.text('FIRMA', M + wT + 5, y + hD / 2 - 8);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.text(['Fecha:', '___ / ___ / ______'], M + wT + 5, y + hD / 2 + 10);
+  rpqCelda(M + wT + wF, y, wH, hD, { fill:AZCL });
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(7.2); doc.setTextColor.apply(doc, TINTA); doc.text('HUELLA DIGITAL', M + wT + wF + 5, y + 11);
+  doc.setFont('helvetica', 'italic'); doc.setFontSize(6.6); doc.text('(Índice derecho)', M + wT + wF + 5, y + 20);
+  doc.setFillColor(255, 255, 255); doc.setDrawColor.apply(doc, LINEA); doc.rect(M + wT + wF + (wH - 58) / 2, y + 26, 58, hD - 32, 'FD');
+  y += hD;
+  var unP = E.puestos.length === 1 ? E.puestos[0] : '';
+  rpqCelda(M, y, wT + wF, 40); rpqCelda(M + wT + wF, y, wH, 40);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor.apply(doc, TINTA);
+  doc.text('Nombre y apellido: ______________________________________   DNI: __________________', M + 4, y + 14);
+  doc.text('Puesto de trabajo:', M + wT + wF + 4, y + 14);
+  if(unP){ doc.setFont('helvetica', 'bold'); doc.text(rpqLineas(unP, wH - 8, 7.4, 1).slice(0, 2), M + wT + wF + 4, y + 26); }
+  else doc.text('____________________', M + wT + wF + 4, y + 28);
+  y += 40;
   var sup = {}; try{ sup = leer(LS_SUP, {}) || {}; }catch(_s){}
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(7.6); doc.setTextColor.apply(doc, K.AZUL); doc.text('ENTREGADO POR (SUPERVISOR O PREVENCIONISTA DE SST)', M, y + 2); y += 8;
-  caja(M, y, AN / 3, 52, 'Nombres y apellidos', sup.nombre || ''); caja(M + AN / 3, y, AN / 3, 52, 'Cargo', sup.cargo || ''); caja(M + 2 * AN / 3, y, AN / 3, 52, 'Firma'); y += 62;
-  K.y = y;
-  K.parrafo('* Documento de carácter obligatorio: se entrega una copia al trabajador. En OBRASST, el trabajador lo recibe y lo firma en su celular, en su inducción («Recomendaciones de seguridad de tu puesto»); esta hoja es para firmarlo en papel.', { sz:7, i:true, c:K.GRIS });
-  K.pie('Documento de carácter obligatorio: se entrega una copia al trabajador y otra queda en su legajo de SST · Ley N.° 29783, art. 35 c) · OBRASST');
+  rpqCelda(M, y, wT + wF, 22); rpqCelda(M + wT + wF, y, wH, 22);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor.apply(doc, TINTA); doc.text('Área / frente de trabajo: ________________________________________', M + 4, y + 14);
+  doc.setFontSize(6.6); doc.text('Entregado por (SST):', M + wT + wF + 4, y + 8);
+  if(sup.nombre){ doc.setFont('helvetica', 'bold'); doc.text(rpqLineas(sup.nombre + (sup.cargo ? ' · ' + sup.cargo : ''), wH - 8, 6.6, 1).slice(0, 1), M + wT + wF + 4, y + 17); }
+  y += 30;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(7.2); doc.setTextColor.apply(doc, ROJO);
+  if(y + 10 < H - 36) doc.text(tx('En una emergencia: da la alarma, avisa a tu supervisor y ve al punto de reunión. ' + RPI_CAT.numeros + '.'), M, y + 4);
+  /* el número de hoja, al centro, y la base legal */
+  var n = doc.getNumberOfPages();
+  for(var i = 1; i <= n; i++){
+    doc.setPage(i);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor.apply(doc, AZUL); doc.text(String(i), W / 2, H - 22, { align:'center' });
+    doc.setFontSize(6.2); doc.setTextColor(130, 130, 130); doc.text('Ley N.° 29783, art. 35 c) · D.S. N.° 005-2012-TR', W - M, H - 22, { align:'right' });
+  }
   return doc;
 }
 function rpRegPDF(R, mes, docs){
@@ -286,6 +362,9 @@ function _rpiwSupGuardar(n, c){ guardar(LS_RPIW_SUP, { nombre:String(n || '').tr
 function _rpiwMeses(){ var o = [], d = new Date(); d.setDate(1); for(var i = 0; i < 12; i++){ o.push(d.getFullYear() + '-' + dos(d.getMonth() + 1)); d.setMonth(d.getMonth() - 1); } return o; }
 function _rpiwIsoLocal(iso){ var d = new Date(iso); return isNaN(d) ? '' : d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
 
+/* 14/12/2026 · el instructivo vive dentro de la inducción (su pestaña «Instructivo de riesgos por puesto») */
+function _rpiwAqui(){ return VISTA.actual === 'instructivo' || (VISTA.actual === 'induccion' && typeof PINDG === 'object' && PINDG.tab === 'rpi'); }
+function _rpiwCaja(){ return $('pi-cuerpo') || $('vista'); }
 function rpiwVista(caja){
   _rpiwCss();
   var oid = (YO.obra || {}).id;
@@ -362,7 +441,7 @@ function _rpiwArmarVista(c){
     var v = {}; RPIW.puestos = [];
     (L || []).forEach(function(t){ var p = String(t.puesto || '').trim(); if(p && !v[rpNorm(p)]){ v[rpNorm(p)] = 1; RPIW.puestos.push(p); } });
     RPIW.puestos.sort(function(a, b){ return a.localeCompare(b, 'es'); });
-    if(VISTA.actual === 'instructivo' && RPIW.tab === 'armar' && $('rpiw-ps')){ _rpiwLeer(); _rpiwPintar(); }
+    if(_rpiwAqui() && RPIW.tab === 'armar' && $('rpiw-ps')){ _rpiwLeer(); _rpiwPintar(); }
   }, function(){ RPIW.puestos = []; });
 }
 function _rpiwPintar(){
@@ -489,7 +568,7 @@ function rpiwGuardar(){
   }).then(function(){
     RPIW.guardando = false; RPIW.ed = null; PIRP.docs = null;
     toast('Guardado: le llega al trabajador de ese puesto en su inducción');
-    RPIW.tab = 'docs'; if(VISTA.actual === 'instructivo') rpiwVista($('vista'));
+    RPIW.tab = 'docs'; if(_rpiwAqui()) rpiwVista(_rpiwCaja());
   }, function(e){
     RPIW.guardando = false; bts.forEach(function(b){ b.disabled = false; });
     _rpiwMsg((e === 401 || e === 403) ? 'Tu sesión venció o esta cuenta no puede guardar en esta obra.' : 'No se pudo guardar. Revisa tu conexión e inténtalo otra vez.', 'mal');
@@ -502,8 +581,8 @@ function _rpiwDocsVista(c){
     '<p class="ayuda" style="margin:4px 0 12px">Los armados aquí o en la app, y los que se subieron. El trabajador nuevo ve el de su puesto en su inducción y lo firma.</p>' +
     '<div id="pi-rp"><div class="ayuda">Buscando…</div></div>' +
     '<div class="acciones" style="margin-top:12px"><button type="button" class="bt sec" id="rpiw-otro-mas">🧩 Armar otro</button></div></div></div>';
-  $('rpiw-otro-mas').onclick = function(){ RPIW.tab = 'armar'; RPIW.ed = null; rpiwVista($('vista')); };
-  _rpiwItem().then(function(it){ if(VISTA.actual === 'instructivo' && RPIW.tab === 'docs' && $('pi-rp')) pirpAbrir(it || null); });
+  $('rpiw-otro-mas').onclick = function(){ RPIW.tab = 'armar'; RPIW.ed = null; rpiwVista(_rpiwCaja()); };
+  _rpiwItem().then(function(it){ if(_rpiwAqui() && RPIW.tab === 'docs' && $('pi-rp')) pirpAbrir(it || null); });
 }
 
 /* ── 3 · el registro de entrega del mes ── */
@@ -521,7 +600,7 @@ function _rpiwRegVista(c){
   var ac = $('acciones');
   if(ac){ ac.innerHTML = '<button type="button" class="bt" id="rpiw-reg-pdf" disabled>Registro de entrega (PDF)</button>'; $('rpiw-reg-pdf').onclick = rpiwRegPdf; }
   $('rpiw-mes').onchange = function(){ RPIW.mes = this.value; RPIW.R = null; _rpiwRegTraer(); };
-  VISTA.recargar = function(){ if(VISTA.actual === 'instructivo' && RPIW.tab === 'reg') _rpiwRegTraer(true); };
+  VISTA.recargar = function(){ if(_rpiwAqui() && RPIW.tab === 'reg') _rpiwRegTraer(true); };
   _rpiwRegTraer();
 }
 function _rpiwRegTraer(silencio){
