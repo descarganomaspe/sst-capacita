@@ -5988,6 +5988,7 @@ var COL = {
   inspecciones: [
     {k:'fecha', t:'Fecha', h:function(f){ return esc(fechaLarga(f.fecha)); }},
     {k:'tipo', t:'Formato', h:function(f){ return '<b>'+esc(f.tipo||'')+'</b>'; }, v:function(f){ return f.tipo||''; }},
+    {k:'inspeccionada', t:'Empresa inspeccionada', v:function(f){ return f.inspeccionada||'Nuestra empresa'; }},
     {k:'inspector', t:'Inspector'},
     {k:'resultado', t:'Resultado', h:function(f){ var r=String(f.resultado||''); var cl=/no conform|nc|observ/i.test(r)?'ojo':(r?'ok':'gris');
       return r ? '<span class="pill '+cl+'">'+esc(r)+'</span>' : ''; }},
@@ -6118,7 +6119,7 @@ function vistaInspOrden(caja){
     $('insp-mes').onclick=function(){ if(typeof menIr==='function') menIr('menAbrir', MES); };
     $('insp-imd').onclick=function(){ if(typeof menIr==='function') menIr('imdwAbrir'); }; }
   if(typeof frentesObraP==='function') frentesObraP();
-  if(INSW.obra!==(YO.obra||{}).id){ INSW={ alc:'obra', mes:'', fmt:'', fr:'', q:'', filas:[], frentes:{}, n:0, obra:(YO.obra||{}).id }; }
+  if(INSW.obra!==(YO.obra||{}).id){ INSW={ alc:'obra', mes:'', fmt:'', fr:'', q:'', emp:'', filas:[], frentes:{}, n:0, obra:(YO.obra||{}).id }; }
   caja.innerHTML='<div id="insw-arriba"></div><div class="tarj" id="insw"><div class="tarj-cuerpo"><div class="vacio">Cargando las inspecciones…</div></div></div>';
   _inswCss();
   function pinta(silencio){
@@ -6165,14 +6166,20 @@ function _inswPintar(){
   var meses={}, fmts={}, frs={};
   F.forEach(function(f){ var m=String(f.fecha||'').slice(0, 7); if(m) meses[m]=1; });
   var base=F.filter(function(f){ return !INSW.mes || String(f.fecha||'').slice(0, 7)===INSW.mes; });
+  /* 14/12/2026 · a quién se inspeccionó: la propia empresa (vacío) o cada subcontrata */
+  var emps={}; base.forEach(function(f){ var k=String(f.inspeccionada||''); emps[k]=(emps[k]||0)+1; });
+  if(INSW.emp && !emps[INSW.emp==='·' ? '' : INSW.emp]) INSW.emp='';
+  base=base.filter(function(f){ return !INSW.emp || String(f.inspeccionada||'')===(INSW.emp==='·' ? '' : INSW.emp); });
   base.forEach(function(f){ if(f.tipo) fmts[f.tipo]=(fmts[f.tipo]||0)+1; frs[f._fr||'']=(frs[f._fr||'']||0)+1; });
   var L=base.filter(function(f){ return (!INSW.fmt || f.tipo===INSW.fmt) && (INSW.fr===null || INSW.fr==='' ? true : (f._fr||'·')===INSW.fr); });
-  var qq=nrm(INSW.q); if(qq) L=L.filter(function(f){ return nrm([f.tipo, f.inspector, f.resultado, f.observacion, f._fr].join(' ')).indexOf(qq)>-1; });
+  var qq=nrm(INSW.q); if(qq) L=L.filter(function(f){ return nrm([f.tipo, f.inspector, f.resultado, f.observacion, f._fr, f.inspeccionada].join(' ')).indexOf(qq)>-1; });
   /* lo de arriba */
   var mesA=F.filter(function(f){ return String(f.fecha||'').slice(0, 7)===MES; }), obsA=mesA.filter(_inswObs).length, frA={}; mesA.forEach(function(f){ frA[f._fr||'·']=1; });
   if(arriba) arriba.innerHTML='<div class="rej">'+cifra('Inspecciones este mes', mesA.length, F.length+' en total', mesA.length ? 'ok' : '')+
     cifra('Con observaciones', obsA, 'de las de este mes', obsA ? 'ojo' : (mesA.length ? 'ok' : ''))+
-    cifra('Frentes inspeccionados', Object.keys(frA).filter(function(k){ return k!=='·'; }).length, 'este mes', '')+'</div>';
+    cifra('Frentes inspeccionados', Object.keys(frA).filter(function(k){ return k!=='·'; }).length, 'este mes', '')+
+    (function(){ var sb={}; mesA.forEach(function(f){ if(f.inspeccionada) sb[f.inspeccionada]=(sb[f.inspeccionada]||0)+1; }); var ns=Object.keys(sb).length, ni=mesA.filter(function(f){ return f.inspeccionada; }).length;
+      return ns ? cifra('A subcontratas', ni, ns+(ns===1 ? ' subcontrata' : ' subcontratas')+' este mes', '') : ''; })()+'</div>';
   var mk=Object.keys(meses).sort().reverse();
   var h='<div class="tarj-cuerpo"><div class="insw-fil">'+
     (varias ? '<div class="seg" role="tablist" aria-label="Qué proyectos"><button type="button" data-alc="obra"'+(INSW.alc==='obra' ? ' class="on"' : '')+'>Esta obra</button><button type="button" data-alc="todas"'+(INSW.alc==='todas' ? ' class="on"' : '')+'>Todos mis proyectos ('+obras.length+')</button></div>' : '')+
@@ -6182,6 +6189,10 @@ function _inswPintar(){
   var fk=Object.keys(fmts).sort(function(a, b){ return fmts[b]-fmts[a]; });
   if(fk.length) h+='<p class="insw-l">Formato</p><div class="insw-chips" role="group" aria-label="Formato"><button type="button" class="chip'+(!INSW.fmt ? ' on' : '')+'" data-fmt="">Todos · '+base.length+'</button>'+
     fk.slice(0, 30).map(function(k){ return '<button type="button" class="chip'+(INSW.fmt===k ? ' on' : '')+'" data-fmt="'+esc(k)+'">'+esc(k)+' · '+fmts[k]+'</button>'; }).join('')+'</div>';
+  var ek=Object.keys(emps).filter(function(k){ return k; }).sort(function(a, b){ return a.localeCompare(b, 'es'); });
+  if(ek.length) h+='<p class="insw-l">Empresa inspeccionada</p><div class="insw-chips" role="group" aria-label="Empresa inspeccionada"><button type="button" class="chip'+(!INSW.emp ? ' on' : '')+'" data-emp="">Todas</button>'+
+    (emps[''] ? '<button type="button" class="chip'+(INSW.emp==='·' ? ' on' : '')+'" data-emp="·">🏢 Nuestra empresa · '+emps['']+'</button>' : '')+
+    ek.map(function(k){ return '<button type="button" class="chip'+(INSW.emp===k ? ' on' : '')+'" data-emp="'+esc(k)+'">🤝 '+esc(k)+' · '+emps[k]+'</button>'; }).join('')+'</div>';
   var frk=Object.keys(frs).sort(function(a, b){ return (a==='')-(b==='') || a.localeCompare(b, 'es'); });
   if(frk.length>1 || (frk.length===1 && frk[0])) h+='<p class="insw-l">Frente</p><div class="insw-chips" role="group" aria-label="Frente"><button type="button" class="chip'+(!INSW.fr ? ' on' : '')+'" data-fr="">Todos</button>'+
     frk.map(function(k){ var v=k || '·'; return '<button type="button" class="chip'+(INSW.fr===v ? ' on' : '')+'" data-fr="'+esc(v)+'">📍 '+esc(k || 'Sin frente')+' · '+frs[k]+'</button>'; }).join('')+'</div>';
@@ -6200,9 +6211,9 @@ function _inswPintar(){
     ordenF.forEach(function(k){
       var G=porFr[k], ob=G.filter(_inswObs).length;
       h+='<div class="insw-g"><div class="insw-gc"><b>📍 '+esc(k || 'Sin frente indicado')+'</b><small>'+G.length+' '+(G.length===1 ? 'inspección' : 'inspecciones')+(ob ? ' · <span class="pill ojo">'+ob+' con observaciones</span>' : '')+'</small></div>'+
-        '<div class="insw-caja"><table><thead><tr><th>Fecha</th><th>Formato</th><th>Inspector</th><th>Resultado</th><th>Hallazgos</th><th></th></tr></thead><tbody>'+
+        '<div class="insw-caja"><table><thead><tr><th>Fecha</th><th>Formato</th><th>Empresa</th><th>Inspector</th><th>Resultado</th><th>Hallazgos</th><th></th></tr></thead><tbody>'+
         G.map(function(f){ var i=vis.length; vis.push(f); var r=String(f.resultado||''), cl=_inswObs(f) ? 'ojo' : (r ? 'ok' : 'gris');
-          return '<tr data-iw="'+i+'"><td class="f">'+esc(fechaCorta(f.fecha)+'/'+String(f.fecha||'').slice(2, 4))+'</td><td><b>'+esc(f.tipo||'')+'</b></td><td>'+esc(f.inspector||'')+'</td>'+
+          return '<tr data-iw="'+i+'"><td class="f">'+esc(fechaCorta(f.fecha)+'/'+String(f.fecha||'').slice(2, 4))+'</td><td><b>'+esc(f.tipo||'')+'</b></td><td>'+(f.inspeccionada ? '🤝 '+esc(f.inspeccionada) : '<span class="tenue">Nuestra</span>')+'</td><td>'+esc(f.inspector||'')+'</td>'+
             '<td>'+(r ? '<span class="pill '+cl+'">'+esc(r)+'</span>' : '')+'</td><td class="h">'+esc(_inswHall(f))+'</td>'+
             '<td>'+(f.foto_url ? '<a href="'+esc(f.foto_url)+'" target="_blank" rel="noopener">ver</a>' : '')+'</td></tr>'; }).join('')+
         '</tbody></table></div></div>';
@@ -6213,6 +6224,7 @@ function _inswPintar(){
   Array.prototype.forEach.call(caja.querySelectorAll('[data-alc]'), function(b){ b.onclick=function(){ INSW.alc=b.getAttribute('data-alc'); INSW.fr=''; INSW.pinta(); }; });
   Array.prototype.forEach.call(caja.querySelectorAll('[data-fmt]'), function(b){ b.onclick=function(){ INSW.fmt=b.getAttribute('data-fmt'); _inswPintar(); }; });
   Array.prototype.forEach.call(caja.querySelectorAll('[data-fr]'), function(b){ b.onclick=function(){ INSW.fr=b.getAttribute('data-fr'); _inswPintar(); }; });
+  Array.prototype.forEach.call(caja.querySelectorAll('[data-emp]'), function(b){ b.onclick=function(){ INSW.emp=b.getAttribute('data-emp'); INSW.fmt=''; INSW.fr=''; _inswPintar(); }; });
   $('insw-mes').onchange=function(){ INSW.mes=this.value; INSW.fmt=''; INSW.fr=''; _inswPintar(); };
   var qi=$('insw-q'); qi.oninput=function(){ INSW.q=qi.value; clearTimeout(INSW.t); INSW.t=setTimeout(function(){ var p=qi.selectionStart; _inswPintar(); var q2=$('insw-q'); if(q2){ q2.focus(); try{ q2.setSelectionRange(p, p); }catch(e){} } }, 250); };
   $('insw-csv').onclick=function(){ csv([{k:'_obra', t:'Proyecto', v:function(f){ return _inswObraN(f.empresa); }}, {k:'_fr', t:'Frente', v:function(f){ return f._fr||''; }}].concat(COL.inspecciones), INSW.L, 'inspecciones'); };
@@ -20543,7 +20555,7 @@ function _asisComoCons(soloFecha){
 function consMasHechas(p, soloFecha){
   return Promise.all([p, gesCapComoCons(soloFecha), asisComoCons(soloFecha)]).then(function(r){ return (r[0]||[]).concat(r[1]||[], r[2]||[]); });
 }
-var GESTION_VER='e042c3af4c';   /* lo pone armar.py: el hash de portal/gestion.js */
+var GESTION_VER='c50a73d1c1';   /* lo pone armar.py: el hash de portal/gestion.js */
 var _GES_CARGA=null;
 function cargarGestion(){
   if(typeof gesPersonalSubir==='function') return Promise.resolve(true);
@@ -23706,7 +23718,7 @@ function cargarCentral(){
    Aquí va solo lo que hace falta desde el arranque: saber si esta obra tiene algo en la cadena (para el menú y sus
    contadores), y la invitación que llega en la dirección (…/?cad=<ficha>). Lo demás es portal/cadena.js, que se
    pide al abrir sus secciones. Sin el SQL en el servidor (sql/2026-10-25-cadena.sql), nada de esto aparece. */
-var CADENA_VER='4bed00c5fd';   /* lo pone armar.py: el hash de portal/cadena.js */
+var CADENA_VER='686af7f3a4';   /* lo pone armar.py: el hash de portal/cadena.js */
 var _CAD_CARGA=null;
 function cargarCadena(){
   if(typeof cadPintar==='function') return Promise.resolve(true);
@@ -23724,7 +23736,7 @@ var LS_CAD_FICHA='sstp_cad_ficha';
 /* 15/10/2026 · lote 12 · LOS PLANES DE ARRIBA EN LA WEB (portal/arriba.js, que necesita portal/cadena.js): «Mi supervisión»
    (peldaño 2: la supervisora incluida, y Mandante y Fiscalización), «Mi cartera» (peldaño 3) y el «Centro de fiscalización»
    (peldaño 4). Salen según el peldaño que dice el servidor (sst_cad_inicio → grado). */
-var ARRIBA_VER='6fcf63a9d8';   /* lo pone armar.py: el hash de portal/arriba.js */
+var ARRIBA_VER='78a0e21576';   /* lo pone armar.py: el hash de portal/arriba.js */
 var _ARR_CARGA=null;
 function cargarArriba(){
   if(typeof arrPintar==='function') return Promise.resolve(true);
@@ -24035,7 +24047,7 @@ function cadEnAlta(){
 function esDemoCentral(){ return /[?&]demo=central(&|$)/.test(location.search||''); }
 /* 28/10/2026 · #183 · las obras de ejemplo de Fiscalización y de Mandante (portal/?demo=fiscalizacion, ?demo=mandante): el mismo
    portal de una cuenta de verdad, con los datos de portal/demo-arriba.js (no toca ningún servidor) */
-var DEMOARR_VER='1027f7752d';   /* lo pone herr/huellas.py: el hash de portal/demo-arriba.js */
+var DEMOARR_VER='0c0898aaf9';   /* lo pone herr/huellas.py: el hash de portal/demo-arriba.js */
 var _DMA_CARGA=null;
 function cargarDemoArriba(){
   if(typeof demoArribaAbrir==='function') return Promise.resolve(true);

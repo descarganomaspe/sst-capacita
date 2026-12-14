@@ -414,6 +414,13 @@ var DMA_RPC = {
         estado:q.estado, hoy:q.estado, url:q.url, archivo:q.archivo, entregado:q.entregado ? _dmaT(q.entregado) : null }; }) };
   },
   sst_cad_req_poner:function(a){ return a.p.anular ? dmaHacer({ op:'req_anular', id:a.p.id, nota:a.p.nota }) : dmaHacer({ op:'req_poner', enlace:a.p.enlace, items:a.p.items }); },
+  /* 14/12/2026 · las alertas de documentos del ejemplo: lo pedido sin entregar, lo entregado por revisar y lo observado */
+  sst_cad_req_alertas:function(){
+    var d = DMA.d, T = { pendiente:'sin_entregar', entregado:'por_revisar', observado:'observado' };
+    var emps = d.emps.filter(function(e){ return e.enl; });
+    return { ok:true, hoy:d.hoy, empresas:emps.map(function(e){ return { enlace:e.enl, nombre:e.n, clase:'subcontrata', resumen:dmaReqRes(e.enl) }; }),
+      lista:d.reqs.filter(function(q){ return T[q.estado]; }).map(function(q){ var e = dmaEmpDe(q.enlace) || {}; return { enlace:q.enlace, empresa:e.n || '', id:q.id, item:q.item, tipo:T[q.estado], ingreso:q.ingreso, entregado:q.entregado ? _dmaT(q.entregado) : null, creado:d.hoy }; }) };
+  },
   sst_cad_req_revisar:function(a){ return dmaHacer({ op:'req_revisar', id:a.p.id, ok:!!a.p.ok, nota:a.p.nota || null }); },
   sst_cad_prog:function(a){
     var p = a.p || {}, d = DMA.d, desde = p.desde || d.hoy, hasta = p.hasta || _dmaDia(desde, 13);

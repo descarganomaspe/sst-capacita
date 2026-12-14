@@ -3013,19 +3013,31 @@ function gesInspForm(f){
           [['si', 'Planeada'], ['no', 'No planeada']].map(function(x){ var on=((P.planeada||'si')===x[0]); return '<button type="button" role="radio" class="chip'+(on ? ' on' : '')+'" aria-checked="'+(on ? 'true' : 'false')+'" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div></div></div>'+
       '<div class="fila-c ya-al"><div class="campo"><label for="insf-area">Frente <span class="tenue">· obligatorio</span></label><input id="insf-area" list="insf-areas" maxlength="100" value="'+esc(P.area)+'"><datalist id="insf-areas">'+((typeof _FRO==='object' && _FRO.obra===(YO.obra||{}).id && _FRO.L) || ((typeof INSW==='object' && INSW.frentes && INSW.frentes[(YO.obra||{}).id]) || [])).map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist></div>'+
         '<div class="campo"><label for="insf-ubica">Ubicación exacta <span class="tenue">· opcional</span></label><input id="insf-ubica" maxlength="100" value="'+esc(P.ubica)+'"></div></div>'+
+      /* 14/12/2026 · a quién se inspeccionó: la propia empresa (la contratista) o una subcontrata */
+      '<div class="campo"><label for="insf-quien">Empresa inspeccionada</label><input id="insf-quien" list="insf-quienes" maxlength="120" autocomplete="off" placeholder="Vacío: nuestra empresa · o el nombre de la subcontrata" value="'+esc(f ? f.inspeccionada||'' : '')+'"><datalist id="insf-quienes">'+_insfSubs().map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist>'+
+        '<p class="ayuda" style="margin:4px 0 0">Déjalo vacío si inspeccionaste a tu propia empresa.</p></div>'+
       '<div class="fila-c ya-al"><div class="campo"><label for="insf-insp">Quién la hizo</label><input id="insf-insp" maxlength="100" autocomplete="off" value="'+esc(f ? f.inspector||'' : '')+'"></div>'+
         '<div class="campo"><label for="insf-cargo">Su cargo <span class="tenue">· opcional</span></label><input id="insf-cargo" maxlength="80" value="'+esc(P.cargo)+'"></div></div>'+
       '<div class="seccion"><h3>Lo que se encontró</h3><p class="ayuda" style="margin:0 0 8px">Una observación por renglón. Si todo estuvo conforme, déjalo vacío.</p><div id="insf-obs"></div></div>'+
       '<div class="campo" style="margin-top:14px"><label for="insf-concl">Conclusiones <span class="tenue">· opcional</span></label><textarea id="insf-concl" rows="2" maxlength="500">'+esc(P.concl)+'</textarea></div>'+
       '<div class="seccion"><h3>El formato lleno</h3><div id="insf-ev"></div></div>'+
+      '<div class="seccion"><h3>Fotos de evidencia</h3><div id="insf-fe"></div></div>'+
       '<div class="msg" id="insf-msg" role="status"></div>';
     $('hoja-cuerpo').innerHTML=h;
     INSF.ren=gesRenglones($('insf-obs'), { id:'insf-ren', lista:P.obs, estados:[['ab', 'Sin levantar'], ['lev', 'Ya levantada']], ph:'Extintor del piso 2 con la presión baja', mas:'Agregar otra observación', que:'Observación', max:30 });
-    INSF.ev=gesEvidencia($('insf-ev'), { id:'insf-evi', lista:(f && f.foto_url) ? [{ u:f.foto_url, n:'el formato adjunto' }] : [], max:1, texto:'Adjuntar el formato lleno (foto o PDF)', ayuda:'La hoja de inspección tal como se llenó. Un archivo de hasta 20 MB.' });
+    INSF.ev=gesEvidencia($('insf-ev'), { id:'insf-evi', lista:(f && f.foto_url && !_gesInspFe(f).some(function(x){ return x.u===f.foto_url; })) ? [{ u:f.foto_url, n:'el formato adjunto' }] : [], max:1, texto:'Adjuntar el formato lleno (foto o PDF)', ayuda:'La hoja de inspección tal como se llenó. Un archivo de hasta 20 MB.' });
+    INSF.fe=gesEvidencia($('insf-fe'), { id:'insf-fei', lista:_gesInspFe(f).map(function(x, i){ return { u:x.u, n:'foto '+(i+1) }; }), max:4, texto:'Agregar una foto', ayuda:'Hasta 4 fotos de lo que se inspeccionó: son la prueba de que se hizo.' });
     $('insf-pl').onclick=function(ev){ var b=ev.target.closest('[data-v]'); if(!b) return; Array.prototype.forEach.call(this.querySelectorAll('.chip'), function(c){ var on=(c===b); c.className='chip'+(on ? ' on' : ''); c.setAttribute('aria-checked', on ? 'true' : 'false'); }); };
     $('insf-tipo').oninput=_insfTipo; _insfTipo();
     $('insf-ok').disabled=false; $('insf-ok').onclick=_insfGuardar;
   });
+}
+/* las subcontratas para elegir: las enlazadas a la obra y las que ya se inspeccionaron */
+function _insfSubs(){
+  var visto={}, L=[], pon=function(n){ n=String(n||'').replace(/\s+/g, ' ').trim(); var k=n.toLowerCase(); if(n.length>=2 && !visto[k]){ visto[k]=1; L.push(n); } };
+  try{ var i=(typeof cadIni==='function') ? cadIni() : null; ((i && i.abajo) || []).forEach(function(l){ if(l.estado==='activa' && l.clase==='subcontrata') pon(typeof cadCorto==='function' ? cadCorto(l.nombre) : l.nombre); }); }catch(e){}
+  try{ ((typeof INSW==='object' && INSW.filas) || []).forEach(function(r){ if(r.inspeccionada) pon(r.inspeccionada); }); }catch(e){}
+  return L.slice(0, 80);
 }
 function _insfTipo(){
   var a=$('insf-tipo-ay'); if(!a) return;
@@ -3052,10 +3064,17 @@ function _insfGuardar(){
   L.push(obs.length ? obs.length+' observacion(es): '+obs.map(function(o){ return _inspLimpio(o.t, 300)+' ['+(o.e==='lev' ? 'levantada' : 'abierta')+']'; }).join(' | ') : 'Sin observaciones.');
   if(concl) L.push('Conclusiones: '+concl);
   L.push('Registrada en el portal por '+(gesQuien()||'la oficina')+' (se hizo en papel).');
-  var fila={ tipo:tipo, items:null, observacion:L.join('\n'), inspector:insp, resultado:obs.length ? 'observado' : 'conforme', fecha:fe };
-  INSF.guardando=true; bt.disabled=true; m.className='msg gris'; m.textContent=INSF.ev.n() ? 'Subiendo el formato…' : 'Guardando…';
-  INSF.ev.subir().then(function(ev){
-    fila.foto_url=(ev[0] && ev[0].u) || null; m.textContent='Guardando…';
+  var quien=_inspLimpio(($('insf-quien')||{}).value||'', 120);
+  if(/^(nuestra empresa|la nuestra|propia)$/i.test(quien)) quien='';
+  var fila={ tipo:tipo, items:null, observacion:L.join('\n'), inspector:insp, resultado:obs.length ? 'observado' : 'conforme', fecha:fe, inspeccionada:quien || null };
+  INSF.guardando=true; bt.disabled=true; m.className='msg gris'; m.textContent=(INSF.ev.n() || INSF.fe.n()) ? 'Subiendo los archivos…' : 'Guardando…';
+  Promise.all([INSF.ev.subir(), INSF.fe.subir()]).then(function(R){
+    var ev=R[0], fts=(R[1]||[]).map(function(x){ return x.u; }).filter(Boolean);
+    fila.foto_url=(ev[0] && ev[0].u) || fts[0] || null; m.textContent='Guardando…';
+    /* las fotos de evidencia, como las de la app (en «fe»): las ve la web y las suma el panel fotográfico */
+    fila.items=fts.length ? [{ u:'Fotos de evidencia', fe:fts.slice(0, 4) }] : null;
+    /* una que vino de la app trae sus puntos: esos no se tocan desde aquí */
+    if(f && Array.isArray(f.items) && f.items.some(function(p){ return p && p.u!=='Fotos de evidencia'; })) delete fila.items;
     if(f) return sbPatch('sst_inspeccion?id=eq.'+encodeURIComponent(f.id), fila);
     fila.empresa=YO.obra.id; fila.ext='w'+Date.now().toString(36)+Math.random().toString(36).slice(2, 6);
     return sbPostP('sst_inspeccion', fila).catch(function(c){

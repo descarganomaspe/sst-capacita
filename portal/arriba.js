@@ -22,7 +22,7 @@ var ARR_ACT = { recorrido:'Recorrido', inspeccion:'Inspección', acta:'Acta' };
 var ARR_EST = { cumplida:['Cumplida', 'ok'], no_cumplida:['No cumplida', 'mal'], pendiente:['Pendiente', 'gris'], anulada:['Anulada', 'gris'] };
 var ARR_MOT = { programada:'Programada', prioridad:'Por prioridad de riesgo', denuncia:'Por denuncia', accidente:'Por accidente', seguimiento:'De seguimiento', otro:'Otro motivo' };
 var ARR_VER = { en_obra:['En la obra', 'ok'], lejos:['Lejos de la obra', 'mal'], sin_ubicacion:['Sin ubicación', 'ojo'], sin_punto:['La obra sin su punto', 'gris'] };
-var ARR_REQ = { pendiente:['Pendiente', 'ojo'], entregado:['Por revisar', 'azul'], aprobado:['Aprobado', 'ok'], observado:['Observado', 'mal'], anulado:['Anulado', 'gris'], no_entregado:['No entregado', 'mal'] };
+var ARR_REQ = { pendiente:['Pendiente', 'ojo'], entregado:['Por revisar', 'azul'], aprobado:['Aprobado', 'ok'], observado:['Observado', 'mal'], anulado:['Anulado', 'gris'], no_entregado:['No entregado', 'mal'], vencido:['Vencido', 'mal'] };
 var ARR_MOTIVO = {
   sin_plan_sup:'Eso lo tienen Mandante y Estado, y la supervisora que ellos incluyen.', sin_plan_mandante:'Eso es del plan Mandante (o Estado).',
   sin_plan_fiscalizacion:'Eso es del plan Estado.', homologacion:'Los requisitos de ingreso (homologación) son del plan Mandante.',
@@ -313,7 +313,8 @@ function arrReqAtar(c, L){
 /* lo que se le pide a una empresa en documentos: pedir, revisar lo entregado, anular */
 function arrDocs(enlace){
   abrirHoja('Documentos', 'Cargando…', '<div class="vacio">Cargando…</div>', '', { id:'arr-docs-' + enlace, ancha:true });
-  sbRpc('sst_cad_reqs', { p:{ enlace:enlace } }).then(function(j){
+  Promise.all([sbRpc('sst_cad_reqs', { p:{ enlace:enlace } }), (typeof cadListaObra === 'function') ? cadListaObra().then(null, function(){ return []; }) : null]).then(function(R){
+    var j = R[0];
     if(!HOJA.abierta || HOJA.id !== 'arr-docs-' + enlace) return;
     if(!j || !j.ok){ $('hoja-cuerpo').innerHTML = arrVacio('No se pudo cargar', arrMotivo(j)); return; }
     var L = j.lista || [], s = j.resumen || {}, e = j.enlace || {}, g = arrGrado(), manda = arrManda();
@@ -321,28 +322,51 @@ function arrDocs(enlace){
     $('hoja-s').textContent = (s.total ? (s.ok || 0) + ' de ' + s.total + ' aprobados' : 'Nada pedido todavía') + (s.ingreso ? ' · ' + (s.homologada ? 'homologada' : 'falta homologar') : '') + ' · ' + arrMesTx(j.mes);
     var h = '';
     if(L.length){
-      h += '<div class="tabla-caja"><table class="arr-t"><thead><tr><th>Qué se pide</th><th>Cada</th><th>Estado</th><th>Lo entregado</th><th></th></tr></thead><tbody>' + L.map(function(r){
+      h += '<div class="tabla-caja"><table class="arr-t"><thead><tr><th>Qué se pide</th><th>Cada</th><th>Estado</th><th>Vigente hasta</th><th>Lo entregado</th><th></th></tr></thead><tbody>' + L.map(function(r){
         var est = r.hoy || r.estado, E = ARR_REQ[est] || [est, 'gris'];
         return '<tr><td><b>' + esc(r.item) + '</b>' + (r.ingreso ? ' ' + arrPill('Ingreso', 'azul') : '') + (r.detalle ? '<small class="arr-sub">' + esc(r.detalle) + '</small>' : '') + (r.nota ? '<small class="arr-sub">«' + esc(r.nota) + '»</small>' : '') + '</td>' +
-          '<td>' + (r.cada === 'mes' ? 'Cada mes' : 'Una vez') + '</td><td>' + arrPill(E[0], E[1]) + (r.cada === 'mes' && r.periodo ? '<small class="arr-sub">lo último: ' + esc(arrMesTx(r.periodo)) + '</small>' : '') + '</td>' +
+          '<td>' + (r.cada === 'mes' ? 'Cada mes' : (r.vig_meses ? 'Vale ' + esc(cadVigTx(r.vig_meses).toLowerCase()) : 'Una vez')) + '</td><td>' + arrPill(E[0], E[1]) + (r.cada === 'mes' && r.periodo ? '<small class="arr-sub">lo último: ' + esc(arrMesTx(r.periodo)) + '</small>' : '') + '</td>' +
+          '<td>' + (r.vence ? esc(arrFecha(r.vence)) + (est !== 'vencido' && r.dias != null && +r.dias <= 30 ? ' ' + arrPill(+r.dias <= 0 ? 'Vence hoy' : 'Vence en ' + r.dias + (+r.dias === 1 ? ' día' : ' días'), 'ojo') : '') + (r.emitido ? '<small class="arr-sub">documento del ' + esc(arrFecha(r.emitido)) + '</small>' : '') : '<span class="arr-gris">' + (r.vig_meses ? 'al entregarlo' : '—') + '</span>') + '</td>' +
           '<td>' + (r.url ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.archivo || 'Ver el archivo') + '</a>' + (r.entregado ? '<small class="arr-sub">' + esc(arrHora(r.entregado)) + '</small>' : '') : '<span class="arr-gris">—</span>') + '</td>' +
           '<td class="arr-acc">' + (est === 'entregado' ? '<button type="button" class="bt chico" data-req-ok="' + esc(r.id) + '">Aprobar</button><button type="button" class="bt sec chico" data-req-mal="' + esc(r.id) + '">Observar</button>' : '') +
           (manda && r.estado !== 'anulado' ? '<button type="button" class="bt sec chico" data-req-anular="' + esc(r.id) + '">Anular</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     } else h += arrVacio('Todavía no le pides documentos', 'Pide lo que exige tu contrato: el SCTR del mes, el plan de seguridad, las constancias…');
-    h += '<div class="arr-form" id="arr-pedir"><h3>Pedir documentos</h3><p class="sub">Uno por línea. La empresa los entrega desde su cuenta y tú los revisas aquí.</p>' +
-      '<textarea id="arr-req-items" rows="4" maxlength="2000" placeholder="SCTR del mes&#10;Plan de seguridad de la obra&#10;Constancias de inducción"></textarea>' +
+    /* 14/12/2026 · la lista con sus checks: la de la obra (o la de siempre); lo que ya se pidió sale marcado y sin tocar; lo que falta se agrega abajo */
+    var pedido = {}; L.forEach(function(r){ if(r.estado !== 'anulado'){ pedido[String(r.item).toLowerCase()] = 1; if(r.cat) pedido['k:' + r.cat] = 1; } });
+    var ingOk = g >= 3 || e.clase === 'subcontrata';
+    var base = ((typeof CAD_LISTA === 'object' && CAD_LISTA.v && CAD_LISTA.v.length) ? CAD_LISTA.v : []);
+    var cat = (typeof CAD_REQ_CAT === 'object' ? CAD_REQ_CAT : []).map(function(x){ var b = base.filter(function(y){ return y.k === x.k; })[0]; return { k:x.k, n:x.n, cada:x.cada === 'mes' ? 'mes' : 'una', vig:b ? b.vig : (x.vig || 0), ing:b ? b.ing : !!x.ing, marca:base.length ? !!b : !!x.ing }; });
+    base.forEach(function(y){ if(!y.k) cat.push({ k:'', n:y.n, cada:y.cada, vig:y.vig, ing:y.ing, marca:true }); });
+    ARR.cat = cat;
+    h += '<div class="arr-form" id="arr-pedir"><h3>Pedir documentos</h3><p class="sub">Marca lo que le exiges. Con vigencia, se avisa 30 días antes de que venza y se vuelve a pedir cuando vence. La empresa los entrega desde su cuenta y tú los revisas aquí.</p>' +
+      '<div class="tabla-caja"><table class="arr-t"><thead><tr><th>Documento</th><th>Vigencia</th>' + (ingOk ? '<th title="Requisito de ingreso (homologación)">Ingreso</th>' : '') + '</tr></thead><tbody>' + cat.map(function(x, i){
+        var ya = pedido[String(x.n).toLowerCase()] || (x.k && pedido['k:' + x.k]);
+        return '<tr' + (ya ? ' class="arr-anulada"' : '') + '><td><label class="check" style="margin:0"><input type="checkbox" data-cat-i="' + i + '"' + (ya ? ' checked disabled' : (x.marca ? ' checked' : '')) + '><span>' + esc(x.n) + (ya ? ' <small class="arr-sub">ya pedido</small>' : '') + '</span></label></td>' +
+          '<td>' + (x.cada === 'mes' ? 'Cada mes' : '<select data-cat-vig="' + i + '"' + (ya ? ' disabled' : '') + ' aria-label="Vigencia">' + CAD_VIG.map(function(o){ return '<option value="' + o[0] + '"' + ((+x.vig || 0) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>') + '</td>' +
+          (ingOk ? '<td><input type="checkbox" data-cat-ing="' + i + '"' + (x.ing ? ' checked' : '') + (ya ? ' disabled' : '') + ' aria-label="Requisito de ingreso"></td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>' +
+      '<label for="arr-req-items">Otros que no están en la lista <small>(uno por línea)</small></label>' +
+      '<textarea id="arr-req-items" rows="3" maxlength="2000" placeholder="Plan de manejo de residuos&#10;Permiso municipal de trabajo"></textarea>' +
       '<div class="arr-fila"><label><input type="radio" name="arr-req-cada" value="una" checked> Una vez</label><label><input type="radio" name="arr-req-cada" value="mes"> Cada mes</label>' +
-      (g >= 3 ? '<label title="Sin estos, la empresa no está homologada para trabajar"><input type="checkbox" id="arr-req-ingreso"> Son requisitos de ingreso (homologación)</label>' : '') + '</div>' +
-      '<p class="msg mal" id="arr-req-msg"></p><button type="button" class="bt" id="arr-req-pedir">Pedir</button></div>';
+      '<label>Vigencia <select id="arr-req-vig">' + CAD_VIG.map(function(o){ return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select></label>' +
+      (ingOk ? '<label title="Sin estos, la empresa no está homologada para trabajar"><input type="checkbox" id="arr-req-ingreso"> Son requisitos de ingreso (homologación)</label>' : '') + '</div>' +
+      '<p class="msg mal" id="arr-req-msg"></p><button type="button" class="bt" id="arr-req-pedir">Pedir lo marcado</button></div>';
     $('hoja-cuerpo').innerHTML = h;
     var hc = $('hoja-cuerpo'), otra = function(){ arrDocs(enlace); if(ARR.cual === 'sup' && ARR.tab.sup === 'empresas') setTimeout(function(){ var c = $('arr-cuerpo'); if(c && !HOJA.abierta) arrEmpresasV(c); }, 0); };
     $('arr-req-pedir').onclick = function(){
-      var items = $('arr-req-items').value.split('\n').map(function(x){ return x.replace(/\s+/g, ' ').trim(); }).filter(function(x){ return x.length; });
-      var cada = (hc.querySelector('input[name="arr-req-cada"]:checked') || {}).value || 'una', ing = !!($('arr-req-ingreso') && $('arr-req-ingreso').checked);
-      if(!items.length || items.some(function(x){ return x.length < 3; })){ $('arr-req-msg').textContent = 'Escribe qué pides: una línea por documento, con unas palabras.'; return; }
+      var otros = $('arr-req-items').value.split('\n').map(function(x){ return x.replace(/\s+/g, ' ').trim(); }).filter(function(x){ return x.length; });
+      var cada = (hc.querySelector('input[name="arr-req-cada"]:checked') || {}).value || 'una', ing = !!($('arr-req-ingreso') && $('arr-req-ingreso').checked), vig = +($('arr-req-vig') || {}).value || 0;
+      if(otros.some(function(x){ return x.length < 3; })){ $('arr-req-msg').textContent = 'Escribe qué pides: una línea por documento, con unas palabras.'; return; }
+      var items = [];
+      (ARR.cat || []).forEach(function(x, i){
+        var c = hc.querySelector('[data-cat-i="' + i + '"]'); if(!c || !c.checked || c.disabled) return;
+        var sv = hc.querySelector('[data-cat-vig="' + i + '"]'), ig = hc.querySelector('[data-cat-ing="' + i + '"]');
+        items.push({ item:x.n.slice(0, 140), cat:x.k || '', cada:x.cada, vig_meses:x.cada === 'mes' ? null : ((sv ? +sv.value : +x.vig) || null), ingreso:!!(ig && ig.checked) });
+      });
+      otros.forEach(function(x){ items.push({ item:x.slice(0, 140), cada:cada, vig_meses:cada === 'mes' ? null : (vig || null), ingreso:ing }); });
+      if(!items.length){ $('arr-req-msg').textContent = 'Marca al menos un documento de la lista o escribe otro.'; return; }
       $('arr-req-pedir').disabled = true;
-      sbRpc('sst_cad_req_poner', { p:{ enlace:enlace, n:cadYo(), items:items.map(function(x){ return { item:x.slice(0, 140), cada:cada, ingreso:ing }; }) } }).then(function(r){
+      sbRpc('sst_cad_req_poner', { p:{ enlace:enlace, n:cadYo(), items:items.slice(0, 40) } }).then(function(r){
         $('arr-req-pedir').disabled = false;
         if(!r || !r.ok){ $('arr-req-msg').textContent = arrMotivo(r); return; }
         toast(r.nuevos === 1 ? 'Pedido: 1 documento.' : 'Pedidos: ' + r.nuevos + ' documentos.'); otra();
