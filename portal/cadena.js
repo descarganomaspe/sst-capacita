@@ -27,7 +27,7 @@ var CAD_MOTIVO = {
   ya_aceptada:'Esa invitación ya fue aceptada por otra cuenta.', anulada:'Esa invitación fue retirada.', es_tu_obra:'Eres del equipo de la obra que invita: nadie se supervisa a sí mismo.',
   no_eres_dueno:'Para enlazar esa obra tienes que ser su dueño.', vuelta:'Esa obra ya está del otro lado de esta misma relación.',
   fecha:'Revisa la fecha del documento: no puede ser de después de hoy.', ya_vencido:'Con esa fecha, el documento ya está vencido: entrega la versión actualizada.',
-  ya_aprobado:'Ya está aprobado y vigente: no hace falta entregarlo otra vez.', items:'Elige al menos un documento de la lista o escribe otro.', archivo:'El archivo no subió bien. Vuelve a elegirlo.'
+  ya_aprobado:'Ya está aprobado y vigente: no hace falta entregarlo otra vez.', homologacion:'Los requisitos de ingreso los marca la principal con el Control de contratistas activo (o el plan Mandante). Desmarca «Ingreso» y vuelve a pedirlo.', items:'Elige al menos un documento de la lista o escribe otro.', archivo:'El archivo no subió bien. Vuelve a elegirlo.'
 };
 /* ══ 14/12/2026 · LO QUE LA PRINCIPAL EXIGE A SUS SUBCONTRATAS ═══════════════════════════════════════════════════════════
    Marcelo: «ver que las subcontratas hayan subido sus IPERC, sus PETS, sus políticas… todo lo que les exigimos: una lista, unos
@@ -89,9 +89,17 @@ function cadAlertaTx(a){
   return 'Lo observaste y todavía no lo vuelve a entregar';
 }
 /* el panel de la central: lo de los documentos + lo que ya dicen sus cifras (observaciones vencidas, capacitación, ATS sin V°B°, sin actividad) */
+function _cadNomK(n){ return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+/* las inspecciones que esta obra le hizo a cada subcontrata este mes (sst_inspeccion.inspeccionada) */
+function cadInspMes(){
+  var de = String((YO.obra || {}).id || ''), d0 = (typeof MES === 'string' ? MES : new Date().toISOString().slice(0, 7)) + '-01';
+  return sbGet('sst_inspeccion?empresa=eq.' + encodeURIComponent(de) + '&inspeccionada=not.is.null&fecha=gte.' + d0 + '&select=inspeccionada,fecha&limit=2000').then(function(L){
+    var M = {}; (L || []).forEach(function(r){ var k = _cadNomK(r.inspeccionada); if(!M[k]) M[k] = { n:0, ult:'' }; M[k].n++; if(String(r.fecha) > M[k].ult) M[k].ult = String(r.fecha); }); return M;
+  }, function(){ return null; });
+}
 function cadAlertas(abajo){
   var caja = $('cad-alertas'); if(!caja) return;
-  cadAlertasTraer().then(function(j){
+  Promise.all([cadAlertasTraer(), cadInspMes()]).then(function(RR){ var j = RR[0], IM = RR[1];
     var c = $('cad-alertas'); if(!c || !c.isConnected) return;
     var L = (j && j.lista) || [], E = {}; ((j && j.empresas) || []).forEach(function(x){ E[x.enlace] = x; });
     var otras = [];
@@ -103,6 +111,8 @@ function cadAlertas(abajo){
       if(x.gente && (!x.ult || Date.now() - new Date(x.ult).getTime() > 3 * 864e5)) otras.push({ ic:'💤', cl:'gris', e:n, id:l.id, t:x.ult ? 'No registra nada desde hace ' + hace(x.ult) : 'Todavía no registra nada en su OBRASST' });
       var r = (E[l.id] || {}).resumen;
       if(r && !r.total) otras.push({ ic:'📄', cl:'gris', e:n, id:l.id, t:'Todavía no le pides documentos', docs:1 });
+      /* 14/12/2026 · la inspección que la principal le hace: si este mes todavía ninguna */
+      if(IM && l.clase === 'subcontrata' && !IM[_cadNomK(n)]) otras.push({ ic:'🔎', cl:'gris', e:n, id:l.id, t:'Todavía no la inspeccionas este mes (en la app: Inspecciones › «Una subcontrata»)' });
     });
     /* la columna «Documentos» de la tabla de empresas */
     Array.prototype.forEach.call(document.querySelectorAll('[data-cad-docs]'), function(td){
@@ -114,7 +124,7 @@ function cadAlertas(abajo){
     var n = L.length + otras.filter(function(x){ return x.cl !== 'gris'; }).length;
     var h = '<div class="tarj"><div class="tarj-cab"><div><h2>Alertas de tus subcontratas' + (n ? ' <span class="pill ' + (L.some(function(a){ return a.tipo === 'vencido'; }) || otras.some(function(x){ return x.cl === 'mal'; }) ? 'mal' : 'ojo') + '">' + n + '</span>' : '') + '</h2>' +
       '<p class="sub">Lo que vence, lo que no entregan y lo que espera tu revisión, de todas juntas · avisa 30 días antes de que venza un documento</p></div>' +
-      '<button type="button" class="bt sec chico" id="cad-al-lista">📋 La lista de lo que exiges</button></div><div class="tarj-cuerpo">';
+      '<div class="acciones" style="margin:0"><button type="button" class="bt sec chico" id="cad-al-mat">▦ Matriz de documentos</button><button type="button" class="bt sec chico" id="cad-al-lista">📋 La lista de lo que exiges</button></div></div><div class="tarj-cuerpo">';
     if(!j) h += '<p class="cad-gris">No se pudieron traer los documentos. Revisa tu conexión.</p>';
     if(L.length) h += '<ul class="cad-al">' + L.map(function(a){
       var T = CAD_AL_TIPO[a.tipo] || ['•', a.tipo, 'gris'];
@@ -130,6 +140,38 @@ function cadAlertas(abajo){
     q('[data-al-emp]', function(el){ cadVerEmpresa(el.getAttribute('data-al-emp')); });
     q('[data-al-obs]', function(el){ CAD.f = { lado:'arriba', est:'vencidas', enlace:el.getAttribute('data-al-obs'), riesgo:'' }; navegar('cad-obs'); });
     $('cad-al-lista').onclick = function(){ cadListaEditar(abajo); };
+    $('cad-al-mat').onclick = function(){ cadMatrizDocs(abajo); };
+  });
+}
+/* 14/12/2026 · la matriz de documentos: cada empresa (fila) × cada documento que se le exige (columna), con su estado y su
+   vencimiento; y en Excel (CSV). Lo mismo que se ve empresa por empresa, todo junto */
+var CAD_MD_EST = { aprobado:['✓', 'ok', 'Aprobado'], entregado:['📥', 'azul', 'Por revisar'], observado:['↩', 'mal', 'Observado'], pendiente:['—', 'ojo', 'Falta'], vencido:['⛔', 'mal', 'Vencido'] };
+function cadMatrizDocs(abajo){
+  abrirHoja('Matriz de documentos', 'Cargando…', '<div class="vacio">Cargando…</div>', '', { ancha:true, id:'cad-mat' });
+  Promise.all(abajo.map(function(l){ return sbRpc('sst_cad_reqs', { p:{ enlace:l.id } }).then(function(j){ return (j && j.ok) ? { l:l, j:j } : { l:l, j:null }; }, function(){ return { l:l, j:null }; }); })).then(function(R){
+    if(!HOJA.abierta || HOJA.id !== 'cad-mat') return;
+    var cols = [], ver = {};
+    R.forEach(function(x){ ((x.j && x.j.lista) || []).forEach(function(q){ if(q.estado === 'anulado') return; var k = (q.cat ? 'k:' + q.cat : String(q.item).toLowerCase()); if(!ver[k]){ ver[k] = { k:k, n:q.item }; cols.push(ver[k]); } }); });
+    var celda = function(x, c){ return ((x.j && x.j.lista) || []).filter(function(q){ return q.estado !== 'anulado' && (q.cat ? 'k:' + q.cat : String(q.item).toLowerCase()) === c.k; })[0] || null; };
+    $('hoja-s').textContent = abajo.length + (abajo.length === 1 ? ' empresa' : ' empresas') + ' · ' + cols.length + (cols.length === 1 ? ' documento' : ' documentos');
+    if(!cols.length){ $('hoja-cuerpo').innerHTML = '<div class="vacio"><b>Todavía no pides documentos</b>Arma «La lista de lo que exiges» y pídesela a tus subcontratas.</div>'; return; }
+    var h = '<p class="sub">✓ aprobado y vigente · 📥 entregado, por revisar · ↩ observado · — falta · ⛔ vencido. Toca una fila para abrir sus documentos.</p><div class="tabla-caja"><table class="arr-t cad-mat"><thead><tr><th>Empresa</th><th class="num">Al día</th>' +
+      cols.map(function(c){ return '<th title="' + esc(c.n) + '">' + esc(c.n.length > 26 ? c.n.slice(0, 24) + '…' : c.n) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      R.map(function(x){
+        var rs = (x.j && x.j.resumen) || {};
+        return '<tr class="clic" data-mat="' + esc(x.l.id) + '"><td><b>' + esc(cadCorto(x.l.nombre)) + '</b>' + (x.j ? '' : '<small class="cad-mal">no se pudo traer</small>') + '</td><td class="num">' + (rs.total ? (rs.pct || 0) + ' %' : '—') + '</td>' +
+          cols.map(function(c){ var q = celda(x, c); if(!q) return '<td class="cad-gris" title="No se le pide">·</td>';
+            var h2 = q.hoy || q.estado, E = CAD_MD_EST[h2] || ['?', 'gris', h2], dd = q.dias != null ? +q.dias : null;
+            return '<td title="' + esc(E[2] + (q.vence ? ' · vence el ' + _cadFechaD(q.vence) : '')) + '"><span class="pill ' + (h2 === 'aprobado' && dd != null && dd <= 30 ? 'ojo' : E[1]) + '">' + E[0] + '</span>' + (q.vence ? '<small class="cad-emp-r">' + esc(_cadFechaD(q.vence)) + '</small>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+    $('hoja-cuerpo').innerHTML = h;
+    var pie = $('hoja-pie'); if(!pie){ $('hoja').insertAdjacentHTML('beforeend', '<div class="hoja-pie" id="hoja-pie"></div>'); pie = $('hoja-pie'); }
+    pie.innerHTML = '<button type="button" class="bt sec" id="cad-mat-csv">Descargar en Excel (CSV)</button>';
+    $('cad-mat-csv').onclick = function(){
+      var C = [{ k:'e', t:'Empresa', v:function(x){ return cadCorto(x.l.nombre); } }, { k:'p', t:'% al día', v:function(x){ var r = (x.j && x.j.resumen) || {}; return r.total ? (r.pct || 0) + ' %' : ''; } }].concat(cols.map(function(c){
+        return { k:c.k, t:c.n, v:function(x){ var q = celda(x, c); if(!q) return 'No se pide'; var h2 = q.hoy || q.estado; return (CAD_MD_EST[h2] || ['', '', h2])[2] + (q.vence ? ' (vence ' + _cadFechaD(q.vence) + ')' : ''); } }; }));
+      if(typeof csv === 'function') csv(C, R, 'matriz-documentos-subcontratas');
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('#hoja-cuerpo tr[data-mat]'), function(tr){ tr.onclick = function(){ cadDocsDe(tr.getAttribute('data-mat')); }; });
   });
 }
 /* los documentos que se le piden a una empresa (portal/arriba.js, arrDocs) */
@@ -642,6 +684,7 @@ function cadVerEmpresa(id){
       '<span><b>' + (o.ab || 0) + '</b> ' + (o.ab === 1 ? 'abierta' : 'abiertas') + '</span><span' + (o.ven ? ' class="cad-mal"' : '') + '><b>' + (o.ven || 0) + '</b> ' + (o.ven === 1 ? 'vencida' : 'vencidas') + '</span><span><b>' + (o.val || 0) + '</b> por validar</span>' +
       '<span><b>' + _cadPct(o.a_tiempo, o.lev) + '</b> levantadas a tiempo (30 días)</span><span><b>' + (o.total || 0) + '</b> en total</span></div>' +
       ((o.alto || o.medio || o.bajo) ? '<p class="cad-nota">Abiertas por riesgo: ' + (o.alto || 0) + ' alto · ' + (o.medio || 0) + ' medio · ' + (o.bajo || 0) + ' bajo.</p>' : '');
+    if(l.clase === 'subcontrata') h += '<h3 class="cad-h3">Tus inspecciones a esta empresa</h3><div id="cad-e-insp"><p class="cad-gris">Cargando…</p></div>';
     if(s){
       h += '<h3 class="cad-h3">Cómo supervisa a las suyas</h3><p class="cad-nota">' + s.abajo + (s.abajo === 1 ? ' empresa' : ' empresas') + ' con ' + _cadN(s.gente) + (s.gente === 1 ? ' persona' : ' personas') + ' · ' +
         s.ab + (s.ab === 1 ? ' observación abierta, ' : ' observaciones abiertas, ') + s.ven + (s.ven === 1 ? ' vencida' : ' vencidas') + (s.n3 ? ' (' + s.n3 + ' de más de dos días)' : '') + ' · ' + s.val + ' por validar' + (s.val24 ? ' (' + s.val24 + ' llevan más de un día esperando su validación)' : '') +
@@ -674,6 +717,14 @@ function cadVerEmpresa(id){
     ], j.personal, { orden:'n', unidad:'personas', archivo:'personal-' + String(cadCorto(l.nombre)).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40), vacio:'Sin personal registrado', vacioSub:'Cuando esa empresa cargue su personal en OBRASST, aparece aquí.' });
     if($('cad-e-obs')) $('cad-e-obs').onclick = function(){ cadNuevaObs(id); };
     if($('cad-e-docs')) $('cad-e-docs').onclick = function(){ cadDocsDe(id); };
+    if($('cad-e-insp')) sbGet('sst_inspeccion?empresa=eq.' + encodeURIComponent((YO.obra || {}).id) + '&inspeccionada=not.is.null&select=tipo,fecha,resultado,inspector,inspeccionada&order=fecha.desc&limit=500').then(function(L){
+      var k = _cadNomK(cadCorto(l0.nombre)), M = (L || []).filter(function(r){ return _cadNomK(r.inspeccionada) === k; }), mes = (typeof MES === 'string' ? MES : '');
+      var z = $('cad-e-insp'); if(!z) return;
+      var enMes = M.filter(function(r){ return String(r.fecha).slice(0, 7) === mes; }), ob = M.filter(function(r){ return /observ/i.test(String(r.resultado || '')); }).length;
+      z.innerHTML = !M.length ? '<p class="cad-nada">Todavía ninguna. En la app: Inspecciones › elige el formato › «¿A quién inspeccionas?» › Una subcontrata.</p>' :
+        '<div class="cad-res"><span><b>' + enMes.length + '</b> este mes</span><span><b>' + M.length + '</b> en total</span><span' + (ob ? ' class="cad-ojo"' : '') + '><b>' + ob + '</b> con observaciones</span><span>la última, el <b>' + esc(_cadFechaD(M[0].fecha)) + '</b></span></div>' +
+        '<ul class="cad-plana">' + M.slice(0, 8).map(function(r){ return '<li><span>' + esc(r.tipo || 'Inspección') + '<small>' + esc(_cadFechaD(r.fecha)) + (r.inspector ? ' · ' + esc(r.inspector) : '') + '</small></span><b class="pill ' + (/observ/i.test(String(r.resultado || '')) ? 'ojo' : 'ok') + '">' + esc(r.resultado || '') + '</b></li>'; }).join('') + '</ul>';
+    }, function(){ var z = $('cad-e-insp'); if(z) z.innerHTML = '<p class="cad-gris">No se pudieron traer.</p>'; });
     $('cad-e-lista').onclick = function(){ cerrarHoja(); CAD.f = { lado:'arriba', est:'todas', enlace:id, riesgo:'' }; navegar('cad-obs'); };
     if($('cad-e-fin')) $('cad-e-fin').onclick = function(){ cadTerminar(id, 'arriba'); };
   }, function(e){ if(HOJA.abierta && HOJA.id === id) $('hoja-cuerpo').innerHTML = '<div class="aviso mal">' + esc(cadMotivo(null, e)) + '</div>'; });

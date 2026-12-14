@@ -334,7 +334,7 @@ function arrDocs(enlace){
     } else h += arrVacio('Todavía no le pides documentos', 'Pide lo que exige tu contrato: el SCTR del mes, el plan de seguridad, las constancias…');
     /* 14/12/2026 · la lista con sus checks: la de la obra (o la de siempre); lo que ya se pidió sale marcado y sin tocar; lo que falta se agrega abajo */
     var pedido = {}; L.forEach(function(r){ if(r.estado !== 'anulado'){ pedido[String(r.item).toLowerCase()] = 1; if(r.cat) pedido['k:' + r.cat] = 1; } });
-    var ingOk = g >= 3 || e.clase === 'subcontrata';
+    var ingOk = g >= 3 || (e.clase === 'subcontrata' && !!(((typeof cadIni === 'function' && cadIni()) || {}).central || {}).activo);
     var base = ((typeof CAD_LISTA === 'object' && CAD_LISTA.v && CAD_LISTA.v.length) ? CAD_LISTA.v : []);
     var cat = (typeof CAD_REQ_CAT === 'object' ? CAD_REQ_CAT : []).map(function(x){ var b = base.filter(function(y){ return y.k === x.k; })[0]; return { k:x.k, n:x.n, cada:x.cada === 'mes' ? 'mes' : 'una', vig:b ? b.vig : (x.vig || 0), ing:b ? b.ing : !!x.ing, marca:base.length ? !!b : !!x.ing }; });
     base.forEach(function(y){ if(!y.k) cat.push({ k:'', n:y.n, cada:y.cada, vig:y.vig, ing:y.ing, marca:true }); });
