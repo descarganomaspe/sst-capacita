@@ -717,6 +717,15 @@ var EVPDF = (function(){
     doc.text(doc.splitTextToSize(legal, W - 2 * M), M, Math.min(y, PIE - 6));
   }
 
+  /* 14/12/2026 · varias evaluaciones resueltas en un solo PDF (las de una persona, o las que se elijan): cada una con sus
+     respuestas, su nota y su firma, en sus propias páginas */
+  function evaluaciones(lista, ctx, pie){
+    ctx = ctx || {}; lista = lista || [];
+    var doc = nuevo(ctx);
+    lista.forEach(function(c, i){ paginasEvaluacion(doc, c, ctx, i + 1, lista.length, i === 0); });
+    pies(doc, ctx, pie || ('Evaluaciones resueltas · ' + lista.length));
+    return doc;
+  }
   function evaluacion(c, ctx){
     ctx = ctx || {};
     var doc = nuevo(ctx);
@@ -1098,7 +1107,7 @@ var EVPDF = (function(){
     return doc || nuevo(ctx);
   }
 
-  return { evaluacion:evaluacion, registro:registro, grupos:grupos, grupoDe:grupoDe, nota:nota,
+  return { evaluacion:evaluacion, evaluaciones:evaluaciones, registro:registro, grupos:grupos, grupoDe:grupoDe, nota:nota,
            encuestasDe:encuestasDe, promEnc:promEnc, notasEnc:notasEnc, llave:llave, PUNTOS:PUNTOS,
            constancia:constancia, constancias:constancias, diplomaTaller:diplomaTaller, esTaller:esTallerC };
 })();
@@ -1189,7 +1198,9 @@ var RCAP = (function(){
       var tema = '';
       try{ tema = temaDe ? String(temaDe(o, r) || '') : ''; }catch(_t){ tema = ''; }
       if(!tema) tema = String(o.tn || String(r.nombre || '').replace(/^\s*Capacitaci[oó]n\s*·\s*/i, '') || o.d);
-      out.push({ tema:temaLimpio(tema), fe:fe, para:para, ev:String(o.ev || '') });
+      /* 14/12/2026 · si su QR vale más días (qv), lo rendido esos días también es de esta capacitación (CAP-QR) */
+      var qv = iso(o.qv);
+      out.push({ tema:temaLimpio(tema), fe:fe, para:para, ev:String(o.ev || ''), hasta:(qv && qv > fe) ? qv : '' });
     });
     return out;
   }
@@ -1293,6 +1304,8 @@ var RCAP = (function(){
        si nadie la rindió todavía, se crea (vacía: son justo las que faltan).
        La programada lleva el nombre con su variante («Trabajos en altura ·
        Andamios») y la constancia el tema a secas: se junta si empieza igual. */
+    var _progDia = {};   /* 14/12/2026 · qué días tienen su propia programación (esos no se juntan con los días extra de otro QR) */
+    (ent.programadas || []).forEach(function(o){ if(o && o.para) _progDia[nrm(temaLimpio(o.tema || o.d)) + '|' + iso(o.fe || o.v)] = 1; });
     (ent.programadas || []).forEach(function(o){
       if(!o || !o.para) return;
       var dia = iso(o.fe || o.v); if(!dia || dia < desde || dia > hasta) return;
@@ -1302,6 +1315,17 @@ var RCAP = (function(){
       if(!s) sesL.forEach(function(x){ var kx = nrm(x.tema); if(!s && x.dia === dia && x.evs.length && kx && kp.indexOf(kx) === 0) s = x; });
       if(!s) s = sesion(tp, dia, 'evaluacion');
       (s.prog = s.prog || []).push(o.para);
+      /* 14/12/2026 · los días extra de su QR: lo rendido entonces se junta en esta misma capacitación (no sale como otra columna
+         ni deja una F a quien la rindió al día siguiente) */
+      if(o.hasta && o.hasta > dia){
+        sesL.slice().forEach(function(x){
+          if(x === s || x.dia <= dia || x.dia > o.hasta || x.prog || _progDia[kp + '|' + x.dia]) return;
+          var kx = nrm(x.tema); if(!(kx === kp || (kx && kp.indexOf(kx) === 0))) return;
+          x.evs.forEach(function(e){ e.s = s; s.evs.push(e); });
+          if(!s.evaluador && x.evaluador) s.evaluador = x.evaluador; if(!s.horas && x.horas) s.horas = x.horas;
+          sesL.splice(sesL.indexOf(x), 1); delete ses[x.k];
+        });
+      }
       if(!s.evaluador && o.ev) s.evaluador = String(o.ev).slice(0, 80);
     });
     sesL.sort(function(a, b){ return a.dia < b.dia ? -1 : (a.dia > b.dia ? 1 : a.tema.localeCompare(b.tema, 'es')); });
@@ -1562,6 +1586,13 @@ var RCAP = (function(){
   }
 
   /* ── el libro ────────────────────────────────────────────────────── */
+  /* 14/12/2026 · el folio de la evaluación que vale en esa celda (la mejor, si la rindió dos veces) y el enlace que la abre */
+  var EV_URL = 'https://obrasstapp.com/#ev=';
+  function _folioDe(p, s){
+    var m = (p.evs || []).filter(function(e){ return e.s === s && e.folio && !/^(RG|AS)-/.test(String(e.folio)); });
+    m.sort(function(a, b){ return ((b.nota == null ? -1 : b.nota) - (a.nota == null ? -1 : a.nota)) || ((b.aprob ? 1 : 0) - (a.aprob ? 1 : 0)); });
+    return m.length ? m[0].folio : '';
+  }
   function armar(ent){
     ent = ent || {};
     var D = preparar(ent), X = estadisticas(D), E = new Estilos();
@@ -1632,7 +1663,7 @@ var RCAP = (function(){
     for(var i = 0; i < nS; i++) H.anchos[c0 + i] = 10;
     [12, 10, 10, 13, 10].forEach(function(w, i){ H.anchos[cR + i] = w; });
     var ult = cR + 4;
-    H.unir(0, 1, ult, 1, 'REGISTRO DE SEGUIMIENTO DE CAPACITACIONES', S.tit); H.altos[1] = 26;
+    H.unir(0, 1, ult, 1, 'MATRIZ DE SEGUIMIENTO DE CAPACITACIONES', S.tit); H.altos[1] = 26;
     H.unir(0, 2, ult, 2, (linea ? linea + '  ·  ' : '') + 'Periodo: ' + periodo + '  ·  Emitido: ' + emitido, S.sub);
     H.unir(0, 3, ult, 3, 'Nota de 0 a 20: aprueba con ' + APRUEBA + ' (70 %).   F = le tocaba y no la rindió.   P = programada, todavía no llega el día.   D = de descanso ese día.   — = ese día no estaba en la obra.   ✓ = taller o constancia sin nota.   En blanco: no le tocaba.', S.ley);
     H.altos[3] = 26;
@@ -1670,7 +1701,9 @@ var RCAP = (function(){
       D.ses.forEach(function(s, i){
         var c = p.cel[s.k] || { t:'' }, cc = c0 + i;
         _cuenta(c, x);
-        if(c.t === 'nota') H.celda(cc, r, c.v, c.ok ? S.ok : S.mal);
+        /* 14/12/2026 · la nota lleva su enlace: un clic abre esa evaluación resuelta en obrasstapp.com (con su firma) */
+        var _fo = (c.t === 'nota' || c.t === 'si' || c.t === 'no') ? _folioDe(p, s) : '';
+        if(c.t === 'nota') H.celda(cc, r, c.v, c.ok ? S.ok : S.mal, _fo ? 'HYPERLINK("' + EV_URL + encodeURIComponent(_fo) + '",' + c.v + ')' : null);
         else if(c.t === 'si') H.celda(cc, r, '✓', S.si);
         else if(c.t === 'no') H.celda(cc, r, '✗', S.no);
         else if(c.t === 'falto') H.celda(cc, r, 'F', S.falto);
@@ -1739,7 +1772,7 @@ var RCAP = (function(){
       DT.celda(7 + dU, rd, (e.taller && e.nota == null) ? (e.aprob ? 'Completado' : 'Incompleto') : (e.aprob ? 'Aprobado' : 'Desaprobado'), e.aprob ? S.si : S.no);
       DT.celda(8 + dU, rd, e.nota != null ? e.nota : '', e.nota != null ? (e.nota >= APRUEBA ? S.ok : S.mal) : S.vacio);
       DT.celda(9 + dU, rd, (e.b != null && e.n) ? (e.b + ' de ' + e.n) : '', S.txtC);
-      DT.celda(10 + dU, rd, e.folio, S.txtC);
+      DT.celda(10 + dU, rd, e.folio, S.txtC, e.folio ? 'HYPERLINK("' + EV_URL + encodeURIComponent(e.folio) + '","' + String(e.folio).replace(/"/g, '') + '")' : null);   /* 14/12/2026 · abre la evaluación */
       DT.celda(11 + dU, rd, e.s.evaluador || '', S.txt);
       DT.celda(12 + dU, rd, e.s.horas || '', S.txtC);
       rd++;
@@ -1755,7 +1788,7 @@ var RCAP = (function(){
     var R = new Hoja('Resumen'); R.activa = true;
     R.anchos[0] = 2; for(var g = 1; g <= 12; g++) R.anchos[g] = 11.5;
     var B = 1, M = 12;
-    R.unir(B, 1, M, 1, 'REGISTRO DE SEGUIMIENTO DE CAPACITACIONES', S.tit); R.altos[1] = 28;
+    R.unir(B, 1, M, 1, 'MATRIZ DE SEGUIMIENTO DE CAPACITACIONES', S.tit); R.altos[1] = 28;
     R.unir(B, 2, M, 2, 'Programa de capacitación en seguridad y salud en el trabajo  ·  Resumen del periodo', S.sub);
     [['Empresa', emp.razon || '—'], ['RUC', emp.ruc || '—'], ['Obra / proyecto', emp.obra || '—'], ['Responsable', emp.responsable || '—'],
      ['Periodo', periodo], ['Emitido', emitido + (ent.por ? '  ·  por ' + ent.por : '')]].forEach(function(x, j){
@@ -1839,7 +1872,7 @@ var RCAP = (function(){
 
     /* ══ el libro ══ */
     var hojas = [R, H, DT];
-    return { blob:libro(hojas, E, 'Registro de seguimiento de capacitaciones'), datos:D, numeros:X };
+    return { blob:libro(hojas, E, 'Matriz de seguimiento de capacitaciones'), datos:D, numeros:X };
   }
 
   /* ── el .xlsx: las hojas y sus estilos, en el ZIP (01/10: aparte, lo usa también el consumo de EPP) ── */
@@ -1909,7 +1942,7 @@ var RCAP = (function(){
   /* el nombre del archivo */
   function nombreArchivo(obra, rg, hoy){
     var p = (rg && rg.k === 'mes') ? (hoy || '').slice(0, 7) : ((rg && rg.k === 'anio') ? (hoy || '').slice(0, 4) : ((rg && rg.k === 'trim') ? 'ultimos 3 meses' : 'todo'));
-    return ('Registro de seguimiento de capacitaciones - ' + String(obra || 'obra') + ' - ' + p).normalize('NFD').replace(/[̀-ͯ]/g, '')
+    return ('Matriz de seguimiento de capacitaciones - ' + String(obra || 'obra') + ' - ' + p).normalize('NFD').replace(/[̀-ͯ]/g, '')
              .replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120) + '.xlsx';
   }
 
