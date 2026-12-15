@@ -1533,6 +1533,7 @@ td .prq-sus,.prq-sus{font-style:italic}
 @media (max-width:720px){ .obs-cats2{grid-template-columns:minmax(0,1fr)} .obs-uno-cab{flex-direction:column} .obs-uno-cab img{width:100%; height:180px} }
 .bol-ini{width:34px; height:34px; border-radius:50%; background:var(--fondo); color:var(--tinta); display:grid; place-items:center; font-weight:600; font-size:12.5px; flex:0 0 auto}
 .persona{display:flex; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--raya)}
+.pc-est{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:13px;color:var(--gris)}.pc-est select{width:auto;margin:0}
 .persona.clic{cursor:pointer; border-radius:8px; padding-left:6px; padding-right:6px} .persona.clic:hover{background:var(--azul-f)} .persona.clic:focus-visible{outline:2px solid var(--azul)}
 .persona:first-of-type{border-top:0}
 .persona > div{flex:1; min-width:0}
@@ -8484,7 +8485,7 @@ function vistaProgramadas(caja){
         accion:function(acc, f){
           if(acc==='qr') abrirQRCapP(f);   /* 13/12/2026 · CAP-QR */
           else if(acc==='quitar') quitarProgramadaP(f);
-          else if(acc==='cambiar') abrirProgramar({ tema:f.o.d, tn:f.o.tn, para:f.o.para, 'in':f.o['in'], dia:f.fe, reemplaza:f.id, qr:f.o.qr, qv:f.o.qv, titulo:'Cambiar la capacitación', sub:'«'+f.tema+'» · '+fechaLarga(f.fe) });
+          else if(acc==='cambiar') abrirProgramar({ tema:f.o.d, tn:f.o.tn, para:f.o.para, 'in':f.o['in'], dia:f.fe, reemplaza:f.id, qr:f.o.qr, qv:f.o.qv, fr:f.o.fr, titulo:'Cambiar la capacitación', sub:'«'+f.tema+'» · '+fechaLarga(f.fe) });
           else abrirSeguimientoP(f); }});
     }).catch(function(cod){ if(!silencio) fallo(caja, cod); });
   }
@@ -8524,7 +8525,7 @@ function _pregTrab(){
   return prueba(0);
 }
 function _pregCons(){
-  var base = 'fecha,trabajador,dni,cargo,tema,tipo,resultado,folio', det = ',puntaje,total,minimo,ev:detalle->>evaluador,hs:detalle->>horas';
+  var base = 'fecha,trabajador,dni,cargo,tema,tipo,resultado,folio', det = ',puntaje,total,minimo,ev:detalle->>evaluador,hs:detalle->>horas,fr:detalle->>frente';   /* 15/12/2026 · fr: el frente donde se rindió */
   function pedir(sel){ return consMasHechas(traerTodo('sst_constancia', '&select=' + sel + '&order=fecha.asc,folio.asc', 30000)); }
   if(PCONS.det === false) return pedir(base);
   /* 01/10 · con la ubicación de ese día (si la base ya la tiene) */
@@ -9024,7 +9025,7 @@ function abrirDenuncia(d){
    Las listas no traen las imágenes de las firmas: solo «firmado» (la
    hora en que llegó). Las firmas se piden cuando se abre una evaluación
    o se arma un PDF. */
-var EVPDF_VER='9c4c7c6294';
+var EVPDF_VER='02c22383eb';
 var PCONS = { vista:'todas', fir:null, det:null, filas:[], encs:null, pais:{}, fmt:{} };
 var _EVPDF_CARGA = null;
 function cargarEvPDF(){
@@ -9092,8 +9093,11 @@ function vistaConstancias(caja){
         '<button type="button" role="tab" id="pc-v-todas" aria-selected="'+(PCONS.vista==='todas')+'" class="'+(PCONS.vista==='todas'?'on':'')+'">Todas las constancias</button>'+
         '<button type="button" role="tab" id="pc-v-grupos" aria-selected="'+(PCONS.vista==='grupos')+'" class="'+(PCONS.vista==='grupos'?'on':'')+'">Por capacitación</button></div>';
       if(PCONS.fir === false) h += '<div class="aviso ojo">El servidor todavía no guarda la firma de cada evaluación: falta correr la actualización del 30/09. Mientras tanto, las firmas esperan en el celular de cada trabajador.</div>';
+      h += '<div class="pc-est"><label for="pc-est">Estilo de la constancia y la evaluación (PDF)</label><select id="pc-est"><option value="petroleo">Petróleo (el de siempre)</option><option value="azul">Azul corporativo</option><option value="verde">Verde seguridad</option><option value="sobrio">Sobrio (blanco y negro, para imprimir)</option></select></div>';
       h += '<div class="tarj" id="t-cons"></div>';
       caja.innerHTML = h;
+      pdfEstiloP().then(function(k){ var se = $('pc-est'); if(se) se.value = k; });
+      $('pc-est').onchange = function(){ pdfEstiloElegirP(this.value); };
       $('pc-v-todas').onclick = function(){ PCONS.vista='todas'; pinta(true); };
       $('pc-v-grupos').onclick = function(){ PCONS.vista='grupos'; pinta(true); };
       var t = $('t-cons');
@@ -9150,6 +9154,18 @@ function traerFirmasP(lista){
   });
 }
 /* ── el papel: la cabecera de la empresa, el código del formato ── */
+/* 15/12/2026 · Marcelo: «diferentes estilos, a elección del usuario, para las constancias y la evaluación». Lo elige la
+   empresa aquí (Constancias › Estilo del PDF) y vale igual en el celular (sst_estado «pdf_estilo») */
+var PDFEST = {};
+function pdfEstiloP(){
+  var id = (YO.obra || {}).id; if(!id) return Promise.resolve('petroleo');
+  if(PDFEST[id]) return Promise.resolve(PDFEST[id]);
+  return estadoLeerP('pdf_estilo').then(function(f){ PDFEST[id] = (f && f.valor && f.valor.k) || 'petroleo'; return PDFEST[id]; }, function(){ return 'petroleo'; });
+}
+function pdfEstiloElegirP(k){
+  var id = (YO.obra || {}).id; PDFEST[id] = k;
+  return estadoEscribirP('pdf_estilo', { k:k }).then(function(){ toast('Listo: las constancias y evaluaciones salen con ese estilo (aquí y en el celular).'); }, function(){ toast('No se pudo guardar. Revisa tu conexión.'); });
+}
 function ctxPDFP(){
   var o = YO.obra || {};
   var pFmt = PCONS.fmt[o.id] !== undefined ? Promise.resolve(PCONS.fmt[o.id]) :
@@ -9164,9 +9180,9 @@ function ctxPDFP(){
      del folio: el PDF que baja la computadora es la misma hoja que sale del celular */
   var pEmp = (typeof empleadorP==='function') ? empleadorP().catch(function(){ return null; }) : Promise.resolve(null);
   var pQR = (typeof cargarQRLib==='function') ? cargarQRLib().then(function(){ return true; }, function(){ return false; }) : Promise.resolve(false);
-  return Promise.all([pFmt, pPais, pEmp, pQR]).then(function(r){
+  return Promise.all([pFmt, pPais, pEmp, pQR, pdfEstiloP()]).then(function(r){
     var em = r[2] || {};
-    return { empresa:em.razon || o.nombre || '', obra:o.nombre||'', ruc:o.ruc||'', logo:em.logo || '', formato:r[0], ley:(r[1]==='pe'),
+    return { empresa:em.razon || o.nombre || '', obra:o.nombre||'', ruc:o.ruc||'', logo:em.logo || '', formato:r[0], ley:(r[1]==='pe'), estilo:r[4] || 'petroleo',
              fecha:fechaLarga, emitido:new Date().toLocaleString('es-PE'),
              qr:(r[3] && typeof qrcode==='function') ? function(t){ try{ var q=qrcode(0,'M'); q.addData(t); q.make(); return q.createDataURL(4,0); }catch(e){ return null; } } : null };
   });
@@ -11926,6 +11942,11 @@ function abrirProgramar(pre){
           '<button type="button" role="radio" data-k="todos">Toda la obra</button><button type="button" role="radio" data-k="puesto">Por puesto</button>'+
           '<button type="button" role="radio" data-k="lugar">Por lugar</button><button type="button" role="radio" data-k="trab">Por persona</button>'+
         '</div><div id="pc-det"></div></div>'+
+      /* 15/12/2026 · Marcelo: «al programar, elegir en qué frente de trabajo se encuentran, para que en el QR o en la app salga en la
+         evaluación y tener el seguimiento en la matriz» */
+      '<div class="campo"><label for="pc-fr">Frente de trabajo donde se da</label><input id="pc-fr" list="pc-frl" maxlength="80" autocomplete="off" placeholder="Elígelo o escríbelo (opcional)" value="'+esc(pre.fr||'')+'">'+
+        '<datalist id="pc-frl">'+(function(){ var v={}, L=[]; (PCAP.trab||[]).forEach(function(t){ var a=String(t.area||'').trim(); if(a && !v[nrm(a)]){ v[nrm(a)]=1; L.push(a); } }); return L.sort(function(a, b){ return a.localeCompare(b, 'es'); }).map(function(a){ return '<option value="'+esc(a)+'"></option>'; }).join(''); })()+'</datalist>'+
+        '<p class="ayuda">Sale en la evaluación y en la constancia, y en la matriz de seguimiento cada nota queda en el frente donde se rindió.</p></div>'+
       '<div class="seccion"><h3>Quién evalúa</h3>'+
         '<div class="campo"><label for="pc-ev">Nombre del evaluador</label><input id="pc-ev" maxlength="80" autocomplete="name" placeholder="Nombre y apellidos" value="'+esc(pf.nombre||'')+'"></div>'+
         '<div class="fila-c">'+
@@ -11968,6 +11989,7 @@ function _pcProgramar(){
     /* un tema propio viaja con su nombre: el trabajador lo ve antes de bajar las preguntas */
     if(/^P-/.test(id)) o.tn=nombre.slice(0,120);
     o.v=fe; o.para=para; o.pid=_pid();
+    var fr=String(($('pc-fr')||{}).value||'').replace(/\s+/g,' ').trim().slice(0,80); if(fr) o.fr=fr; else if(para.k==='lugar' && para.v && para.v.length===1) o.fr=String(para.v[0]).slice(0,80);
     /* 13/12/2026 · al cambiarla, su QR sigue sirviendo (CAP-QR): el impreso no se pierde */
     if(pre.reemplaza && pre.qr && dias.length===1){ o.qr=pre.qr; if(pre.qv && pre.qv>fe) o.qv=pre.qv; }
     return o;
@@ -12256,7 +12278,7 @@ function abrirSeguimientoP(f){
                        titulo:'Reprogramar a los que faltan', sub:ids.length+(ids.length===1?' persona':' personas')+' · «'+f.tema+'»' });
     };
     if($('seg-camb')) $('seg-camb').onclick=function(){
-      abrirProgramar({ tema:o.d, tn:o.tn, para:o.para, 'in':o['in'], dia:f.fe, reemplaza:f.id, qr:o.qr, qv:o.qv, titulo:'Cambiar la capacitación', sub:'«'+f.tema+'» · '+fechaLarga(f.fe) });
+      abrirProgramar({ tema:o.d, tn:o.tn, para:o.para, 'in':o['in'], dia:f.fe, reemplaza:f.id, qr:o.qr, qv:o.qv, fr:o.fr, titulo:'Cambiar la capacitación', sub:'«'+f.tema+'» · '+fechaLarga(f.fe) });
     };
     if($('seg-quitar')) $('seg-quitar').onclick=function(){ quitarProgramadaP(f); };
     if($('seg-pdf')) $('seg-pdf').onclick=function(){ bajarEvsFoliosP(_folios, 'tema', f.tema+' - '+f.fe, this); };
@@ -19939,7 +19961,7 @@ var V = {
   reg:    {id:'registro', g:'Capacitación', ic:'▦', n:'Matriz de seguimiento', s:'El Excel de control: cada trabajador con sus capacitaciones, su nota y su fecha; quién no rindió lo que le tocaba y lo que exige su puesto. Toca una nota para ver su evaluación', pintar:vistaRegistro, tablas:['sst_trabajador','sst_constancia','sst_doc']},
   prog:   {id:'prog', g:'Capacitación', ic:'🗓', n:'Programar capacitación', s:'El tema, el día y para quiénes: ese día les sale «Iniciar capacitación» en su app · aquí o en la app, es la misma lista', pintar:vistaProgramadas, tablas:['sst_doc','sst_constancia']},
   /* 07/10/2026 · «ya se hizo» (portal/gestion.js): lo que se hizo y no pasó por la app. Programar sigue en su sección */
-  caphechas:{id:'caphechas', g:'Capacitación', ic:'🎓', n:'Capacitaciones realizadas', s:'Las que ya se dieron y no pasaron por la app —las de antes de OBRASST o las dictadas en papel—: el tema, el día, quiénes asistieron y la lista firmada',
+  caphechas:{id:'caphechas', g:'Capacitación', ic:'🎓', n:'Capacitaciones realizadas', s:'Todas las capacitaciones que ya se dieron: las rendidas con la app y las de papel o de antes de OBRASST, con el tema, el día, quiénes asistieron y su evaluación o lista firmada',
            pintar:function(caja){ cargando(caja); gesIr('gesVistaCap', caja); }, tablas:['sst_doc']},
   simulacros:{id:'simulacros', g:'Registros', ic:'🧯', n:'Simulacros', s:'Los programados y los ya realizados, con sus tiempos, cuántos participaron y lo que se encontró',
            pintar:function(caja){ cargando(caja); gesIr('gesVistaSim', caja); }, tablas:['sst_doc']},
@@ -20672,7 +20694,7 @@ function _asisComoCons(soloFecha){
 function consMasHechas(p, soloFecha){
   return Promise.all([p, gesCapComoCons(soloFecha), asisComoCons(soloFecha)]).then(function(r){ return (r[0]||[]).concat(r[1]||[], r[2]||[]); });
 }
-var GESTION_VER='c50a73d1c1';   /* lo pone armar.py: el hash de portal/gestion.js */
+var GESTION_VER='904200672d';   /* lo pone armar.py: el hash de portal/gestion.js */
 var _GES_CARGA=null;
 function cargarGestion(){
   if(typeof gesPersonalSubir==='function') return Promise.resolve(true);

@@ -419,6 +419,19 @@ var EVPDF = (function(){
   var TINTA = [11,42,58], ORO = [245,183,0], GRIS = [107,124,136], TEXTO = [34,50,61],
       VERDE = [30,130,80], ROJO = [182,45,52], RAYA = [224,230,235], FONDO = [245,247,249],
       SUAVE = [203,220,230];
+  /* 15/12/2026 · Marcelo: «ten diferentes estilos, a elección del usuario, para las constancias y la evaluación».
+     ctx.estilo: petroleo (el de siempre) · azul · verde · sobrio (blanco y negro, sin fondos: para imprimir barato) */
+  var BANDA_TX = [255,255,255], BANDA_F = true;
+  var ESTILOS = {
+    petroleo:{ n:'Petróleo (el de siempre)', t:[11,42,58], o:[245,183,0], s:[203,220,230], tx:[255,255,255], f:true },
+    azul:    { n:'Azul corporativo', t:[18,58,110], o:[64,160,220], s:[200,218,240], tx:[255,255,255], f:true },
+    verde:   { n:'Verde seguridad', t:[22,84,56], o:[120,190,70], s:[205,230,214], tx:[255,255,255], f:true },
+    sobrio:  { n:'Sobrio (blanco y negro, para imprimir)', t:[25,25,25], o:[90,90,90], s:[110,110,110], tx:[25,25,25], f:false }
+  };
+  function aplicarEstilo(ctx){
+    var e = ESTILOS[(ctx && ctx.estilo) || 'petroleo'] || ESTILOS.petroleo;
+    TINTA = e.t; ORO = e.o; SUAVE = e.s; BANDA_TX = e.tx; BANDA_F = e.f;
+  }
   var PUNTOS = [
     'Grado percibido del dominio del tema por el expositor.',
     'Claridad y fluidez al transmitir, respeta los procesos.',
@@ -536,8 +549,8 @@ var EVPDF = (function(){
   /* la banda de arriba: empresa a la izquierda, qué papel es a la derecha */
   function banda(doc, ctx, que, chica){
     var hB = chica ? 44 : 70;
-    col(doc, TINTA, 'f'); doc.rect(0, 0, W, hB, 'F');
-    col(doc, ORO, 'f'); doc.rect(0, hB, W, 3.5, 'F');
+    if(BANDA_F){ col(doc, TINTA, 'f'); doc.rect(0, 0, W, hB, 'F'); }
+    col(doc, ORO, 'f'); doc.rect(0, hB, W, BANDA_F ? 3.5 : 1.2, 'F');
     var x = M;
     if(ctx.logo && !chica){
       try{
@@ -547,7 +560,7 @@ var EVPDF = (function(){
       }catch(e){}
     }
     var emp = txt(ctx.empresa || ctx.obra || 'OBRASST').toUpperCase();
-    letra(doc, 'bold', chica ? 10 : 12.5, [255,255,255]);
+    letra(doc, 'bold', chica ? 10 : 12.5, BANDA_TX);
     doc.text(cortar(doc, emp, W - x - M - 170), x, chica ? 19 : 32);
     letra(doc, 'normal', chica ? 7.5 : 8.5, SUAVE);
     var sub = [];
@@ -555,7 +568,7 @@ var EVPDF = (function(){
     if(ctx.obra && ctx.obra !== ctx.empresa) sub.push(ctx.obra);
     if(!sub.length) sub.push('Sistema de Gestión de Seguridad y Salud en el Trabajo');
     doc.text(cortar(doc, sub.join('  ·  '), W - x - M - 170), x, chica ? 31 : 47);
-    letra(doc, 'bold', 7.5, [255,226,150]);
+    letra(doc, 'bold', 7.5, BANDA_F ? [255,226,150] : TINTA);
     doc.text(txt(que).toUpperCase(), W - M, chica ? 18 : 27, { align:'right' });
     letra(doc, 'normal', 6.8, SUAVE);
     (ctx.formato || []).slice(0, 3).forEach(function(l, i){ doc.text(txt(l), W - M, (chica ? 28 : 38) + i * 8.5, { align:'right' }); });
@@ -595,139 +608,156 @@ var EVPDF = (function(){
      Empieza en una página nueva (la primera la trae el doc). «de» dice
      si va dentro del registro («Evaluación 3 de 12»). */
   function paginasEvaluacion(doc, c, ctx, i, de, primera){
+    /* 15/12/2026 · Marcelo: «la evaluación será de 2 caras máximo, procurar 1 cara en una hoja A4; distribúyelo bien», y sin la
+       firma del evaluador: solo la del trabajador. Las preguntas van en dos columnas, cada una con lo que marcó (y la correcta si
+       se equivocó); el tamaño se ajusta hasta que entre en una hoja, y si no hay forma, en dos. */
     if(!primera) doc.addPage();
-    var d = c.detalle || {}, N = nota(c), ps = (d.p || []), PIE = H - 48;
-    var y = banda(doc, ctx, de ? ('Evaluación ' + i + ' de ' + de) : 'Evaluación de capacitación', !!de) + 24;
+    var d = c.detalle || {}, N = nota(c), ps = (d.p || []), PIE = H - 44;
+    var y = banda(doc, ctx, de ? ('Evaluación ' + i + ' de ' + de) : 'Evaluación de capacitación', true) + 18;
     var tema = txt(c.tema) + (d.variante ? ' · ' + d.variante : '');
-    y = titulo(doc, y, cortar(doc, txt(c.trabajador) || 'Trabajador', W - 2 * M),
-               tema + (d.escenario ? ' — ' + d.escenario : ''));
-    y += 4;
-    var gw = (W - 2 * M - 24) / 4, gh = 34;
+    letra(doc, 'bold', 14, TINTA); doc.text(cortar(doc, txt(c.trabajador) || 'Trabajador', W - 2 * M - 150), M, y);
+    letra(doc, 'normal', 8.4, GRIS); var tl = doc.splitTextToSize(tema + (d.escenario ? ' — ' + d.escenario : ''), W - 2 * M - 150).slice(0, 2); doc.text(tl, M, y + 12);
+    /* el resultado, arriba a la derecha */
+    var cc = N.aprob ? VERDE : ROJO, rx = W - M - 140;
+    doc.setFillColor(N.aprob ? 233 : 251, N.aprob ? 245 : 236, N.aprob ? 238 : 237); col(doc, cc, 'd'); doc.setLineWidth(1);
+    doc.roundedRect(rx, y - 12, 140, 38, 6, 6, 'FD');
+    if(N.b != null && N.n != null){ letra(doc, 'bold', 16, cc); doc.text(N.b + '/' + N.n, rx + 10, y + 12); }
+    else marcaOk(doc, rx + 12, y + 10, N.aprob, 14);
+    letra(doc, 'bold', 9.5, cc); doc.text(N.aprob ? 'APROBADO' : 'DESAPROBADO', rx + 130, y + 2, { align:'right' });
+    letra(doc, 'normal', 6.8, GRIS); doc.text((N.b != null && N.n) ? (Math.round(N.b * 100 / N.n) + ' % · mínimo ' + N.min) : 'sin nota guardada', rx + 130, y + 13, { align:'right' });
+    y += 12 + tl.length * 10 + 8;
+    /* los datos, en una franja */
     var docu = c.dni ? (etDoc(ctx, c.dni) + ' ' + c.dni) : '';
     var emp = d.empresaTrab ? (d.empresaTrab + (d.vinculo ? ' (' + d.vinculo + ')' : '')) : '';
     var celdas = [['Documento', docu], ['Cargo', c.cargo], ['Fecha', fechaDe(ctx, c.fecha)], ['Duración', horasDe(ctx, d.horas)],
-                  ['Evaluador', d.evaluador], ['Obra / proyecto', d.obra || ctx.obra], ['Empresa del trabajador', emp], ['Folio de verificación', c.folio]];
-    for(var k = 0; k < celdas.length; k++){
-      var cx = M + (k % 4) * (gw + 8), cy = y + Math.floor(k / 4) * (gh + 7);
-      dato(doc, cx, cy, gw, gh, celdas[k][0], celdas[k][1]);
-    }
-    y += 2 * (gh + 7) + 6;
-
-    /* el resultado */
-    var rh = 58, cc = N.aprob ? VERDE : ROJO;
-    doc.setFillColor(N.aprob ? 233 : 251, N.aprob ? 245 : 236, N.aprob ? 238 : 237); col(doc, cc, 'd'); doc.setLineWidth(1);
-    doc.roundedRect(M, y, W - 2 * M, rh, 8, 8, 'FD');
-    doc.setFillColor(255,255,255); doc.circle(M + 34, y + rh / 2, 21, 'F');
-    doc.setLineWidth(2.2); col(doc, cc, 'd'); doc.circle(M + 34, y + rh / 2, 21, 'S');
-    if(N.b != null && N.n != null){
-      letra(doc, 'bold', 15, cc); doc.text(String(N.b), M + 34, y + rh / 2 + 3, { align:'center' });
-      letra(doc, 'normal', 7, GRIS); doc.text('de ' + N.n, M + 34, y + rh / 2 + 12, { align:'center' });
-    } else { marcaOk(doc, M + 28, y + rh / 2 + 6, N.aprob, 16); }
-    var xr = M + 68;
-    letra(doc, 'bold', 14, cc); doc.text(N.aprob ? 'APROBADO' : 'DESAPROBADO', xr, y + 21);
-    letra(doc, 'normal', 8.4, TEXTO);
-    doc.text((N.b != null && N.n) ? (Math.round(N.b * 100 / N.n) + ' % de respuestas correctas · mínimo para aprobar: ' + N.min + ' de ' + N.n)
-                                   : 'El registro conserva el resultado; la nota no fue guardada.', xr, y + 34);
-    if(ps.length){
-      var qw = Math.min(16, (W - 2 * M - 250) / ps.length - 3.5);
-      ps.forEach(function(q, j){
-        col(doc, q.ok ? VERDE : ROJO, 'f'); doc.roundedRect(xr + j * (qw + 3.5), y + 41, qw, 11, 2.5, 2.5, 'F');
-        letra(doc, 'bold', 6.5, [255,255,255]); doc.text(String(j + 1), xr + j * (qw + 3.5) + qw / 2, y + 48.8, { align:'center' });
-      });
-    }
-    if(d.salidas){
-      letra(doc, 'bold', 7.6, ROJO);
-      doc.text('Salió de la app ' + d.salidas + ' vez' + (d.salidas === 1 ? '' : 'es') + ' durante la prueba', W - M - 10, y + 21, { align:'right' });
-    }
-    y += rh + 16;
-
-    /* pregunta por pregunta */
+                  ['Evaluador', d.evaluador], ['Obra / proyecto', d.obra || ctx.obra], [d.frente ? 'Frente de trabajo' : 'Empresa del trabajador', d.frente || emp], ['Folio', c.folio]];
+    var gw = (W - 2 * M - 18) / 4, gh = 27;
+    celdas.forEach(function(x, k){
+      var cx = M + (k % 4) * (gw + 6), cy = y + Math.floor(k / 4) * (gh + 4);
+      col(doc, FONDO, 'f'); col(doc, RAYA, 'd'); doc.setLineWidth(.5); doc.roundedRect(cx, cy, gw, gh, 4, 4, 'FD');
+      letra(doc, 'bold', 5.9, GRIS); doc.text(txt(x[0]).toUpperCase(), cx + 6, cy + 9);
+      letra(doc, 'bold', 8, TEXTO); doc.text(cortar(doc, txt(x[1]) || '—', gw - 12), cx + 6, cy + 20);
+    });
+    y += 2 * (gh + 4) + 8;
+    if(d.salidas){ letra(doc, 'bold', 7.4, ROJO); doc.text('Salió de la app ' + d.salidas + ' vez' + (d.salidas === 1 ? '' : 'es') + ' durante la prueba', M, y); y += 10; }
+    var FIRMA = 84;   /* lo que ocupa la firma del trabajador, al final */
     if(!ps.length){
       letra(doc, 'italic', 9, GRIS);
-      doc.text(doc.splitTextToSize('De esta evaluación el registro conserva el resultado. Lo que marcó pregunta por pregunta no quedó guardado —se rindió antes de que la app lo guardara— y no se reconstruye.', W - 2 * M), M, y);
+      doc.text(doc.splitTextToSize('De esta evaluación el registro conserva el resultado. Lo que marcó pregunta por pregunta no quedó guardado —se rindió antes de que la app lo guardara— y no se reconstruye.', W - 2 * M), M, y + 6);
       y += 34;
     } else {
-      letra(doc, 'bold', 10.5, TINTA); doc.text('Preguntas y respuestas', M, y); y += 12;
-    }
-    ps.forEach(function(q, j){
-      /* 28/09/2026 · las preguntas propias de la empresa: hasta la «h»,
-         varias correctas, o —ordenar, relacionar, escribir— en palabras */
-      var enPalabras = !!(q.t && !/^(una|varias|vf)$/.test(q.t)), multi = (q.t === 'varias');
-      var letras = enPalabras ? [] : ['a','b','c','d','e','f','g','h'].filter(function(L){ return q.o && q.o[L] != null; });
-      letra(doc, 'bold', 8.7, TEXTO);
-      var qtx = doc.splitTextToSize((j + 1) + '. ' + txt(q.e).replace(/\s+/g, ' '), W - 2 * M - 22);
-      var alto = 11 + qtx.length * 10 + 4;
-      letra(doc, 'normal', 8.3);
-      var ops = letras.map(function(L){ return doc.splitTextToSize(L + ')  ' + txt(q.o[L]).replace(/\s+/g, ' '), W - 2 * M - 52); });
-      var pal = enPalabras ? [doc.splitTextToSize('Respondió: ' + (txt(q.mt) || '—'), W - 2 * M - 52)].concat(q.ok ? [] : [doc.splitTextToSize('Correcta: ' + txt(q.ct), W - 2 * M - 52)]) : [];
-      ops.forEach(function(l){ alto += l.length * 9.6 + 3.6; });
-      pal.forEach(function(l){ alto += l.length * 9.6 + 3.6; });
-      alto += q.ok ? 6 : (enPalabras ? 6 : 17);
-      if(y + alto > PIE){ doc.addPage(); y = banda(doc, ctx, txt(c.trabajador) + ' · ' + txt(c.tema), true) + 18; }
-      doc.setFillColor(255,255,255); col(doc, q.ok ? [196,226,209] : [238,196,198], 'd'); doc.setLineWidth(.7);
-      doc.roundedRect(M, y, W - 2 * M, alto - 5, 5, 5, 'FD');
-      col(doc, q.ok ? VERDE : ROJO, 'f'); doc.roundedRect(M, y, 4, alto - 5, 2, 2, 'F');
-      var yy = y + 12.5, xi = M + 13;
-      letra(doc, 'bold', 8.7, TEXTO); doc.text(qtx, xi, yy); yy += qtx.length * 10 + 3.5;
-      pal.forEach(function(l, n){
-        var ok = (n === 0) ? !!q.ok : true, hOp = l.length * 9.6;
-        letra(doc, 'bold', 8.3, ok ? VERDE : ROJO);
-        doc.text(l, xi + 18, yy); yy += hOp + 3.6;
-      });
-      letras.forEach(function(L, n){
-        var esC = multi ? String(q.c || '').indexOf(L) > -1 : (L === q.c), esM = multi ? String(q.m || '').indexOf(L) > -1 : (L === q.m), l = ops[n], hOp = l.length * 9.6;
-        if(esM){ if(esC) doc.setFillColor(226,243,232); else doc.setFillColor(251,230,231); doc.roundedRect(xi + 12, yy - 7.5, W - 2 * M - 38, hOp + 3.5, 3, 3, 'F'); }
-        if(esC) marcaOk(doc, xi, yy, true, 8); else if(esM) marcaOk(doc, xi, yy, false, 8);
-        letra(doc, (esC || esM) ? 'bold' : 'normal', 8.3, esC ? VERDE : (esM ? ROJO : [80,92,100]));
-        doc.text(l, xi + 18, yy); yy += hOp + 3.6;
-      });
-      if(!q.ok && !enPalabras){
-        letra(doc, 'italic', 7.6, ROJO);
-        doc.text(q.m ? ('Marcó ' + q.m + '; la correcta era ' + (q.c || '—') + '.') : ('No marcó ninguna; la correcta era ' + (q.c || '—') + '.'), xi + 18, yy + 1.5);
+      letra(doc, 'bold', 9.5, TINTA); doc.text('Preguntas y respuestas', M, y + 4);
+      letra(doc, 'normal', 6.8, GRIS); doc.text('verde: correcta · rojo: lo que marcó y no era', W - M, y + 4, { align:'right' });
+      y += 12;
+      var CW = (W - 2 * M - 14) / 2;
+      /* cada pregunta: su alto con una escala de letra */
+      var medir = function(k){
+        var fq = 7.9 * k, fo = 7.5 * k, lh = 1.18;
+        return ps.map(function(q, j){
+          var enPal = !!(q.t && !/^(una|varias|vf)$/.test(q.t)), multi = (q.t === 'varias');
+          letra(doc, 'bold', fq); var qt = doc.splitTextToSize((j + 1) + '. ' + txt(q.e).replace(/\s+/g, ' '), CW - 14);
+          letra(doc, 'bold', fo);   /* lo que se muestra va en negrita: se mide así */
+          var lin = [];
+          if(enPal){
+            lin.push({ t:doc.splitTextToSize('Respondió: ' + (txt(q.mt) || '—'), CW - 30), ok:!!q.ok, m:true });
+            if(!q.ok) lin.push({ t:doc.splitTextToSize('Correcta: ' + txt(q.ct), CW - 30), ok:true, m:false });
+          } else {
+            var L = ['a','b','c','d','e','f','g','h'].filter(function(x){ return q.o && q.o[x] != null; });
+            L.forEach(function(x){
+              var esC = multi ? String(q.c || '').indexOf(x) > -1 : (x === q.c), esM = multi ? String(q.m || '').indexOf(x) > -1 : (x === q.m);
+              if(esM || esC) lin.push({ t:doc.splitTextToSize(x + ')  ' + txt(q.o[x]).replace(/\s+/g, ' '), CW - 30), ok:esC, m:esM });
+            });
+            if(!q.m) lin.unshift({ t:['No marcó ninguna.'], ok:false, m:true });
+          }
+          var h = 7 + qt.length * fq * lh + 2;
+          lin.forEach(function(l){ h += l.t.length * fo * lh + 2.5; });
+          return { q:q, qt:qt, lin:lin, h:h + 6, fq:fq, fo:fo, lh:lh };
+        });
+      };
+      /* repartir: dos columnas parejas; en una hoja con la firma debajo, o en dos (la segunda, también pareja) */
+      var TOP2 = 62, A1 = PIE - y, A2 = PIE - TOP2;
+      var parejas = function(B, y0, pag){   /* las corta donde las dos columnas quedan más parejas */
+        var T = 0; B.forEach(function(b){ T += b.h; });
+        var acc = 0, cut = B.length, mejor = 1e9;
+        for(var k = 0; k <= B.length; k++){ var m = Math.max(acc, T - acc); if(m < mejor){ mejor = m; cut = k; } if(k < B.length) acc += b0(B, k); }
+        var out = [], yy = y0;
+        B.forEach(function(b, k){ if(k === cut) yy = y0; out.push({ b:b, p:pag, c:k < cut ? 0 : 1, y:yy }); yy += b.h; });
+        return { out:out, alto:mejor };
+      };
+      var b0 = function(B, k){ return B[k].h; };
+      var una = function(B){ var r = parejas(B, y, 0); return r.alto + FIRMA <= A1 ? { out:r.out, pags:1, yFirma:y + r.alto } : null; };
+      var dos = function(B){
+        var out = [], yy = y, c = 0, k = 0;
+        for(; k < B.length; k++){
+          if(yy + B[k].h > PIE){ if(c === 0){ c = 1; yy = y; } else break; if(yy + B[k].h > PIE) break; }
+          out.push({ b:B[k], p:0, c:c, y:yy }); yy += B[k].h;
+        }
+        var r2 = parejas(B.slice(k), TOP2, 1);
+        if(r2.alto + FIRMA > A2) return null;
+        return { out:out.concat(r2.out), pags:2, yFirma:TOP2 + r2.alto };
+      };
+      var esc0 = [1, 0.94, 0.88, 0.82, 0.77, 0.72], R = null, e;
+      for(e = 0; e < esc0.length && !R; e++) R = una(medir(esc0[e]));
+      for(e = 0; e < esc0.length && !R; e++) R = dos(medir(esc0[e]));
+      if(!R){ var Bx = medir(0.72), ox = [], yx = y, px = 0, cx = 0;
+        Bx.forEach(function(b){ var lim = PIE; if(yx + b.h > lim){ if(cx === 0){ cx = 1; yx = px ? TOP2 : y; } else { px++; cx = 0; yx = TOP2; } } ox.push({ b:b, p:px, c:cx, y:yx }); yx += b.h; });
+        var bajo = 0; ox.forEach(function(o){ if(o.p === px) bajo = Math.max(bajo, o.y + o.b.h); });
+        if(bajo + FIRMA > PIE){ px++; bajo = TOP2; }
+        R = { out:ox, pags:px + 1, yFirma:bajo };
       }
-      y += alto;
-    });
-
-    /* las firmas, juntas al final: nunca partidas entre dos hojas */
-    if(y + 118 > PIE){ doc.addPage(); y = banda(doc, ctx, txt(c.trabajador) + ' · ' + txt(c.tema), true) + 30; } else y += 12;
-    var aw = (W - 2 * M - 40) / 2, yl = y + 62;
-    if(c.firma) imagenEnCaja(doc, c.firma, M + 10, y + 4, aw - 20, 54);
-    else { letra(doc, 'italic', 7.8, GRIS); doc.text(doc.splitTextToSize('Su firma no está en el registro de la empresa (evaluación anterior al 30/09/2026 o todavía en camino desde su celular).', aw - 10), M + 5, y + 30); }
-    col(doc, [150,150,150], 'd'); doc.setLineWidth(.8); doc.line(M, yl, M + aw, yl); doc.line(W - M - aw, yl, W - M, yl);
-    letra(doc, 'bold', 8.4, TEXTO); doc.text(cortar(doc, txt(c.trabajador), aw), M + aw / 2, yl + 12, { align:'center' });
-    letra(doc, 'normal', 7.3, GRIS);
-    doc.text('Firma del trabajador evaluado' + (c.firmado ? ' · firmó el ' + fechaDe(ctx, c.firmado) : ''), M + aw / 2, yl + 22, { align:'center' });
-    var hizoSello = false;
-    if(ctx.sello) try{ hizoSello = !!ctx.sello(doc, W - M - aw / 2, yl + 2, d.evaluador || ''); }catch(e){}
-    if(!hizoSello){
-      letra(doc, 'bold', 8.4, TEXTO); doc.text(cortar(doc, txt(d.evaluador) || ' ', aw), W - M - aw / 2, yl + 12, { align:'center' });
-      letra(doc, 'normal', 7.3, GRIS); doc.text('Evaluador / responsable de la capacitación', W - M - aw / 2, yl + 22, { align:'center' });
+      var pagAct = 0;
+      R.out.forEach(function(o){
+        while(pagAct < o.p){ doc.addPage(); banda(doc, ctx, txt(c.trabajador) + ' · ' + txt(c.tema), true); pagAct++; }
+        var b = o.b, x = M + o.c * (CW + 14), yy = o.y;
+        doc.setFillColor(255,255,255); col(doc, b.q.ok ? [196,226,209] : [238,196,198], 'd'); doc.setLineWidth(.6);
+        doc.roundedRect(x, yy, CW, b.h - 4, 4, 4, 'FD');
+        col(doc, b.q.ok ? VERDE : ROJO, 'f'); doc.roundedRect(x, yy, 3, b.h - 4, 1.5, 1.5, 'F');
+        var ty = yy + 4 + b.fq;
+        letra(doc, 'bold', b.fq, TEXTO); doc.text(b.qt, x + 9, ty); ty += b.qt.length * b.fq * b.lh + 2;
+        b.lin.forEach(function(l){
+          var c0 = l.ok ? VERDE : ROJO;
+          marcaOk(doc, x + 9, ty, l.ok, 6.5);
+          letra(doc, (l.m || l.ok) ? 'bold' : 'normal', b.fo, c0);
+          doc.text(l.t, x + 19, ty); ty += l.t.length * b.fo * b.lh + 2.5;
+        });
+      });
+      while(pagAct < R.pags - 1){ doc.addPage(); banda(doc, ctx, txt(c.trabajador) + ' · ' + txt(c.tema), true); pagAct++; }
+      y = R.yFirma;
     }
+    if(!ps.length && y + FIRMA > PIE){ doc.addPage(); y = banda(doc, ctx, txt(c.trabajador) + ' · ' + txt(c.tema), true) + 20; }
+    /* la firma: solo la del trabajador (al centro) y el QR del folio a la derecha */
+    y += 6;
+    var aw = 220, xf = W / 2 - aw / 2, yl = y + 50;
+    if(c.firma) imagenEnCaja(doc, c.firma, xf + 10, y, aw - 20, 46);
+    else { letra(doc, 'italic', 7.2, GRIS); doc.text(doc.splitTextToSize('Su firma no está en el registro de la empresa (evaluación anterior al 30/09/2026 o todavía en camino desde su celular).', aw), W / 2, y + 22, { align:'center' }); }
+    col(doc, [150,150,150], 'd'); doc.setLineWidth(.8); doc.line(xf, yl, xf + aw, yl);
+    letra(doc, 'bold', 8, TEXTO); doc.text(cortar(doc, txt(c.trabajador), aw), W / 2, yl + 10, { align:'center' });
+    letra(doc, 'normal', 6.8, GRIS);
+    doc.text('Firma del trabajador evaluado' + (c.firmado ? ' · firmó el ' + fechaDe(ctx, c.firmado) : ''), W / 2, yl + 19, { align:'center' });
     if(ctx.qr && c.folio){
       try{
         var q0 = ctx.qr('OBRASST · Constancia ' + c.folio + ' · ' + txt(c.trabajador) + ' · ' + dia(c));
-        if(q0){ doc.addImage(q0, 'PNG', W / 2 - 20, y + 10, 40, 40); letra(doc, 'normal', 6.2, GRIS); doc.text('Folio ' + c.folio, W / 2, y + 57, { align:'center' }); }
+        if(q0){ doc.addImage(q0, 'PNG', W - M - 46, y + 2, 44, 44); letra(doc, 'normal', 6, GRIS); doc.text('Folio ' + c.folio, W - M - 24, y + 54, { align:'center' }); }
       }catch(e){}
     }
-    y = yl + 36;
-    letra(doc, 'normal', 6.8, [140,148,156]);
+    letra(doc, 'normal', 6.2, [140,148,156]);
     var legal = 'Copia del empleador emitida desde el registro de la empresa: la nota y cada respuesta se guardaron al terminar la evaluación' +
       (c.firma ? ', y la firma es la que el trabajador hizo con el dedo en su celular al cerrarla.' : '.') +
       (ctx.ley ? ' Registro de capacitación conforme al Art. 35 de la Ley N.° 29783; datos personales tratados conforme a la Ley N.° 29733 y el D.S. 016-2024-JUS.' : '');
-    doc.text(doc.splitTextToSize(legal, W - 2 * M), M, Math.min(y, PIE - 6));
+    doc.text(doc.splitTextToSize(legal, W - 2 * M), M, Math.min(yl + 30, PIE + 2));
   }
 
   /* 14/12/2026 · varias evaluaciones resueltas en un solo PDF (las de una persona, o las que se elijan): cada una con sus
      respuestas, su nota y su firma, en sus propias páginas */
   function evaluaciones(lista, ctx, pie){
-    ctx = ctx || {}; lista = lista || [];
+    ctx = ctx || {}; lista = lista || []; aplicarEstilo(ctx);
     var doc = nuevo(ctx);
     lista.forEach(function(c, i){ paginasEvaluacion(doc, c, ctx, i + 1, lista.length, i === 0); });
     pies(doc, ctx, pie || ('Evaluaciones resueltas · ' + lista.length));
     return doc;
   }
   function evaluacion(c, ctx){
-    ctx = ctx || {};
+    ctx = ctx || {}; aplicarEstilo(ctx);
     var doc = nuevo(ctx);
     paginasEvaluacion(doc, c, ctx, 1, 0, true);
     pies(doc, ctx, 'Evaluación · ' + txt(c.trabajador) + (c.folio ? ' · Folio ' + c.folio : ''));
@@ -736,7 +766,7 @@ var EVPDF = (function(){
 
   /* ── el registro de toda la capacitación ──────────────────────── */
   function registro(g, ctx, op){
-    ctx = ctx || {}; op = op || {};
+    ctx = ctx || {}; op = op || {}; aplicarEstilo(ctx);
     var doc = nuevo(ctx), lista = g.lista || [], PIE = H - 48;
     var y = banda(doc, ctx, 'Registro de evaluación', false) + 26;
     y = titulo(doc, y, 'REGISTRO DE EVALUACIÓN DE LA CAPACITACIÓN',
@@ -911,15 +941,15 @@ var EVPDF = (function(){
   var MC = 44;
   function bandaCons(doc, ctx, folio, sub){
     var hB = 78, xT = MC;
-    col(doc, TINTA, 'f'); doc.rect(0, 0, W, hB, 'F');
-    col(doc, ORO, 'f'); doc.rect(0, hB, W, 4, 'F');
+    if(BANDA_F){ col(doc, TINTA, 'f'); doc.rect(0, 0, W, hB, 'F'); }
+    col(doc, ORO, 'f'); doc.rect(0, hB, W, BANDA_F ? 4 : 1.2, 'F');
     if(ctx.logo){
       try{ doc.setFillColor(255,255,255); doc.roundedRect(MC, 14, 96, 50, 6, 6, 'F'); imagenEnCaja(doc, ctx.logo, MC + 6, 18, 84, 42); xT = MC + 112; }catch(e){}
     }
-    letra(doc, 'bold', 13, [255,255,255]);
+    letra(doc, 'bold', 13, BANDA_TX);
     doc.text(cortar(doc, txt(ctx.empresa || ctx.obra || 'OBRASST').toUpperCase(), W - xT - MC - 120), xT, 34);
     letra(doc, 'normal', 9, SUAVE); doc.text(txt(sub), xT, 50);
-    if(folio){ letra(doc, 'bold', 8, [255,233,168]); doc.text('FOLIO ' + folio, W - MC, 30, { align:'right' }); }
+    if(folio){ letra(doc, 'bold', 8, BANDA_F ? [255,233,168] : TINTA); doc.text('FOLIO ' + folio, W - MC, 30, { align:'right' }); }
     letra(doc, 'normal', 7, SUAVE);
     (ctx.formato || []).slice(0, 3).forEach(function(l, i){ doc.text(txt(l), W - MC, 42 + i * 9, { align:'right' }); });
     return hB + 4;
@@ -963,7 +993,7 @@ var EVPDF = (function(){
     var gw = (W - 2 * MC - 16) / 3, gh = 40;
     tarjeta(doc, MC,               y, gw, gh, 'Fecha de la evaluación', fechaDe(ctx, c.fecha) || txt(c.fecha));
     tarjeta(doc, MC + gw + 8,      y, gw, gh, 'Duración', horasDe(ctx, d.horas) || '—');
-    tarjeta(doc, MC + 2 * gw + 16, y, gw, gh, 'Sector', d.sector || '—');
+    tarjeta(doc, MC + 2 * gw + 16, y, gw, gh, d.frente ? 'Frente de trabajo' : 'Sector', d.frente || d.sector || '—');   /* 15/12/2026 · el frente donde la rindió */
     y += gh + 8;
     tarjeta(doc, MC,               y, gw, gh, 'Obra / proyecto', d.obra || ctx.obra || '');
     tarjeta(doc, MC + gw + 8,      y, gw, gh, 'Evaluador', d.evaluador || '—');
@@ -996,23 +1026,19 @@ var EVPDF = (function(){
     }
     /* la firma del trabajador: desde el 30/09 llega a la empresa al cerrar su evaluación; la de antes
        quedó solo en su celular (raya en blanco: inventarla sería falsificar el documento) */
-    var yf = H - 200, aw = (W - 2 * MC - 40) / 2;
-    if(c.firma) imagenEnCaja(doc, c.firma, MC + 10, yf, aw - 20, 64);
+    /* 15/12/2026 · Marcelo: «no debe ir la firma del evaluador, solo la del trabajador»: una sola firma, al centro; el QR del
+       folio, a la derecha */
+    var yf = H - 200, aw = 230, xf = W / 2 - aw / 2;
+    if(c.firma) imagenEnCaja(doc, c.firma, xf + 10, yf, aw - 20, 64);
     col(doc, [150,150,150], 'd'); doc.setLineWidth(.8);
-    doc.line(MC, yf + 70, MC + aw, yf + 70); doc.line(W - MC - aw, yf + 70, W - MC, yf + 70);
-    letra(doc, 'bold', 8.5, TI); doc.text(cortar(doc, txt(c.trabajador), aw), MC + aw / 2, yf + 82, { align:'center' });
+    doc.line(xf, yf + 70, xf + aw, yf + 70);
+    letra(doc, 'bold', 8.5, TI); doc.text(cortar(doc, txt(c.trabajador), aw), W / 2, yf + 82, { align:'center' });
     letra(doc, 'normal', 7.5, GR);
-    doc.text('Firma del trabajador' + (c.firma && c.firmado ? ' · firmó el ' + fechaDe(ctx, c.firmado) : ''), MC + aw / 2, yf + 92, { align:'center' });
-    var hizo = false, fs = ctx.selloConstancia || ctx.sello;
-    if(fs) try{ hizo = !!fs(doc, W - MC - aw / 2, yf + 72, d.evaluador || ''); }catch(e){}
-    if(!hizo){
-      letra(doc, 'bold', 8.5, TI); doc.text(cortar(doc, txt(d.evaluador) || ' ', aw), W - MC - aw / 2, yf + 82, { align:'center' });
-      letra(doc, 'normal', 7.5, GR); doc.text('Firma del responsable SSOMA', W - MC - aw / 2, yf + 92, { align:'center' });
-    }
+    doc.text('Firma del trabajador' + (c.firma && c.firmado ? ' · firmó el ' + fechaDe(ctx, c.firmado) : ''), W / 2, yf + 92, { align:'center' });
     if(ctx.qr && c.folio){
       try{
         var q0 = ctx.qr('OBRASST · Constancia ' + c.folio + ' · ' + txt(c.trabajador) + ' · ' + dia(c));
-        if(q0){ doc.addImage(q0, 'PNG', W / 2 - 24, yf - 2, 48, 48); letra(doc, 'normal', 6.5, GR); doc.text('Folio ' + c.folio, W / 2, yf + 56, { align:'center' }); }
+        if(q0){ doc.addImage(q0, 'PNG', W - MC - 56, yf + 4, 52, 52); letra(doc, 'normal', 6.5, GR); doc.text('Folio ' + c.folio, W - MC - 30, yf + 64, { align:'center' }); }
       }catch(e){}
     }
     letra(doc, 'normal', 7, [130,130,130]);
@@ -1082,13 +1108,13 @@ var EVPDF = (function(){
              responsable:d.evaluador || ctx.responsable || 'Responsable SSOMA' };
   }
   function diplomaTaller(d, ctx){
-    ctx = ctx || {};
+    ctx = ctx || {}; aplicarEstilo(ctx);
     var doc = nuevo(ctx, true);
     paginaTaller(doc, d || {}, ctx);
     return doc;
   }
   function constancia(c, ctx){
-    ctx = ctx || {};
+    ctx = ctx || {}; aplicarEstilo(ctx);
     if(esTallerC(c)) return diplomaTaller(datosTaller(c, ctx), ctx);
     var doc = nuevo(ctx);
     paginaConstancia(doc, c, ctx);
@@ -1096,7 +1122,7 @@ var EVPDF = (function(){
   }
   /* las de varios en un solo archivo: una por hoja (la del taller, apaisada) */
   function constancias(lista, ctx){
-    ctx = ctx || {};
+    ctx = ctx || {}; aplicarEstilo(ctx);
     var doc = null;
     (lista || []).forEach(function(c){
       if(!c) return;
@@ -1107,7 +1133,7 @@ var EVPDF = (function(){
     return doc || nuevo(ctx);
   }
 
-  return { evaluacion:evaluacion, evaluaciones:evaluaciones, registro:registro, grupos:grupos, grupoDe:grupoDe, nota:nota,
+  return { ESTILOS:ESTILOS, evaluacion:evaluacion, evaluaciones:evaluaciones, registro:registro, grupos:grupos, grupoDe:grupoDe, nota:nota,
            encuestasDe:encuestasDe, promEnc:promEnc, notasEnc:notasEnc, llave:llave, PUNTOS:PUNTOS,
            constancia:constancia, constancias:constancias, diplomaTaller:diplomaTaller, esTaller:esTallerC };
 })();
@@ -1298,6 +1324,10 @@ var RCAP = (function(){
       var e = { p:p, s:s, nota:nota, b:b, n:n, aprob:aprob, taller:taller, folio:String(c.folio || ''), cargo:String(c.cargo || p.cargo || '') };
       /* dónde estaba ese día: la que guardó la constancia; si no la tiene, la de su historia */
       e.ubic = String(c.ubicacion || '').trim() || (p.padron ? ubicacionEn(p, dia) : '');
+      /* 15/12/2026 · el frente donde la rindió: el que puso quien la programó; si no, su ubicación o su área de ese día.
+         Así, si después se cambia de frente, lo de antes se queda en el frente donde lo rindió */
+      e.fr = String(c.fr || d.frente || '').trim() || e.ubic || (p.padron ? (situacionEn(p, dia).a || p.frente || '') : '');
+      e.fecha = dia;
       s.evs.push(e); p.evs.push(e); detalle.push(e);
     });
     /* 3 · lo programado del periodo se suma a su capacitación de ese día;
@@ -1593,6 +1623,13 @@ var RCAP = (function(){
     m.sort(function(a, b){ return ((b.nota == null ? -1 : b.nota) - (a.nota == null ? -1 : a.nota)) || ((b.aprob ? 1 : 0) - (a.aprob ? 1 : 0)); });
     return m.length ? m[0].folio : '';
   }
+  /* 15/12/2026 · la evaluación que vale en esa celda (con su fecha y el frente donde la rindió) */
+  function _evDe(p, s){
+    var m = (p.evs || []).filter(function(e){ return e.s === s; });
+    m.sort(function(a, b){ return ((b.nota == null ? -1 : b.nota) - (a.nota == null ? -1 : a.nota)) || ((b.aprob ? 1 : 0) - (a.aprob ? 1 : 0)); });
+    var e = m[0]; if(!e) return null;
+    return { folio:(e.folio && !/^(RG|AS)-/.test(String(e.folio))) ? e.folio : '', fecha:e.fecha, fr:e.fr };
+  }
   function armar(ent){
     ent = ent || {};
     var D = preparar(ent), X = estadisticas(D), E = new Estilos();
@@ -1653,40 +1690,49 @@ var RCAP = (function(){
       leyTx: E.xf({ sz:9, c:C.tinta, v:'center', wrap:1 })
     };
 
-    /* ══ SEGUIMIENTO: la matriz ══ */
+    /* ══ SEGUIMIENTO: la matriz ══
+       15/12/2026 · Marcelo: «las fechas que sean parte de la data como si fuera una nota: la fecha, la nota y si aprobó o no, y
+       arriba el título del tema»; y «si un personal se va a otro frente, no sobreescribir: una columna de dónde realizó la
+       evaluación». Cada capacitación lleva cuatro columnas —Fecha · Nota · Resultado · Frente— bajo su tema; el frente es el
+       de ese día (el que puso quien la programó, o el de su ficha ese día), no el de hoy. */
     var H = new Hoja('Seguimiento');
-    var fijas = ['N°', 'Trabajador', 'DNI / doc.', 'Cargo'].concat(conEmpresa ? ['Empresa'] : []).concat(['Área']).concat(conUbic ? ['Frente de trabajo'] : []).concat(['Situación']);
+    var fijas = ['N°', 'Trabajador', 'DNI / doc.', 'Cargo'].concat(conEmpresa ? ['Empresa'] : []).concat(['Área / frente (hoy)']).concat(conUbic ? ['Ubicación (hoy)'] : []).concat(['Situación']);
     var anchosF = [5, 32, 11, 18].concat(conEmpresa ? [18] : []).concat([16]).concat(conUbic ? [16] : []).concat([21]);
     var FIJAS = fijas.length, cEmp = conEmpresa ? 4 : -1, cFr = conEmpresa ? 5 : 4, cUb = conUbic ? cFr + 1 : -1, cSit = FIJAS - 1;
-    var nS = D.ses.length, c0 = FIJAS, cR = FIJAS + nS;   /* cR: la primera de las de cumplimiento */
+    var SUB = ['Fecha', 'Nota', 'Resultado', 'Frente'], NSUB = SUB.length;
+    var nS = D.ses.length, c0 = FIJAS, cR = FIJAS + nS * NSUB;   /* cR: la primera de las de cumplimiento */
+    var cN = function(i){ return c0 + i * NSUB + 1; }, cRe = function(i){ return c0 + i * NSUB + 2; };
     anchosF.forEach(function(w, i){ H.anchos[i] = w; });
-    for(var i = 0; i < nS; i++) H.anchos[c0 + i] = 10;
+    for(var i = 0; i < nS; i++){ H.anchos[c0 + i * NSUB] = 10.5; H.anchos[c0 + i * NSUB + 1] = 7; H.anchos[c0 + i * NSUB + 2] = 12; H.anchos[c0 + i * NSUB + 3] = 14; }
     [12, 10, 10, 13, 10].forEach(function(w, i){ H.anchos[cR + i] = w; });
     var ult = cR + 4;
     H.unir(0, 1, ult, 1, 'MATRIZ DE SEGUIMIENTO DE CAPACITACIONES', S.tit); H.altos[1] = 26;
     H.unir(0, 2, ult, 2, (linea ? linea + '  ·  ' : '') + 'Periodo: ' + periodo + '  ·  Emitido: ' + emitido, S.sub);
-    H.unir(0, 3, ult, 3, 'Nota de 0 a 20: aprueba con ' + APRUEBA + ' (70 %).   F = le tocaba y no la rindió.   P = programada, todavía no llega el día.   D = de descanso ese día.   — = ese día no estaba en la obra.   ✓ = taller o constancia sin nota.   En blanco: no le tocaba.', S.ley);
-    H.altos[3] = 26;
-    /* fila 4: las bandas (trabajador · los meses · cumplimiento) */
-    H.unir(0, 4, FIJAS - 1, 4, 'TRABAJADOR', S.bandaFija);
+    H.unir(0, 3, ult, 3, 'Por cada capacitación: la fecha en que la rindió, su nota de 0 a 20 (aprueba con ' + APRUEBA + ' = 70 %), si aprobó y el frente donde la rindió.   F = le tocaba y no la rindió.   P = programada, todavía no llega el día.   D = de descanso ese día.   — = ese día no estaba en la obra.', S.ley);
+    H.altos[3] = 30;
+    /* fila 4: las bandas (trabajador · los meses · cumplimiento); fila 5: el tema; fila 6: Fecha · Nota · Resultado · Frente */
+    H.unir(0, 4, FIJAS - 1, 5, 'TRABAJADOR', S.bandaFija);
     var i0 = 0;
     while(i0 < nS){
       var mes = D.ses[i0].dia.slice(0, 7), i1 = i0;
       while(i1 + 1 < nS && D.ses[i1 + 1].dia.slice(0, 7) === mes) i1++;
-      H.unir(c0 + i0, 4, c0 + i1, 4, (i1 > i0 ? MESES : MESES_C)[+mes.slice(5, 7) - 1] + ' ' + mes.slice(0, 4), S.banda);
+      H.unir(c0 + i0 * NSUB, 4, c0 + i1 * NSUB + NSUB - 1, 4, MESES[+mes.slice(5, 7) - 1] + ' ' + mes.slice(0, 4), S.banda);
       i0 = i1 + 1;
     }
-    H.unir(cR, 4, ult, 4, 'CUMPLIMIENTO', S.bandaFija);
-    /* fila 5: los encabezados */
-    fijas.forEach(function(t, i){ H.celda(i, 5, t, i === 1 ? S.cabIzq : S.cab); });
+    H.unir(cR, 4, ult, 5, 'CUMPLIMIENTO', S.bandaFija);
     D.ses.forEach(function(s, i){
-      var tema = s.tema.length > 64 ? s.tema.slice(0, 62) + '…' : s.tema;
-      H.celda(c0 + i, 5, dma(s.dia).slice(0, 5) + '\n' + tema, S.cabSes);
+      var tema = s.tema.length > 90 ? s.tema.slice(0, 88) + '…' : s.tema;
+      H.unir(c0 + i * NSUB, 5, c0 + i * NSUB + NSUB - 1, 5, tema + '  (' + dma(s.dia) + ')', S.cabSes);
     });
-    ['Programadas', 'Rendidas', 'Aprobadas', 'Cumplimiento', 'Promedio'].forEach(function(t, i){ H.celda(cR + i, 5, t, S.cabRes); });
-    H.altos[5] = 96;
+    H.altos[5] = 40;
+    fijas.forEach(function(t, i){ H.celda(i, 6, t, i === 1 ? S.cabIzq : S.cab); });
+    D.ses.forEach(function(s, i){ SUB.forEach(function(t, j){ H.celda(c0 + i * NSUB + j, 6, t, S.cab); }); });
+    ['Programadas', 'Rendidas', 'Aprobadas', 'Cumplimiento', 'Promedio'].forEach(function(t, i){ H.celda(cR + i, 6, t, S.cabRes); });
+    H.altos[6] = 30;
+    var FILA_SUB = 6, rSub = ref(c0, FILA_SUB) + ':' + ref(c0 + Math.max(1, nS) * NSUB - 1, FILA_SUB);
+    var rSubA = rSub.replace(/([A-Z]+)(\d+)/g, '$$$1$$$2');
     /* las personas */
-    var r = 6, primera = 6;
+    var r = 7, primera = 7;
     D.gente.forEach(function(p, k){
       H.celda(0, r, k + 1, S.n);
       H.celda(1, r, p.nombre, p.padron ? S.nom : S.afuera);
@@ -1699,55 +1745,63 @@ var RCAP = (function(){
       H.celda(cSit, r, st, !p.padron ? S.afuera : (/^Activo/.test(st) ? S.sitOk : (/^(De descanso|Ingresa)/.test(st) ? S.sitDesc : S.sitFuera)));
       var x = { rend:0, apr:0, falt:0, pend:0, desc:0, notas:[] };
       D.ses.forEach(function(s, i){
-        var c = p.cel[s.k] || { t:'' }, cc = c0 + i;
+        var c = p.cel[s.k] || { t:'' }, cc = c0 + i * NSUB;
         _cuenta(c, x);
+        var rindio = (c.t === 'nota' || c.t === 'si' || c.t === 'no');
+        var e = rindio ? _evDe(p, s) : null;
         /* 14/12/2026 · la nota lleva su enlace: un clic abre esa evaluación resuelta en obrasstapp.com (con su firma) */
-        var _fo = (c.t === 'nota' || c.t === 'si' || c.t === 'no') ? _folioDe(p, s) : '';
-        if(c.t === 'nota') H.celda(cc, r, c.v, c.ok ? S.ok : S.mal, _fo ? 'HYPERLINK("' + EV_URL + encodeURIComponent(_fo) + '",' + c.v + ')' : null);
-        else if(c.t === 'si') H.celda(cc, r, '✓', S.si);
-        else if(c.t === 'no') H.celda(cc, r, '✗', S.no);
-        else if(c.t === 'falto') H.celda(cc, r, 'F', S.falto);
-        else if(c.t === 'prog') H.celda(cc, r, 'P', S.prog);
-        else if(c.t === 'desc') H.celda(cc, r, 'D', S.desc);
-        else if(c.t === 'fuera') H.celda(cc, r, '—', S.na);
-        else H.celda(cc, r, null, S.vacio);
+        var _fo = e ? e.folio : '';
+        if(rindio){
+          H.celda(cc, r, serial((e && e.fecha) || s.dia), S.fecha);
+          if(c.t === 'nota') H.celda(cc + 1, r, c.v, c.ok ? S.ok : S.mal, _fo ? 'HYPERLINK("' + EV_URL + encodeURIComponent(_fo) + '",' + c.v + ')' : null);
+          else H.celda(cc + 1, r, null, S.vacio);
+          var ok = (c.t === 'nota') ? c.ok : (c.t === 'si');
+          H.celda(cc + 2, r, ok ? 'Aprobó' : 'Desaprobó', ok ? S.si : S.no);
+          H.celda(cc + 3, r, (e && e.fr) || '', S.txt);
+        } else {
+          var marca = { falto:['F', S.falto], prog:['P', S.prog], desc:['D', S.desc], fuera:['—', S.na] }[c.t];
+          H.celda(cc, r, null, S.vacio); H.celda(cc + 1, r, null, S.vacio);
+          if(marca) H.celda(cc + 2, r, marca[0], marca[1]); else H.celda(cc + 2, r, null, S.vacio);
+          H.celda(cc + 3, r, (c.t === 'falto' || c.t === 'prog' || c.t === 'desc') && p.padron ? (situacionEn(p, s.dia).a || '') : null, (c.t === 'falto' || c.t === 'prog' || c.t === 'desc') ? S.txt : S.vacio);
+        }
       });
       _cierra(x);
       if(nS){
-        var rg = ref(c0, r) + ':' + ref(c0 + nS - 1, r);
-        H.celda(cR, r, x.prog, S.ent, 'COUNT(' + rg + ')+COUNTIF(' + rg + ',"✓")+COUNTIF(' + rg + ',"✗")+COUNTIF(' + rg + ',"F")');
-        H.celda(cR + 1, r, x.rend, S.ent, 'COUNT(' + rg + ')+COUNTIF(' + rg + ',"✓")+COUNTIF(' + rg + ',"✗")');
-        H.celda(cR + 2, r, x.apr, S.ent, 'COUNTIF(' + rg + ',">=' + APRUEBA + '")+COUNTIF(' + rg + ',"✓")');
+        var rg = ref(c0, r) + ':' + ref(c0 + nS * NSUB - 1, r);
+        var cuenta = function(v){ return 'COUNTIFS(' + rSubA + ',"Resultado",' + rg + ',"' + v + '")'; };
+        H.celda(cR, r, x.prog, S.ent, cuenta('Aprobó') + '+' + cuenta('Desaprobó') + '+' + cuenta('F'));
+        H.celda(cR + 1, r, x.rend, S.ent, cuenta('Aprobó') + '+' + cuenta('Desaprobó'));
+        H.celda(cR + 2, r, x.apr, S.ent, cuenta('Aprobó'));
         H.celda(cR + 3, r, x.cumpl == null ? '' : x.cumpl, S.pct, 'IF(' + ref(cR, r) + '>0,' + ref(cR + 1, r) + '/' + ref(cR, r) + ',"")');
-        H.celda(cR + 4, r, x.prom == null ? '' : x.prom, S.prom, 'IF(COUNT(' + rg + ')>0,AVERAGE(' + rg + '),"")');
+        H.celda(cR + 4, r, x.prom == null ? '' : x.prom, S.prom, 'IF(COUNTIFS(' + rSubA + ',"Nota",' + rg + ',">=0")>0,SUMIF(' + rSubA + ',"Nota",' + rg + ')/COUNTIFS(' + rSubA + ',"Nota",' + rg + ',">=0"),"")');
       } else { for(var q = 0; q < 5; q++) H.celda(cR + q, r, '', S.vacio); }
       r++;
     });
     var ultimaP = r - 1;
-    if(!D.gente.length){ H.unir(0, 6, ult, 6, 'No hay trabajadores ni evaluaciones en este periodo.', S.ley); ultimaP = 6; r = 7; }
+    if(!D.gente.length){ H.unir(0, 7, ult, 7, 'No hay trabajadores ni evaluaciones en este periodo.', S.ley); ultimaP = 7; r = 8; }
     if(D.gente.length && nS) H.semaforo(ref(cR + 3, primera) + ':' + ref(cR + 3, ultimaP), DX);
-    /* el pie: por capacitación */
+    /* el pie: por capacitación (en su columna de Nota y de Resultado) */
     if(D.gente.length && nS){
       [['Rindieron', 'n'], ['Aprobaron', 'a'], ['Asistencia', 'p'], ['Nota promedio', 'm']].forEach(function(x, j){
         var rr = r + 1 + j;
         H.unir(0, rr, FIJAS - 1, rr, x[0], S.pieEt);
         X.porSes.forEach(function(e, i){
-          var cc = c0 + i, rg2 = ref(cc, primera) + ':' + ref(cc, ultimaP), rn = ref(cc, r + 1);
-          if(x[1] === 'n') H.celda(cc, rr, e.rend, S.pieEnt, 'COUNT(' + rg2 + ')+COUNTIF(' + rg2 + ',"✓")+COUNTIF(' + rg2 + ',"✗")');
-          else if(x[1] === 'a') H.celda(cc, rr, e.apr, S.pieEnt, 'COUNTIF(' + rg2 + ',">=' + APRUEBA + '")+COUNTIF(' + rg2 + ',"✓")');
-          else if(x[1] === 'p') H.celda(cc, rr, e.cumpl == null ? '' : e.cumpl, S.piePct, 'IF(' + rn + '+COUNTIF(' + rg2 + ',"F")>0,' + rn + '/(' + rn + '+COUNTIF(' + rg2 + ',"F")),"")');
-          else H.celda(cc, rr, e.prom == null ? '' : e.prom, S.pieProm, 'IF(COUNT(' + rg2 + ')>0,AVERAGE(' + rg2 + '),"")');
+          var cn = cN(i), cre = cRe(i), rgN = ref(cn, primera) + ':' + ref(cn, ultimaP), rgR = ref(cre, primera) + ':' + ref(cre, ultimaP), rn = ref(cn, r + 1);
+          for(var z = 0; z < NSUB; z++) if(c0 + i * NSUB + z !== cn) H.celda(c0 + i * NSUB + z, rr, null, S.pieVacio);
+          if(x[1] === 'n') H.celda(cn, rr, e.rend, S.pieEnt, 'COUNTIF(' + rgR + ',"Aprobó")+COUNTIF(' + rgR + ',"Desaprobó")');
+          else if(x[1] === 'a') H.celda(cn, rr, e.apr, S.pieEnt, 'COUNTIF(' + rgR + ',"Aprobó")');
+          else if(x[1] === 'p') H.celda(cn, rr, e.cumpl == null ? '' : e.cumpl, S.piePct, 'IF(' + rn + '+COUNTIF(' + rgR + ',"F")>0,' + rn + '/(' + rn + '+COUNTIF(' + rgR + ',"F")),"")');
+          else H.celda(cn, rr, e.prom == null ? '' : e.prom, S.pieProm, 'IF(COUNT(' + rgN + ')>0,AVERAGE(' + rgN + '),"")');
         });
         for(var q2 = 0; q2 < 5; q2++) H.celda(cR + q2, rr, null, S.pieVacio);
       });
-      H.semaforo(ref(c0, r + 3) + ':' + ref(c0 + nS - 1, r + 3), DX);
     }
-    H.congelar = { c:2, r:5 };
-    if(D.gente.length) H.filtro = 'A5:' + ref(ult, ultimaP);
+    H.congelar = { c:2, r:6 };
+    if(D.gente.length) H.filtro = 'A6:' + ref(ult, ultimaP);
     /* una matriz ancha no se encoge hasta no poder leerse: va en varias
        hojas, repitiendo arriba los encabezados y a la izquierda el nombre */
-    if(nS > 16){ H.ajustar = false; H.escala = 75; H.titulos = "'Seguimiento'!$A:$B,'Seguimiento'!$4:$5"; }
-    else H.titulos = "'Seguimiento'!$4:$5";
+    if(nS > 4){ H.ajustar = false; H.escala = 70; H.titulos = "'Seguimiento'!$A:$B,'Seguimiento'!$4:$6"; }
+    else H.titulos = "'Seguimiento'!$4:$6";
 
     /* ══ DETALLE: una fila por evaluación ══ */
     var DT = new Hoja('Detalle');

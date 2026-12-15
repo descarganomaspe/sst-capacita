@@ -2405,54 +2405,80 @@ function gesVistaCap(caja){
   cargando(caja);
   function pinta(silencio){
     var n=++CAPW.n;
-    Promise.all([gesActTraer(true), gesCat()]).then(function(r){
+    /* 15/12/2026 · también las que se dieron con la app (programadas o por QR): cada tema y día con evaluaciones rendidas */
+    var pApp=traerTodo('sst_constancia', '&select=fecha,tema,tipo,resultado,puntaje,total,minimo,hs:detalle->>horas,ev:detalle->>evaluador&order=fecha.desc', 6000).catch(function(){ return []; });
+    Promise.all([gesActTraer(true), gesCat(), pApp]).then(function(r){
       if(n!==CAPW.n || VISTA.actual!=='caphechas') return;
-      var firma=''; try{ firma=JSON.stringify(r[0]); }catch(e){}
+      var firma=''; try{ firma=JSON.stringify(r[0])+'|'+(r[2]||[]).length; }catch(e){}
       if(silencio && firma && firma===CAPW.firma && $('t-cap') && document.body.contains(caja)) return;
-      CAPW.firma=firma; CAPW.cat=r[1]; CAPW.filas=gesActDe(r[0], 'cap'); capPintar();
+      CAPW.firma=firma; CAPW.cat=r[1]; CAPW.filas=gesActDe(r[0], 'cap'); CAPW.app=capDeLaApp(r[2]); capPintar();
     }).catch(function(cod){ if(n!==CAPW.n || VISTA.actual!=='caphechas') return; if(!silencio) fallo(caja, cod); });
   }
   VISTA.recargar=pinta; pinta();
 }
+/* las de la app: un tema + un día = una capacitación, con cuántos la rindieron y cuántos aprobaron */
+function capDeLaApp(L){
+  var g={}, out=[];
+  (L||[]).forEach(function(c){
+    var f=String(c.fecha||'').slice(0, 10), t=temaLimpio(c.tema); if(!f || !t) return;
+    var tall=c.tipo==='taller' || /^\s*taller\s*:/i.test(t), k=nrm(t)+'|'+f;
+    if(!g[k]){ g[k]={ fecha:f, tema:t.replace(/^\s*taller\s*:\s*/i, ''), tipo:tall ? 'taller' : 'capacitacion', n:0, ap:0, hs:0, dicta:'' }; out.push(g[k]); }
+    var x=g[k]; x.n++;
+    var b=c.puntaje!=null ? +c.puntaje : null, tot=c.total!=null ? +c.total : null, mi=c.minimo!=null ? +c.minimo : (tot ? Math.ceil(tot*0.7) : null);
+    if((b!=null && mi!=null) ? b>=mi : /aprob|complet/i.test(String(c.resultado||'')) && !/desaprob/i.test(String(c.resultado||''))) x.ap++;
+    if(!x.hs && +c.hs>0) x.hs=+c.hs; if(!x.dicta && c.ev) x.dicta=String(c.ev);
+  });
+  return out;
+}
 function capPintar(){
   var caja=CAPW.caja; if(!caja || !document.body.contains(caja)) return;
-  var F=CAPW.filas, A=ANIO, del=F.filter(function(f){ return anioDe(f.d.fecha)===A; });
+  var Ftodo=CAPW.filas, A=ANIO;
+  /* 15/12/2026 · solo lo que es capacitación (capacitación, inducción, entrenamiento, taller): las charlas, difusiones, retroalimentaciones
+     y reuniones registradas antes aquí quedan guardadas, pero no se mezclan (se ven con «Ver también…») */
+  var F=Ftodo.filter(function(f){ return CAPW.otras || capEnMatriz(f.d.tipo || 'capacitacion'); }), otras=Ftodo.length-Ftodo.filter(function(f){ return capEnMatriz(f.d.tipo || 'capacitacion'); }).length;
+  var APP=CAPW.app||[];
+  var del=F.filter(function(f){ return anioDe(f.d.fecha)===A; }), delApp=APP.filter(function(x){ return anioDe(x.fecha)===A; });
   var asis=0, hhc=0, temas={};
   del.forEach(function(f){ asis+=capN(f.d); hhc+=capHHC(f.d); temas[nrm(f.d.tema)]=1; });
+  delApp.forEach(function(x){ asis+=x.n; hhc+=x.n*(x.hs||0); temas[nrm(x.tema)]=1; });
   var hay=function(id){ return vistasDe().some(function(v){ return v.id===id; }); };
   var idCons=hay('cump') ? 'cump' : (hay('constancias') ? 'constancias' : '');
-  var h='<div class="aviso" id="cap-que"><b>Aquí va lo que ya se dio y no pasó por la app</b>: lo de antes de OBRASST, o lo que se dictó en papel. '+
-    'Lo que tu gente rinde en su celular entra solo'+(idCons ? ' y está en <button type="button" class="bt-link" data-ir="'+idCons+'">Constancias</button>' : '')+'. '+
+  var h='<div class="aviso" id="cap-que"><b>Todas las capacitaciones que ya se dieron</b>: las que tu gente rindió con la app (programadas o por QR) entran solas, con su evaluación'+(idCons ? ' (el detalle, en <button type="button" class="bt-link" data-ir="'+idCons+'">Constancias</button>)' : '')+'; '+
+    'las de antes de OBRASST o las dictadas en papel, regístralas con «＋ Registrar una capacitación». Las charlas, difusiones y reuniones no van aquí. '+
     (hay('prog') ? 'Lo que todavía no se da se programa en <button type="button" class="bt-link" data-ir="prog">Programar capacitación</button>.' : '')+'</div>';
   h+='<div class="rej">'+
-    cifra('Registradas en '+A, del.length, F.length===del.length ? 'capacitaciones, charlas y entrenamientos' : F.length+' en total', '')+
+    cifra('Dadas en '+A, del.length+delApp.length, delApp.length+' con la app · '+del.length+' registradas a mano', '')+
     cifra('Asistencias', asis, 'personas que asistieron, sumadas', '')+
     cifra('Horas hombre de capacitación', gesNum(hhc, 1), 'asistentes × duración · '+A, '')+
     cifra('Temas distintos', Object.keys(temas).length, 'en '+A, '')+'</div>';
   if(hhc>0 && hay('hh')) h+='<p class="ayuda" style="margin:-4px 0 14px">Estas horas de capacitación no se suman solas a «Horas hombre»: al registrar allí el día, se te proponen. '+
     '<button type="button" class="bt-link" data-ir="hh">Ir a Horas hombre</button></p>';
+  if(otras) h+='<p class="ayuda" style="margin:-4px 0 14px">'+(CAPW.otras ? 'Se ven también '+otras+' registro'+(otras===1 ? '' : 's')+' que no son capacitaciones (charlas, difusiones, reuniones…). ' : 'Hay '+otras+' registro'+(otras===1 ? '' : 's')+' anterior'+(otras===1 ? '' : 'es')+' que no son capacitaciones (charlas, difusiones, reuniones…): no se muestran aquí. ')+
+    '<button type="button" class="bt-link" id="cap-otras">'+(CAPW.otras ? 'Ocultarlos' : 'Verlos')+'</button></p>';
   h+='<div class="tarj" id="t-cap"></div>';
   var est=$('t-cap') ? $('t-cap')._est : null;
   caja.innerHTML=h;
   if(est) $('t-cap')._est=est;
   Array.prototype.forEach.call(caja.querySelectorAll('[data-ir]'), function(b){ b.onclick=function(){ navegar(b.getAttribute('data-ir')); }; });
-  var filas=F.map(function(f){ var d=f.d; return { id:f.id, fecha:d.fecha||'', tema:d.tema||'', tipo:capTipoN(d.tipo), dicta:d.dicta||'', n:capN(d), min:parseFloat(d.min)||0, hhc:capHHC(d), ev:(d.ev||[]), _f:f }; });
+  if($('cap-otras')) $('cap-otras').onclick=function(){ CAPW.otras=!CAPW.otras; capPintar(); };
+  var filas=F.map(function(f){ var d=f.d; return { id:f.id, fecha:d.fecha||'', tema:d.tema||'', tipo:capTipoN(d.tipo), dicta:d.dicta||'', n:capN(d), min:parseFloat(d.min)||0, hhc:capHHC(d), ev:(d.ev||[]), _f:f }; })
+    .concat(APP.map(function(x){ return { id:'app|'+x.tema+'|'+x.fecha, fecha:x.fecha, tema:x.tema, tipo:capTipoN(x.tipo)+' · con la app', dicta:x.dicta, n:x.n, min:Math.round((x.hs||0)*60), hhc:x.n*(x.hs||0), ev:[], _app:x }; }));
   var cols=[
     {k:'fecha', t:'Fecha', h:function(x){ return esc(fechaLarga(x.fecha)); }},
     {k:'tema', t:'Qué se dio', h:function(x){ return '<b>'+esc(x.tema)+'</b><span class="sub">'+esc([x.tipo, x.dicta].filter(Boolean).join(' · '))+'</span>'; }, v:function(x){ return x.tema+' '+x.tipo+' '+x.dicta; }, csv:function(x){ return x.tema; }},
     {k:'tipo', t:'Tipo', soloCsv:true},
     {k:'dicta', t:'Quién la dio', soloCsv:true},
-    {k:'n', t:'Asistentes', num:true, h:function(x){ var N=capNotas(x._f.d); return esc(x.n)+(N.con ? '<span class="sub">'+N.ap+(N.ap===1 ? ' aprobó' : ' aprobaron')+(N.de ? ' · '+N.de+' no' : '')+'</span>' : ''); }},
+    {k:'n', t:'Asistentes', num:true, h:function(x){ if(x._app) return esc(x.n)+'<span class="sub">'+x._app.ap+(x._app.ap===1 ? ' aprobó' : ' aprobaron')+(x.n-x._app.ap ? ' · '+(x.n-x._app.ap)+' no' : '')+'</span>'; var N=capNotas(x._f.d); return esc(x.n)+(N.con ? '<span class="sub">'+N.ap+(N.ap===1 ? ' aprobó' : ' aprobaron')+(N.de ? ' · '+N.de+' no' : '')+'</span>' : ''); }},
     {k:'min', t:'Duración', num:true, h:function(x){ return x.min ? esc(x.min)+' min' : '—'; }},
     {k:'hhc', t:'HHC', num:true, h:function(x){ return esc(gesNum(x.hhc, 1)); }, v:function(x){ return gesRed(x.hhc, 2); }},
-    {k:'ev', t:'Lista firmada', h:function(x){ return x.ev.length ? x.ev.map(function(e, i){ return '<a href="'+esc(e.u)+'" target="_blank" rel="noopener" title="'+esc(e.n||'')+'">'+(x.ev.length>1 ? 'ver '+(i+1) : 'ver')+'</a>'; }).join(' · ') : '<span class="tenue">sin adjuntar</span>'; },
+    {k:'ev', t:'Lista firmada', h:function(x){ if(x._app) return '<span class="tenue">cada uno firmó en la app</span>'; return x.ev.length ? x.ev.map(function(e, i){ return '<a href="'+esc(e.u)+'" target="_blank" rel="noopener" title="'+esc(e.n||'')+'">'+(x.ev.length>1 ? 'ver '+(i+1) : 'ver')+'</a>'; }).join(' · ') : '<span class="tenue">sin adjuntar</span>'; },
       v:function(x){ return x.ev.map(function(e){ return e.u; }).join(' '); }},
-    {k:'_acc', t:'', acc:true, h:function(){ return '<button type="button" class="bt sec chico" data-acc="cambiar">Abrir</button> <button type="button" class="bt mal chico" data-acc="quitar">Quitar</button>'; }}
+    {k:'_acc', t:'', acc:true, h:function(x){ return x._app ? '<button type="button" class="bt sec chico" data-acc="ver">Ver evaluaciones</button>' : '<button type="button" class="bt sec chico" data-acc="cambiar">Abrir</button> <button type="button" class="bt mal chico" data-acc="quitar">Quitar</button>'; }}
   ];
   tabla($('t-cap'), cols, filas, {orden:'fecha', asc:false, unidad:'registradas', archivo:'capacitaciones-realizadas',
     vacio:'Ninguna capacitación registrada a mano todavía', vacioSub:'Toca «＋ Registrar una capacitación» para cargar una que ya se dio, o «⬆ Subir desde un Excel» si llevas tu control en una hoja de cálculo.',
-    alClic:function(x){ capForm(x._f); },
-    accion:function(acc, x){ if(acc==='quitar') capQuitar(x._f); else capForm(x._f); }});
+    alClic:function(x){ if(x._app){ if(typeof abrirCapDelDiaP==='function') abrirCapDelDiaP(x._app.tema, x._app.fecha); return; } capForm(x._f); },
+    accion:function(acc, x){ if(x._app){ if(typeof abrirCapDelDiaP==='function') abrirCapDelDiaP(x._app.tema, x._app.fecha); return; } if(acc==='quitar') capQuitar(x._f); else capForm(x._f); }});
 }
 function capQuitar(f){
   var d=f.d, n=capN(d);
@@ -2477,7 +2503,9 @@ function capForm(f, pre){
   Promise.all([gesGente(), gesCat(), pPlan, gesActTraer().catch(function(){ return []; }), _capfAmbVa() ? ambMapaP() : Promise.resolve(null)]).then(function(r){
     if(!$('capf-carga')) return;                       /* se cerró mientras cargaba */
     CAPW.cat=r[1]; CAPF.plan=r[2]; CAPF.ambMapa=r[4]; CAPF.ambToco=false; CAPF.amb=0;
-    var tipos=capTipos(), tipo=(d.tipo && tipos.some(function(t){ return t[0]===d.tipo; })) ? d.tipo : 'capacitacion';
+    /* 15/12/2026 · Marcelo: «ahí va netamente lo de capacitaciones, no otra cosa»: solo capacitación, inducción, entrenamiento y
+       taller (un registro viejo de otro tipo conserva el suyo al abrirlo, para poder corregirlo) */
+    var tipos=capTipos().filter(function(t){ return capEnMatriz(t[0]) || (d.tipo && t[0]===d.tipo); }), tipo=(d.tipo && tipos.some(function(t){ return t[0]===d.tipo; })) ? d.tipo : 'capacitacion';
     /* los temas para elegir: los del plan de la obra, los del catálogo de la app y los que ya se registraron aquí */
     var vistos={}, temas=[];
     function tema(t){ t=gesTxt(t); var k=nrm(t); if(!k || vistos[k]) return; vistos[k]=1; temas.push(t); }
