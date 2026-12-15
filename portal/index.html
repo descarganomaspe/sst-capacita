@@ -4694,7 +4694,7 @@ var AREAS = [
   { id:'a-comite',   n:'Comité y emergencias',   ic:'🏛', v:['comite', 'cargos', 'quien', 'frentes', 'auxilios', 'simulacros'] },
   { id:'a-ambiente', n:'Medio ambiente',         ic:'🌱', v:['ambiente', 'huella'] },
   { id:'a-docs',     n:'Documentos y avisos',    ic:'☰',  v:['docs', 'formatos', 'escaneos', 'util', 'qr', 'senales', 'boletines', 'noticias', 'normas'] },   /* 9/11/2026 · «Formatos» */
-  { id:'a-indic',    n:'Programas e indicadores', ic:'📈', v:['programas', 'objetivos', 'acc', 'hh'] },
+  { id:'a-indic',    n:'Programas e indicadores', ic:'📈', v:['programas', 'objetivos', 'est-sst', 'acc', 'hh'] },
   /* 27/10/2026 · la carpeta de auditoría (SSOMA) y el ciclo de auditoría (Gestión SST): portal/auditoria.js */
   { id:'a-audit',    n:'Auditoría',              ic:'🗂', v:['aud', 'cert', 'aud-sala', 'aud-sim', 'aud-int', 'aud-acc', 'aud-rev'] },
   { id:'a-empresa',  n:'Empresa',                ic:'🏢', v:['empresa', 'equipo', 'cad-equipo', 'plan', 'cargar'] }
@@ -4711,7 +4711,7 @@ var PESTANAS = {
   aud:'Carpeta de auditoría', cert:'Certificaciones', 'aud-sala':'Sala con tu consultor', 'aud-sim':'Simulemos una auditoría', 'aud-int':'Auditoría interna', 'aud-acc':'Hallazgos y acciones', 'aud-rev':'Revisión por la dirección',
   comite:'Comité de SST', cargos:'Brigada y carteles', quien:'¿A quién acudo?', frentes:'Frentes de trabajo', simulacros:'Simulacros',
   docs:'Documentos', formatos:'Formatos', escaneos:'Escaneos y fotos', util:'Utilitarios', qr:'Carteles QR', senales:'Señalética', boletines:'Boletines', noticias:'Noticias', normas:'Normas',
-  informe:'SST', 'inf-amb':'Medio ambiente', 'inf-salud':'Salud ocupacional', fotoreg:'Registro fotográfico', acc:'Accidentabilidad', hh:'Horas hombre', programas:'Programas del año', objetivos:'Objetivos y metas',
+  informe:'SST', 'inf-amb':'Medio ambiente', 'inf-salud':'Salud ocupacional', fotoreg:'Registro fotográfico', acc:'Accidentabilidad', 'est-sst':'Estadística de SST', hh:'Horas hombre', programas:'Programas del año', objetivos:'Objetivos y metas',
   empresa:'Datos y logo', equipo:'Obras y equipo', plan:'Mi plan', cargar:'Cargar mi gestión', llamada:'Videollamada', chat:'Chat de la obra', instructivo:'Instructivo del puesto',
   cad:'Empresas de la obra', 'cad-obs':'Observaciones', 'cad-equipo':'Rangos del equipo',
   'cad-inf':'Informes', 'cad-est':'Estándares y boletines',
@@ -4744,7 +4744,7 @@ var CUENTA_SUP = ['sup-emp', 'sup-prog', 'sup-campo', 'sup-actas', 'sup-insp', '
    tienen en su propia área, después del inicio; Central, en la suya, después del tablero (allí se llama «Comparativo de
    contratistas»); Corporativo, además, cada contratista en todas sus obras («Tus obras») */
 var CUENTA_CUM = ['cum-emp', 'cum-fis', 'cum-sup', 'cum-qr', 'cum-matriz', 'cum-consol'];   /* 01/12/2026 · cum-fis: lista para SUNAFIL */
-var CUENTA_CEN = ['cad', 'cum-emp', 'cum-fis', 'cum-sup', 'cum-matriz', 'cum-consol', 'cum-qr', 'cad-obs', 'cad-inf', 'cad-est', 'cad-digital', 'cad-equipo'];
+var CUENTA_CEN = ['cad', 'cum-emp', 'cum-fis', 'cum-sup', 'cum-matriz', 'cum-consol', 'est-sst', 'cum-qr', 'cad-obs', 'cad-inf', 'cad-est', 'cad-digital', 'cad-equipo'];
 var CUENTA_OBS = { s:'Con foto, riesgo y plazo: la empresa levanta con foto y tu equipo valida. Lo vencido sube solo al jefe y, un día después, al gerente' };
 var CUENTA_CENN = {
   cad:{ n:'Tablero de la obra', tab:'Tablero de la obra', s:'Cada empresa de la obra, hoy: su gente, su capacitación, su ATS y lo que tiene abierto; las invitaciones y quién te supervisa' },
@@ -4762,7 +4762,7 @@ var CUENTAS = {
        sus estándares y boletines, y qué va digital o en papel en su obra. */
   fis:{ n:'Estado', gn:'OBRASST Estado', propia:false,
         areas:[ { id:'a-casa', n:'Inicio', ic:'▦', v:['arr-ini', 'est-arbol', 'est-bit'] },
-                { id:'a-control', n:'Control de contratistas', ic:'🏗', v:['sup-emp', 'cum-emp', 'cum-fis', 'cum-matriz', 'cum-consol', 'cum-qr', 'cad-obs', 'car-rank', 'car-reten', 'car-aud'] },
+                { id:'a-control', n:'Control de contratistas', ic:'🏗', v:['sup-emp', 'cum-emp', 'cum-fis', 'cum-matriz', 'cum-consol', 'est-sst', 'cum-qr', 'cad-obs', 'car-rank', 'car-reten', 'car-aud'] },
                 { id:'a-fis', n:'Fiscalización', ic:'⚖', v:['fis-prior', 'fis-ord', 'fis-med', 'fis-ctl', 'fis-exp'] },
                 { id:'a-linea', n:'Comunicados y accidentes', ic:'📣', v:['est-com', 'est-acc'] },
                 { id:'a-supv', n:'Supervisión', ic:'🗓', v:CUENTA_SUP.filter(function(x){ return x !== 'sup-emp'; }) },
@@ -4775,7 +4775,7 @@ var CUENTAS = {
               'cad-obs':CUENTA_OBS } },
   man:{ n:'Mandante', gn:'OBRASST Mandante', propia:false,
         areas:[ { id:'a-casa', n:'Inicio', ic:'▦', v:['arr-ini', 'est-arbol', 'est-bit'] },
-                { id:'a-control', n:'Control de contratistas', ic:'🏗', v:['sup-emp', 'cum-emp', 'cum-fis', 'cum-sup', 'cum-matriz', 'cum-consol', 'cum-qr', 'cad-obs', 'cad-inf', 'cad-est', 'cad-digital', 'car-rank', 'car-reten', 'car-aud'] },
+                { id:'a-control', n:'Control de contratistas', ic:'🏗', v:['sup-emp', 'cum-emp', 'cum-fis', 'cum-sup', 'cum-matriz', 'cum-consol', 'est-sst', 'cum-qr', 'cad-obs', 'cad-inf', 'cad-est', 'cad-digital', 'car-rank', 'car-reten', 'car-aud'] },
                 { id:'a-linea', n:'Comunicados y accidentes', ic:'📣', v:['est-com', 'est-acc'] },
                 { id:'a-supv', n:'Supervisión', ic:'🗓', v:CUENTA_SUP.filter(function(x){ return x !== 'sup-emp'; }) },
                 { id:'a-empresa', n:'Empresa y equipo', ic:'🏢', v:['equipo', 'cad-equipo', 'empresa', 'plan'] } ],
@@ -5158,7 +5158,7 @@ function areaAlLlegar(){
 var MENU_ESENCIAL = [
   { g:'Hoy en campo', v:[['obra','resumen'], 'avisos', 'ats', 'alto', 'charlas', 'reportes', 'insp', 'equipos', 'tareo'] },
   /* la cadena de supervisión (si la obra está en una): lo que le pide su principal, o sus subcontratas */
-  { g:'Supervisión', v:['cad', 'cad-obs', 'cad-inf', 'cad-est'] },
+  { g:'Supervisión', v:['cad', 'cad-obs', 'cad-inf', 'cad-est', 'est-sst'] },
   /* 16/11/2026 · el chat de la obra y la videollamada */
   { g:'Comunicación', v:['chat', 'llamada'] },
   { g:'Mi gente', v:[['personal','personas'], 'cred', ['registro','matriz'], 'emo', 'sctr'] },
@@ -19925,6 +19925,11 @@ var V = {
   mapas:{id:'mapas', g:'Registros', ic:'🗺', n:'Mapas de obra', s:'Riesgos, evacuación y protecciones colectivas: un plano por nivel, sus capas, la leyenda sola y la lámina con su código, revisión y firmas', pintar:vistaMapas, tablas:['sst_doc']},
   rieobra:{id:'riesgos-obra', g:'Indicadores', ic:'📈', n:'Anticipar, mapa y simulador', s:'Las tendencias de tu obra y los escenarios que se están armando, con su porqué y qué hacer hoy; el mapa de riesgos con las coordenadas de cada punto; y el simulador de accidentes. Con tus registros: cada alerta dice de dónde sale',
            pintar:function(caja){ cargando(caja); rieIr('vistaRiesgos', caja); }, tablas:['sst_reporte','sst_accidente','sst_doc']},
+  /* 15/12/2026 · la estadística de SST (portal/estadistica.js): HHT, HHC, accidentabilidad, herramientas y observaciones de la
+     obra y de cada subcontrata, por semana, mes y año, sola (de lo que cada una registra o declara), con su panel, la
+     presentación y el Excel de anexos (y los datos para Power BI) */
+  estsst: {id:'est-sst', g:'Indicadores', ic:'📊', n:'Estadística de SST', s:'La de tu obra y la de cada subcontrata, sola: HHT, HHC, IF, IS, IA, inspecciones y observaciones por semana, mes y año · panel, presentación y Excel con anexos',
+           pintar:function(caja){ cargando(caja); cargarEst().then(function(){ if(caja.isConnected) estVista(caja); }, function(){ caja.innerHTML='<div class="aviso mal">No se pudo cargar la estadística. Revisa tu conexión y vuelve a intentar.</div>'; }); }, tablas:[]},
   acc:    {id:'acc', g:'Indicadores', ic:'⚠', n:'Accidentabilidad', s:'Índices del año con las horas hombre reales', pintar:vistaAccidentes, tablas:['sst_accidente','sst_hht']},
   /* 07/10/2026 · las horas hombre, día por día, como el «Reporte semanal» de la app (portal/gestion.js) */
   hh:     {id:'hh', g:'Indicadores', ic:'⏱', n:'Horas hombre', s:'Las horas hombre trabajadas y de capacitación, día por día: las de hoy y las de los meses anteriores · aquí o en la app, es el mismo registro',
@@ -20050,7 +20055,7 @@ var VISTAS_LIDER = [
   conGrupo(V.parte, 'Empresa'),
   V.empresa, V.cargar, V.informe, V.infAmb, V.infSal, V.fotoreg, V.programas, V.objetivos,
   V.aud, V.cert, V.audSala, V.audSim, V.audInt, V.audAcc, V.audRev,
-  V.acc, V.hh,
+  V.estsst, V.acc, V.hh,
   {id:'epp',     g:'Indicadores', ic:'⛑', n:'Entrega de EPP', s:'El kardex con la firma de quien recibió, y cuánto sale mes a mes', pintar:vistaEPP, tablas:['sst_kardex']},
   V.pedidos, V.eppobra,
   V.matriz, V.reg, V.prog, V.caphechas, V.charlas,
@@ -20091,7 +20096,7 @@ var VISTAS_SUP = [
   V.reportes, V.insp, V.antesdespues, V.simulacros, V.campanas, V.equipos, V.inspeq, V.bloqueos, V.quim, V.cred, V.legajo, V.autor, V.emo, V.sctr, V.amon, V.buenas, V.ambiente, V.huella, V.docs, V.esc, V.util, V.qr, V.senales, V.formatos,
   V.visitas, V.tareo,
   V.bol, V.noti,
-  V.acc, V.hh,
+  V.estsst, V.acc, V.hh,
   V.den, V.pulso,
   V.normas
 ];
@@ -23740,6 +23745,20 @@ var LS_CAD_FICHA='sstp_cad_ficha';
 /* 15/10/2026 · lote 12 · LOS PLANES DE ARRIBA EN LA WEB (portal/arriba.js, que necesita portal/cadena.js): «Mi supervisión»
    (peldaño 2: la supervisora incluida, y Mandante y Fiscalización), «Mi cartera» (peldaño 3) y el «Centro de fiscalización»
    (peldaño 4). Salen según el peldaño que dice el servidor (sst_cad_inicio → grado). */
+/* 15/12/2026 · la estadística de SST (portal/estadistica.js) */
+var EST_VER='3fdeff823b';   /* lo pone huellas.py: el md5 de portal/estadistica.js */
+var _EST_CARGA=null;
+function cargarEst(){
+  if(typeof estVista==='function') return Promise.resolve(true);
+  if(_EST_CARGA) return _EST_CARGA;
+  _EST_CARGA=new Promise(function(res, rej){
+    var s=document.createElement('script'); s.src='estadistica.js?v='+(EST_VER||'0');
+    s.onload=function(){ (typeof estVista==='function') ? res(true) : (_EST_CARGA=null, rej('sin_est')); };
+    s.onerror=function(){ _EST_CARGA=null; rej('sin_est'); };
+    document.head.appendChild(s);
+  });
+  return _EST_CARGA;
+}
 var ARRIBA_VER='2744a36102';   /* lo pone armar.py: el hash de portal/arriba.js */
 var _ARR_CARGA=null;
 function cargarArriba(){
