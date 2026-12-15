@@ -1533,6 +1533,7 @@ td .prq-sus,.prq-sus{font-style:italic}
 @media (max-width:720px){ .obs-cats2{grid-template-columns:minmax(0,1fr)} .obs-uno-cab{flex-direction:column} .obs-uno-cab img{width:100%; height:180px} }
 .bol-ini{width:34px; height:34px; border-radius:50%; background:var(--fondo); color:var(--tinta); display:grid; place-items:center; font-weight:600; font-size:12.5px; flex:0 0 auto}
 .persona{display:flex; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--raya)}
+.persona.clic{cursor:pointer; border-radius:8px; padding-left:6px; padding-right:6px} .persona.clic:hover{background:var(--azul-f)} .persona.clic:focus-visible{outline:2px solid var(--azul)}
 .persona:first-of-type{border-top:0}
 .persona > div{flex:1; min-width:0}
 .persona b{display:block; font-weight:500; color:var(--tinta)}
@@ -8637,10 +8638,12 @@ function bajarEvsZipP(desde, hasta, modo, b){
     /* 14/12/2026 · muchas de una vez pesan (cada una con su firma): se avisa antes */
     var sigue = L.length > 300 ? confirmar('Son ' + L.length + ' evaluaciones', 'Armar el ZIP puede tardar unos minutos y pesar bastante. Si te basta con un periodo, elige «Este mes» o «Últimos 3 meses».', {si:'Armarlo igual'}) : Promise.resolve(true);
     return sigue.then(function(si){ if(!si){ fin(); return; }
-    return Promise.all([cargarEvPDF(), traerFirmasP(L), ctxPDFP()]).then(function(r){
+    return Promise.all([cargarEvPDF(), traerFirmasP(L), ctxPDFP(), modo === 'frente' ? _pregTrab().catch(function(){ return []; }) : null]).then(function(r){
       var ctx = r[2], z = new JSZip(), n = 0, usados = {};
       var nom = function(t){ var x = nombreArchivo(t), k = x, i = 2; while(usados[k]) k = x + ' (' + (i++) + ')'; usados[k] = 1; return k + '.pdf'; };
-      if(modo === 'persona'){
+      if(modo === 'frente'){
+        _evsPorFrente(L, r[3]).forEach(function(g){ z.file(nom('Frente ' + g.f), EVPDF.evaluaciones(g.l, ctx, 'Evaluaciones · frente ' + g.f).output('arraybuffer')); n++; });
+      } else if(modo === 'persona'){
         var por = {}, orden = [];
         L.forEach(function(c){ var k = String(c.dni || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase() || ('n:' + nrm(c.trabajador)); if(!por[k]){ por[k] = []; orden.push(k); } por[k].push(c); });
         orden.forEach(function(k){ var l = por[k]; z.file(nom((l[0].trabajador || 'Trabajador') + (l[0].dni ? ' - ' + l[0].dni : '')), EVPDF.evaluaciones(l, ctx, 'Evaluaciones de ' + (l[0].trabajador || '')).output('arraybuffer')); n++; });
@@ -8649,11 +8652,103 @@ function bajarEvsZipP(desde, hasta, modo, b){
       }
       return z.generateAsync({ type:'blob', mimeType:'application/zip' }).then(function(blob){
         bajarBlob(blob, nombreArchivo('Evaluaciones resueltas - ' + nombreObraP() + ' - ' + (desde && desde !== '0000-01-01' ? desde + ' al ' + hasta : 'todo')) + '.zip');
-        toast(L.length + ' evaluaciones en ' + n + ' PDF' + (n === 1 ? '' : 's') + (modo === 'persona' ? ' (uno por trabajador)' : ' (uno por capacitación)')); fin();
+        toast(L.length + ' evaluaciones en ' + n + ' PDF' + (n === 1 ? '' : 's') + (modo === 'persona' ? ' (uno por trabajador)' : (modo === 'frente' ? ' (uno por frente)' : ' (uno por capacitación)'))); fin();
       });
     });
     });
   }).catch(function(){ fin(); toast('No se pudo armar el ZIP. Revisa tu conexión e inténtalo con un periodo más corto.'); });
+}
+/* 15/12/2026 · el frente de cada evaluación: el de la persona en el personal (por DNI y, si no, por nombre) */
+function _evsPorFrente(L, trab){
+  var porD = {}, porN = {};
+  (trab || []).forEach(function(t){ var d = String(t.dni || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase(); if(d) porD[d] = t.area; if(t.nombre) porN[nrm(t.nombre)] = t.area; });
+  var gr = {}, orden = [];
+  L.forEach(function(c){
+    var d = String(c.dni || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase(), fr = String((d && porD[d]) || porN[nrm(c.trabajador || '')] || '').trim() || 'Sin frente';
+    if(!gr[fr]){ gr[fr] = []; orden.push(fr); } gr[fr].push(c);
+  });
+  orden.sort(function(a, b){ return a === 'Sin frente' ? 1 : (b === 'Sin frente' ? -1 : a.localeCompare(b, 'es')); });
+  return orden.map(function(fr){ return { f:fr, l:gr[fr] }; });
+}
+/* las evaluaciones de una capacitación (por sus folios): todas en un PDF, o un PDF por frente en un ZIP */
+function bajarEvsFoliosP(folios, modo, titulo, b){
+  if(b){ if(b.disabled) return; b.disabled = true; }
+  var fin = function(){ if(b) b.disabled = false; };
+  var F = folios.filter(function(x, i){ return folios.indexOf(x) === i; });
+  if(!F.length){ fin(); toast('No hay evaluaciones con respuestas para descargar.'); return; }
+  toast('Juntando las evaluaciones…');
+  var trozos = []; for(var i = 0; i < F.length; i += 80) trozos.push(F.slice(i, i + 80));
+  Promise.all(trozos.map(function(t){ return traerTodo('sst_constancia', '&folio=in.(' + t.map(function(x){ return '"' + String(x).replace(/"/g, '') + '"'; }).map(_enc).join(',') + ')&select=' + EV_COLS + '&order=trabajador.asc', 2000); }))
+  .then(function(R){
+    var L = [].concat.apply([], R).filter(function(c){ return c && !esTallerC2(c); });
+    if(!L.length){ fin(); toast('No se encontraron sus evaluaciones en esta obra.'); return; }
+    return Promise.all([cargarEvPDF(), traerFirmasP(L), ctxPDFP(), modo === 'frente' ? _pregTrab().catch(function(){ return []; }) : null]).then(function(r){
+      var ctx = r[2];
+      if(modo !== 'frente'){
+        bajarBlob(EVPDF.evaluaciones(L, ctx, 'Evaluaciones · ' + titulo).output('blob'), nombreArchivo('Evaluaciones - ' + titulo) + '.pdf');
+        toast(L.length + ' evaluaci' + (L.length === 1 ? 'ón' : 'ones') + ' en un PDF'); fin(); return;
+      }
+      var z = new JSZip(), G = _evsPorFrente(L, r[3]), usados = {};
+      G.forEach(function(g){ var k = nombreArchivo('Frente ' + g.f), j = 2, x = k; while(usados[x]) x = k + ' (' + (j++) + ')'; usados[x] = 1;
+        z.file(x + '.pdf', EVPDF.evaluaciones(g.l, ctx, 'Evaluaciones · frente ' + g.f + ' · ' + titulo).output('arraybuffer')); });
+      return z.generateAsync({ type:'blob', mimeType:'application/zip' }).then(function(blob){
+        bajarBlob(blob, nombreArchivo('Evaluaciones por frente - ' + titulo) + '.zip');
+        toast(L.length + ' evaluaciones en ' + G.length + ' PDF (uno por frente)'); fin();
+      });
+    });
+  }).catch(function(){ fin(); toast('No se pudo armar. Revisa tu conexión.'); });
+}
+/* 15/12/2026 · Marcelo: «se aprieta cualquiera de esas filas y se abre al costado su encuesta, según el formato». La hoja
+   de la encuesta de calidad de la capacitación, como la contestó el trabajador (sin su nombre: la encuesta no lo guarda),
+   con el logo y el código de formato de la empresa si están puestos; se imprime o se guarda en PDF. */
+var ENCP_PUNTOS = ['Grado percibido del dominio del tema por el expositor.', 'Claridad y fluidez al transmitir, respeta los procesos.',
+  'La metodología usada durante la capacitación es la adecuada.', 'Fomento de la participación de los trabajadores.', 'Respeto del horario de inicio y término.',
+  'El entorno de la capacitación es adecuado (iluminación, ventilación) y seguro.', 'Materiales de capacitación adecuados y creativos.',
+  'Equipos multimedia y material de apoyo adecuados.', 'Lo aprendido va a servir para mejorar tu labor.', 'Nivel de satisfacción con la actividad.'];
+function _encpNotas(f){
+  if(f && Array.isArray(f.p)) return f.p.map(function(v){ v = +v; return (v >= 1 && v <= 4) ? v : null; });
+  var a = []; for(var i = 1; i <= 10; i++){ var v = +(f && f['p' + i]); a.push((v >= 1 && v <= 4) ? v : null); } return a;
+}
+function encuestaHTMLP(f, em, cod){
+  var N = _encpNotas(f), con = N.filter(Boolean), pr = con.length ? con.reduce(function(a, b){ return a + b; }, 0) / con.length : null;
+  var cal = pr == null ? '' : (pr >= 3.5 ? 'Muy bueno' : (pr >= 2.5 ? 'Bueno' : (pr >= 1.5 ? 'Regular' : 'Malo')));
+  var h = '<div class="encp">' +
+    '<table class="encp-cab"><tr><td class="encp-logo">' + (em && em.logo ? '<img src="' + esc(em.logo) + '" alt="Logo">' : '<b>' + esc((em && em.razon) || nombreObraP()) + '</b>') + '</td>' +
+    '<td class="encp-tit">ENCUESTA DE CALIDAD DE LA CAPACITACIÓN</td><td class="encp-cod">' + (cod && cod.length ? cod.map(esc).join('<br>') : '') + '</td></tr></table>' +
+    '<table class="encp-dat"><tr><th>Tema</th><td colspan="3"><b>' + esc(f.tema || '—') + '</b></td></tr>' +
+    '<tr><th>Expositor</th><td>' + esc(f.expositor || '—') + '</td><th>Fecha</th><td>' + esc(fechaLarga(f.fecha || f.creado)) + '</td></tr>' +
+    '<tr><th>Lugar</th><td>' + esc(f.lugar || '—') + '</td><th>Tipo</th><td>' + esc(f.tipo || '—') + '</td></tr></table>' +
+    '<table class="encp-t"><colgroup><col style="width:7%"><col style="width:53%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:10%"></colgroup><thead><tr><th>N°</th><th>Punto evaluado</th><th>Muy bueno<small>4</small></th><th>Bueno<small>3</small></th><th>Regular<small>2</small></th><th>Malo<small>1</small></th></tr></thead><tbody>' +
+    ENCP_PUNTOS.map(function(t, i){ return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(t) + '</td>' + [4, 3, 2, 1].map(function(v){ return '<td class="c' + (N[i] === v ? ' x' : '') + '">' + (N[i] === v ? '✕' : '') + '</td>'; }).join('') + '</tr>'; }).join('') +
+    '</tbody><tfoot><tr><td></td><td><b>Promedio</b></td><td colspan="4" class="c"><b>' + (pr == null ? '—' : pr.toFixed(2).replace('.', ',') + ' de 4 · ' + cal) + '</b></td></tr></tfoot></table>' +
+    [['fortaleza', 'Lo mejor de la capacitación (fortaleza)'], ['debilidad', 'Lo más flojo (por mejorar)'], ['sugerencias', 'Qué cambiarías para la próxima']].map(function(x){
+      return '<div class="encp-q"><b>' + esc(x[1]) + '</b><p>' + (String(f[x[0]] || '').trim() ? esc(String(f[x[0]]).trim()) : '<span class="sub">No escribió nada.</span>') + '</p></div>'; }).join('') +
+    '<p class="encp-pie">Escala: Muy bueno = 4 · Bueno = 3 · Regular = 2 · Malo = 1. La encuesta es anónima: el trabajador la contestó en su celular y no lleva su nombre.</p></div>';
+  return h;
+}
+var ENCP_CSS = '.encp{font-size:13px;color:#22323D}.encp table{width:100%;border-collapse:collapse;margin:0 0 12px}.encp th,.encp td{border:1px solid #CBD4DB;padding:6px 8px;text-align:left;vertical-align:middle}' +
+  '.encp th{background:#F1F4F6;font-weight:600;width:1%;white-space:nowrap}.encp .c{text-align:center}.encp-cab td{height:56px}.encp-logo{width:22%;text-align:center}.encp-logo img{max-width:120px;max-height:48px}' +
+  '.encp-tit{text-align:center!important;font-weight:700;font-size:14px;letter-spacing:.02em}.encp-cod{width:22%;font-size:11px}.encp-t{table-layout:fixed}.encp-t thead th{text-align:center;font-size:10.5px;white-space:normal;width:auto!important;padding:6px 2px}.encp-t thead th small{display:block;font-weight:400;color:#6B7C88}' +
+  '.encp-t td.x{font-weight:800;color:#0B2A3A;background:#E9F0FA}.encp-q{border:1px solid #CBD4DB;border-radius:6px;padding:8px 10px;margin:0 0 10px}.encp-q p{margin:4px 0 0;white-space:pre-wrap}.encp-pie{font-size:11px;color:#6B7C88;margin:6px 0 0}';
+function verEncuestaP(f){
+  var css = document.getElementById('encp-css'); if(!css){ css = document.createElement('style'); css.id = 'encp-css'; css.textContent = ENCP_CSS; document.head.appendChild(css); }
+  abrirHoja('Encuesta de calidad de la capacitación', (f.tema || '') + ' · ' + fechaLarga(f.fecha || f.creado), '<div id="encp-c">' + encuestaHTMLP(f, null, []) + '</div>',
+    '<button type="button" class="bt" id="encp-imp">Imprimir o guardar en PDF</button>');
+  var em = null, cod = [];
+  var o = YO.obra || {};
+  Promise.all([
+    (typeof empleadorP === 'function' ? empleadorP().catch(function(){ return null; }) : Promise.resolve(null)),
+    sbGet('sst_estado?empresa=eq.' + encodeURIComponent(o.id) + '&clave=eq.formatos&select=valor').then(function(rows){
+      var it = rows && rows[0] && rows[0].valor && rows[0].valor.items && (rows[0].valor.items.encuesta || rows[0].valor.items['encuesta-cap']);
+      return (it && it.cod) ? ['Código: ' + it.cod, 'Versión: ' + (it.rev || '00')].concat(it.fecha ? ['Fecha: ' + fechaLarga(it.fecha)] : []) : [];
+    }, function(){ return []; })
+  ]).then(function(r){ em = r[0]; cod = r[1] || []; var c = $('encp-c'); if(c) c.innerHTML = encuestaHTMLP(f, em, cod); });
+  $('encp-imp').onclick = function(){
+    var w = window.open('', '_blank'); if(!w){ toast('Tu navegador bloqueó la ventana: permite las ventanas emergentes de este sitio.'); return; }
+    w.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>' + esc('Encuesta - ' + (f.tema || '') + ' - ' + String(f.fecha || f.creado || '').slice(0, 10)) + '</title>' +
+      '<style>body{font-family:Arial,Helvetica,sans-serif;margin:24px}@page{size:A4;margin:14mm}' + ENCP_CSS + '</style></head><body>' + encuestaHTMLP(f, em, cod) + '</body></html>');
+    w.document.close(); setTimeout(function(){ try{ w.focus(); w.print(); }catch(_p){} }, 500);
+  };
 }
 /* «obrasstapp.com/#ev=FOLIO» (el enlace de cada nota en el Excel): se guarda al llegar y se abre cuando la obra está lista */
 (function(){
@@ -8760,7 +8855,8 @@ function pintarRegistroP(caja){
        (PREG.r.sinProg ? ' <b>No se pudo leer lo programado:</b> esta vez no salen las F.' : '') +
        '<div class="acciones" style="justify-content:flex-start;flex-wrap:wrap;margin-top:10px"><button type="button" class="bt" id="preg-bajar">Descargar la matriz de seguimiento (Excel)</button>' +
        '<button type="button" class="bt sec" id="preg-zip-cap">Evaluaciones resueltas · una por capacitación (ZIP)</button>' +
-       '<button type="button" class="bt sec" id="preg-zip-per">Evaluaciones resueltas · una por trabajador (ZIP)</button></div>' +
+       '<button type="button" class="bt sec" id="preg-zip-per">Evaluaciones resueltas · una por trabajador (ZIP)</button>' +
+       '<button type="button" class="bt sec" id="preg-zip-fre">Evaluaciones resueltas · una por frente de trabajo (ZIP)</button></div>' +
        '<p class="ayuda" style="margin:6px 0 0">Las evaluaciones resueltas llevan lo que respondió cada uno, su nota y su firma.</p>' +
        '<label class="check" style="margin:10px 0 0"><input type="checkbox" id="preg-asis"' + ((MATSEG_CFG.v && MATSEG_CFG.v.asis) ? ' checked' : '') + '><span>Contar también lo dictado con «Asistencia con QR» (capacitaciones sin evaluación: quien marcó, la tiene). Es de la obra: vale en la web y en la app.</span></label></div>';
   var VS = [['trab', 'Por trabajador'], ['cap', 'Por capacitación'], ['falta', 'Quién falta'], ['puesto', 'Al día según su puesto']];
@@ -8791,6 +8887,7 @@ function pintarRegistroP(caja){
       function(){ _pa.checked = !on; _pa.disabled = false; toast('No se pudo guardar. Revisa tu conexión y tu permiso sobre la obra.'); }); };
   $('preg-zip-cap').onclick = function(){ bajarEvsZipP(rg.desde, rg.hasta, 'cap', this); };
   $('preg-zip-per').onclick = function(){ bajarEvsZipP(rg.desde, rg.hasta, 'persona', this); };
+  $('preg-zip-fre').onclick = function(){ bajarEvsZipP(rg.desde, rg.hasta, 'frente', this); };
   $('preg-bajar').onclick = function(){
     try{
       var R = RCAP.armar(_pregEnt());
@@ -12124,7 +12221,9 @@ function abrirSeguimientoP(f){
       if(c.t==='nota') return '<span class="pill '+(c.ok?'ok':'mal')+'">'+esc(String(c.v).replace('.', ','))+' / 20</span>';
       return c.t==='si' ? '<span class="pill ok">aprobado</span>' : '<span class="pill mal">desaprobado</span>';
     };
-    if(rind.length) h+='<div class="seccion"><h3>La rindieron ('+rind.length+')</h3>'+rind.map(function(x){ return _segFila(x.p, nota(x.c)); }).join('')+'</div>';
+    /* 15/12/2026 · Marcelo: tocar a quien la rindió abre su evaluación (respuestas, nota, firma y sus datos) */
+    if(rind.length) h+='<div class="seccion"><h3>La rindieron ('+rind.length+')</h3><p class="ayuda" style="margin:-4px 0 8px">Toca a una persona para ver su evaluación: lo que respondió, su nota y su firma.</p>'+
+      rind.map(function(x, i){ return _segFila(x.p, nota(x.c)).replace('<div class="persona">', '<div class="persona clic seg-ri" data-ri="'+i+'" role="button" tabindex="0" title="Ver su evaluación">'); }).join('')+'</div>';
     var lista=fut ? pend : faltan;
     if(lista.length) h+='<div class="seccion"><h3>'+(fut ? 'Todavía no la rinden' : 'Les tocaba y no la rindieron')+' ('+lista.length+')</h3>'+lista.map(function(p){
       return _segFila(p, (p.id && cuentas[String(p.id)]===false) ? '<span class="pill ojo">sin cuenta en la app</span>' : '');
@@ -12132,7 +12231,14 @@ function abrirSeguimientoP(f){
     if(desc.length) h+='<div class="seccion"><h3>De descanso ese día ('+desc.length+')</h3>'+desc.map(function(p){ return _segFila(p, '<span class="pill gris">descanso</span>'); }).join('')+'</div>';
     if(!s || (!tocaba && !rind.length)) h+='<div class="vacio"><b>No hay a quién contar</b>Nadie del personal activo calza con «'+esc(paraTexto(o.para))+'» ese día.</div>';
     $('seg-cuerpo').innerHTML=h;
+    var _evsDe=function(x){ return (x.p.evs||[]).filter(function(e){ return e.s===s; }).map(function(e){ return { folio:e.folio, fecha:f.fe, tema:f.tema, puntaje:e.b, total:e.n, resultado:e.aprob ? 'aprobado' : 'desaprobado' }; }); };
+    Array.prototype.forEach.call($('seg-cuerpo').querySelectorAll('.seg-ri'), function(el){
+      var abre=function(){ var x=rind[+el.getAttribute('data-ri')]; if(x) elegirEvP(_evsDe(x), x.p.nombre+' · '+f.tema); };
+      el.onclick=abre; el.onkeydown=function(ev){ if(ev.key==='Enter' || ev.key===' '){ ev.preventDefault(); abre(); } };
+    });
+    var _folios=[]; rind.forEach(function(x){ _evsDe(x).forEach(function(e){ if(e.folio && !/^(RG|AS|IN)-/.test(String(e.folio))) _folios.push(String(e.folio)); }); });
     var pie='<button type="button" class="bt sec" id="seg-csv">Exportar</button>';
+    if(_folios.length) pie+='<button type="button" class="bt sec" id="seg-pdf">Evaluaciones de todos (PDF)</button><button type="button" class="bt sec" id="seg-zip">Por frente (ZIP)</button>';
     if(!fut || f.fe===HOY){ var ids=faltan.filter(function(p){ return p.id; }).map(function(p){ return String(p.id); });
       if(ids.length) pie+='<button type="button" class="bt" id="seg-rep">Reprogramar a los '+ids.length+' que faltan</button>'; }
     if(f.est!=='pasada') pie='<button type="button" class="bt mal" id="seg-quitar">Quitar</button><button type="button" class="bt sec" id="seg-camb">Cambiar</button>'+pie;
@@ -12153,6 +12259,8 @@ function abrirSeguimientoP(f){
       abrirProgramar({ tema:o.d, tn:o.tn, para:o.para, 'in':o['in'], dia:f.fe, reemplaza:f.id, qr:o.qr, qv:o.qv, titulo:'Cambiar la capacitación', sub:'«'+f.tema+'» · '+fechaLarga(f.fe) });
     };
     if($('seg-quitar')) $('seg-quitar').onclick=function(){ quitarProgramadaP(f); };
+    if($('seg-pdf')) $('seg-pdf').onclick=function(){ bajarEvsFoliosP(_folios, 'tema', f.tema+' - '+f.fe, this); };
+    if($('seg-zip')) $('seg-zip').onclick=function(){ bajarEvsFoliosP(_folios, 'frente', f.tema+' - '+f.fe, this); };
   }, function(){
     if(SEGP.n!==n || !$('seg-cuerpo')) return;
     $('seg-cuerpo').innerHTML='<div class="aviso mal">No se pudo juntar quién la rindió. Revisa tu conexión y vuelve a abrir.</div>';
@@ -19891,7 +19999,7 @@ var V = {
   senales:{id:'senales', g:'Registros', ic:'🔺', n:'Señalética', s:'Las señales de la norma, el cartel de «personal autorizado» con las caras de tu gente y las tarjetas de andamio: listos para imprimir, con tu logo',
            pintar:function(caja){ cargando(caja); senIr('senVista', caja); }, tablas:[]},
   enc:    {id:'encuestas', g:'Capacitación', ic:'★', n:'Encuestas', s:'Cómo calificaron tus capacitaciones', tablas:['sst_encuesta'],
-           pintar:vistaTabla('sst_encuesta', COL.encuestas, {ordenSb:'creado', ordenPor:'fecha', unidad:'encuestas', vacio:'Ninguna encuesta', vacioSub:'Salen solas después de cada evaluación y cada taller.', archivo:'encuestas'})},
+           pintar:vistaTabla('sst_encuesta', COL.encuestas, {ordenSb:'creado', ordenPor:'fecha', unidad:'encuestas', vacio:'Ninguna encuesta', vacioSub:'Salen solas después de cada evaluación y cada taller.', archivo:'encuestas', alClic:function(f){ verEncuestaP(f); }})},
   /* 20/11/2026 · Marcelo: «las inspecciones se juntan, no se dividen por frentes de obra ni por proyecto… hazlo ordenado».
      Ahora van por proyecto (si la cuenta ve varias obras) y, dentro, por frente; con filtros por mes, formato y frente */
   insp:   {id:'insp', g:'Registros', ic:'🔎', n:'Inspecciones', s:'Las del celular y las de papel registradas aquí, ordenadas por proyecto y por frente, con sus hallazgos', tablas:['sst_inspeccion'],
