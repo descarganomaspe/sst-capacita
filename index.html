@@ -7415,8 +7415,13 @@ html.t-claro .pry-fila.on .pry-el{border:1.5px solid #F5B700;background:linear-g
 </div>
 <script>
 /* el nombre de la obra que quedó abierta, si hay (se lee antes de todo lo demás) */
-try{ var _ae=JSON.parse(localStorage.getItem('sstc_empresa')||'null');
-  if(_ae && _ae.nombre) document.getElementById('arranque-t').textContent=String(_ae.nombre).slice(0,60); }catch(_ae0){}
+/* 15/12/2026 · Marcelo: al escanear el QR de una capacitación salía «Climaxi Ingenieros» debajo del logo, sin estar en
+   esa empresa: era el nombre que quedó guardado en el celular de una sesión vieja. Por un QR o un enlace con código se
+   dice qué se abre, y el nombre de la obra solo sale si este celular tiene una cuenta abierta. */
+try{ var _aq=/[?&](cq|k)=/.test(location.search||''), _at=JSON.parse(localStorage.getItem('sstc_cuenta')||'null'),
+         _ae=JSON.parse(localStorage.getItem('sstc_empresa')||'null');
+  if(_aq) document.getElementById('arranque-t').textContent=/[?&]cq=/.test(location.search||'') ? 'Abriendo la capacitación…' : 'Abriendo…';
+  else if(_ae && _ae.nombre && _at && _at.access_token) document.getElementById('arranque-t').textContent=String(_ae.nombre).slice(0,60); }catch(_ae0){}
 /* por si algo falla antes de saber a dónde ir: a los 15 s se quita igual */
 setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.getElementById('arranque'); if(a) a.className='fuera'; } }, 15000);
 </script>
@@ -140710,7 +140715,7 @@ window.addEventListener('load', function(){ try{ pintarInstalar(); }catch(e){} }
    18/09/2026 al publicar el arreglo de las notificaciones.
    Los dos se cambian juntos, y `armar.py` lo verifica antes de dejar
    publicar. No se toca uno solo. */
-var SELLO_APP='015afa2af8';
+var SELLO_APP='ca46376cb6';
 var ACT_CADA=6*60*1000;
 var _ACT_LISTA=false, _ACT_PEDIDO=0, _ACT_SELLO_NUEVO='';
 var LS_ACT_RECARGA='sstc_recargada';
