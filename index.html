@@ -1021,6 +1021,18 @@ button.tf-dif{cursor:pointer}
 .rcap-per{margin-top:12px}
 .rcap-per-txt{font-size:12px;color:var(--gris);margin:7px 2px 10px;font-variant-numeric:tabular-nums}
 .rcap-caja .btn{margin-top:0}
+/* 14/12/2026 · MATSEG: la matriz de seguimiento en la pantalla (el Excel), con las notas tocables */
+.cnms-caja{overflow:auto;max-height:70vh;border:1px solid rgba(var(--w),.12);border-radius:12px;-webkit-overflow-scrolling:touch}
+.cnms{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
+.cnms th,.cnms td{padding:6px 6px;border-bottom:1px solid rgba(var(--w),.08);text-align:center;white-space:nowrap}
+.cnms thead th{position:sticky;top:0;background:var(--fondo,#0b2a3a);z-index:2;font-weight:600;font-size:11px;color:var(--gris)}
+.cnms .cnms-c{vertical-align:bottom;height:120px} .cnms .cnms-c span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);max-height:112px;overflow:hidden;text-overflow:ellipsis}
+.cnms .cnms-p{position:sticky;left:0;background:var(--fondo,#0b2a3a);text-align:left;z-index:1;min-width:150px;max-width:190px;white-space:normal}
+.cnms thead .cnms-p{z-index:3}
+.cnms .cnms-p small{display:block;color:var(--gris);font-size:11px}
+.cnms-n{display:inline-block;min-width:30px;padding:4px 6px;border-radius:8px;border:0;font:inherit;font-weight:700;background:rgba(var(--w),.08);color:inherit}
+button.cnms-n{cursor:pointer} .cnms-n.ok{background:rgba(31,160,90,.18);color:var(--ok)} .cnms-n.mal{background:rgba(214,60,60,.18);color:var(--mal)}
+.cnms-n.f{background:rgba(214,142,26,.2);color:#d68e1a} .cnms-n.p{background:rgba(60,130,214,.18)}
 .rcap-msg{font-size:13px;margin-top:9px;line-height:1.4}
 /* ══ 30/09/2026 · el cierre de la evaluación y «Por capacitación» ══ */
 .cn-vista button{padding:9px 6px}
@@ -7716,7 +7728,7 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
   <input id="cn-busca" placeholder="Buscar por nombre, DNI o tema" oninput="pintarConstancias()" autocomplete="off">
   <div class="cn-vista" role="group" aria-label="Cómo verlas">
     <button type="button" id="cn-v-lista" class="on" aria-pressed="true" onclick="consVista('lista')">Lista</button>
-    <button type="button" id="cn-v-matriz" aria-pressed="false" onclick="consVista('matriz')">Por trabajador</button>
+    <button type="button" id="cn-v-matriz" aria-pressed="false" onclick="consVista('matriz')">Matriz de seguimiento</button>
     <button type="button" id="cn-v-grupos" aria-pressed="false" onclick="consVista('grupos')">Por capacitación</button>
   </div>
   <div id="cn-resumen"></div>
@@ -7727,8 +7739,8 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
        (registro-cap.js y registro-cap-app.js) -->
   <div class="rcap-caja" id="rcap-caja">
     <div class="rcap-cab"><span class="rcap-ic" aria-hidden="true">📋</span>
-      <div><b>Registro de seguimiento</b>
-        <small>El Excel de control del programa: cada trabajador con sus capacitaciones, la nota y la fecha, y quién no rindió lo que le tocaba.</small></div></div>
+      <div><b>Matriz de seguimiento (Excel)</b>
+        <small>El Excel de control del programa: cada trabajador con sus capacitaciones, la nota y la fecha, y quién no rindió lo que le tocaba. Cada nota abre su evaluación en obrasstapp.com.</small></div></div>
     <div class="cn-vista rcap-per" role="group" aria-label="Periodo del registro">
       <button type="button" id="rcap-p-mes" aria-pressed="false" onclick="rcapPeriodo('mes')">Este mes</button>
       <button type="button" id="rcap-p-trim" aria-pressed="false" onclick="rcapPeriodo('trim')">3 meses</button>
@@ -7736,7 +7748,7 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
       <button type="button" id="rcap-p-todo" aria-pressed="false" onclick="rcapPeriodo('todo')">Todo</button>
     </div>
     <div class="rcap-per-txt" id="rcap-per-txt"></div>
-    <button class="btn" id="rcap-btn" onclick="rcapBajar()">📥 Descargar el registro</button>
+    <button class="btn" id="rcap-btn" onclick="rcapBajar()">📥 Descargar la matriz de seguimiento</button>
     <div id="rcap-msg" class="rcap-msg" role="status"></div>
   </div>
   <!-- La encuesta vive acá, no en un acceso rápido: al lado de lo que el
@@ -8665,7 +8677,7 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
 </section>
 
 <section class="pantalla" id="p-juego">
-  <div class="barra"><button class="btn sec " style="width:auto;padding:7px 13px;margin:0" onclick="salir()">✕ Salir</button><span id="cont"></span></div>
+  <div class="barra"><button class="btn sec " style="width:auto;padding:7px 13px;margin:0" onclick="salir()">✕ Salir</button><span id="cont"></span><button type="button" class="btn sec" id="b-oir" style="width:auto;padding:7px 11px;margin:0 0 0 auto" onclick="oirPregunta()" aria-label="Escuchar la pregunta">🔊</button></div>
   <div class="prog"><i id="prog"></i></div>
   <div class="esc" id="escenario"></div>
   <div class="caja vidrio" style="font-size:16.5px;font-weight:600" id="enunciado"></div>
@@ -9743,6 +9755,10 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
   <div id="insp-sello" style="font-size:11px;letter-spacing:.06em;color:var(--gris);margin:-8px 0 14px"></div>
 
   <div class="sec-tit">Datos generales</div>
+  <!-- 14/12/2026 · Marcelo: «inspección tanto para la contratista (para la que trabajo) como a las subcontratas» -->
+  <label>¿A quién inspeccionas?</label>
+  <div class="ke-seg" id="i-quien-seg" role="group" aria-label="A quién inspeccionas"><button type="button" class="ke-op on" data-q="propia" onclick="inspQuien('propia')">Nuestra empresa</button><button type="button" class="ke-op" data-q="sub" onclick="inspQuien('sub')">Una subcontrata</button></div>
+  <div id="i-sub-c" hidden><label for="i-sub">Subcontrata <small>(obligatorio)</small></label><input id="i-sub" list="i-sub-l" maxlength="120" autocomplete="off" placeholder="Elige o escribe la subcontrata"><datalist id="i-sub-l"></datalist></div>
   <div class="dos">
     <div><label>Frente <small>(obligatorio)</small></label><input id="i-area" list="i-area-l" placeholder="Elige el frente: Torre A, almacén…"><datalist id="i-area-l"></datalist></div>
     <div><label>Actividad</label><input id="i-activ" placeholder="Qué se hace ahí"></div>
@@ -20045,6 +20061,7 @@ function prepDatosTrabajador(){
 }
 function empezarPreguntas(){
   if(!exigirTema()) return;
+  if(EV && EV.cq && !cqAntesDeEmpezar()) return;   /* 13/12/2026 · CAP-QR */
   S.datos={nombre:$('d-nombre').value.trim(), dni:$('d-dni').value.trim(),
            cargo:$('d-cargo').value.trim(), empresa:$('d-empresa').value.trim(),
            obra:$('d-obra').value.trim(), evaluador:$('d-eval').value.trim(),
@@ -20100,6 +20117,20 @@ function pintarPregunta(){
   $('b-accion').disabled = (S.modo!=='solo');
   S.marcada=null;
 }
+/* 14/12/2026 · «🔊»: la pregunta y sus alternativas en voz alta (para quien lee con dificultad o no trae lentes; el
+   celular lee con su propia voz en español, sin internet). Otro toque la calla. */
+function oirPregunta(){
+  try{
+    var sy = window.speechSynthesis; if(!sy || typeof SpeechSynthesisUtterance === 'undefined'){ aviso('Este celular no lee en voz alta', 'Pídele a quien dicta la capacitación que te lea la pregunta.', '🔊'); return; }
+    if(sy.speaking){ sy.cancel(); return; }
+    var q = S.orden && S.orden[S.i]; if(!q) return;
+    var tx = q.enunciado + '. ';
+    Object.keys(q.opciones || {}).forEach(function(L){ tx += L + ') ' + q.opciones[L] + '. '; });
+    var u = new SpeechSynthesisUtterance(tx); u.lang = 'es-PE'; u.rate = 0.95;
+    try{ var vs = sy.getVoices().filter(function(v){ return /^es/i.test(v.lang); }); if(vs.length) u.voice = vs.filter(function(v){ return /PE|419|MX|US/i.test(v.lang); })[0] || vs[0]; }catch(_v){}
+    sy.speak(u);
+  }catch(_e){}
+}
 function marcar(L){
   S.marcada=L;
   var ops=document.querySelectorAll('#opciones .op');
@@ -20146,6 +20177,7 @@ function accion(){
      correcta. El cliente lo pidio y tiene razon —repasar sin ver en
      que fallaste no es repasar. Se anota en los tres modos; lo que
      cambia es que en repaso no hay nota ni constancia. */
+  try{ if(window.speechSynthesis && window.speechSynthesis.speaking) window.speechSynthesis.cancel(); }catch(_sc){}
   S.resp.push({n:q.n, marcada:S.marcada, ok:respuestaOk(q, S.marcada)});
   S.i++;
   if(S.i>=S.orden.length){ final(); } else { pintarPregunta(); }
@@ -20179,7 +20211,7 @@ function registrarEvaluacion(){
     if(S.consFolio===folio) return;
     var b=S.resp.filter(function(r){return r.ok;}).length, n=S.resp.length, min=Math.ceil(n*0.7);
     S.consFolio=folio;
-    encolarConstancia({trabajador:S.datos.nombre, dni:S.datos.dni, cargo:S.datos.cargo,
+    (EV && EV.cq ? function(d){ return cqEncolar(EV.cq, d); } : encolarConstancia)({trabajador:S.datos.nombre, dni:S.datos.dni, cargo:S.datos.cargo,
         tipo:'evaluacion', tema:(TEMAS[S.tema]&&TEMAS[S.tema].tema)||S.tema,
         resultado:(b>=min?'aprobado':'desaprobado'), folio:folio, fecha:(S.datos.fecha||hoyISO()),
         puntaje:b, total:n, minimo:min, detalle:_detalleDeEvaluacion()});
@@ -20213,11 +20245,13 @@ function pintarFinal(){
     (S.datos.empresa?' · '+S.datos.empresa+' ('+S.datos.vinculo+')':'')+
     (S.datos.fecha?' · '+fechaLarga(S.datos.fecha):'');
   var h='';
+  var _oc=(typeof EV!=='undefined' && EV && EV.cq && EV.qres!=='1');   /* 14/12/2026 · CAP-QR: sin las correctas */
+  if(_oc) h+='<p class="sub" style="margin:0 0 8px">Las respuestas correctas te las explica quien dicta la capacitación, al terminar todos.</p>';
   S.resp.forEach(function(r,i){
     var q=S.orden[i];
     h+='<div class="fila"><span class="pin '+(r.ok?'ok':'mal')+'">'+(r.ok?'✓':'✕')+'</span><span data-sin-trad>'+
        '<b>'+(i+1)+'. '+esc(q.enunciado.slice(0,70))+(q.enunciado.length>70?'…':'')+'</b>'+
-       (r.ok?'':(q.propia
+       ((r.ok || _oc)?'':(q.propia
           ? ('<br><span style="color:var(--gris)"><span>Tu respuesta:</span> '+esc(mpRespTxt(q, r.marcada)||'—')+' · <span>Correcta:</span> '+esc(mpCorrectaTxt(q))+
              (q.explicacion?'<br>'+fmt(q.explicacion):'')+'</span>')
           : ('<br><span style="color:var(--gris)">Tu respuesta: '+(r.marcada||'—')+') · Correcta: '+q.correcta+') '+esc(q.opciones[q.correcta])+
@@ -20286,6 +20320,8 @@ document.addEventListener('visibilitychange',function(){
    códigos distintos no se pueden cruzar el día que alguien los revise.
    Ahora los tres salen de aquí. */
 function folioEval(){
+  /* 13/12/2026 · por el QR (CAP-QR) el nombre puede cambiar al del padrón: el folio es el que ya subió */
+  if(typeof EV!=='undefined' && EV && EV.cq && S.consFolio) return S.consFolio;
   var b=S.resp.filter(function(r){return r.ok;}).length, n=S.resp.length;
   var det=S.resp.map(function(r,i){return (i+1)+(r.ok?'B':'M');}).join('');
   return 'SST-'+_hh((S.datos.nombre||'')+S.tema+det).slice(0,4).toUpperCase()+'-'+n+b;
@@ -26650,6 +26686,7 @@ function cargarConstanciasObra(){
       '&select={SEL}&order=fecha.desc&limit=2000')
     .then(function(rows){
       CONS_OBRA=rows||[]; CONS_CARGANDO=false;
+      try{ if(typeof CNMS!=='undefined'){ CNMS.D=null; CNMS.extra=null; if(CONS_VISTA==='matriz') cnmsCargar(true); } }catch(_cn){}   /* 14/12/2026 · MATSEG: con lo recién llegado */
       try{ capsCopiaPoner(CONS_OBRA, null); }catch(_cc){}
       if((document.querySelector('.pantalla.activa')||{}).id==='p-constancias') pintarConstancias();
       return CONS_OBRA;
@@ -26678,7 +26715,7 @@ function pintarConstancias(){
   }
   if(CONS_OBRA===null){ r.innerHTML=''; c.innerHTML='<p class="sub">Buscando las constancias de la obra…</p>'; return; }
   if(CONS_OBRA.sinRed){ r.innerHTML=''; c.innerHTML='<div class="aviso" style="margin-top:10px">Sin señal: no se pudieron traer las constancias de la obra y este celular todavía no tiene una copia. Se ven cuando vuelva la señal.</div>'; return; }
-  if(CONS_VISTA==='matriz'){ pintarMatriz(c, r); if(CONS_OBRA.copia) r.innerHTML='<p class="sub cn-copia">'+capsCopiaNota(CONS_OBRA.copia)+'</p>'+r.innerHTML; return; }
+  if(CONS_VISTA==='matriz'){ pintarMatSeg(c, r); if(CONS_OBRA.copia) r.innerHTML='<p class="sub cn-copia">'+capsCopiaNota(CONS_OBRA.copia)+'</p>'+r.innerHTML; return; }
   if(CONS_VISTA==='grupos' && typeof pintarGruposCap==='function'){ pintarGruposCap(c, r); if(CONS_OBRA.copia) r.innerHTML='<p class="sub cn-copia">'+capsCopiaNota(CONS_OBRA.copia)+'</p>'+r.innerHTML; return; }
   var todas=CONS_OBRA, f=constanciasFiltradas();
   var apro=todas.filter(function(x){ return esAprobado(x.resultado); }).length;
@@ -26757,9 +26794,11 @@ function consVista(v){
   if(a){ a.classList.toggle('on', CONS_VISTA==='lista'); a.setAttribute('aria-pressed', CONS_VISTA==='lista'?'true':'false'); }
   if(b){ b.classList.toggle('on', CONS_VISTA==='matriz'); b.setAttribute('aria-pressed', CONS_VISTA==='matriz'?'true':'false'); }
   if(gr){ gr.classList.toggle('on', CONS_VISTA==='grupos'); gr.setAttribute('aria-pressed', CONS_VISTA==='grupos'?'true':'false'); }
-  var x=$('cn-excel'); if(x){ x.textContent=(CONS_VISTA==='matriz'?'📊 Descargar la matriz en Excel':'📊 Descargar todas en Excel');
-    /* en «Por capacitación» el PDF y el Excel salen de cada una */
-    x.style.display=(CONS_VISTA==='grupos')?'none':''; }
+  var x=$('cn-excel'); if(x){ x.textContent='📊 Descargar todas en Excel';
+    /* en «Por capacitación» el PDF y el Excel salen de cada una; en la matriz de seguimiento, el Excel es el de la matriz (abajo) */
+    x.style.display=(CONS_VISTA==='lista')?'':'none'; }
+  /* 14/12/2026 · MATSEG: el periodo y la descarga de la matriz van con su vista */
+  var rc=$('rcap-caja'); if(rc){ rc.style.display=(CONS_VISTA==='matriz')?'':'none'; if(CONS_VISTA==='matriz'){ var ls=$('cn-lista'); if(ls && rc.parentNode && ls.parentNode===rc.parentNode) rc.parentNode.insertBefore(rc, $('cn-resumen')); } }
   var m=$('cn-msg'); if(m) m.textContent='';
   pintarConstancias();
 }
@@ -26773,7 +26812,8 @@ function _matDni(d){ return String(d||'').replace(/\D/g,''); }
    vence en los próximos 30 días, «Por vencer». Sin plan, «todas» siguen
    siendo las que ya se dictaron en la obra.                            */
 function matrizDatos(){
-  var cons=CONS_OBRA||[];
+  /* 14/12/2026 · con lo registrado a mano y lo dictado con asistencia por QR (como en la web) */
+  var cons=(CONS_OBRA||[]).concat((typeof CNMS!=='undefined' && CNMS.extra) || []);
   var plan=(typeof planCap==='function') ? planCap() : null;
   var conPlan=!!(plan && typeof pcTieneAlgo==='function' && pcTieneAlgo(plan));
   var cols={}, lista=[];
@@ -36361,7 +36401,7 @@ function lqrLeerImagen(img){
   return deNativo.then(function(t){
     if(t) return t;
     return _lectorJsqrDetector().then(function(J){
-      var ops = [{ max:1000, inv:'attemptBoth' }, { max:1600 }, { max:1000, recorte:0.6, inv:'attemptBoth' }, { max:640, inv:'attemptBoth' }], i = 0;
+      var ops = [{ max:1000, inv:'attemptBoth', tope:4000 }, { max:1600, tope:5000 }, { max:1000, recorte:0.6, inv:'attemptBoth', tope:4000 }, { max:640, inv:'attemptBoth', tope:3000 }], i = 0;
       var sig = function(){
         if(i >= ops.length) return '';
         return J.detect(img, ops[i++]).then(function(l){ return (l && l.length && l[0].rawValue) ? String(l[0].rawValue) : sig(); }, function(){ return sig(); });
@@ -36493,12 +36533,47 @@ function _lectorJsqr(){
   });
   return _LQR.carga;
 }
-/* el que lee, con la misma forma del BarcodeDetector: detect(video) → [{ rawValue }] */
+/* el que lee, con la misma forma del BarcodeDetector: detect(video) → [{ rawValue }]
+   13/12/2026 · Marcelo: «corrige el error del escáner, no escanea bien los QR». Medido con cuadros de cámara de mentira
+   (pruebas/lector-qr-1312.js): en un cuadro con fondo cargado, poca luz o algo movido, jsQR puede tardar de 1 a 16 SEGUNDOS
+   en decir «no hay QR», y lo hacía en el hilo de la pantalla: el lector se congelaba (ni el video ni «Volver» respondían) y
+   el cuadro bueno llegaba tarde. Ahora jsQR lee en un hilo aparte (un Worker armado con el mismo lector-qr.js); si un cuadro
+   pasa de 600 ms se suelta ese hilo y se sigue con el siguiente cuadro. Sin Worker, como antes (en este hilo). */
+var _LQRW = { w:null, src:null, n:0, pend:{}, malo:false };
+function _lqrWorkerSrc(){
+  if(_LQRW.src) return _LQRW.src;
+  _LQRW.src = fetch('lector-qr.js?v=' + LECTOR_QR_V).then(function(r){ if(!r.ok) throw new Error('lector'); return r.text(); }).then(function(t){
+    return t + '\n;self.onmessage=function(e){var d=e.data,r=null;try{r=jsQR(new Uint8ClampedArray(d.b),d.w,d.h,{inversionAttempts:d.inv||"dontInvert"});}catch(_x){r=null;}' +
+               'self.postMessage({id:d.id,t:(r&&r.data)?String(r.data):""});};';
+  });
+  _LQRW.src.catch(function(){ _LQRW.src = null; });
+  return _LQRW.src;
+}
+function _lqrWorker(){
+  if(_LQRW.w) return Promise.resolve(_LQRW.w);
+  if(_LQRW.malo || typeof Worker !== 'function' || typeof Blob !== 'function' || !window.URL) return Promise.reject(new Error('sin worker'));
+  return _lqrWorkerSrc().then(function(src){
+    if(_LQRW.w) return _LQRW.w;
+    var u = URL.createObjectURL(new Blob([src], { type:'text/javascript' }));
+    var w = new Worker(u);
+    w.onmessage = function(e){ var d = e.data || {}, f = _LQRW.pend[d.id]; if(f){ delete _LQRW.pend[d.id]; f(d.t || ''); } };
+    w.onerror = function(){ _lqrWorkerSoltar(); _LQRW.malo = true; };
+    _LQRW.w = w; return w;
+  });
+}
+function _lqrWorkerSoltar(){
+  try{ if(_LQRW.w) _LQRW.w.terminate(); }catch(_t){}
+  _LQRW.w = null;
+  for(var k in _LQRW.pend){ try{ _LQRW.pend[k](''); }catch(_p){} }
+  _LQRW.pend = {};
+}
 function _lectorJsqrDetector(){
   return _lectorJsqr().then(function(jsQR){
     var cv = document.createElement('canvas'), g = null;
     try{ g = cv.getContext('2d', { willReadFrequently:true }); }catch(_c){ g = null; }
     if(!g) g = cv.getContext('2d');
+    var conW = true;
+    _lqrWorker().then(null, function(){ conW = false; });
     return { jsqr:true, detect:function(v, op){
       try{
         op = op || {};
@@ -36506,14 +36581,29 @@ function _lectorJsqrDetector(){
         if(!w || !h) return Promise.resolve([]);
         /* 13/11/2026 · op.recorte: solo el centro (un QR chico o lejos sale con más puntos); op.max: el lado más largo
            (800, como antes); op.inv: 'invertFirst' o 'attemptBoth', para los QR claros sobre oscuro ('onlyInvert' no
-           sirve en este jsQR: no arma la imagen invertida y se cae) (CAMARA-1311) */
+           sirve en este jsQR: no arma la imagen invertida y se cae) (CAMARA-1311)
+           13/12/2026 · op.sube: el recorte chico se agranda (hasta 2×): un QR lejano gana puntos por módulo */
         var sx = 0, sy = 0, sw = w, sh = h;
         if(op.recorte > 0 && op.recorte < 1){ var l = Math.min(w, h) * op.recorte; sx = (w - l) / 2; sy = (h - l) / 2; sw = l; sh = l; }
-        var k = Math.min(1, (op.max || 800) / Math.max(sw, sh));
+        var k = Math.min(op.sube || 1, (op.max || 800) / Math.max(sw, sh));
         cv.width = Math.max(1, Math.round(sw * k)); cv.height = Math.max(1, Math.round(sh * k));
+        try{ g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; }catch(_s){}
         g.drawImage(v, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
         var im = g.getImageData(0, 0, cv.width, cv.height);
-        var r = jsQR(im.data, cv.width, cv.height, { inversionAttempts:(op.inv === 'onlyInvert' ? 'invertFirst' : (op.inv || 'dontInvert')) });
+        var inv = (op.inv === 'onlyInvert' ? 'invertFirst' : (op.inv || 'dontInvert'));
+        if(conW && _LQRW.w){
+          var id = ++_LQRW.n, wk = _LQRW.w;
+          return new Promise(function(ok){
+            var listo = false;
+            var t = setTimeout(function(){ if(listo) return; listo = true; delete _LQRW.pend[id];
+              /* el cuadro se trabó: se suelta ese hilo y el próximo cuadro va a uno nuevo */
+              _lqrWorkerSoltar(); _lqrWorker().then(null, function(){ conW = false; }); ok([]); }, op.tope || 600);
+            _LQRW.pend[id] = function(txt){ if(listo) return; listo = true; clearTimeout(t); ok(txt ? [{ rawValue:txt }] : []); };
+            try{ wk.postMessage({ id:id, w:im.width, h:im.height, inv:inv, b:im.data.buffer }, [im.data.buffer]); }
+            catch(_m){ listo = true; clearTimeout(t); delete _LQRW.pend[id]; ok([]); }
+          });
+        }
+        var r = jsQR(im.data, cv.width, cv.height, { inversionAttempts:inv });
         return Promise.resolve((r && r.data) ? [{ rawValue:String(r.data) }] : []);
       }catch(e){ return Promise.reject(e); }
     } };
@@ -36558,6 +36648,9 @@ function qrRuta(txt){
   var q = (typeof quimDeEnlace === 'function') ? quimDeEnlace(t) : null;
   if(!q && /^OBRASST-QUIM:[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+$/.test(t)) q = t;
   if(q) return function(){ abrirQuimicoDeQR(q); };
+  /* 13/12/2026 · el QR de una capacitación programada (CAP-QR) */
+  var cqt = (typeof cqDeTexto === 'function') ? cqDeTexto(t) : null;
+  if(cqt) return function(){ cqAbrir(cqt); };
   /* la asistencia y la puerta: se marcan (el supervisor que las escanea recibe el aviso de siempre) */
   var a = (typeof asisDeTexto === 'function') ? asisDeTexto(t) : null;
   if(a) return function(){ asisDesdeEnlace(a); };
@@ -45036,6 +45129,10 @@ function cadPintar(){
   if(typeof isaTarjeta === 'function') h += isaTarjeta(i);
   if(observa) h += '<button class="btn" style="margin-top:12px" id="cad-observar" onclick="cadNueva()">📸 Observar</button>';
   h += '<button class="btn sec" style="margin-top:' + (observa ? '0' : '12px') + '" id="cad-lista" onclick="cadIrObs()">📌 Ver las observaciones</button>';
+  /* 14/12/2026 · las alertas de los documentos de las subcontratas (vencidos, por vencer, sin entregar, por revisar) */
+  if(abajo.length) h += '<div id="cad-al-app"></div>';
+  /* 14/12/2026 · a la subcontrata: los documentos que le pide su principal (o quien la supervisa), lo que vence y lo que falta */
+  if(arriba.length) h += '<div id="cad-pide-app"></div>';
   if(abajo.length || propias.length){
     h += '<div class="sec-tit" style="margin-top:16px">Empresas que supervisas</div>';
     propias.forEach(function(l){
@@ -45074,6 +45171,8 @@ function cadPintar(){
   h += '<button class="btn sec" id="cad-tengo" onclick="cadTengo()">📨 Tengo una invitación</button>';
   h += '<p class="sub cad-pie"><span>Tu rango:</span> <b>' + esc(cadTx(CAD_RANGO[i.rango] || '')) + '</b>. <span>Los rangos del equipo, lo que ve quien te supervisa y terminar un enlace se manejan en la web.</span></p>';
   c.innerHTML = h;
+  if(abajo.length) cadAlApp();
+  if(arriba.length) cadPideApp(arriba);
 }
 function cadVerCentral(){ try{ window.open(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin + '/portal/central.html' : 'https://obrasstapp.com/central.html', '_blank'); }catch(_w){} }
 function cadEnlacePorId(id){ var i = cadIni(), x = null; if(i) (i.abajo || []).concat(i.arriba || []).forEach(function(l){ if(l.id === id) x = l; }); return x; }
@@ -45099,6 +45198,53 @@ function cadCopiarInv(id){
   var l = cadEnlacePorId(id) || (CADA.inv && CADA.inv.hecha); if(!l || !l.token) return;
   var u = cadEnlaceDe(l.token), ok = function(){ aviso('Enlace copiado', 'Pégalo en WhatsApp o en un correo. Vale para una sola empresa: mándalo solo a esa persona.', '📋'); };
   try{ navigator.clipboard.writeText(u).then(ok, function(){ aviso('El enlace de la invitación', u, '🔗'); }); }catch(_c){ aviso('El enlace de la invitación', u, '🔗'); }
+}
+
+/* 14/12/2026 · Marcelo: «el IPERC dura un año: salir un aviso a la central diciendo que a tal subcontratista se le va a
+   vencer… alertas para ver el cumplimiento de las subcontratas». Lo que pide la web (Empresas de la obra), resumido aquí */
+var CAD_ALA = { emp:'', t:0, j:null };
+var CAD_ALA_T = { vencido:['⛔', 'Vencido', 'mal'], por_vencer:['⏰', 'Por vencer', 'med'], sin_entregar:['⏳', 'Sin entregar', 'med'], observado:['↩', 'Observado', 'med'], por_revisar:['📥', 'Por revisar', 'ok'] };
+function _cadAlaDia(iso){ var p = String(iso || '').slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+function cadAlApp(){
+  var e = cadEmp(), c = $('cad-al-app'); if(!e || !c || !hayCuenta()) return;
+  var pinta = function(j){
+    var cc = $('cad-al-app'); if(!cc) return;
+    var L = (j && j.lista) || []; if(!L.length){ cc.innerHTML = j ? '<p class="sub" style="margin:14px 0 0">📄 <span>Documentos de tus subcontratas: nada vencido, por vencer ni pendiente.</span></p>' : ''; return; }
+    var n = {}; L.forEach(function(a){ n[a.tipo] = (n[a.tipo] || 0) + 1; });
+    cc.innerHTML = '<div class="sec-tit" style="margin-top:16px">Alertas de tus subcontratas</div>' +
+      '<p class="sub" style="margin:0 0 8px">' + ['vencido', 'por_vencer', 'sin_entregar', 'observado', 'por_revisar'].filter(function(k){ return n[k]; }).map(function(k){ return '<b data-sin-trad>' + n[k] + '</b> <span>' + CAD_ALA_T[k][1].toLowerCase() + '</span>'; }).join(' · ') + '</p>' +
+      L.slice(0, 8).map(function(a){ var T = CAD_ALA_T[a.tipo] || ['•', a.tipo, 'med'], d = +a.dias;
+        var tx = a.tipo === 'vencido' ? 'Venció el ' + _cadAlaDia(a.vence) : (a.tipo === 'por_vencer' ? (d <= 0 ? 'Vence hoy' : 'Vence en ' + d + (d === 1 ? ' día' : ' días')) : (a.tipo === 'sin_entregar' ? 'Pedido el ' + _cadAlaDia(a.creado) : (a.tipo === 'por_revisar' ? 'Entregado: revísalo en la web' : 'Lo observaste: falta que lo corrija')));
+        return '<div class="eq-fila" style="cursor:default"><span class="eq-tx"><b><span aria-hidden="true">' + T[0] + '</span> <span data-sin-trad>' + esc(a.item) + '</span></b><small><span data-sin-trad>' + esc(cadCorto(a.empresa)) + '</span> · <span>' + esc(tx) + '</span></small></span><span class="eq-pill ' + T[2] + '">' + esc(T[1]) + '</span></div>'; }).join('') +
+      (L.length > 8 ? '<p class="sub" style="margin:6px 0 0">' + (L.length - 8) + ' <span>más en la web, en «Empresas de la obra»</span></p>' : '<p class="sub" style="margin:6px 0 0;font-size:12.5px"><span>Lo que pides, lo revisas y lo apruebas en la web, en «Empresas de la obra».</span></p>');
+  };
+  if(CAD_ALA.emp === e.id && CAD_ALA.j && Date.now() - CAD_ALA.t < 120000){ pinta(CAD_ALA.j); return; }
+  sbRpc('sst_cad_req_alertas', { p:{ emp:e.id } }).then(function(j){ if(j && j.ok){ CAD_ALA = { emp:e.id, t:Date.now(), j:j }; pinta(j); } }, function(){});
+}
+
+var CAD_PA = { k:'', t:0, L:null };
+function cadPideApp(arriba){
+  var c = $('cad-pide-app'); if(!c || !hayCuenta()) return;
+  var ls = arriba.filter(function(l){ return l.clase === 'supervision' || l.clase === 'subcontrata'; }); if(!ls.length) return;
+  var k = ls.map(function(l){ return l.id; }).join(',');
+  var pinta = function(L){
+    var cc = $('cad-pide-app'); if(!cc) return;
+    if(!L.length){ cc.innerHTML = '<p class="sub" style="margin:14px 0 0">📄 <span>Documentos que te piden: todo entregado y vigente.</span></p>'; return; }
+    cc.innerHTML = '<div class="sec-tit" style="margin-top:16px">Documentos que te piden</div>' + L.slice(0, 10).map(function(x){
+      var q = x.q, h = q.hoy || q.estado, d = +q.dias, T = h === 'vencido' ? ['⛔', 'Vencido', 'mal', 'Venció el ' + _cadAlaDia(q.vence)] : (h === 'aprobado' ? ['⏰', 'Por vencer', 'med', d <= 0 ? 'Vence hoy' : 'Vence en ' + d + (d === 1 ? ' día' : ' días')] :
+        (h === 'observado' ? ['↩', 'Observado', 'mal', q.nota ? 'Observado: ' + q.nota : 'Lo observaron: vuelve a entregarlo'] : ['⏳', 'Por entregar', 'med', q.cada === 'mes' ? 'El de este mes' : 'Todavía no lo entregas']));
+      return '<div class="eq-fila" style="cursor:default"><span class="eq-tx"><b><span aria-hidden="true">' + T[0] + '</span> <span data-sin-trad>' + esc(q.item) + '</span></b><small><span>Lo pide</span> <span data-sin-trad>' + esc(cadCorto(x.l.nombre)) + '</span> · <span>' + esc(T[3]) + '</span>' + (q.ingreso ? ' · <span>requisito para trabajar en la obra</span>' : '') + '</small></span><span class="eq-pill ' + T[2] + '">' + esc(T[1]) + '</span></div>'; }).join('') +
+      '<p class="sub" style="margin:6px 0 0;font-size:12.5px"><span>Se entregan en la web (obrasstapp.com), en «Empresas de la obra»: subes el archivo y le llega al instante.</span></p>';
+  };
+  if(CAD_PA.k === k && CAD_PA.L && Date.now() - CAD_PA.t < 120000){ pinta(CAD_PA.L); return; }
+  Promise.all(ls.map(function(l){ return sbRpc('sst_cad_reqs', { p:{ enlace:l.id } }).then(function(j){ return (j && j.ok) ? { l:l, j:j } : null; }, function(){ return null; }); })).then(function(R){
+    var L = [];
+    R.forEach(function(x){ if(!x) return; (x.j.lista || []).forEach(function(q){ var h = q.hoy || q.estado;
+      if(h === 'pendiente' || h === 'observado' || h === 'vencido' || (h === 'aprobado' && q.dias != null && +q.dias <= 30)) L.push({ q:q, l:x.l }); }); });
+    var ord = { vencido:1, observado:2, pendiente:3, aprobado:4 };
+    L.sort(function(a, b){ return (ord[a.q.hoy || a.q.estado] || 9) - (ord[b.q.hoy || b.q.estado] || 9); });
+    CAD_PA = { k:k, t:Date.now(), L:L }; pinta(L);
+  });
 }
 
 /* ══ LA FICHA DE UNA EMPRESA QUE SUPERVISO ══ */
@@ -47259,7 +47405,9 @@ var ISB_FUENTES = [
   ['asis:parada', 'Paradas de seguridad'], ['asis:otra', 'Otras reuniones'],
   ['herramientas', 'Revisión del mes de herramientas y equipos'], ['equipos', 'Inspecciones de equipos con QR'], ['inspecciones', 'Inspecciones de obra'],
   ['epp', 'Entregas de EPP'], ['reportes', 'Reportes de actos y condiciones'], ['incidentes', 'Incidentes y accidentes'], ['est', 'Estándares difundidos'],
-  ['programa', 'Lo programado del mes (su programa anual)'], ['objetivos', 'Sus objetivos y metas']
+  ['programa', 'Lo programado del mes (su programa anual)'], ['objetivos', 'Sus objetivos y metas'],
+  /* 14/12/2026 · las capacitaciones evaluadas: lo de su matriz de seguimiento, solo (sql/2026-12-14-matseg-subcontratas.sql) */
+  ['evaluaciones', 'Capacitaciones evaluadas (su matriz de seguimiento)']
 ];
 var ISB_DATOS = [['hht', 'Horas hombre trabajadas'], ['trab', 'Trabajadores'], ['acc', 'Accidentes'], ['numero', 'Un número'], ['texto', 'Un texto']];
 var ISB_FORMATOS = [['pdf', 'PDF'], ['excel', 'Excel'], ['word', 'Word'], ['foto', 'Foto']];
@@ -47368,7 +47516,8 @@ var ISB_PLANTILLAS = {
     { k:'asistencia', n:'Registro de asistencia', items:[
       { k:'charlas', n:'Charlas de inicio de jornada', tipo:'app', fuente:'asis:charla', min:20, papel:true },
       { k:'difusiones', n:'Difusiones', tipo:'app', fuente:'asis:difusion', min:2, papel:true },
-      { k:'capacitaciones', n:'Capacitaciones', tipo:'app', fuente:'asis:capacitacion', min:1, papel:true }] },
+      { k:'capacitaciones', n:'Capacitaciones', tipo:'app', fuente:'asis:capacitacion', min:1, papel:true },
+      { k:'evaluadas', n:'Capacitaciones evaluadas (su matriz de seguimiento)', tipo:'app', fuente:'evaluaciones', min:0, papel:false, ayuda:'Entran solas: cada evaluación que rinde su gente (en la app o por el QR) y lo que registra a mano. Su matriz completa se ve en «Empresas de la obra».' }] },
     { k:'cinsp', n:'Inspecciones', items:[
       { k:'herramientas', n:'Revisión del mes de herramientas y equipos', tipo:'app', fuente:'herramientas', min:0, papel:true, ayuda:'Se mide contra todos sus equipos con QR.' },
       { k:'equipos', n:'Inspecciones de equipos con QR', tipo:'app', fuente:'equipos', min:4, papel:true },
@@ -50122,7 +50271,9 @@ var RCAP = (function(){
       var tema = '';
       try{ tema = temaDe ? String(temaDe(o, r) || '') : ''; }catch(_t){ tema = ''; }
       if(!tema) tema = String(o.tn || String(r.nombre || '').replace(/^\s*Capacitaci[oó]n\s*·\s*/i, '') || o.d);
-      out.push({ tema:temaLimpio(tema), fe:fe, para:para, ev:String(o.ev || '') });
+      /* 14/12/2026 · si su QR vale más días (qv), lo rendido esos días también es de esta capacitación (CAP-QR) */
+      var qv = iso(o.qv);
+      out.push({ tema:temaLimpio(tema), fe:fe, para:para, ev:String(o.ev || ''), hasta:(qv && qv > fe) ? qv : '' });
     });
     return out;
   }
@@ -50226,6 +50377,8 @@ var RCAP = (function(){
        si nadie la rindió todavía, se crea (vacía: son justo las que faltan).
        La programada lleva el nombre con su variante («Trabajos en altura ·
        Andamios») y la constancia el tema a secas: se junta si empieza igual. */
+    var _progDia = {};   /* 14/12/2026 · qué días tienen su propia programación (esos no se juntan con los días extra de otro QR) */
+    (ent.programadas || []).forEach(function(o){ if(o && o.para) _progDia[nrm(temaLimpio(o.tema || o.d)) + '|' + iso(o.fe || o.v)] = 1; });
     (ent.programadas || []).forEach(function(o){
       if(!o || !o.para) return;
       var dia = iso(o.fe || o.v); if(!dia || dia < desde || dia > hasta) return;
@@ -50235,6 +50388,17 @@ var RCAP = (function(){
       if(!s) sesL.forEach(function(x){ var kx = nrm(x.tema); if(!s && x.dia === dia && x.evs.length && kx && kp.indexOf(kx) === 0) s = x; });
       if(!s) s = sesion(tp, dia, 'evaluacion');
       (s.prog = s.prog || []).push(o.para);
+      /* 14/12/2026 · los días extra de su QR: lo rendido entonces se junta en esta misma capacitación (no sale como otra columna
+         ni deja una F a quien la rindió al día siguiente) */
+      if(o.hasta && o.hasta > dia){
+        sesL.slice().forEach(function(x){
+          if(x === s || x.dia <= dia || x.dia > o.hasta || x.prog || _progDia[kp + '|' + x.dia]) return;
+          var kx = nrm(x.tema); if(!(kx === kp || (kx && kp.indexOf(kx) === 0))) return;
+          x.evs.forEach(function(e){ e.s = s; s.evs.push(e); });
+          if(!s.evaluador && x.evaluador) s.evaluador = x.evaluador; if(!s.horas && x.horas) s.horas = x.horas;
+          sesL.splice(sesL.indexOf(x), 1); delete ses[x.k];
+        });
+      }
       if(!s.evaluador && o.ev) s.evaluador = String(o.ev).slice(0, 80);
     });
     sesL.sort(function(a, b){ return a.dia < b.dia ? -1 : (a.dia > b.dia ? 1 : a.tema.localeCompare(b.tema, 'es')); });
@@ -50565,7 +50729,7 @@ var RCAP = (function(){
     for(var i = 0; i < nS; i++) H.anchos[c0 + i] = 10;
     [12, 10, 10, 13, 10].forEach(function(w, i){ H.anchos[cR + i] = w; });
     var ult = cR + 4;
-    H.unir(0, 1, ult, 1, 'REGISTRO DE SEGUIMIENTO DE CAPACITACIONES', S.tit); H.altos[1] = 26;
+    H.unir(0, 1, ult, 1, 'MATRIZ DE SEGUIMIENTO DE CAPACITACIONES', S.tit); H.altos[1] = 26;
     H.unir(0, 2, ult, 2, (linea ? linea + '  ·  ' : '') + 'Periodo: ' + periodo + '  ·  Emitido: ' + emitido, S.sub);
     H.unir(0, 3, ult, 3, 'Nota de 0 a 20: aprueba con ' + APRUEBA + ' (70 %).   F = le tocaba y no la rindió.   P = programada, todavía no llega el día.   D = de descanso ese día.   — = ese día no estaba en la obra.   ✓ = taller o constancia sin nota.   En blanco: no le tocaba.', S.ley);
     H.altos[3] = 26;
@@ -50688,7 +50852,7 @@ var RCAP = (function(){
     var R = new Hoja('Resumen'); R.activa = true;
     R.anchos[0] = 2; for(var g = 1; g <= 12; g++) R.anchos[g] = 11.5;
     var B = 1, M = 12;
-    R.unir(B, 1, M, 1, 'REGISTRO DE SEGUIMIENTO DE CAPACITACIONES', S.tit); R.altos[1] = 28;
+    R.unir(B, 1, M, 1, 'MATRIZ DE SEGUIMIENTO DE CAPACITACIONES', S.tit); R.altos[1] = 28;
     R.unir(B, 2, M, 2, 'Programa de capacitación en seguridad y salud en el trabajo  ·  Resumen del periodo', S.sub);
     [['Empresa', emp.razon || '—'], ['RUC', emp.ruc || '—'], ['Obra / proyecto', emp.obra || '—'], ['Responsable', emp.responsable || '—'],
      ['Periodo', periodo], ['Emitido', emitido + (ent.por ? '  ·  por ' + ent.por : '')]].forEach(function(x, j){
@@ -50772,7 +50936,7 @@ var RCAP = (function(){
 
     /* ══ el libro ══ */
     var hojas = [R, H, DT];
-    return { blob:libro(hojas, E, 'Registro de seguimiento de capacitaciones'), datos:D, numeros:X };
+    return { blob:libro(hojas, E, 'Matriz de seguimiento de capacitaciones'), datos:D, numeros:X };
   }
 
   /* ── el .xlsx: las hojas y sus estilos, en el ZIP (01/10: aparte, lo usa también el consumo de EPP) ── */
@@ -50842,7 +51006,7 @@ var RCAP = (function(){
   /* el nombre del archivo */
   function nombreArchivo(obra, rg, hoy){
     var p = (rg && rg.k === 'mes') ? (hoy || '').slice(0, 7) : ((rg && rg.k === 'anio') ? (hoy || '').slice(0, 4) : ((rg && rg.k === 'trim') ? 'ultimos 3 meses' : 'todo'));
-    return ('Registro de seguimiento de capacitaciones - ' + String(obra || 'obra') + ' - ' + p).normalize('NFD').replace(/[̀-ͯ]/g, '')
+    return ('Matriz de seguimiento de capacitaciones - ' + String(obra || 'obra') + ' - ' + p).normalize('NFD').replace(/[̀-ͯ]/g, '')
              .replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120) + '.xlsx';
   }
 
@@ -50867,11 +51031,106 @@ var RCAP = (function(){
 var RCAPA = { per:'anio', ocupado:false, selDet:null };
 try{ var _rcapPer0 = localStorage.getItem('sstc_rcap_per'); if(/^(mes|trim|anio|todo)$/.test(_rcapPer0 || '')) RCAPA.per = _rcapPer0; }catch(_rp){}
 
+/* ══ 14/12/2026 · LA MATRIZ DE SEGUIMIENTO, UNA SOLA (MATSEG) ══════════════════════════════════════════════════════════
+   Marcelo: «matriz y seguimiento finalmente son lo mismo, yo quiero quedarme con el Excel que te pasé, que era la matriz de
+   seguimiento… únelo… y poder verlo desde la página web y la app… y que apriete una nota y salga su evaluación».
+   En «Constancias», la vista «Matriz de seguimiento» es ese Excel en la pantalla: una fila por trabajador, una columna por
+   capacitación del periodo, su nota de 0 a 20 (F si le tocaba y no la rindió). Tocar una nota abre su evaluación resuelta,
+   con sus respuestas y su firma. El periodo y «Descargar» son los del Excel (registro-cap.js), justo encima. «Al día según su
+   puesto» (lo que antes era la matriz: lo que exige cada puesto y su vigencia) queda como otra forma de mirarla. */
+var CNMS = { sub:'per', D:null, cargando:false, per:'', q:'' };
+try{ var _cnms0 = localStorage.getItem('sstc_matseg_sub'); if(_cnms0 === 'puesto') CNMS.sub = 'puesto'; }catch(_c){}
+function cnmsSub(k){ CNMS.sub = (k === 'puesto') ? 'puesto' : 'per'; try{ localStorage.setItem('sstc_matseg_sub', CNMS.sub); }catch(_e){} pintarConstancias(); }
+/* 14/12/2026 · mientras se mira la matriz, se vuelve a pedir cada 90 s y al volver a la app (lo rendido llega solo) */
+setInterval(function(){ try{ if(!document.hidden && CONS_VISTA === 'matriz' && CNMS.sub === 'per' && (document.querySelector('.pantalla.activa') || {}).id === 'p-constancias') cnmsCargar(true); }catch(_e){} }, 90000);
+try{ document.addEventListener('visibilitychange', function(){ if(!document.hidden && typeof CONS_VISTA !== 'undefined' && CONS_VISTA === 'matriz' && (document.querySelector('.pantalla.activa') || {}).id === 'p-constancias') cnmsCargar(true); }); }catch(_v){}
+function cnmsCargar(forzar){
+  var e = empActiva(); if(!e || !hayCuenta()) return;
+  if(CNMS.cargando) return;
+  if(!forzar && CNMS.D && CNMS.per === RCAPA.per) return;
+  CNMS.cargando = true;
+  var hoy = hoyISO(), rg = RCAP.rango(RCAPA.per, hoy);
+  Promise.all([_rcapTodo(e, rg), _rcapProgramadas(e).then(null, function(){ return []; }), _rcapIds(e)]).then(function(r){
+    CNMS.D = RCAP.preparar({ trabajadores:_rcapPadron(r[2]), constancias:r[0] || [], programadas:r[1] || [], hoy:hoy, desde:rg.desde, hasta:rg.hasta });
+    CNMS.per = RCAPA.per; CNMS.cargando = false;
+    if(CONS_VISTA === 'matriz') pintarConstancias();
+  }, function(){ CNMS.cargando = false; CNMS.D = CNMS.D || { error:true, ses:[], gente:[] }; if(CONS_VISTA === 'matriz') pintarConstancias(); });
+}
+function pintarMatSeg(c, r){
+  r.innerHTML = '<div class="cn-vista cnms-sub" role="group" aria-label="Cómo mirar la matriz" style="margin-top:10px">' +
+    '<button type="button" class="' + (CNMS.sub === 'per' ? 'on' : '') + '" aria-pressed="' + (CNMS.sub === 'per') + '" onclick="cnmsSub(\'per\')">Por capacitación del periodo</button>' +
+    '<button type="button" class="' + (CNMS.sub === 'puesto' ? 'on' : '') + '" aria-pressed="' + (CNMS.sub === 'puesto') + '" onclick="cnmsSub(\'puesto\')">Al día según su puesto</button></div>';
+  if(CNMS.sub === 'puesto'){
+    if(!CNMS.extra && !CNMS.extraP){ var e0 = empActiva(); if(e0 && hayCuenta()){ CNMS.extraP = true;
+      Promise.all([_rcapHechas(e0, { desde:'', hasta:'' }), _rcapAsis(e0, { desde:'', hasta:'' }),
+                   /* la inducción terminada en la app (ind_ok de su ficha), como su propio tema */
+                   sbGetTodo('sst_trabajador?duenio=eq.' + encodeURIComponent(e0.id) + '&ind_ok=not.is.null&select=nombre,dni,puesto,ind_ok', 8000).then(function(T){
+                     return (T || []).filter(function(t){ return t && t.ind_ok; }).map(function(t){ return { fecha:_rcapDiaLima(t.ind_ok), trabajador:t.nombre, dni:t.dni || '', cargo:t.puesto || '', tema:'Inducción de seguridad (app)', tipo:'asistencia', resultado:'completado', folio:'IN-' + String(t.dni || '').slice(-6) }; });
+                   }, function(){ return []; })]).then(function(x){ CNMS.extra = (x[0] || []).concat(x[1] || [], x[2] || []); CNMS.extraP = false; if(CONS_VISTA === 'matriz' && CNMS.sub === 'puesto') pintarConstancias(); },
+        function(){ CNMS.extra = []; CNMS.extraP = false; }); } }
+    var r2 = document.createElement('div'); r.appendChild(r2); pintarMatriz(c, r2); return; }
+  if(!CNMS.D || CNMS.per !== RCAPA.per){ c.innerHTML = '<p class="sub">Armando la matriz de seguimiento…</p>'; cnmsCargar(); return; }
+  var D = CNMS.D;
+  if(D.error){ c.innerHTML = '<div class="aviso">Sin señal: la matriz se arma con lo del servidor. Vuelve a intentarlo cuando haya señal.</div>'; return; }
+  var q = _norm($('cn-busca') ? $('cn-busca').value : ''), ses = D.ses || [];
+  var gente = (D.gente || []).filter(function(p){ return !q || _norm(p.nombre + ' ' + (p.dni || '') + ' ' + (p.cargo || '')).indexOf(q) > -1; });
+  if(!ses.length){ c.innerHTML = '<p class="sub" style="margin-top:12px">En este periodo no hay capacitaciones. Prueba con «Todo» en el periodo de abajo.</p>'; return; }
+  var h = '<p class="sub" style="margin:10px 0 6px">' + gente.length + ' persona' + (gente.length === 1 ? '' : 's') + ' · ' + ses.length + ' capacitaci' + (ses.length === 1 ? 'ón' : 'ones') + ' · <b>toca una nota para ver su evaluación</b></p>' +
+    '<div class="cnms-caja"><table class="cnms"><thead><tr><th class="cnms-p">Trabajador</th>' +
+    ses.map(function(s){ return '<th class="cnms-c" title="' + esc(s.tema + ' · ' + fechaLarga(s.dia)) + '"><span>' + esc(s.dia.slice(8, 10) + '/' + s.dia.slice(5, 7)) + ' · ' + esc(s.tema) + '</span></th>'; }).join('') + '</tr></thead><tbody>';
+  gente.slice(0, 400).forEach(function(p){
+    var ip = D.gente.indexOf(p);
+    h += '<tr><td class="cnms-p"><b>' + esc(p.nombre || '—') + '</b><small>' + esc([p.cargo, p.dni].filter(Boolean).join(' · ')) + '</small></td>';
+    ses.forEach(function(s, i){
+      var x = p.cel[s.k] || { t:'' }, tx = '', cl = '';
+      if(x.t === 'nota'){ tx = String(x.v).replace('.', ','); cl = x.ok ? 'ok' : 'mal'; }
+      else if(x.t === 'si'){ tx = '✓'; cl = 'ok'; } else if(x.t === 'no'){ tx = '✗'; cl = 'mal'; }
+      else if(x.t === 'falto'){ tx = 'F'; cl = 'f'; } else if(x.t === 'prog'){ tx = 'P'; cl = 'p'; } else if(x.t === 'desc'){ tx = 'D'; } else if(x.t === 'fuera'){ tx = '—'; }
+      var vale = (x.t === 'nota' || x.t === 'si' || x.t === 'no');
+      h += '<td>' + (tx ? (vale ? '<button type="button" class="cnms-n ' + cl + '" onclick="cnmsAbrir(' + ip + ',' + i + ')">' + esc(tx) + '</button>' : '<span class="cnms-n ' + cl + '">' + esc(tx) + '</span>') : '') + '</td>';
+    });
+    h += '</tr>';
+  });
+  h += '</tbody></table></div><p class="sub" style="font-size:12px;margin-top:6px">Nota de 0 a 20 (aprueba con ' + RCAP.APRUEBA + ') · ✓ taller o registrada a mano' + ((RCAP_CFG.v && RCAP_CFG.v.asis) ? ' o con asistencia por QR' : '') + ' · F le tocaba y no la rindió · P programada · D de descanso.</p>' +
+    '<label class="check" style="margin-top:8px"><input type="checkbox" id="cnms-asis"' + ((RCAP_CFG.v && RCAP_CFG.v.asis) ? ' checked' : '') + ' onchange="cnmsAsis(this)"><span>Contar también lo dictado con «Asistencia con QR» (sin evaluación). Es de la obra: vale aquí y en la web.</span></label>';
+  /* al repintarse sola (cada 90 s), la tabla se queda donde la persona la dejó */
+  var _v = c.querySelector('.cnms-caja'), _sp = _v ? [_v.scrollTop, _v.scrollLeft] : null;
+  c.innerHTML = h;
+  if(_sp){ var _n = c.querySelector('.cnms-caja'); if(_n){ _n.scrollTop = _sp[0]; _n.scrollLeft = _sp[1]; } }
+}
+function cnmsAsis(el){
+  var on = !!el.checked; el.disabled = true;
+  rcapCfgPoner('asis', on).then(function(){ CNMS.D = null; CNMS.extra = null; pintarConstancias(); },
+    function(){ el.checked = !on; el.disabled = false; aviso('No se pudo guardar', 'Revisa la señal y tu permiso sobre la obra.', '⚠️'); });
+}
+/* la nota tocada → su evaluación resuelta (la mejor, si la rindió dos veces) */
+function cnmsAbrir(ip, i){
+  var D = CNMS.D; if(!D) return;
+  var p = D.gente[ip], s = D.ses[i]; if(!p || !s) return;
+  var t0 = (p.evs || []).filter(function(e){ return e.s === s; });
+  var m = t0.filter(function(e){ return e.folio && !/^(RG|AS)-/.test(String(e.folio)); });
+  m.sort(function(a, b){ return ((b.nota == null ? -1 : b.nota) - (a.nota == null ? -1 : a.nota)) || ((b.aprob ? 1 : 0) - (a.aprob ? 1 : 0)); });
+  if(!m.length){
+    var asi = t0.some(function(e){ return /^AS-/.test(String(e.folio || '')); });
+    aviso('Sin evaluación con preguntas', asi ? 'La tiene por su asistencia: marcó con el QR de asistencia en la capacitación.' : 'Esa capacitación se registró sin preguntas (un taller o una registrada a mano).', '📄'); return; }
+  cnmsVerFolio(m[0].folio);
+}
+function cnmsVerFolio(folio){
+  var L = CONS_OBRA || [], k = -1;
+  L.forEach(function(x, j){ if(k < 0 && x && x.folio === folio && x.detalle) k = j; });
+  if(k > -1){ verEvaluacionDeObra(k); return; }
+  var e = empActiva(); if(!e) return;
+  sbGet('sst_constancia?empresa=eq.' + encodeURIComponent(e.id) + '&folio=eq.' + encodeURIComponent(folio) + '&select=*&limit=1').then(function(r){
+    var c = r && r[0]; if(!c){ aviso('No se encontró', 'Esa evaluación no está en esta obra.', '📄'); return; }
+    verEvaluacion(c);
+  }, function(){ aviso('Sin señal', 'No se pudo traer la evaluación. Inténtalo cuando haya señal.', '📶'); });
+}
 function rcapPeriodo(k){
   if(!/^(mes|trim|anio|todo)$/.test(k || '')) return;
   RCAPA.per = k;
   try{ localStorage.setItem('sstc_rcap_per', k); }catch(_e){}
   rcapPintar();
+  if(CONS_VISTA === 'matriz'){ CNMS.D = null; pintarConstancias(); }   /* 14/12/2026 · MATSEG: la matriz es del periodo */
 }
 function rcapPintar(){
   RCAP.PERIODOS.forEach(function(x){
@@ -50902,6 +51161,71 @@ function _rcapConstancias(e, rg){
     if(cod !== 400) return Promise.reject(cod);
     RCAPA.selDet = false; return pedir(base);
   });
+}
+/* 14/12/2026 · SINCRONÍA con la web: la matriz de seguimiento de la app junta lo mismo que la de la web —las evaluaciones,
+   lo registrado a mano en «Capacitaciones realizadas» (sst_doc «ges-act») y lo dictado con «Asistencia con QR» (sst_asist de
+   tipo capacitación, inducción, entrenamiento o taller)—. Antes la app solo contaba las evaluaciones: el mismo trabajador
+   salía «F» en el celular y al día en la computadora. */
+var RCAP_HECHAS_TIPOS = { capacitacion:1, induccion:1, entrenamiento:1, taller:1 };
+function _rcapDiaLima(t){ try{ return new Date(t).toLocaleString('sv-SE', { timeZone:'America/Lima' }).slice(0, 10); }catch(_e){ return String(t || '').slice(0, 10); } }
+function _rcapEnRango(f, rg){ return (!rg.desde || f >= rg.desde) && (!rg.hasta || f <= rg.hasta); }
+function _rcapHechas(e, rg){
+  return sbGetTodo('sst_doc?empresa=eq.' + encodeURIComponent(e.id) + '&hoja=eq.ges-act&select=id,nota&order=creado.desc', 3000).then(function(rows){
+    var out = [];
+    (rows || []).forEach(function(r){
+      var d = null; try{ d = (typeof r.nota === 'string') ? JSON.parse(r.nota) : r.nota; }catch(_p){ d = null; }
+      if(!d || d.k !== 'cap' || !RCAP_HECHAS_TIPOS[d.tipo] || !d.tema || !d.fecha) return;
+      var fe = String(d.fecha).slice(0, 10); if(!_rcapEnRango(fe, rg)) return;
+      var hs = (parseFloat(d.min) || 0) / 60, fol = 'RG-' + String(r.id || '').replace(/[^A-Za-z0-9]/g, '').slice(-6).toUpperCase();
+      (Array.isArray(d.gente) ? d.gente : []).forEach(function(g){
+        if(!g || !g.n) return;
+        var con = (d.sobre && g.nota != null && g.nota !== '');
+        out.push({ fecha:fe, trabajador:g.n, dni:g.d || '', cargo:g.p || '', tema:d.tema, tipo:'registro', folio:fol,
+          resultado:con ? (+g.nota >= (+d.minimo || 0) ? 'aprobado' : 'desaprobado') : (g.r === 'd' ? 'desaprobado' : 'completado'),
+          puntaje:con ? +g.nota : null, total:con ? +d.sobre : null, minimo:con ? +d.minimo : null, ev:d.dicta || '', hs:hs || null });
+      });
+    });
+    return out;
+  }, function(){ return []; });
+}
+/* 14/12/2026 · lo de «Asistencia con QR» es una OPCIÓN de la obra (sst_estado «matseg» = { asis:true }), la misma que en la web */
+var RCAP_CFG = { obra:'', v:null, t:0 };
+function rcapCfg(e){
+  if(RCAP_CFG.obra === e.id && RCAP_CFG.v && Date.now() - RCAP_CFG.t < 60000) return Promise.resolve(RCAP_CFG.v);
+  return estadoBajar('matseg').then(function(v){ v = (v && typeof v === 'object') ? v : {}; RCAP_CFG.obra = e.id; RCAP_CFG.v = v; RCAP_CFG.t = Date.now(); return v; });
+}
+function rcapCfgPoner(k, val){
+  var e = empActiva(); if(!e) return Promise.reject('sin_obra');
+  return rcapCfg(e).then(function(v){ var n = {}; for(var x in v) n[x] = v[x]; n[k] = val;
+    return estadoSubir('matseg', n).then(function(ok){ if(!ok) return Promise.reject('no'); RCAP_CFG.v = n; return n; }); });
+}
+function _rcapAsis(e, rg){
+  return rcapCfg(e).then(function(cfg){ return (cfg && cfg.asis) ? _rcapAsisTodo(e, rg) : []; });
+}
+function _rcapAsisTodo(e, rg){
+  var E = encodeURIComponent(e.id);
+  return sbGet('sst_asist?empresa=eq.' + E + '&tipo=in.(capacitacion,induccion,entrenamiento,taller)&select=id,tipo,tema,dicta,minutos,inicio&order=inicio.desc&limit=2000').then(function(S){
+    var por = {};
+    (S || []).forEach(function(a){ if(a && a.tema && RCAP_HECHAS_TIPOS[a.tipo] && _rcapEnRango(_rcapDiaLima(a.inicio), rg)) por[a.id] = a; });
+    var ids = Object.keys(por), lotes = [], out = [];
+    if(!ids.length) return [];
+    for(var i = 0; i < ids.length; i += 80) lotes.push(ids.slice(i, i + 80));
+    return Promise.all(lotes.map(function(l){
+      return sbGet('sst_asist_marca?empresa=eq.' + E + '&sesion=in.(' + l.map(function(id){ return encodeURIComponent('"' + id + '"'); }).join(',') + ')&estado=eq.ok&select=sesion,nombre,doc&limit=20000').then(null, function(){ return []; });
+    })).then(function(R){
+      R.forEach(function(M){ (M || []).forEach(function(m){
+        var a = por[m.sesion]; if(!a || !m.nombre) return;
+        var hs = (parseFloat(a.minutos) || 0) / 60;
+        out.push({ fecha:_rcapDiaLima(a.inicio), trabajador:m.nombre, dni:m.doc || '', cargo:'', tema:a.tema, tipo:(a.tipo === 'taller' ? 'taller' : 'asistencia'),
+                   resultado:'completado', folio:'AS-' + String(a.id).replace(/[^A-Za-z0-9]/g, '').slice(-6).toUpperCase(), ev:a.dicta || '', hs:hs || null });
+      }); });
+      return out;
+    });
+  }, function(){ return []; });
+}
+/* todo lo del periodo: evaluaciones + registradas a mano + asistencia con QR */
+function _rcapTodo(e, rg){
+  return Promise.all([_rcapConstancias(e, rg), _rcapHechas(e, rg), _rcapAsis(e, rg)]).then(function(r){ return (r[0] || []).concat(r[1] || [], r[2] || []); });
 }
 /* lo programado: lo vigente («temas») y lo que ya pasó («temas-hist») */
 function _rcapProgramadas(e){
@@ -50941,7 +51265,7 @@ function rcapBajar(){
   msg('Juntando las evaluaciones, el personal y lo programado…', 'var(--gris)');
   var hoy = hoyISO(), rg = RCAP.rango(RCAPA.per, hoy), sinProg = false;
   Promise.all([
-    _rcapConstancias(e, rg),
+    _rcapTodo(e, rg),
     _rcapProgramadas(e).then(null, function(){ sinProg = true; return []; }),
     _rcapIds(e)
   ]).then(function(r){
@@ -50950,7 +51274,7 @@ function rcapBajar(){
     var R = RCAP.armar({ empresa:_rcapEmpresa(), trabajadores:_rcapPadron(r[2]), constancias:r[0] || [], programadas:r[1] || [],
                          hoy:hoy, desde:rg.desde, hasta:rg.hasta, hora:('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2), por:s.nombre || '' });
     var n = RCAP.nombreArchivo(nombreDeLaObra(), rg, hoy);
-    pedirEnvio([{ nombre:n, blob:R.blob }], 'Registro de seguimiento de capacitaciones · ' + (nombreDeLaObra() || ''), n, '¿Qué hago con el registro?');
+    pedirEnvio([{ nombre:n, blob:R.blob }], 'Matriz de seguimiento de capacitaciones · ' + (nombreDeLaObra() || ''), n, '¿Qué hago con la matriz?');
     var K = R.numeros.kpi;
     if(!K.capacitaciones){
       msg('Salió el registro, pero en este periodo todavía no hay capacitaciones. Prueba con «Todo».', 'var(--gris)');
@@ -64757,6 +65081,15 @@ function pintarEval(){
     return;
   }
   var t=TEMAS[EV.d];
+  /* 13/12/2026 · por el QR, ya terminada (CAP-QR): solo queda «Terminar» */
+  if(EV.cq && EV.cqHecho){
+    $('ev-titulo').textContent=t.variante? t.tema+' · '+t.variante : t.tema;
+    $('ev-sub').textContent='Ya la terminaste.';
+    $('ev-ficha').innerHTML=''; $('ev-btn').style.display='none';
+    $('ev-aviso').style.display='';
+    $('ev-aviso').innerHTML='✅ Tu evaluación quedó registrada en '+esc(EV.em||'la empresa')+'.<br><button class="btn" type="button" style="margin-top:12px" onclick="cqTerminar()">✓ Terminar</button>';
+    return;
+  }
   $('ev-titulo').textContent=t.variante? t.tema+' · '+t.variante : t.tema;
   $('ev-sub').textContent='Te la mandó tu supervisor. Son '+t.preguntas.length+
     ' preguntas de este tema y nada más: no vas a ver las respuestas antes de responder.';
@@ -64769,7 +65102,7 @@ function pintarEval(){
   fila('Vínculo', EV.vi);
   fila('Fecha', EV.fe? fechaLarga(EV.fe):'');
   fila('Vale hasta', fechaLarga(EV.v));
-  fila('Intentos', EV.tope+' por celular'+(EV.hechos?' · ya usaste '+EV.hechos:''));
+  fila('Intentos', EV.cq ? (EV.tope+' por persona (por DNI)') : (EV.tope+' por celular'+(EV.hechos?' · ya usaste '+EV.hechos:'')));
   $('ev-ficha').innerHTML=f||'<span style="color:var(--gris)">Sin datos previos: los llenas tú en la pantalla siguiente.</span>';
   try{ pintarSalidaEval(); }catch(_sv){}
   var us=leer(LS_USA,{}), ya=us[EV.clave]||0;
@@ -64780,7 +65113,11 @@ function pintarEval(){
     return;
   }
   $('ev-btn').style.display='';
-  if(EV.corto){
+  if(EV.cq){
+    $('ev-aviso').style.display='';
+    $('ev-aviso').innerHTML='📲 <b>Entraste con el QR de la capacitación.</b> No necesitas cuenta: te pedimos tu DNI y tus nombres, respondes las preguntas, firmas y nos das tu opinión.'+
+      '<br><button type="button" class="btn sec" style="margin-top:10px;width:auto;padding:7px 13px" onclick="cqSalir()">No es la mía · salir</button>';
+  } else if(EV.corto){
     $('ev-aviso').style.display='';
     $('ev-aviso').innerHTML= obraFija()
       ? ('✍️ Entraste con el código corto: el nombre del evaluador y la fecha los pones tú. La obra ya la sabe la app: <b>'+esc(obraFija())+'</b>.')
@@ -64818,6 +65155,8 @@ function salirDeEvaluacion(){
 }
 function empezarEval(){
   S.modo='evaluar'; S.i=0; S.resp=[]; S.orden=TEMAS[EV.d].preguntas;
+  /* 14/12/2026 · por el QR, cada uno en otro orden (salvo que quien capacita lo apague): rinden juntos, lado a lado */
+  if(EV.cq && EV.qmez!=='0'){ var _o=S.orden.slice(); for(var _i=_o.length-1;_i>0;_i--){ var _j=Math.floor(Math.random()*(_i+1)), _t=_o[_i]; _o[_i]=_o[_j]; _o[_j]=_t; } S.orden=_o; }
   $('d-aviso').style.display='';
   $('d-aviso').innerHTML='Revisa que tus datos estén bien y dale a Empezar. Lo demás ya vino en el código de tu supervisor.';
   $('d-eval').value=EV.ev||'';
@@ -64844,10 +65183,12 @@ function empezarEval(){
   prepDatosTrabajador();
   if(_obraApp){ $('d-obra').value=_obraApp; }
   else if(fijo && EV.ob){ $('d-obra').value=EV.ob; }
+  /* 13/12/2026 · por el QR (CAP-QR): solo el DNI y los nombres; lo demás viene de la programación */
+  if(EV.cq) cqPrepDatos(); else cqDatosCampos(false);
   ir('p-datos');
 }
 function marcarRendida(){
-  if(!EV) return;
+  if(!EV || EV.cq) return;
   var us=leer(LS_USA,{}); us[EV.clave]=(us[EV.clave]||0)+1; guardar(LS_USA,us);
 }
 
@@ -65832,7 +66173,9 @@ function capGuardarEnObra(o, titulo){
   var firma = _capFirma(o);
   sbGet(ruta).then(function(rows){
     var yaEsta = null;
-    (rows||[]).forEach(function(r){ var x = _capLeerFila(r); if(x && _capFirma(x.o) === firma) yaEsta = x.id; });
+    (rows||[]).forEach(function(r){ var x = _capLeerFila(r); if(x && _capFirma(x.o) === firma){ yaEsta = x.id;
+      /* 13/12/2026 · la misma, otra vez: su QR sigue sirviendo (CAP-QR) */
+      if(x.o.qr && !o.qr){ o.qr = x.o.qr; if(x.o.qv) o.qv = x.o.qv; } } });
     var fila = { nombre:String(titulo||'').slice(0,90), nota:JSON.stringify(o) };
     return yaEsta ? sbPatch('sst_doc?id=eq.'+encodeURIComponent(yaEsta), fila)
                   : sbPost('sst_doc', {empresa:e.id, hoja:'temas', nombre:fila.nombre, nota:fila.nota});
@@ -65924,9 +66267,40 @@ function capPintarLista(){
   vivas.forEach(function(x){
     h += '<div class="cap-prog-f"><span class="tx"><b>'+esc(_capTema(x.o))+'</b>'+
          '<small>'+_capCuandoHTML(_capVentana(x.o).desde)+'<span> · </span>'+_capParaHTML(x.o.para)+'</small></span>'+
-         '<button type="button" class="cap-quitar" onclick="capQuitar(\''+escA(x.id)+'\')">Quitar</button></div>';
+         '<button type="button" class="cap-quitar" onclick="capQR(\''+escA(x.id)+'\')" title="Para quien no tiene cuenta">QR</button>'+
+         '<button type="button" class="cap-quitar" onclick="capQuitar(\''+escA(x.id)+'\')">Quitar</button></div>'+
+         '<div id="cap-qr-'+escA(x.id)+'"></div>';
   });
   c.innerHTML = h + '</div>';
+}
+/* 13/12/2026 · el QR de una programada (CAP-QR): para la gente sin cuenta. Se le pone un token al azar a SU paquete */
+function capQR(id){
+  var x = (CAPS.lista||[]).filter(function(y){ return String(y.id) === String(id); })[0], box = $('cap-qr-'+id);
+  if(!x || !box) return;
+  if(box.innerHTML){ box.innerHTML = ''; return; }
+  box.innerHTML = '<p class="sub">Preparando el QR…</p>';
+  var hecho = x.o.qr ? Promise.resolve(x.o.qr) : (function(){
+    var o = {}; for(var k in x.o) o[k] = x.o[k]; o.qr = cqTokenNuevo();
+    return sbPatch('sst_doc?id=eq.'+encodeURIComponent(id), { nota:JSON.stringify(o) })
+      .then(function(){ return sbGet(_capRuta(empActiva().id)); })
+      .then(function(rows){ var y = (rows||[]).map(_capLeerFila).filter(function(z){ return z && String(z.id) === String(id); })[0];
+        if(!y || y.o.qr !== o.qr) return Promise.reject('no_quedo'); x.o = y.o; return o.qr; });
+  })();
+  hecho.then(function(tok){
+    var url = cqEnlace(tok), img = '';
+    try{ var q = qrcode(0, 'M'); q.addData(url); q.make(); img = q.createDataURL(8, 4); }catch(_q){}
+    box.innerHTML = '<div class="caja vidrio" style="text-align:center;margin:8px 0">'+
+      (img ? '<img src="'+img+'" alt="QR de la capacitación" style="width:220px;max-width:100%;background:#fff;border-radius:8px">' : '')+
+      (x.o.qpin ? '<p style="margin:8px 0;font-size:18px"><b>PIN: '+esc(x.o.qpin)+'</b> <span class="sub">· díselo en voz alta a los que están ahí</span></p>' : '')+
+      (x.o.qcerrado ? '<p style="margin:8px 0;color:var(--mal)"><b>Este QR está cerrado.</b> Se vuelve a abrir en la web.</p>' : '')+
+      '<p class="sub" style="margin:8px 0">Muéstralo o imprímelo. Cada trabajador lo escanea con su cámara, <b>sin cuenta</b>: pone su DNI y sus nombres, rinde, firma y contesta la encuesta. Por su DNI entra solo a la matriz. El PIN, la duración, cerrarlo y quién la rindió: en la web (obrasstapp.com).</p>'+
+      '<button type="button" class="btn sec" onclick="capQRCompartir(\''+escA(url)+'\')">📤 Compartir el enlace</button>'+
+      '<p class="sub" style="font-size:12px;word-break:break-all">'+esc(url)+'</p></div>';
+  }, function(){ box.innerHTML = '<p class="sub" style="color:var(--mal)">No se pudo preparar el QR. Revisa la señal y que tengas permiso sobre esta obra.</p>'; });
+}
+function capQRCompartir(url){
+  try{ if(navigator.share){ navigator.share({ title:'Capacitación', text:'Escanea o abre este enlace para rendir la capacitación:', url:url }).catch(function(){}); return; } }catch(_s){}
+  try{ navigator.clipboard.writeText(url).then(function(){ aviso('Enlace copiado', url, '🔗'); }, function(){ aviso('El enlace', url, '🔗'); }); }catch(_c){ aviso('El enlace', url, '🔗'); }
 }
 function capQuitar(id){
   confirmar('¿Quitar esta capacitación?',
@@ -65938,6 +66312,324 @@ function capQuitar(id){
     }, {si:'Sí, quitarla', no:'Dejarla', icono:'🗑️'});
 }
 /* <<< CAPACITACION-FIN >>> */
+/* >>> CAP-QR-INI <<< */
+/* ══════════════════════════════════════════════════════════════════
+   EL QR DE LA CAPACITACIÓN PROGRAMADA (13/12/2026)
+   Marcelo: «crear QR para la programación de capacitaciones… pensando
+   también para trabajadores que no tienen cuenta: escaneando el QR
+   colocan su DNI, sus nombres completos, la fecha se coloca sola… hacen
+   su prueba normal, al finalizar firman, luego pasan a la encuesta, y
+   de ahí terminan por completo… la prueba se guarda en la base y se
+   actualiza la matriz… nos guiaremos por su DNI… si quieren descargar
+   su constancia, que salga esa opción, pero al final».
+
+   EL CAMINO DE QUIEN ESCANEA (no necesita cuenta ni PIN)
+     QR → la capacitación (tema, quién la dicta, la obra) → DNI y nombres
+     → las preguntas → su firma → su opinión → «Listo»: su nota y, si
+     quiere, su constancia en PDF → «Terminar».
+   · El QR lleva un token al azar de ESA programación (sst_doc «temas»,
+     "qr" dentro del paquete). Vale el día de la capacitación (o hasta
+     el día que el supervisor diga, "qv"). Fuera de eso, se dice por qué.
+   · Todo sube por funciones que piden el token (sql/2026-12-13-
+     capacitacion-qr.sql): sst_capqr_rendir, sst_capqr_firma y
+     sst_capqr_encuesta. Sin señal, queda en este celular y sube sola.
+   · EL DNI MANDA. Si ya está en el padrón de la obra, la evaluación queda
+     con SU nombre del padrón (aunque lo haya escrito mal); si no, el
+     servidor lo agrega al padrón. Así la matriz y el registro de
+     seguimiento lo cuentan solos, después de cada prueba.
+   · Los intentos se cuentan por DNI en el servidor (no por celular): un
+     mismo celular puede pasar de mano en mano en la obra.
+   · El orden aquí es el que pidió Marcelo: firma y después encuesta (en
+     la evaluación de siempre sigue encuesta → firma).
+   ══════════════════════════════════════════════════════════════════ */
+var LS_CQ_COLA = 'sstc_cq_cola', LS_CQ_FIR = 'sstc_cq_fir', CQ_DRENANDO = false;
+var CQ_DEF = ['no_existe', 'vencido', 'aun_no', 'ya_rindio', 'dni', 'nombre', 'folio', 'detalle', 'pin', 'cerrado'];
+/* el texto del QR → su token (o null) */
+function cqDeTexto(t){
+  t = String(t || '').trim();
+  var m = t.match(/[?&#]cq=([A-Za-z0-9]{12,32})(?=$|[&#])/) || t.match(/^https?:\/\/(?:www\.)?obrasstapp\.com\/c\/([A-Za-z0-9]{12,32})\/?(?:$|[?#])/i);
+  return m ? m[1] : null;
+}
+function cqEnlace(tok){ return 'https://obrasstapp.com/c/' + tok; }
+function cqTokenNuevo(){
+  var A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', s = '', b = null;
+  try{ b = new Uint8Array(14); crypto.getRandomValues(b); }catch(_c){ b = null; }
+  for(var i = 0; i < 14; i++) s += A.charAt((b ? b[i] : Math.floor(Math.random() * 256)) % A.length);
+  return s;
+}
+function _cqPorQue(m){
+  return ({ no_existe:'Este QR ya no corresponde a ninguna capacitación programada. Pídele a tu supervisor el QR de hoy.',
+            vencido:'La capacitación de este QR ya pasó. Pídele a tu supervisor el QR de hoy.',
+            aun_no:'Esta capacitación todavía no empieza: el QR se abre el día programado.',
+            ya_rindio:'Con ese DNI ya rendiste esta capacitación las veces permitidas.',
+            dni:'Revisa tu DNI: son 8 números (o tu carné de extranjería).',
+            nombre:'Escribe tus nombres y apellidos completos.',
+            pin:'El PIN no es el correcto: son las 4 cifras que dice quien dicta la capacitación.',
+            cerrado:'Quien dicta la capacitación ya cerró este QR. Si todavía te falta rendirla, avísale.',
+            muy_seguido:'Hay muchas personas entrando a la vez. Espera unos segundos e inténtalo otra vez.' })[m] || 'No se pudo abrir la capacitación. Inténtalo otra vez.';
+}
+/* llegó por el QR (la cámara del celular, el lector de la app o el enlace) */
+function cqAbrir(tok){
+  if(!tok) return;
+  if(typeof navigator !== 'undefined' && navigator.onLine === false){
+    aviso('Sin señal', 'Para abrir la capacitación del QR hace falta señal un momento. Conéctate y vuelve a escanearlo.', '📶'); return;
+  }
+  /* si quedó una del QR a medio cerrar en este celular, primero esa */
+  var c0 = (typeof cierreLeer === 'function') ? cierreLeer() : null;
+  if(c0 && c0.cq){ aviso('Termina primero la que empezaste', 'En este celular quedó una evaluación sin cerrar: «' + (c0.temaN || '') + '». Ciérrala y después escanea el QR otra vez.', '✍️', function(){ cierreRetomar(); }); return; }
+  sbRpc('sst_capqr_abrir', { p_tok:tok }).then(function(r){
+    if(!r || !r.ok){ aviso('No se pudo abrir', _cqPorQue(r && r.motivo), '🔳'); return; }
+    var o = r.o || {};
+    if(!TEMAS[o.d] && !(typeof mpEsPropio === 'function' && mpEsPropio(o.d))){
+      aviso('Actualiza la app', 'Ese tema todavía no está en esta versión de la app. Ciérrala, vuelve a abrirla y escanea el QR otra vez.', '🔄'); return;
+    }
+    var ev = {}; for(var k in o) if(o[k] != null && o[k] !== '') ev[k] = o[k];
+    ev.cq = tok; ev.oa = 0; ev.clave = 'Q' + tok; ev.hechos = 0; ev.tope = parseInt(o['in'], 10) || 1;
+    ev.rolAntes = (typeof ROL === 'undefined') ? null : ROL;
+    if(ROL !== 'sup' && ROL !== 'emp'){ ROL = 'col'; }
+    EV = ev; guardar(LS_EV, ev);
+    var tm = TEMAS[o.d] || {};
+    S.tema = o.d; S.lite = false; S.liteFijo = true;
+    S.sector = o.s || (tm.sector && tm.sector !== '*' ? tm.sector : (leer(LS.sec, null) || SECTORES[0].id));
+    ir('p-eval');
+  }, function(err){
+    /* 14/12/2026 · en la obra la señal va y viene: se ofrece volver a intentar sin escanear otra vez */
+    confirmar('No se pudo abrir', 'Parece que no hay señal (' + porQue(err) + '). Acércate a donde haya señal y vuelve a intentarlo.', function(){ cqAbrir(tok); },
+              { si:'Volver a intentar', no:'Cerrar', icono:'📶' });
+  });
+}
+/* la pantalla de datos, solo con lo que pide el QR: DNI y nombres */
+var CQ_CAMPOS = ['d-cargo', 'd-obra', 'd-obra-sel', 'd-obra-nota', 'd-avanzado', 'd-mas'];
+function cqDatosCampos(on){
+  CQ_CAMPOS.forEach(function(id){
+    var el = $(id); if(!el) return;
+    if(on){ if(el.getAttribute('data-cq-d') == null) el.setAttribute('data-cq-d', el.style.display || ''); el.style.display = 'none'; }
+    else if(el.getAttribute('data-cq-d') != null){ el.style.display = el.getAttribute('data-cq-d'); el.removeAttribute('data-cq-d'); }
+    var lb = el.previousElementSibling;
+    if(lb && lb.tagName === 'LABEL'){
+      if(on){ if(lb.getAttribute('data-cq-d') == null) lb.setAttribute('data-cq-d', lb.style.display || ''); lb.style.display = 'none'; }
+      else if(lb.getAttribute('data-cq-d') != null){ lb.style.display = lb.getAttribute('data-cq-d'); lb.removeAttribute('data-cq-d'); }
+    }
+  });
+  var dn = $('d-dni'); if(dn){ dn.inputMode = on ? 'numeric' : ''; if(on) dn.setAttribute('autocomplete', 'off'); }
+  var pw = $('d-cqpin-c'); if(pw && !on) pw.style.display = 'none';
+  /* por el QR, primero el DNI (lo que manda) y después los nombres; fuera del QR, como siempre */
+  var nm = $('d-nombre'), ln = nm && nm.previousElementSibling, ld = dn && dn.previousElementSibling;
+  if(nm && dn && ln && ld && ln.tagName === 'LABEL' && ld.tagName === 'LABEL'){
+    var dniAntes = !!(dn.compareDocumentPosition(nm) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if(on && !dniAntes){ nm.parentNode.insertBefore(ld, ln); nm.parentNode.insertBefore(dn, ln); }
+    if(!on && dniAntes){ dn.parentNode.insertBefore(ln, ld); dn.parentNode.insertBefore(nm, ld); }
+  }
+}
+function cqPrepDatos(){
+  var hoy = hoyISO();
+  $('d-fecha').value = hoy;
+  $('d-eval').value = EV.ev || 'Supervisor de SST';
+  $('d-empresa').value = EV.em || '';
+  $('d-obra').value = EV.ob || EV.em || '';
+  cqDatosCampos(true);
+  /* 14/12/2026 · la duración que puso quien capacita (va al registro de capacitación, R.M. 050-2013-TR) */
+  var hs = parseFloat(String(EV.hs || '').replace(',', '.')); $('d-horas').value = (hs > 0 && hs < 24) ? String(hs) : '1';
+  /* 14/12/2026 · el PIN de la charla: lo dice en voz alta quien la dicta (sin él no se rinde desde la casa) */
+  var pw = $('d-cqpin-c');
+  if(EV.qpin){
+    if(!pw){ pw = document.createElement('div'); pw.id = 'd-cqpin-c';
+      pw.innerHTML = '<label for="d-cqpin">PIN de la capacitación</label><input id="d-cqpin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Las 4 cifras que dice quien la dicta">';
+      var bt = document.querySelector('#p-datos > .btn'); bt.parentNode.insertBefore(pw, bt.previousElementSibling); }
+    pw.style.display = ''; $('d-cqpin').value = EV.cqPin || '';
+  } else if(pw) pw.style.display = 'none';
+  var y = (typeof yo === 'function' ? (yo() || {}) : {});
+  if(!(ROL === 'col' && y && (y.n || y.dni))){ $('d-nombre').value = ''; $('d-dni').value = ''; }
+  var av = $('d-aviso');
+  if(av){ av.style.display = '';
+    av.innerHTML = '📲 <b>Entraste con el QR de la capacitación.</b> Solo escribe tu <b>DNI</b> y tus <b>nombres y apellidos completos</b>. ' +
+      'La fecha se pone sola: <b>' + esc(fechaLarga(hoy)) + '</b>.'; }
+  var ya = $('d-yaes');
+  if(ya) ya.innerHTML = '<div class="aviso" style="margin:0 0 12px">🎓 <b>' + esc(nombreTema(EV.d) || EV.tn || '') + '</b>' +
+    (EV.em ? '<br>🏗️ ' + esc(EV.em) : '') + (EV.ev ? '<br><span style="font-size:12.5px;color:var(--gris)">La dicta: ' + esc(EV.ev) + '</span>' : '') + '</div>';
+}
+function _cqDni(v){ return String(v || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); }
+/* antes de las preguntas: el DNI y el nombre bien puestos, y que ese DNI todavía pueda rendirla */
+function cqAntesDeEmpezar(){
+  var dni = _cqDni($('d-dni').value), nom = String($('d-nombre').value || '').replace(/\s+/g, ' ').trim();
+  $('d-dni').value = dni; $('d-nombre').value = nom;
+  if(!/^(\d{8}|[0-9A-Z]{9,12})$/.test(dni)){ aviso('Revisa tu DNI', 'Son 8 números. Si es carné de extranjería, escríbelo completo (9 a 12 caracteres).', '🪪'); return false; }
+  if(nom.split(' ').filter(function(x){ return x.length > 1; }).length < 2){ aviso('Tus nombres completos', 'Escribe tus nombres y tus apellidos, como en tu DNI.', '✏️'); return false; }
+  var pin = '';
+  if(EV.qpin){ pin = String(($('d-cqpin') || {}).value || '').replace(/\D/g, '');
+    if(!/^\d{4}$/.test(pin)){ aviso('Falta el PIN', 'Son las 4 cifras que dice quien dicta la capacitación.', '🔢'); return false; }
+    if(EV.cqPin !== pin){ EV.cqPin = pin; EV.cqDni = ''; guardar(LS_EV, EV); } }
+  $('d-fecha').value = hoyISO();
+  if(EV.cqDni === dni) return true;
+  var b = document.querySelector('#p-datos > .btn'); if(b) b.disabled = true;
+  var listo = false;
+  function sigue(ok, msg){
+    if(listo) return; listo = true; if(b) b.disabled = false;
+    if(!ok){ aviso(/rendiste/.test(msg) ? 'No puedes rendirla otra vez' : 'No se puede rendir', msg, /rendiste/.test(msg) ? '✅' : '⚠️'); return; }
+    EV.cqDni = dni; guardar(LS_EV, EV); empezarPreguntas();
+  }
+  /* sin señal no se le detiene: rinde y sube cuando vuelva (el servidor igual cuenta sus intentos) */
+  var t = setTimeout(function(){ sigue(true); }, 7000);
+  /* 14/12/2026 · con el tema: si ese DNI ya la rindió en la app esos días, también cuenta (no la rinde dos veces por dos caminos).
+     El servidor de antes no tiene ese dato: se pregunta sin él */
+  var tema = (TEMAS[EV.d] && TEMAS[EV.d].tema) || EV.tn || '';
+  sbRpc('sst_capqr_dni', { p_tok:EV.cq, p_dni:dni, p_tema:tema, p_pin:pin }).catch(function(){ return sbRpc('sst_capqr_dni', { p_tok:EV.cq, p_dni:dni }); }).then(function(r){
+    clearTimeout(t);
+    if(listo) return;
+    if(r && r.ok && (r.ya || 0) >= (r.tope || 1)) return sigue(false, 'Con el DNI ' + dni + ' ya rendiste esta capacitación' + ((r.tope || 1) > 1 ? ' las ' + r.tope + ' veces permitidas' : '') + '. Tu nota ya está en la empresa.');
+    if(r && !r.ok && r.motivo === 'pin'){ listo = true; if(b) b.disabled = false; EV.cqPin = ''; guardar(LS_EV, EV);
+      aviso('PIN incorrecto', _cqPorQue('pin'), '🔢', function(){ try{ var q = $('d-cqpin'); q.value = ''; q.focus(); }catch(_f){} }); return; }
+    if(r && !r.ok && r.motivo && r.motivo !== 'muy_seguido') return sigue(false, _cqPorQue(r.motivo));
+    /* 14/12/2026 · un DNI que no está en la lista de la obra: ¿lo escribió bien? (si no, entra al personal alguien que no existe) */
+    if(r && r.ok && r.padron === false && EV.cqConf !== dni){
+      listo = true; if(b) b.disabled = false;
+      confirmar('¿Tu DNI está bien escrito?', 'El DNI ' + dni + ' no está en la lista del personal de ' + (EV.em || 'la obra') + '. Si está bien, sigue: quedarás registrado con ese DNI y con el nombre ' + nom + '.',
+        function(){ EV.cqConf = dni; EV.cqDni = dni; guardar(LS_EV, EV); empezarPreguntas(); },
+        { si:'Sí, está bien', no:'Corregirlo', icono:'🪪', alNo:function(){ try{ var d = $('d-dni'); d.focus(); d.select(); }catch(_f){} } });
+      return;
+    }
+    sigue(true);
+  }, function(){ clearTimeout(t); sigue(true); });
+  return false;
+}
+/* ── lo que sube: la evaluación, la firma y la encuesta ── */
+function _cqCola(k){ var a = leer(k, []); return Array.isArray(a) ? a : []; }
+function cqEncolar(tok, d){
+  var a = _cqCola(LS_CQ_COLA).filter(function(x){ return x && x.d && x.d.folio !== d.folio; });
+  a.push({ tok:tok, d:d, pin:(EV && EV.cqPin) || '', n:0 }); guardar(LS_CQ_COLA, a.slice(-30));
+  return cqDrenar();
+}
+function cqFirmaEncolar(tok, d){
+  var a = _cqCola(LS_CQ_FIR).filter(function(x){ return x && x.folio !== d.folio; });
+  a.push({ tok:tok, folio:d.folio, dni:d.dni, firma:d.firma, n:0 }); guardar(LS_CQ_FIR, a.slice(-30));
+  return cqDrenar();
+}
+function cqDrenar(){
+  if(CQ_DRENANDO) return Promise.resolve(0);
+  if(typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve(0);
+  var a = _cqCola(LS_CQ_COLA), f = _cqCola(LS_CQ_FIR);
+  if(!a.length && !f.length) return Promise.resolve(0);
+  CQ_DRENANDO = true;
+  var sigue = Promise.resolve(), n = 0;
+  a.forEach(function(x){
+    sigue = sigue.then(function(){
+      var d = x.d;
+      return sbRpc('sst_capqr_rendir', { p_tok:x.tok, p_dni:d.dni, p_nombre:d.trabajador, p_tema:d.tema, p_resultado:d.resultado,
+          p_folio:d.folio, p_puntaje:d.puntaje, p_total:d.total, p_minimo:d.minimo, p_detalle:d.detalle || null, p_pin:x.pin || '' }).then(function(r){
+        var q = _cqCola(LS_CQ_COLA), fuera = (r && r.ok) || (r && CQ_DEF.indexOf(r.motivo) > -1) || (x.n || 0) >= 12;
+        if(fuera) q = q.filter(function(y){ return !(y && y.d && y.d.folio === d.folio); });
+        else q.forEach(function(y){ if(y && y.d && y.d.folio === d.folio) y.n = (y.n || 0) + 1; });
+        guardar(LS_CQ_COLA, q);
+        if(r && r.ok){ n++; cqResultado(d.folio, { ok:true, trabajador:r.trabajador || '', nuevo:!!r.nuevo, quedan:(typeof r.quedan === 'number' ? r.quedan : null) }); }
+        else if(r && CQ_DEF.indexOf(r.motivo) > -1){ cqResultado(d.folio, { ok:false, motivo:r.motivo });
+          /* no entró: su firma no tiene dónde ponerse */
+          guardar(LS_CQ_FIR, _cqCola(LS_CQ_FIR).filter(function(y){ return y && y.folio !== d.folio; })); }
+      }, function(){});
+    });
+  });
+  return sigue.then(function(){
+    var pend = {}; _cqCola(LS_CQ_COLA).forEach(function(y){ if(y && y.d) pend[y.d.folio] = 1; });
+    var s2 = Promise.resolve();
+    _cqCola(LS_CQ_FIR).forEach(function(x){
+      if(!x || pend[x.folio]) return;
+      s2 = s2.then(function(){
+        return sbRpc('sst_capqr_firma', { p_tok:x.tok, p_folio:x.folio, p_dni:x.dni, p_firma:x.firma }).then(function(ok){
+          var q = _cqCola(LS_CQ_FIR);
+          if(ok === true || (x.n || 0) >= 8) q = q.filter(function(y){ return y && y.folio !== x.folio; });
+          else q.forEach(function(y){ if(y && y.folio === x.folio) y.n = (y.n || 0) + 1; });
+          guardar(LS_CQ_FIR, q);
+        }, function(){});
+      });
+    });
+    return s2;
+  }).then(function(){ CQ_DRENANDO = false; try{ cqPintarEstado(); }catch(_p){} return n; },
+          function(){ CQ_DRENANDO = false; return n; });
+}
+/* lo que dijo el servidor de cada evaluación del QR (para la pantalla final) */
+var CQ_RES = {};
+function cqResultado(folio, r){
+  CQ_RES[folio] = r;
+  /* 14/12/2026 · la constancia en PDF lleva el nombre que escribió (con él se calcula su folio de verificación); en la
+     empresa queda con el del padrón, y el que escribió va anotado en su hoja (detalle.nombre_escrito) */
+  try{ cqPintarEstado(); }catch(_p){}
+}
+/* ── el final: su nota, la constancia si la quiere, y «Terminar» ── */
+function cqPintarFinal(){
+  var s = $('p-final'); if(!s) return;
+  s.classList.toggle('cq', !!(EV && EV.cq));
+  var c = $('f-cq');
+  /* arriba, junto a la nota (no al final del detalle pregunta por pregunta) */
+  if(!c){ c = document.createElement('div'); c.id = 'f-cq'; var nt = s.querySelector('.caja'); if(nt && nt.nextSibling) s.insertBefore(c, nt.nextSibling); else s.appendChild(c); }
+  if(EV && EV.cq){ try{ pintarFinal(); }catch(_pf){} }
+  var es = !!(EV && EV.cq);
+  Array.prototype.forEach.call(s.children, function(x){ if(x.classList && x.classList.contains('btn')) x.style.display = es ? 'none' : ''; });
+  if(!es){ c.innerHTML = ''; return; }
+  if(!EV.cqHecho){ EV.cqHecho = 1; guardar(LS_EV, EV); }
+  c.innerHTML = '<div class="aviso" style="margin:4px 0 12px">✅ <b>Terminaste.</b> Tu evaluación, tu firma y tu opinión quedan registradas en ' +
+      esc(EV.em || 'la empresa') + '. <span id="cq-estado"></span></div>' +
+    '<button class="btn" type="button" onclick="cqTerminar()">✓ Terminar</button>' +
+    '<button class="btn sec" type="button" onclick="pdfDelResultado()">📄 Descargar mi constancia (opcional)</button>' +
+    '<div id="cq-mas"></div>';
+  cqPintarEstado();
+}
+/* 14/12/2026 · lo que sigue en el mismo celular: volver a intentarlo (si salió desaprobado y le quedan intentos) u
+   otra persona (el compañero que no tiene celular o se quedó sin batería). Las dos vuelven a abrir el mismo QR. */
+function cqPintarMas(){
+  var c = $('cq-mas'); if(!c || !(EV && EV.cq) || !S) return;
+  var r = S.consFolio && CQ_RES[S.consFolio], b = S.resp ? S.resp.filter(function(x){ return x.ok; }).length : 0, n = S.resp ? S.resp.length : 0;
+  var desap = n && b < Math.ceil(n * 0.7), quedan = (r && r.ok && typeof r.quedan === 'number') ? r.quedan : null;
+  var h = '';
+  if(desap && quedan > 0) h += '<button class="btn sec" type="button" onclick="cqOtraVez()">🔁 Volver a intentarlo (te ' + (quedan === 1 ? 'queda 1 intento' : 'quedan ' + quedan + ' intentos') + ')</button>';
+  h += '<button class="btn sec" type="button" onclick="cqOtraVez()">👥 Otra persona en este celular</button>';
+  c.innerHTML = h;
+}
+/* antes de empezar: se equivocó de QR (o lo escaneó un curioso) */
+function cqSalir(){ cqCerrar(); try{ ir(ROL ? inicioDelModo() : 'p-cuenta'); }catch(_i){} }
+function cqOtraVez(){
+  var tok = EV && EV.cq; if(!tok) return;
+  cqCerrar();
+  cqAbrir(tok);
+}
+function cqPintarEstado(){
+  var e = $('cq-estado'); if(!e || !S) return;
+  var f = S.consFolio, r = f && CQ_RES[f];
+  var pend = _cqCola(LS_CQ_COLA).some(function(y){ return y && y.d && y.d.folio === f; }) || _cqCola(LS_CQ_FIR).some(function(y){ return y && y.folio === f; });
+  if(r && !r.ok) e.innerHTML = '<br><b style="color:var(--mal)">' + esc(_cqPorQue(r.motivo)) + '</b>';
+  else if(pend) e.textContent = 'Quedó guardada en este celular y se envía sola apenas haya señal: no borres la app.';
+  else if(r && r.ok) e.textContent = 'Ya llegó a la empresa' + (r.nuevo ? ' y quedaste en la lista de su personal' : '') + '.';
+  else e.textContent = '';
+  try{ cqPintarMas(); }catch(_m){}
+}
+function cqTerminar(){
+  var em = (EV && EV.em) || 'la empresa';
+  var pend = _cqCola(LS_CQ_COLA).length || _cqCola(LS_CQ_FIR).length;
+  cqCerrar();
+  aviso('¡Listo, terminaste!', 'Tu capacitación quedó registrada en ' + em + (pend ? ' (se envía sola apenas haya señal)' : '') + '. Ya puedes cerrar esta página.', '✅',
+        function(){ try{ ir(ROL ? inicioDelModo() : 'p-cuenta'); }catch(_i){} });
+}
+/* cierra la prueba del QR en este celular (sin avisar): la usa «Terminar» y «Otra persona» */
+function cqCerrar(){
+  var rol0 = EV ? EV.rolAntes : null;
+  EV = null; try{ localStorage.removeItem(LS_EV); }catch(_e){}
+  S.liteFijo = false; S.tema = null; S.cierreOk = false;
+  cqDatosCampos(false);
+  try{ cqPintarFinal(); }catch(_f){}   /* vuelven los botones de siempre de la pantalla de la nota */
+  /* quien no tenía papel en este celular vuelve a no tenerlo: el QR no lo convierte en trabajador de la app */
+  if(rol0 !== 'col' && rol0 !== 'sup' && rol0 !== 'emp'){ ROL = rol0 || null; try{ if(rol0) guardar(LS_ROL, rol0); else localStorage.removeItem(LS_ROL); }catch(_r){} }
+  try{ S.resp = []; S.datos = {}; S.consFolio = null; FIRMA.trab = null; }catch(_s){}
+  try{ var dn = $('d-dni'), nm = $('d-nombre'); if(dn) dn.value = ''; if(nm) nm.value = ''; }catch(_d){}
+}
+try{ window.addEventListener('online', function(){ try{ cqDrenar(); }catch(_e){} }); }catch(_w){}
+/* 14/12/2026 · EV-VER: lo rendido sube apenas se puede — también al volver a la app (el que la minimizó sin señal) y cada
+   45 s mientras quede algo en la cola; así la matriz y el seguimiento de la web se actualizan solos sin esperar al día siguiente */
+try{ document.addEventListener('visibilitychange', function(){ if(document.hidden) return;
+  try{ cqDrenar(); }catch(_e){} try{ if(typeof drenarConstancias === 'function') drenarConstancias(); }catch(_d){} try{ if(typeof drenarEncuestas === 'function') drenarEncuestas(); }catch(_n){} }); }catch(_v){}
+setInterval(function(){
+  try{ if(_cqCola(LS_CQ_COLA).length || _cqCola(LS_CQ_FIR).length) cqDrenar(); }catch(_e){}
+  try{ if(typeof consCola === 'function' && consCola().length && typeof drenarConstancias === 'function') drenarConstancias(); }catch(_d){}
+}, 45000);
+setTimeout(function(){ try{ cqDrenar(); }catch(_e){} }, 4000);
+/* <<< CAP-QR-FIN >>> */
 /* >>> PLANCAP-INI (lo re-inyecta armar.py, no editar a mano) <<< */
 /* ══════════════════════════════════════════════════════════════════
    LO QUE EXIGE CADA PUESTO, CUÁNTO VALE Y QUÉ SIGUE
@@ -68058,7 +68750,7 @@ function asisLector(op){
     (gal?'<input type="file" id="asis-lec-file" accept="image/*" hidden>':'');
   d.hidden=false;
   var gen=++ASISL.gen; ASISL.det=null;
-  ASISL.ultimo=''; ASISL.t=0; ASISL.ciclo=0; ASISL.luz=false; ASISL.pausa=false; ASISL.osc=false; ASISL.nOsc=0;
+  ASISL.ultimo=''; ASISL.t=0; ASISL.ciclo=0; ASISL.t0=0; ASISL.luz=false; ASISL.pausa=false; ASISL.osc=false; ASISL.nOsc=0;
   _lectorDetector().then(function(det){ if(gen===ASISL.gen) ASISL.det=det; }, function(){
     if(gen!==ASISL.gen) return;
     var m=$('asis-lec-msg'); if(m) m.innerHTML='<span>Para leer el QR aquí, la app necesita señal la primera vez. Mientras tanto, usa la cámara de tu celular.</span>';
@@ -68085,13 +68777,26 @@ function _asisLeer(){
   if(!v || !ASISL.det || v.readyState<2 || ASISL.pausa){ ASISL.tm=setTimeout(_asisLeer, ASISL.pausa?300:150); return; }
   var gen=ASISL.gen, t0=Date.now(), fuente=v, op={};
   try{ fuente=_asisFuente(v); }catch(_f){ fuente=v; }
-  /* jsQR (iPhone, computadora): una vuelta todo el cuadro, otra solo el centro (un QR chico o lejos), otra los claros sobre oscuro */
-  if(ASISL.det.jsqr){ var c=(ASISL.ciclo++)%3; op = c===1 ? {recorte:0.6} : (c===2 ? {inv:'invertFirst'} : {}); }
+  /* jsQR (iPhone, computadora): una vuelta todo el cuadro, otra el centro, otra el centro chico agrandado (un QR lejos o
+     impreso pequeño) y otra los claros sobre oscuro. 13/12/2026 · antes eran tres y sin el centro agrandado (LECTOR-1312) */
+  var det=ASISL.det;
+  if(det.jsqr){ var c=(ASISL.ciclo++)%4; op = c===1 ? {recorte:0.6, max:1000} : (c===2 ? {recorte:0.38, max:800, sube:2} : (c===3 ? {inv:'invertFirst', recorte:0.8} : {})); }
+  else {
+    /* 13/12/2026 · el lector del celular (Android) a veces no ve un QR chico o con reflejo: si en 2 s no leyó nada, una
+       vuelta de cada tres la hace jsQR sobre el centro agrandado (en su propio hilo: no traba el video) */
+    if(!ASISL.t0) ASISL.t0=Date.now();
+    var c2=(ASISL.ciclo++)%3;
+    if(c2===2 && Date.now()-ASISL.t0>2000){
+      if(ASISL.det2){ det=ASISL.det2; op = (ASISL.ciclo%2) ? {recorte:0.38, max:800, sube:2} : {recorte:0.6, max:1000, inv:'attemptBoth'}; }
+      else if(!ASISL.det2p){ ASISL.det2p=1; _lectorJsqrDetector().then(function(d){ ASISL.det2=d; }, function(){}); }
+    }
+  }
   var pr;
-  try{ pr=ASISL.det.detect(fuente, op); }catch(e){ pr=Promise.reject(e); }
+  try{ pr=det.detect(fuente, op); }catch(e){ pr=Promise.reject(e); }
   Promise.resolve(pr).then(function(l){
     if(gen!==ASISL.gen || !ASISL.vivo) return;
     if(l && l.length){
+      ASISL.t0=Date.now();
       var txt=l[0].rawValue||'';
       if(txt && _asisLeido(txt)==='cerrado') return;
     }
@@ -69184,11 +69889,13 @@ function _rpiTx(s){
     .replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[^\u0000-ÿ€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g, '');
 }
 function _rpiFilas(){ var L = []; RPI_CAT.grupos.forEach(function(g){ g.sub.forEach(function(s){ s.riesgos.forEach(function(r){ L.push({ g:g.k, s:s.n, r:r }); }); }); }); return L; }
-function rpiAbrir(){
+function rpiAbrir(puesto, volver){
+  /* 14/12/2026 · se abre también desde la inducción (p-ind-armar): vuelve a donde estaba */
+  RPI.volver = volver || (_indsActiva && _indsActiva() === 'p-ind-armar' ? 'p-ind-armar' : 'p-ind-ed');
   var marc = {}, eb = {};
   _rpiFilas().forEach(function(x){ if(!x.r.t) marc[x.r.k] = 1; });
   RPI_CAT.epp_basico.forEach(function(x){ eb[x.k] = 1; });
-  RPI.ed = { puestos:[], otro:'', nombre:'', nivel:'alto', donde:{ oficina:false, obra:true }, marc:marc, propios:[], eppB:eb, eppE:{} };
+  RPI.ed = { puestos:puesto ? [String(puesto)] : [], otro:'', nombre:'', nivel:'alto', donde:{ oficina:false, obra:true }, marc:marc, propios:[], eppB:eb, eppE:{} };
   ir('p-rpi');
 }
 /* lo que está en la pantalla, al estado */
@@ -69239,7 +69946,7 @@ function rpiPropio(){
 function rpiQuitarPropio(i){ rpiLeer(); RPI.ed.propios.splice(i, 1); rpiPintar(); }
 function rpiPintar(){
   var c = pantExtraCaja('p-rpi'); if(!c) return;
-  var E = RPI.ed; if(!E){ ir('p-ind-ed'); return; }
+  var E = RPI.ed; if(!E){ ir(_rpiVuelta()); return; }
   var C = _rpCandidatos(), sel = {}; E.puestos.forEach(function(p){ sel[rpNorm(p)] = 1; });
   var extra = E.puestos.filter(function(p){ return !C.L.some(function(q){ return rpNorm(q) === rpNorm(p); }); });
   var h = '<h2>🧩 <span>Instructivo de riesgos del puesto</span></h2>' +
@@ -69285,7 +69992,7 @@ function rpiPintar(){
   h += '<div id="rpi-msg" class="sub" style="min-height:0;margin:12px 0 0"></div>' +
     '<div class="dos" style="margin-top:8px"><button type="button" class="btn sec" style="margin:0" onclick="rpiVer()">👁️ Ver el PDF</button>' +
     '<button type="button" class="btn" style="margin:0" id="rpi-guardar" onclick="rpiGuardar()">Guardar para esos puestos</button></div>' +
-    '<button type="button" class="btn sec" style="margin-top:10px" onclick="RPI.ed=null;ir(\'p-ind-ed\')">‹ Volver a la inducción</button>';
+    '<button type="button" class="btn sec" style="margin-top:10px" onclick="RPI.ed=null;ir(_rpiVuelta())">‹ Volver a la inducción</button>';
   c.innerHTML = h;
 }
 function _rpiMsg(t, mal){ var m = $('rpi-msg'); if(m){ m.style.color = mal ? 'var(--mal)' : 'var(--gris)'; m.textContent = t; } }
@@ -69318,7 +70025,7 @@ function rpiGuardar(){
   }).then(function(){
     RPI.guardando = false; RPI.ed = null; RPA.docs = null; RPA.sub = null; RPA.ed = null;
     tostada('Guardado: le llega al trabajador de ese puesto en su inducción');
-    ir('p-ind-ed');
+    ir(_rpiVuelta());
   }, function(){ RPI.guardando = false; if(b) b.disabled = false; _rpiMsg('No se pudo guardar. Revisa la señal e inténtalo otra vez.', true); });
 }
 
@@ -69414,70 +70121,148 @@ function _rpiDoc(titulo, fmtClave){
   return K;
 }
 function rpiPDF(E){
-  var K = _rpiDoc(['INSTRUCTIVO', 'RIESGOS ASOCIADOS AL PUESTO DE TRABAJO'], 'instructivo-puesto'), doc = K.doc, emp = K.emp;
+  /* 14/12/2026 · Marcelo: «yo te pasé un formato y no lo veo». Es el suyo, «Instructivo por PT Rev.01»: la cabecera con el logo y el
+     título, Empresa · RUC · Nivel de riesgo y el Alcance, el EPP básico y el específico lado a lado, una tabla por frente
+     (N.° · Riesgo identificado · Medida preventiva / control) y la declaración con firma, fecha y huella. Cabe en dos hojas. */
+  var doc = new jspdf.jsPDF({ unit:'pt', format:'a4' });
+  var W = 595.28, H = 841.89, M = 30, AN = W - 2 * M, y = 0;
+  var AZUL = [0, 112, 192], AZCL = [222, 235, 247], LINEA = [140, 140, 140], TINTA = [20, 20, 20], ROJO = [204, 0, 0];
+  var emp = {}; try{ emp = empleador() || {}; }catch(_e){}
+  var fmt = {}; try{ fmt = formatoDe('instructivo-puesto') || {}; }catch(_f){}
+  var ob = (typeof indsEmp === 'function' ? indsEmp() : null) || {};
+  var obra = ''; try{ obra = (typeof nombreDeLaObra === 'function' ? nombreDeLaObra() : '') || ob.obra_nombre || ob.nombre || ''; }catch(_o){ obra = ob.nombre || ''; }
+  var empN = emp.razon || emp.nombre || ob.nombre || '';
   var nivel = ''; RPI_NIVEL.forEach(function(n){ if(n[0] === E.nivel) nivel = n[1]; });
-  var donde = [E.donde.oficina ? 'en la oficina (gabinete)' : '', E.donde.obra ? 'en la obra (campo)' : ''].filter(Boolean).join(' y ');
-  /* 1 · los datos generales */
-  K.titulo('1. Datos generales');
-  K.tabla([{ t:'', w:0.24, b:true }, { t:'', w:0.76 }], [
-    ['Empresa', (emp.razon || emp.nombre || K.ob.nombre || '—') + (emp.ruc ? '   ·   RUC ' + emp.ruc : '')],
-    ['Obra o proyecto', K.obra || '—'],
-    [E.puestos.length > 1 ? 'Puestos de trabajo' : 'Puesto de trabajo', E.puestos.join(', ')],
-    ['Nivel de riesgo del puesto', (nivel || '—') + '   (según el IPERC del puesto)'],
-    ['Alcance', 'Todo trabajador de ' + (E.puestos.length > 1 ? 'estos puestos' : 'este puesto') + (donde ? ', ' + donde : '') + ', antes de empezar a trabajar y cada vez que cambie de puesto o de frente de trabajo.']
-  ], { sinCab:true, sz:8, fill:[K.CL, null] });
-  /* 2 · para qué es */
-  K.titulo('2. Para qué es este instructivo');
-  K.parrafo(RPI_CAT.para, { sz:8.8, despues:6 });
-  K.tabla([{ t:'Base legal', w:0.27, b:true }, { t:'Qué dice', w:0.73 }], RPI_CAT.base.map(function(b){ return [b[0], b[1]]; }), { sz:7.6 });
-  K.parrafo('Peligro: lo que puede hacerte daño.   Riesgo: lo que te puede pasar si el peligro no se controla.   Medidas de control: lo que haces tú y lo que pone la empresa para que no pase.', { sz:7.6, c:K.AZUL, despues:6 });
-  /* 3 · el EPP */
-  K.titulo('3. Equipo de protección personal (EPP)');
-  var B = RPI_CAT.epp_basico.filter(function(x){ return E.eppB[x.k]; }).map(function(x){ return x.n; });
-  if(B.length) K.parrafo('EPP básico, obligatorio en toda zona operativa: ' + B.join(' · ') + '.', { sz:8.2, despues:6 });
-  var Es = RPI_CAT.epp_especifico.filter(function(x){ return E.eppE[x.k]; });
-  if(Es.length) K.tabla([{ t:'EPP específico de este puesto', w:0.42, b:true }, { t:'Cuándo se usa', w:0.58 }], Es.map(function(x){ return [x.n, x.c]; }), { sz:7.6 });
-  else K.parrafo('EPP específico: el que pida tu tarea, según tu ATS o tu permiso de trabajo.', { sz:8.2 });
-  K.parrafo('Revisa tu EPP antes de usarlo. Si está dañado, vencido o no es de tu talla, no lo uses: pide el cambio.', { sz:8, b:true, despues:6 });
-  /* 4… · los riesgos y sus controles */
-  var n = 4;
-  _rpiVan(E).forEach(function(g){
-    K.titulo(n + '. Riesgos y controles — ' + g.n); n++;
-    var filas = [], k = 0;
-    g.sub.forEach(function(s){ filas.push({ grupo:s.n }); s.riesgos.forEach(function(r){ k++; filas.push([String(k), r.p, r.r, r.m]); }); });
-    K.tabla([{ t:'N.°', w:0.055, c:true, b:true }, { t:'Peligro', w:0.255 }, { t:'Riesgo', w:0.25, b:true }, { t:'Medidas de control', w:0.44 }], filas, { sz:7.4 });
-  });
-  /* lo que siempre se hace y la emergencia */
-  K.titulo(n + '. Lo que siempre debes hacer'); n++;
-  RPI_CAT.reglas.forEach(function(t){ K.parrafo('•  ' + t, { sz:8.2, x:K.M + 6, despues:2 }); });
-  K.y += 6;
-  K.titulo(n + '. En una emergencia'); n++;
-  RPI_CAT.emergencia.forEach(function(t){ K.parrafo('•  ' + t, { sz:8.2, x:K.M + 6, despues:2 }); });
-  K.parrafo('Números de emergencia en el Perú: ' + RPI_CAT.numeros + '.', { sz:8.4, b:true, c:[192, 0, 0], despues:8 });
-  /* la declaración de recepción y compromiso, entera en una hoja */
-  if(K.y + 330 > K.H - 42) K.nueva();
-  K.titulo(n + '. Declaración de recepción y compromiso');
-  K.parrafo(RPI_CAT.declaracion, { sz:8.6, despues:8 });
-  var M = K.M, AN = K.AN, y = K.y;
-  function caja(x, yy, w, h, et, val){
-    doc.setDrawColor.apply(doc, K.LINEA); doc.setLineWidth(0.6); doc.rect(x, yy, w, h);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(6.6); doc.setTextColor.apply(doc, K.GRIS); doc.text(_rpiTx(et).toUpperCase(), x + 5, yy + 9);
-    if(val){ doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4); doc.setTextColor.apply(doc, K.TINTA); doc.text(doc.splitTextToSize(_rpiTx(val), w - 10).slice(0, 2), x + 5, yy + 22); }
+  var tx = function(s){ return _rpiTx(s == null ? '' : String(s)); };
+  function rpqCab(){
+    var y0 = 20, hL = 34, wL = 118;
+    var hayLogo = false;
+    if(emp.logo){ try{ pdfLogo(doc, M, y0, wL, hL); hayLogo = true; }catch(_l){} }
+    if(!hayLogo){
+      doc.setFillColor.apply(doc, AZUL); doc.rect(M, y0, wL, hL, 'F');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(7.4); doc.setTextColor(255, 255, 255);
+      doc.text(doc.splitTextToSize(tx(empN || 'CONTRATISTA').toUpperCase(), wL - 10).slice(0, 3), M + 5, y0 + 10);
+    }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12.5); doc.setTextColor.apply(doc, TINTA);
+    doc.text(['RIESGOS ASOCIADOS AL PUESTO DE', 'TRABAJO'], M + wL + (AN - wL - 96) / 2, y0 + 12, { align:'center' });
+    if(fmt.cod){
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(6.8); doc.setTextColor(90, 90, 90);
+      doc.text(['Código: ' + tx(fmt.cod), 'Revisión: ' + tx(fmt.rev || '—'), 'Fecha: ' + tx(fmt.fecha || hoyISO().split('-').reverse().join('/'))], W - M, y0 + 8, { align:'right' });
+    }
+    y = y0 + hL + 12;
   }
-  caja(M, y, AN * 0.62, 34, 'Nombres y apellidos'); caja(M + AN * 0.62, y, AN * 0.38, 34, 'DNI o carné de extranjería'); y += 34;
-  caja(M, y, AN * 0.62, 34, 'Puesto de trabajo', E.puestos.length === 1 ? E.puestos[0] : ''); caja(M + AN * 0.62, y, AN * 0.38, 34, 'Área o frente de trabajo'); y += 44;
-  caja(M, y, AN / 3, 70, 'Fecha de entrega', '___ / ___ / ______'); caja(M + AN / 3, y, AN / 3, 70, 'Firma del trabajador'); caja(M + 2 * AN / 3, y, AN / 3, 70, 'Huella digital (índice derecho)'); y += 82;
+  function rpqNueva(){ doc.addPage(); rpqCab(); }
+  function rpqLineas(t, w, sz, b){ doc.setFont('helvetica', b ? 'bold' : 'normal'); doc.setFontSize(sz); return doc.splitTextToSize(tx(t), w); }
+  function rpqCelda(x, yy, w, h, o){
+    o = o || {};
+    if(o.fill){ doc.setFillColor.apply(doc, o.fill); doc.rect(x, yy, w, h, 'F'); }
+    doc.setDrawColor.apply(doc, LINEA); doc.setLineWidth(0.5); doc.rect(x, yy, w, h);
+    if(o.L){ doc.setFont('helvetica', o.b ? 'bold' : 'normal'); doc.setFontSize(o.sz || 7.4); doc.setTextColor.apply(doc, o.c || TINTA); doc.text(o.L, x + 4, yy + 3 + (o.sz || 7.4)); }
+  }
+  rpqCab();
+  /* Empresa · RUC · Nivel de riesgo, y el alcance */
+  var c1 = AN * 0.14, c2 = AN * 0.32, c3 = AN * 0.10, c4 = AN * 0.18, c5 = AN * 0.13, c6 = AN - c1 - c2 - c3 - c4 - c5, h1 = 17;
+  var x = M;
+  [[c1, 'Empresa:', 1], [c2, empN || '', 0], [c3, 'RUC:', 1], [c4, emp.ruc || '', 0], [c5, 'Nivel de riesgo:', 1], [c6, (nivel || '—').toUpperCase(), 2]].forEach(function(z){
+    rpqCelda(x, y, z[0], h1, { fill:z[2] === 1 ? AZUL : null, b:z[2] !== 0, c:z[2] === 1 ? [255, 255, 255] : (z[2] === 2 ? ROJO : TINTA), L:rpqLineas(z[1], z[0] - 8, 7.4, z[2] !== 0).slice(0, 1) });
+    x += z[0];
+  });
+  y += h1;
+  var alc = 'Puesto' + (E.puestos.length > 1 ? 's' : '') + ' de trabajo: ' + E.puestos.join(', ') + (obra ? ', asignado' + (E.puestos.length > 1 ? 's' : '') + ' a la obra ' + obra : '') + '.';
+  var La = rpqLineas('•  ' + alc, AN - c1 - 8, 7.4), ha = Math.max(h1, La.length * 9.6 + 7);
+  rpqCelda(M, y, c1, ha, { fill:AZUL, b:1, c:[255, 255, 255], L:['Alcance'] }); rpqCelda(M + c1, y, AN - c1, ha, { L:La });
+  y += ha + 6;
+  /* el EPP, lado a lado */
+  var B = RPI_CAT.epp_basico.filter(function(z){ return E.eppB[z.k]; }).map(function(z){ return '•  ' + z.n; });
+  var Es = RPI_CAT.epp_especifico.filter(function(z){ return E.eppE[z.k]; }).map(function(z){ return '•  ' + z.n + ' — ' + z.c.charAt(0).toLowerCase() + z.c.slice(1); });
+  if(!Es.length) Es = ['•  El que pida la tarea, según el ATS o el permiso de trabajo.'];
+  var wE = AN / 2, LB = [], LE = [];
+  B.forEach(function(t){ LB = LB.concat(rpqLineas(t, wE - 10, 7.4)); });
+  Es.forEach(function(t){ LE = LE.concat(rpqLineas(t, wE - 10, 7.4)); });
+  var he = 14 + Math.max(LB.length, LE.length) * 9.4 + 6;
+  [[M, 'EPP básico (obligatorio en toda zona operativa):', LB], [M + wE, 'EPP específico (según riesgo identificado):', LE]].forEach(function(z){
+    rpqCelda(z[0], y, wE, he);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.6); doc.setTextColor.apply(doc, TINTA); doc.text(z[1], z[0] + 4, y + 10);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.text(z[2], z[0] + 4, y + 20);
+  });
+  y += he + 10;
+  /* una tabla por frente: N.° · Riesgo identificado · Medida preventiva / control */
+  var wN = AN * 0.045, wR = AN * 0.36, wM = AN - wN - wR, sz = 7.1, lh = sz * 1.27;
+  function rpqCabT(){
+    doc.setFillColor.apply(doc, AZUL); doc.rect(M, y, AN, 13, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.2); doc.setTextColor(255, 255, 255);
+    doc.text('N.°', M + wN / 2, y + 9, { align:'center' }); doc.text('Riesgo identificado', M + wN + 4, y + 9); doc.text('Medida preventiva / control', M + wN + wR + 4, y + 9);
+    y += 13;
+  }
+  var sec = 0;
+  _rpiVan(E).forEach(function(g){
+    sec++;
+    if(y + 50 > H - 36) rpqNueva();
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8.4); doc.setTextColor.apply(doc, TINTA);
+    doc.text(tx(sec + '.  RIESGOS Y CONTROLES — ' + g.n).toUpperCase(), M + 14, y + 8); y += 12;
+    rpqCabT();
+    var k = 0;
+    g.sub.forEach(function(s){ s.riesgos.forEach(function(r){
+      k++;
+      var rTxt = r.r + (r.p ? ' — ' + r.p : '');
+      var LR = rpqLineas(rTxt, wR - 8, sz), LM = rpqLineas(r.m, wM - 8, sz);
+      var hf = Math.max(LR.length, LM.length) * lh + 5;
+      if(y + hf > H - 36){ rpqNueva(); rpqCabT(); }
+      var f = (k % 2) ? null : AZCL;
+      rpqCelda(M, y, wN, hf, { fill:f, b:1, sz:sz, L:[String(k)] });
+      rpqCelda(M + wN, y, wR, hf, { fill:f, sz:sz, L:LR });
+      rpqCelda(M + wN + wR, y, wM, hf, { fill:f, sz:sz, L:LM });
+      y += hf;
+    }); });
+    y += 10;
+  });
+  /* la declaración de recepción y compromiso, entera */
+  var decl = 'Por medio de la presente declaro haber recibido y estar debidamente notificado, en forma verbal y escrita, de los riesgos a los que estaré expuesto durante mi relación laboral con la empresa ' + (empN || '________________') + (obra ? ' para la obra ' + obra : '') + '. Asimismo, me comprometo a cumplir todas las normas de seguridad y salud en el trabajo que me han sido informadas, de acuerdo con las actividades propias de mi cargo, incluyendo el uso correcto de los EPP, la participación en las capacitaciones programadas y la comunicación oportuna de las condiciones inseguras.';
+  var wT = AN * 0.62, wF = AN * 0.15, wH = AN - wT - wF;
+  var LD = rpqLineas(decl, wT - 10, 7.6), hD = Math.max(92, LD.length * 10 + 26);
+  if(y + 14 + hD + 64 + 24 > H - 36) rpqNueva();
+  doc.setFillColor.apply(doc, AZUL); doc.rect(M, y, AN, 15, 'F');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(255, 255, 255); doc.text('DECLARACIÓN DE RECEPCIÓN Y COMPROMISO', M + 5, y + 10.4); y += 15;
+  rpqCelda(M, y, wT, hD, { sz:7.6, L:LD });
+  doc.setFont('helvetica', 'italic'); doc.setFontSize(6.6); doc.setTextColor(70, 70, 70); doc.text('* Documento de carácter obligatorio — entregar una copia al trabajador.', M + 4, y + hD - 6);
+  rpqCelda(M + wT, y, wF, hD, { fill:AZCL });
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(7.4); doc.setTextColor.apply(doc, TINTA); doc.text('FIRMA', M + wT + 5, y + hD / 2 - 8);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.text(['Fecha:', '___ / ___ / ______'], M + wT + 5, y + hD / 2 + 10);
+  rpqCelda(M + wT + wF, y, wH, hD, { fill:AZCL });
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(7.2); doc.setTextColor.apply(doc, TINTA); doc.text('HUELLA DIGITAL', M + wT + wF + 5, y + 11);
+  doc.setFont('helvetica', 'italic'); doc.setFontSize(6.6); doc.text('(Índice derecho)', M + wT + wF + 5, y + 20);
+  doc.setFillColor(255, 255, 255); doc.setDrawColor.apply(doc, LINEA); doc.rect(M + wT + wF + (wH - 58) / 2, y + 26, 58, hD - 32, 'FD');
+  y += hD;
+  var unP = E.puestos.length === 1 ? E.puestos[0] : '';
+  rpqCelda(M, y, wT + wF, 40); rpqCelda(M + wT + wF, y, wH, 40);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor.apply(doc, TINTA);
+  doc.text('Nombre y apellido: ______________________________________   DNI: __________________', M + 4, y + 14);
+  doc.text('Puesto de trabajo:', M + wT + wF + 4, y + 14);
+  if(unP){ doc.setFont('helvetica', 'bold'); doc.text(rpqLineas(unP, wH - 8, 7.4, 1).slice(0, 2), M + wT + wF + 4, y + 26); }
+  else doc.text('____________________', M + wT + wF + 4, y + 28);
+  y += 40;
   var sup = {}; try{ sup = leer(LS_SUP, {}) || {}; }catch(_s){}
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(7.6); doc.setTextColor.apply(doc, K.AZUL); doc.text('ENTREGADO POR (SUPERVISOR O PREVENCIONISTA DE SST)', M, y + 2); y += 8;
-  caja(M, y, AN / 3, 52, 'Nombres y apellidos', sup.nombre || ''); caja(M + AN / 3, y, AN / 3, 52, 'Cargo', sup.cargo || ''); caja(M + 2 * AN / 3, y, AN / 3, 52, 'Firma'); y += 62;
-  K.y = y;
-  K.parrafo('* Documento de carácter obligatorio: se entrega una copia al trabajador. En OBRASST, el trabajador lo recibe y lo firma en su celular, en su inducción («Recomendaciones de seguridad de tu puesto»); esta hoja es para firmarlo en papel.', { sz:7, i:true, c:K.GRIS });
-  K.pie('Documento de carácter obligatorio: se entrega una copia al trabajador y otra queda en su legajo de SST · Ley N.° 29783, art. 35 c) · OBRASST');
+  rpqCelda(M, y, wT + wF, 22); rpqCelda(M + wT + wF, y, wH, 22);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor.apply(doc, TINTA); doc.text('Área / frente de trabajo: ________________________________________', M + 4, y + 14);
+  doc.setFontSize(6.6); doc.text('Entregado por (SST):', M + wT + wF + 4, y + 8);
+  if(sup.nombre){ doc.setFont('helvetica', 'bold'); doc.text(rpqLineas(sup.nombre + (sup.cargo ? ' · ' + sup.cargo : ''), wH - 8, 6.6, 1).slice(0, 1), M + wT + wF + 4, y + 17); }
+  y += 30;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(7.2); doc.setTextColor.apply(doc, ROJO);
+  if(y + 10 < H - 36) doc.text(tx('En una emergencia: da la alarma, avisa a tu supervisor y ve al punto de reunión. ' + RPI_CAT.numeros + '.'), M, y + 4);
+  /* el número de hoja, al centro, y la base legal */
+  var n = doc.getNumberOfPages();
+  for(var i = 1; i <= n; i++){
+    doc.setPage(i);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor.apply(doc, AZUL); doc.text(String(i), W / 2, H - 22, { align:'center' });
+    doc.setFontSize(6.2); doc.setTextColor(130, 130, 130); doc.text('Ley N.° 29783, art. 35 c) · D.S. N.° 005-2012-TR', W - M, H - 22, { align:'right' });
+  }
   return doc;
 }
 
 /* ── el registro de entrega: las firmas del mes de «Recomendaciones de seguridad de tu puesto» ── */
-function rpRegAbrir(){ RPI.mes = RPI.mes || hoyISO().slice(0, 7); ir('p-rp-reg'); }
+function rpRegAbrir(){ RPI.volver = (_indsActiva && _indsActiva() === 'p-ind-armar') ? 'p-ind-armar' : 'p-ind-ed'; RPI.mes = RPI.mes || hoyISO().slice(0, 7); ir('p-rp-reg'); }
+/* a dónde vuelve: al editor de la difusión solo si sigue abierta; si no, a la inducción */
+function _rpiVuelta(){ var v = RPI.volver || 'p-ind-ed'; if(v === 'p-ind-ed' && !(typeof INDS === 'object' && INDS.ed)) v = 'p-ind-armar'; return v; }
 function rpRegPintar(){
   var c = pantExtraCaja('p-rp-reg'); if(!c) return;
   var d = new Date(), meses = [];
@@ -69488,7 +70273,7 @@ function rpRegPintar(){
     '<label for="rpr-mes">Mes</label><select id="rpr-mes">' + meses.map(function(m){ return '<option value="' + m + '"' + (m === RPI.mes ? ' selected' : '') + ' data-sin-trad>' + esc(_rpiMesN(m)) + '</option>'; }).join('') + '</select>' +
     '<div id="rpr-msg" class="sub" style="min-height:0;margin:8px 0 0"></div>' +
     '<button type="button" class="btn" id="rpr-sacar" onclick="rpRegSacar()">Sacar el registro (PDF)</button>' +
-    '<button type="button" class="btn sec" onclick="ir(\'p-ind-ed\')">‹ Volver a la inducción</button>';
+    '<button type="button" class="btn sec" onclick="ir(_rpiVuelta())">‹ Volver a la inducción</button>';
 }
 function rpRegSacar(){
   var b = $('rpr-sacar'), e = indsEmp(), mes = String((($('rpr-mes') || {}).value) || RPI.mes || hoyISO().slice(0, 7));
@@ -70038,6 +70823,8 @@ function indsPintarArmar(){
     });
     h+='</div>';
   }
+  /* 14/12/2026 · Marcelo: «en la inducción debería estar el instructivo, no aparte». Aquí, a la vista */
+  h+='<div id="inda-rpi"></div>';
   h+='<div class="sec-tit ind-sec">Tu inducción, en orden</div>';
   h+='<div class="ind-lista" id="inda-lista">';
   L.forEach(function(it, i){ h+=fila(it, i); });
@@ -70052,6 +70839,33 @@ function indsPintarArmar(){
   h+=_indsHonesto();
   c.innerHTML=h;
   indsPintarTraer();
+  indsPintarRpi();
+}
+/* el instructivo de riesgos por puesto, dentro de la inducción: cuántos hay y qué puestos de tu personal no tienen el suyo */
+function indsPintarRpi(){
+  var c=$('inda-rpi'); if(!c) return;
+  var it=(INDS.items||[]).filter(function(i){ return i.clave==='recomendaciones'; })[0];
+  var pinta=function(){
+    var cc=$('inda-rpi'); if(!cc) return;
+    var docs=(RPA.docs||[]).filter(function(d){ return d.url; }), C=_rpCandidatos(), tuyos=C.L.slice(0, C.tuyos);
+    var sin=tuyos.filter(function(p){ return !rpPara(docs, p); });
+    var h='<div class="caja vidrio inds-rpi" style="padding:14px;margin:12px 0"><b>🦺 <span>Instructivo de riesgos por puesto</span></b>'+
+      '<p class="sub" style="margin:6px 0 8px">Va dentro de la inducción'+(it?', en «<span data-sin-trad>'+esc(it.titulo)+'</span>»':'')+': al trabajador nuevo le llega el de su puesto, lo lee y lo firma en su celular.</p>';
+    if(RPA.docs===null) h+='<p class="sub">Revisando tus instructivos…</p>';
+    else {
+      h+='<p class="sub" style="margin:0 0 6px"><b>'+docs.length+'</b> <span>'+(docs.length===1?'instructivo guardado':'instructivos guardados')+'</span>'+
+         (tuyos.length?'<span> · </span><b class="'+(sin.length?'ind-oj':'ind-okc')+'">'+(sin.length?sin.length+' '+(sin.length===1?'puesto de tu personal sin el suyo':'puestos de tu personal sin el suyo'):'todos los puestos de tu personal tienen el suyo')+'</b>':'')+'</p>';
+      if(sin.length) h+='<div class="cg-chips" style="margin:0 0 8px">'+sin.slice(0, 8).map(function(p){ return '<button type="button" class="btn sec ind-mini" style="margin:2px;width:auto" data-sin-trad onclick="rpiAbrir(this.textContent,\'p-ind-armar\')">'+esc(p)+'</button>'; }).join('')+(sin.length>8?'<span class="sub"> y '+(sin.length-8)+' más</span>':'')+'</div>'+
+        '<p class="sub" style="margin:0 0 8px;font-size:12.5px">Toca un puesto para armar el suyo. Mientras no lo tenga, ese trabajador ve el general.</p>';
+      if(it && !it.activo) h+='<div class="aviso">«<span data-sin-trad>'+esc(it.titulo)+'</span>» está apagada: actívala para que el instructivo llegue a los nuevos.</div>';
+    }
+    h+='<button type="button" class="btn" style="margin-top:4px" onclick="rpiAbrir(\'\',\'p-ind-armar\')">🧩 Armar el de un puesto</button>'+
+       (it?'<button type="button" class="btn sec" style="margin-top:8px" onclick="indsEditar(\''+escA(it.id)+'\')">📄 Ver o subir los de cada puesto</button>':'')+
+       '<button type="button" class="btn sec" style="margin-top:8px" onclick="rpRegAbrir()">📋 Registro de entrega del mes</button></div>';
+    cc.innerHTML=h;
+  };
+  pinta();
+  if(RPA.docs===null) rpAdminTraer().then(pinta, function(){ RPA.docs=[]; pinta(); });
 }
 /* «Traer de los archivos de la empresa»: cuántos calzan y con un toque */
 function _indsCalzan(){
@@ -74523,6 +75337,12 @@ function drenarConstancias(){
 }
 /* en la pantalla final del trabajador: si la constancia no llego, se dice */
 function pintarConsPendientes(){
+  /* 13/12/2026 · por el QR (CAP-QR) lo dice cqPintarEstado: aquí, sin el «no estás en ninguna obra» */
+  if(typeof EV!=='undefined' && EV && EV.cq){
+    var _lq=$('listo-nube'); if(_lq){ _lq.style.color='var(--gris)'; _lq.textContent='Tu evaluación ya va a la empresa que te capacitó: esta constancia es tu copia.'; }
+    var _fq=$('f-nube'); if(_fq) _fq.textContent='';
+    return;
+  }
   var n=consCola().length, sinObra=!empDeTrabajo();
   var m=$('listo-nube');
   if(m){
@@ -77456,6 +78276,25 @@ function inspPapelEscaneoSubido(escId){
 }
 /* ── Llenar un formato ───────────────────────────────────────────────── */
 var INSP={sec:null, k:null, t:null, unidades:[], obs:[], autoriza:null};
+/* 14/12/2026 · a quién se inspecciona: a la propia empresa (la contratista) o a una subcontrata. Las subcontratas: las enlazadas
+   en «Empresas de la obra», las de la ficha de cada trabajador (su contrata) y las que ya se inspeccionaron en este celular */
+var LS_INSP_SUBS='sstc_insp_subs', INSP_QUIEN={ t:'propia' };
+function inspSubsConocidas(){
+  var visto={}, L=[], pon=function(n){ n=String(n||'').replace(/\s+/g,' ').trim(); var k=n.toLowerCase(); if(n && n.length>=2 && !visto[k]){ visto[k]=1; L.push(n); } };
+  try{ if(typeof CADA==='object' && CADA && CADA.ini && CADA.ini.ok) (CADA.ini.abajo||[]).forEach(function(l){ if(l.estado==='activa' && l.clase==='subcontrata') pon(typeof cadCorto==='function' ? cadCorto(l.nombre) : l.nombre); }); }catch(_c){}
+  try{ (leer(LS_INSP_SUBS, [])||[]).forEach(pon); }catch(_l){}
+  try{ (trabsLocal()||[]).forEach(function(t){ if(t && t.contrata && String(t.estatus||'activo')!=='cesado') pon(t.contrata); }); }catch(_t){}
+  return L.slice(0, 80);
+}
+function inspQuien(t, sinFoco){
+  INSP_QUIEN.t = (t==='sub') ? 'sub' : 'propia';
+  Array.prototype.forEach.call(document.querySelectorAll('#i-quien-seg [data-q]'), function(b){ var on=b.getAttribute('data-q')===INSP_QUIEN.t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  var c=$('i-sub-c'); if(c) c.hidden = INSP_QUIEN.t!=='sub';
+  if(INSP_QUIEN.t==='sub'){ var dl=$('i-sub-l'); if(dl) dl.innerHTML=inspSubsConocidas().map(function(n){ return '<option value="'+escA(n)+'">'; }).join(''); if(!sinFoco && !($('i-sub').value||'').trim()) try{ $('i-sub').focus(); }catch(_f){} }
+}
+/* el nombre de la empresa inspeccionada, para el PDF y la web */
+function inspQuienTx(r, propia){ return (r && r.quien && r.quien.t==='sub' && r.quien.n) ? r.quien.n : (propia||''); }
+function inspQuienEt(r){ return (r && r.quien && r.quien.t==='sub' && r.quien.n) ? 'Subcontrata: '+r.quien.n : ''; }
 function unidadNueva(t){
   var u={campos:{}, estado:{}, obs:{}, fotos:{}, fe:[]}, n=0;
   bloquesDe(t).forEach(function(b){ b[1].forEach(function(){ u.estado[n++]=escalaDe(t).op[0][0]; }); });
@@ -77487,6 +78326,10 @@ function abrirInspec(k, secForzado){
   try{ var _dl=$('i-area-l'); if(_dl && typeof tarFrentes==='function') _dl.innerHTML=tarFrentes().map(function(n){ return '<option value="'+escA(n)+'">'; }).join(''); }catch(_fl){}
   $('i-obj').value=''; $('i-causa').value=''; $('i-concl').value=''; if($('i-personas')) $('i-personas').value='';
   $('i-planeada').value='planeada';
+  /* lo último elegido se queda (se suele hacer varias a la misma empresa seguidas) */
+  if($('i-sub')) $('i-sub').value=INSP_QUIEN.n||'';
+  inspQuien(INSP_QUIEN.t, true);
+  if(typeof cadCargar==='function' && hayCuenta()) try{ cadCargar().then(function(){ if(INSP_QUIEN.t==='sub') { var dl=$('i-sub-l'); if(dl) dl.innerHTML=inspSubsConocidas().map(function(n){ return '<option value="'+escA(n)+'">'; }).join(''); } }, function(){}); }catch(_cc){}
   $('i-inspector').value=(leer(LS_SUP,{}).nombre||'');
   $('i-cargo').value=(leer(LS_SUP,{}).cargo||'');
   $('i-msg').textContent='';
@@ -78429,7 +79272,7 @@ function adGenerar(tipo, b){
 function adInspArchivo(r, tipo){
   if(!r){ aviso('No la encuentro', '', ' 🤔'); return; }
   var emp = (typeof empleador === 'function' ? empleador() : {}) || {};
-  var cab = { empresa:emp.razon || r.empresaNombre || '', obra:r.empresaNombre || (typeof nombreDeLaObra === 'function' ? nombreDeLaObra() : ''),
+  var cab = { empresa:inspQuienTx(r, emp.razon || r.empresaNombre || ''), obra:r.empresaNombre || (typeof nombreDeLaObra === 'function' ? nombreDeLaObra() : ''),
     personas:r.personas || '', tipoInsp:r.planeada === 'noplaneada' ? 'no' : 'programada', area:[r.area, r.ubica].filter(Boolean).join(' · '),
     actividad:r.activ || '', objetivo:r.objetivo || '', cod:r.cod || '', rev:r.rev || '00', fecha:r.fecha || hoyISO(), logo:emp.logo || '',
     firmas:{ resp:{ n:r.nombreResp || '', c:r.cargoResp || '', f:r.fecha, img:r.firmaResp || null }, realiza:{ n:r.inspector || '', c:r.cargo || '', f:r.fecha, img:r.firmaInspector || null },
@@ -78623,7 +79466,7 @@ function pdfInspEppMatriz(r){
     try{
       var f=FMT.porK('insp-epp'), partes=[
         { t:'barra', tit:'I. Datos generales' },
-        { t:'datos', linea:1, filas:[[['Empresa inspeccionada', 3, emp.razon||r.empresaNombre||''], ['Fecha', 1, fechaLarga(r.fecha)||r.fecha], ['Hora', 1, r.hora||''], ['N.º de trabajadores', 1, String(M.filas.length)]],
+        { t:'datos', linea:1, filas:[[['Empresa inspeccionada', 3, inspQuienTx(r, emp.razon||r.empresaNombre||'')], ['Fecha', 1, fechaLarga(r.fecha)||r.fecha], ['Hora', 1, r.hora||''], ['N.º de trabajadores', 1, String(M.filas.length)]],
                                      [['Lugar de la inspección', 3, [r.area, r.ubica].filter(Boolean).join(' · ') || nombreDeLaObra()], ['Actividad', 3, r.activ||'']],
                                      [['Objetivo de la inspección', 4, r.objetivo||''], ['Inspección', 2, r.planeada==='planeada' ? 'Planeada' : 'No planeada']]] },
         { t:'barra', tit:'II. Inspección' },
@@ -78651,6 +79494,15 @@ function guardarInspeccion(exportar){
   if(!($('i-inspector').value||'').trim()){ msg.style.color='var(--mal)'; msg.textContent='Pon tu nombre como inspector.'; return; }
   /* 20/11/2026 · Marcelo: «tiene que determinarse el frente donde se realiza la inspección, sí o sí» */
   if(!($('i-area').value||'').trim()){ msg.style.color='var(--mal)'; msg.textContent='Elige el frente donde haces la inspección.'; try{ $('i-area').focus(); }catch(_fa){} return; }
+  /* 14/12/2026 · a una subcontrata: cuál, sí o sí */
+  INSP_QUIEN.n = String(($('i-sub')||{}).value||'').replace(/\s+/g,' ').trim().slice(0, 120);
+  if(INSP_QUIEN.t==='sub' && INSP_QUIEN.n.length<2){ msg.style.color='var(--mal)'; msg.textContent='Escribe a qué subcontrata inspeccionas.'; try{ $('i-sub').focus(); }catch(_fs){} return; }
+  /* las fotos de evidencia: sin ninguna, se pregunta (una vez) */
+  if(modo!=='observaciones' && modo!=='matriz' && !INSP._sinFotos && !(INSP.unidades||[]).some(function(u){ return u && u.fe && u.fe.length; })){
+    confirmar('¿Sin fotos de evidencia?', 'Toma hasta 4 fotos de lo que inspeccionaste (en «Fotos de la inspección»): son la prueba de que se hizo.', function(){ INSP._sinFotos=true; guardarInspeccion(exportar); },
+      { si:'Guardar sin fotos', no:'Tomar las fotos', icono:'📷', alNo:function(){ var z=document.querySelector('.insp-fe'); if(z && z.scrollIntoView) try{ z.scrollIntoView({block:'center', behavior:'smooth'}); }catch(_z){} } });
+    return;
+  }
   /* La firma del inspector no es opcional: es lo que convierte esto en un
      registro. La del responsable del area si puede faltar — a veces no esta
      en el momento — pero entonces el PDF lo dice, en vez de disimularlo. */
@@ -78720,6 +79572,7 @@ function guardarInspeccion(exportar){
     activ:($('i-activ').value||'').trim(), objetivo:($('i-obj').value||'').trim(),
     personas:(($('i-personas')||{}).value||'').replace(/[^0-9]/g,'').slice(0,4),   /* 24/11/2026 · ANTES-DESPUES */
     planeada:$('i-planeada').value,
+    quien:INSP_QUIEN.t==='sub' ? { t:'sub', n:INSP_QUIEN.n } : { t:'propia' },
     inspector:($('i-inspector').value||'').trim(), cargo:($('i-cargo').value||'').trim(),
     causa:($('i-causa').value||'').trim(), concl:($('i-concl').value||'').trim(),
     firmaInspector:INSP_FIRMAS.inspector||null, firmaResp:INSP_FIRMAS.responsable||null,
@@ -78739,6 +79592,8 @@ function guardarInspeccion(exportar){
   if(EM){ reg.matriz=EM.matriz; reg.unidades=EM.unidades; }
   /* 11/11/2026 · liberada en el acto (las tres firmas aquí): cuándo */
   if(inspLiberada(reg)) reg.libFecha=reg.fecha+' '+reg.hora;
+  if(reg.quien.t==='sub'){ try{ var _ls=(leer(LS_INSP_SUBS, [])||[]).filter(function(n){ return String(n).toLowerCase()!==reg.quien.n.toLowerCase(); }); _ls.unshift(reg.quien.n); guardar(LS_INSP_SUBS, _ls.slice(0, 40)); }catch(_ls){} }
+  INSP._sinFotos=false;
   var todas=inspecGuardadas(); todas.unshift(reg);
   if(!guardarInspecLocal(todas)){ msg.style.color='var(--mal)'; msg.textContent='No se pudo guardar: la memoria del celular está llena. Entra con señal para que suba lo pendiente y vuelve a intentarlo.'; return; }
   /* 01/10/2026 · los equipos revisados con su QR anotan su resultado */
@@ -78751,6 +79606,8 @@ function guardarInspeccion(exportar){
   }catch(_av){}
   var volverA=INSP.volverA||'p-inspec';
   msg.style.color='var(--gris)'; msg.textContent='Guardada en el celular. Subiendo…';
+  /* la foto de la primera observación, tal cual (la subida la cambia por su dirección): por si se le manda a la subcontrata */
+  INSP_OBS_F0=((hall.filter(function(x){ return x.estado!=='cerrado'; })[0])||{}).fotoAntes||null;
   subirInspeccion(reg).then(function(ok){
     msg.style.color=ok?'var(--ok)':'#c98a12';
     var abiertas=hall.filter(function(x){ return x.estado!=='cerrado'; }).length;
@@ -78765,8 +79622,26 @@ function guardarInspeccion(exportar){
       setTimeout(function(){ ir(abiertas?'p-inspec-hallaz':volverA); try{ pdfDeInspeccion(0); }catch(_e){} }, 500);
       return;
     }
-    setTimeout(function(){ ir(abiertas?'p-inspec-hallaz':volverA); },1100);
+    setTimeout(function(){ ir(abiertas?'p-inspec-hallaz':volverA); if(abiertas) inspOfrecerObs(reg); },1100);
   });
+}
+/* 14/12/2026 · lo observado a una subcontrata enlazada en «Empresas de la obra»: se le puede mandar como observación, con su
+   foto y su plazo (le aparece en «Por levantar»; si vence, sube sola al jefe) */
+var INSP_OBS_F0=null;
+function inspEnlaceDe(nombre){
+  var i=(typeof cadIni==='function') ? cadIni() : null, k=String(nombre||'').toLowerCase().replace(/\s+/g,' ').trim(); if(!i || !k) return null;
+  return (i.abajo||[]).filter(function(l){ return l.modo==='observa' && l.estado==='activa' && String(typeof cadCorto==='function' ? cadCorto(l.nombre) : l.nombre).toLowerCase().replace(/\s+/g,' ').trim()===k; })[0] || null;
+}
+function inspOfrecerObs(reg){
+  if(!reg || !reg.quien || reg.quien.t!=='sub') return;
+  var l=inspEnlaceDe(reg.quien.n); if(!l || typeof cadNueva!=='function') return;
+  var h=(reg.hallazgos||[]).filter(function(x){ return x.estado!=='cerrado'; });
+  if(!h.length) return;
+  confirmar('¿Mandárselo a '+reg.quien.n+'?', 'Está en «Empresas de la obra»: le llega como observación, con foto y plazo, y la levanta desde su OBRASST. Se manda la primera'+(h.length>1 ? ' (las demás, desde «Observar»)' : '')+'.', function(){
+    cadNueva(l.id);
+    try{ var x=h[0]; CADA.F.titulo=String(x.t||'').slice(0, 200); CADA.F.nota=String(x.obs||'').slice(0, 500); CADA.F.lugar=[reg.area, reg.ubica].filter(Boolean).join(' · ').slice(0, 120);
+      var f0=/^data:image\//.test(String(x.fotoAntes||'')) ? x.fotoAntes : INSP_OBS_F0; if(/^data:image\//.test(String(f0||''))) CADA.F.foto=f0; INSP_OBS_F0=null; if(typeof cadPintarNueva==='function') cadPintarNueva(); }catch(_f){}
+  }, { si:'Mandársela', no:'Ahora no', icono:'📌' });
 }
 function etiquetaUnidad(t,u,ui){
   var c=(t.c||[]), v=[];
@@ -78801,6 +79676,8 @@ function subirInspeccion(reg){
       empresa:reg.empresa, tipo:reg.nombre, items:inspItemsConFe(reg),
       observacion:_resumenInspec(reg), foto_url:(reg.hallazgos[0]&&reg.hallazgos[0].fotoAntes)||inspFePrimera(reg)||null,
       inspector:reg.inspector, resultado:reg.resultado, fecha:reg.fecha };
+    /* 14/12/2026 · a quién se inspeccionó (sst_inspeccion.inspeccionada: vacío = la propia empresa) */
+    if(reg.quien && reg.quien.t==='sub' && reg.quien.n) fila.inspeccionada=reg.quien.n;
     /* 24/11/2026 · ANTES-DESPUES · las observaciones con sus fotos (ya subidas), para elegirlas también en la web */
     if(INSP_COL_HALL!==false && !reg.papel){ var hl=_inspHallSubir(reg); if(hl) fila.hallazgos=hl; }
     /* lote 15 · la que se hizo en papel: la hoja escaneada va en «Foto» y lo que es, en «Hallazgos» */
@@ -79256,6 +80133,7 @@ function pintarInspecHechas(){
           '<div class="aviso" style="margin-top:9px;font-size:12.5px">👥 La levantó otro del equipo. '+
           'Aquí ves el resumen; el PDF con las fotos y las firmas sale del celular que la hizo.</div>'
         : '<div style="font-size:13px;color:var(--gris)">'+
+            (r.quien && r.quien.t==='sub' && r.quien.n ? '🤝 <b data-sin-trad>'+esc(r.quien.n)+'</b> · ' : '')+
             (r.area?'<span data-sin-trad>'+esc(r.area)+'</span> · ':'')+'<span>'+(r.planeada==='planeada'?'Planeada':'No planeada')+'</span> · <span>'+
             (ab? ('⚠️ '+ab+' sin levantar') : ((r.hallazgos||[]).length? '✅ todo levantado':'✅ conforme'))+'</span></div>'+
           /* 7/11/2026 · el V°B° del supervisor SSOMA: si falta, se da aquí */
@@ -79325,7 +80203,7 @@ function pdfDeInspeccion(idx){
              '   ·   '+(r.planeada==='planeada'?'PLANEADA':'NO PLANEADA'), M, 90*K);
     y=126*K;
     /* datos generales, en dos columnas */
-    var g=[['Area', r.area],['Ubicacion exacta', r.ubica],['Actividad', r.activ],
+    var g=[['Empresa inspeccionada', inspQuienTx(r, r.empresaNombre||'')+(r.quien && r.quien.t==='sub' ? ' (subcontrata)' : '')],['Area', r.area],['Ubicacion exacta', r.ubica],['Actividad', r.activ],
            ['Objetivo', r.objetivo],['Inspector', r.inspector],['Cargo', r.cargo],
            ['Frecuencia', FREQ_N[r.frec]||r.frec]];
     var colW=(W-2*M-14)/2;
@@ -89485,10 +90363,10 @@ function irEncuesta(ctx){
           (typeof empActiva==='function' ? empActiva() : null);
   /* Sin código de obra no hay a dónde mandarla. No se le hace perder el
      tiempo al trabajador contestando algo que no va a llegar. */
-  if(!e || !e.codigo){ if(typeof ctx.luego==='function'){ ctx.luego(false); } else { ir(vuelve); } return; }
+  if(!ctx.cq && (!e || !e.codigo)){ if(typeof ctx.luego==='function'){ ctx.luego(false); } else { ir(vuelve); } return; }
   var d = (typeof S!=='undefined' && S && S.datos) ? S.datos : {};
   ENC = {
-    cod: e.codigo,
+    cod: ctx.cq ? '' : e.codigo, cq: ctx.cq || '',   /* 13/12/2026 · la del QR va por su token (CAP-QR) */
     vuelve: vuelve,
     tema: ctx.tema ||
           ((typeof TEMAS!=='undefined' && S && TEMAS[S.tema] && TEMAS[S.tema].tema) || (S&&S.tema) || ''),
@@ -89585,7 +90463,7 @@ function encEnviar(){
           fortaleza:ENC.fortaleza, debilidad:ENC.debilidad, sugerencias:ENC.sugerencias };
   for(var i=1;i<=ENC_PUNTOS.length;i++) d['p'+i]=String(ENC.r[i]||'');
   var a=encColaLeer();
-  a.push({cod:ENC.cod, datos:d, id:'e'+Date.now()+'-'+Math.random().toString(36).slice(2,7)});
+  a.push({cod:ENC.cod, cq:ENC.cq || '', datos:d, id:'e'+Date.now()+'-'+Math.random().toString(36).slice(2,7)});
   encColaPoner(a);
   var _luego=ENC.luego;
   ENC=null;
@@ -89603,12 +90481,12 @@ function drenarEncuestas(){
   var sigue=Promise.resolve(), n=0;
   a.forEach(function(x){
     sigue=sigue.then(function(){
-      return sbRpc('sst_encuesta_nueva', {p_cod:x.cod, p_datos:x.datos}).then(function(r){
+      return (x.cq ? sbRpc('sst_capqr_encuesta', {p_tok:x.cq, p_datos:x.datos}) : sbRpc('sst_encuesta_nueva', {p_cod:x.cod, p_datos:x.datos})).then(function(r){
         /* «muy_seguido» no es un fallo del que contestó: es el freno del
            servidor. Se deja en la cola y se vuelve a intentar. */
         if(r && r.ok===true){
           encColaPoner(encColaLeer().filter(function(y){ return y.id!==x.id; })); n++;
-        } else if(r && r.motivo==='codigo_no_existe'){
+        } else if(r && (r.motivo==='codigo_no_existe' || r.motivo==='no_existe')){
           encColaPoner(encColaLeer().filter(function(y){ return y.id!==x.id; }));
         }
       }, function(){});
@@ -90510,12 +91388,24 @@ function cierreEmpezar(){
   CIERRE = { folio:folioEval(), dni:d.dni || '', nombre:d.nombre || '', cargo:d.cargo || '',
              tema:S.tema, temaN:t.tema || String(S.tema || ''), fecha:d.fecha || hoyISO(),
              expositor:d.evaluador || cfg.cap || '', lugar:d.obra || cfg.obra || '',
-             cod:(_cierreEmpresa() || {}).codigo || '', enc:0, firma:'', t:Date.now(), snap:_cierreSnap() };
+             cod:(_cierreEmpresa() || {}).codigo || '', enc:0, firma:'', t:Date.now(), snap:_cierreSnap(),
+             cq:(EV && EV.cq) || '', ev:(EV && EV.cq) ? EV : null };
   cierreGuardar();
   cierreSigue();
 }
 function cierreSigue(){
   if(!CIERRE){ ir('p-final'); return; }
+  /* 13/12/2026 · por el QR (CAP-QR), como lo pidió Marcelo: primero la firma, después la encuesta */
+  if(CIERRE.cq){
+    if(!CIERRE.firma){ cierreIrFirma(); return; }
+    if(!CIERRE.enc){
+      irEncuesta({ tema:CIERRE.temaN, expositor:CIERRE.expositor, fecha:CIERRE.fecha, lugar:CIERRE.lugar, tipo:'Capacitación específica',
+                   paso:2, cq:CIERRE.cq, luego:cierreEncuestaLista, boton:'Mandarla y terminar ▸',
+                   aviso:'<div class="aviso" style="margin:0 0 14px">✍️ <b>Ya firmaste.</b> Último paso: cuéntanos cómo estuvo la capacitación.</div>' });
+      return;
+    }
+    cierreTerminar(); return;
+  }
   if(!CIERRE.enc){
     irEncuesta({ tema:CIERRE.temaN, expositor:CIERRE.expositor, fecha:CIERRE.fecha, lugar:CIERRE.lugar,
                  tipo:'Capacitación específica', paso:1, luego:cierreEncuestaLista });
@@ -90532,7 +91422,7 @@ function cierreEncuestaLista(hecha){
   cierreSigue();
 }
 function cierrePasosHTML(paso){
-  var P = ['Preguntas', 'Tu opinión', 'Tu firma', 'Tu nota'];
+  var P = (CIERRE && CIERRE.cq) ? ['Preguntas', 'Tu firma', 'Tu opinión', 'Listo'] : ['Preguntas', 'Tu opinión', 'Tu firma', 'Tu nota'];
   var h = '<ol class="cie-pasos" aria-label="Cómo se cierra tu evaluación">';
   P.forEach(function(p, i){
     var cl = i < paso ? 'hecho' : (i === paso ? 'toca' : '');
@@ -90543,11 +91433,12 @@ function cierrePasosHTML(paso){
 function cierreIrFirma(){
   FIRMA.paso = 'cierre'; FIRMA.trab = null; FIRMA.cap = null;
   var b = $('fir-barra'); if(b) b.style.display = 'none';
-  var ps = $('fir-pasos'); if(ps) ps.innerHTML = cierrePasosHTML(2);
+  var ps = $('fir-pasos'); if(ps) ps.innerHTML = cierrePasosHTML(CIERRE.cq ? 1 : 2);
   $('fir-titulo').textContent = 'Firma tu evaluación';
   $('fir-sub').textContent = (CIERRE.nombre || '') + ' — con tu firma quedan registradas tus respuestas en la empresa. ' +
     'Firma con el dedo dentro del recuadro blanco; después ves tu nota.';
-  var bt = $('b-fir'); if(bt) bt.textContent = 'Firmar y ver mi nota ▸';
+  var bt = $('b-fir'); if(bt) bt.textContent = CIERRE.cq ? 'Firmar y seguir ▸' : 'Firmar y ver mi nota ▸';
+  if(CIERRE.cq) $('fir-sub').textContent = (CIERRE.nombre || '') + ' — con tu firma quedan registradas tus respuestas en la empresa. Firma con el dedo dentro del recuadro blanco.';
   ir('p-firma'); prepararLienzo();
 }
 /* la firma, achicada y recortada a lo que se dibujó: de 10 a 30 KB */
@@ -90577,7 +91468,8 @@ function cierreFirmado(){
   if(!CIERRE){ hacerPDF(); return; }
   CIERRE.firma = _firmaChica($('lienzo'));
   cierreGuardar();
-  if(CIERRE.firma && CIERRE.cod) firmaEncolar({ folio:CIERRE.folio, dni:CIERRE.dni, trabajador:CIERRE.nombre, firma:CIERRE.firma });
+  if(CIERRE.firma && CIERRE.cq) cqFirmaEncolar(CIERRE.cq, { folio:CIERRE.folio, dni:CIERRE.dni, firma:CIERRE.firma });
+  else if(CIERRE.firma && CIERRE.cod) firmaEncolar({ folio:CIERRE.folio, dni:CIERRE.dni, trabajador:CIERRE.nombre, firma:CIERRE.firma });
   cierreSigue();
 }
 function cierreTerminar(){
@@ -90596,6 +91488,7 @@ function cierreTerminar(){
     return;
   }
   try{ pintarConsPendientes(); }catch(_p){}
+  try{ cqPintarFinal(); }catch(_cq){}   /* 13/12/2026 · CAP-QR: «Terminar» y la constancia, opcional, al final */
   ir('p-final');
   try{ scrollTo(0, 0); }catch(_s){}
 }
@@ -135741,6 +136634,9 @@ function hacerDiplomaTaller(){
 function hacerPDF(){
   try{
     var t=TEMAS[S.tema], cfg=leer(LS.cfg,{}), emp=(typeof empleador==='function')? empleador() : {};
+    /* 14/12/2026 · por el QR (CAP-QR) la empresa es la que capacitó, no la de este celular (puede ser el de un compañero de
+       otra contrata): su nombre, sin logo ajeno */
+    if(typeof EV!=='undefined' && EV && EV.cq){ emp={ razon:EV.em||'' }; cfg={}; }
     var b=S.resp.filter(function(r){return r.ok;}).length, n=S.resp.length, min=Math.ceil(n*0.7), aprob=(b>=min);
     var cod=folioEval();
     var doc=new jspdf.jsPDF({unit:'pt',format:'a4'});
@@ -135924,6 +136820,9 @@ function hacerPDF(){
       }
       return h+30;
     }
+    /* 14/12/2026 · por el QR, si quien capacita no muestra las correctas (EV.qres), la constancia tampoco: lo que marcó y si
+       estuvo bien o mal (que no circulen las respuestas mientras los demás la rinden) */
+    var _oculta=(typeof EV!=='undefined' && EV && EV.cq && EV.qres!=='1');
     S.resp.forEach(function(r,i){
       var q=S.orden[i];
       var h=medirBloque(i,q);
@@ -135941,7 +136840,7 @@ function hacerPDF(){
       doc.setFontSize(9);
       if(_enPalabras(q)){
         [['Respondió: ', mpRespTxt(q, r.marcada)||'—', r.ok?VERDE:ROJO], ['Correcta: ', mpCorrectaTxt(q), VERDE]].forEach(function(x, xi){
-          if(xi===1 && r.ok) return;
+          if(xi===1 && (r.ok || _oculta)) return;
           var tx=doc.splitTextToSize(x[0]+x[1], W-2*M-54);
           doc.setFont('helvetica', 'bold'); doc.setTextColor(x[2][0], x[2][1], x[2][2]);
           doc.text(tx, xi+18, yy); yy+=10.5*tx.length+3;
@@ -135950,6 +136849,7 @@ function hacerPDF(){
       _letrasQ(q).forEach(function(L){
         var multi=(q.propia && q.tipo==='varias');
         var esCorr=multi ? String(q.correcta).indexOf(L)>-1 : (L===q.correcta), esMarc=multi ? String(r.marcada||'').indexOf(L)>-1 : (L===r.marcada);
+        if(_oculta) esCorr = esMarc && r.ok;
         var tx=doc.splitTextToSize(L+')  '+String(q.opciones[L]).replace(/\s+/g,' '), W-2*M-54);
         var hOp=10.5*tx.length;
         if(esMarc){
@@ -135965,7 +136865,7 @@ function hacerPDF(){
       doc.setFont('helvetica','italic'); doc.setFontSize(8);
       if(r.ok){ doc.setTextColor(VERDE[0],VERDE[1],VERDE[2]); doc.text('Respuesta correcta.', xi+18, yy+2); }
       else if(_enPalabras(q)){ doc.setTextColor(ROJO[0],ROJO[1],ROJO[2]); doc.text('Respuesta incorrecta.', xi+18, yy+2); }
-      else { doc.setTextColor(ROJO[0],ROJO[1],ROJO[2]); doc.text('Marcó '+(r.marcada||'—')+'; la correcta era '+q.correcta+'.', xi+18, yy+2); }
+      else { doc.setTextColor(ROJO[0],ROJO[1],ROJO[2]); doc.text(_oculta ? 'Marcó '+(r.marcada||'—')+': respuesta incorrecta.' : 'Marcó '+(r.marcada||'—')+'; la correcta era '+q.correcta+'.', xi+18, yy+2); }
       y+=h;
     });
     /* numeracion de paginas */
@@ -139181,6 +140081,13 @@ function dispositivoCerrarOtro(disp){
       if(typeof recGuardarEnlace==='function') recGuardarEnlace(_mrc[1]);
     }
   }catch(_erc){}
+  /* 13/12/2026 · 0e) el QR de una capacitación programada, «?cq=…» (CAP-QR): sin cuenta, de frente a la prueba */
+  try{
+    var _mcq=(location.search||'').match(/[?&]cq=([A-Za-z0-9]{12,32})/);
+    if(_mcq){ try{ history.replaceState(null,'',baseURL()); }catch(_h){} cqAbrir(_mcq[1]); return; }
+    var _cqc=(typeof cierreLeer==='function') ? cierreLeer() : null;
+    if(_cqc && _cqc.cq){ if(!EV && _cqc.ev){ EV=_cqc.ev; guardar(LS_EV, EV); } if(ROL!=='sup' && ROL!=='emp') ROL='col'; cierreRetomar(); return; }
+  }catch(_ecq){}
   // 1) ¿vino por un enlace con código adentro?
   var mk=(location.search||'').match(/[?&]k=([A-Za-z0-9_%.~-]+)/);
   if(mk){
@@ -139803,7 +140710,7 @@ window.addEventListener('load', function(){ try{ pintarInstalar(); }catch(e){} }
    18/09/2026 al publicar el arreglo de las notificaciones.
    Los dos se cambian juntos, y `armar.py` lo verifica antes de dejar
    publicar. No se toca uno solo. */
-var SELLO_APP='7ebbf6cffd';
+var SELLO_APP='015afa2af8';
 var ACT_CADA=6*60*1000;
 var _ACT_LISTA=false, _ACT_PEDIDO=0, _ACT_SELLO_NUEVO='';
 var LS_ACT_RECARGA='sstc_recargada';
