@@ -896,6 +896,28 @@ html.t-alto .rep-fila{background:#fff;border-color:#000}
 .qv.ok   .qv-pill{background:rgba(31,160,102,.17);color:var(--ok)}
 .qv.mal  .qv-pill{background:rgba(178,49,54,.18);color:#ff8a8e}
 .qv.trab .qv-pill{background:rgba(245,183,0,.15);color:var(--oro)}
+/* 18/12/2026 · el QR del trabajador: lo de arriba no se pliega; cada sección de abajo, plegada, con su botón al costado */
+.qv-roles{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
+.qv-rol{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:100px;font-size:13px;font-weight:700;line-height:1.2}
+.qv-rol.bri{background:rgba(198,40,40,.16);color:#ff8a80}
+.qv-rol.com{background:rgba(37,99,168,.18);color:#8ab8ff}
+.qv-secs{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.qv-sec{border-radius:16px;background:var(--panel);border:1px solid var(--borde,rgba(255,255,255,.1));overflow:hidden}
+.qv-sec-cab{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;background:none;border:0;color:var(--tinta);font:inherit;text-align:left;cursor:pointer}
+.qv-sec-cab .ic{font-size:20px;width:26px;text-align:center;flex:0 0 auto}
+.qv-sec-cab .tx{flex:1;min-width:0}
+.qv-sec-cab .tx b{display:block;font-size:15px}
+.qv-sec-cab .tx small{display:block;font-size:12.5px;color:var(--gris);margin-top:2px;overflow-wrap:anywhere}
+.qv-sec-cab .tx small b.qv-sangre-res{display:inline;color:#ff6b6b;font-size:15px;font-weight:800}
+.qv-sec-ver{flex:0 0 auto;padding:7px 12px;border-radius:10px;background:rgba(var(--w),.08);font-size:13px;font-weight:700;color:var(--tinta);white-space:nowrap}
+.qv-sec-cab[aria-expanded="true"] .qv-sec-ver{background:rgba(245,183,0,.16);color:var(--oro)}
+.qv-sec-cab:focus-visible{outline:2px solid var(--oro);outline-offset:-2px}
+.qv-sec-cuerpo{padding:0 10px 12px}
+.qv-sec-cuerpo .qv-lista{box-shadow:none}
+.qv-toca{width:100%;background:none;border:0;border-top:1px solid rgba(var(--w),.08);font:inherit;color:inherit;text-align:left;cursor:pointer}
+.qv-lista .qv-toca:first-child{border-top:0}
+.qv-toca .ch{font-size:20px;color:var(--gris);flex:0 0 auto}
+html.t-claro .qv-rol.bri{background:#FDECEA;color:#B3261E} html.t-claro .qv-rol.com{background:#E6F0FB;color:#1E4E8C}
 .qv-tit{font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--gris);
      font-weight:700;margin:22px 4px 8px}
 .qv-copia{font-size:12.5px;line-height:1.35;color:var(--gris);margin:-2px 4px 8px}
@@ -9174,7 +9196,7 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
     <div class="cap-para" id="cap-para" role="radiogroup" aria-label="Para quiénes">
       <button type="button" class="cap-op" data-para="todos" onclick="capElegirPara('todos')"><span class="ic">👷</span><b>Toda la obra</b></button>
       <button type="button" class="cap-op" data-para="puesto" onclick="capElegirPara('puesto')"><span class="ic">🦺</span><b>Un puesto</b></button>
-      <button type="button" class="cap-op" data-para="lugar" onclick="capElegirPara('lugar')"><span class="ic">📍</span><b>Un lugar</b></button>
+      <button type="button" class="cap-op" data-para="lugar" onclick="capElegirPara('lugar')"><span class="ic">📍</span><b>Un frente de trabajo</b></button>
       <button type="button" class="cap-op" data-para="codigo" onclick="capElegirPara('codigo')"><span class="ic">🔑</span><b>Solo con código</b></button>
     </div>
     <div id="cap-detalle"></div>
@@ -50424,7 +50446,10 @@ var RCAP = (function(){
         if(pa.k === 'trab') return !!p.id && (Array.isArray(pa.v) ? pa.v : []).indexOf(p.id) > -1;
         var quiero = (Array.isArray(pa.v) ? pa.v : []).map(nrm).filter(Boolean);
         if(pa.k === 'puesto') return quiero.indexOf(nrm(p.cargo)) > -1;
-        if(pa.k === 'lugar'){ var fr = situacionEn(p, s.dia).a || p.frente; return quiero.indexOf(nrm(fr)) > -1; }
+        if(pa.k === 'lugar'){
+          /* 18/12/2026 · por frente: por los documentos que guardó quien la programó, o por su frente (ubicación) ese día */
+          if(Array.isArray(pa.docs) && pa.docs.length) return pa.docs.indexOf(docClave(p.dni)) > -1;
+          var fr = ubicacionEn(p, s.dia) || situacionEn(p, s.dia).a || p.frente; return quiero.indexOf(nrm(fr)) > -1; }
         return false;
       });
     }
@@ -65665,8 +65690,11 @@ function capMeToca(o){
   var quiero = (Array.isArray(p.v) ? p.v : []).map(_capNorm).filter(Boolean);
   if(!quiero.length) return false;
   if(p.k === 'puesto') return quiero.indexOf(_capNorm(y.c)) > -1;
-  if(p.k === 'lugar')  return quiero.indexOf(_capNorm(y.ar)) > -1 ||
-                              quiero.indexOf(_capNorm(y.proyecto)) > -1;
+  if(p.k === 'lugar'){
+    /* 18/12/2026 · por frente: por su documento (lo guarda quien la programa) o por su frente, si su celular lo sabe */
+    if(Array.isArray(p.docs) && y.dni && p.docs.indexOf(String(y.dni).toUpperCase().replace(/[^0-9A-Z]/g,'')) > -1) return true;
+    return quiero.indexOf(_capNorm(y.ub)) > -1 || quiero.indexOf(_capNorm(y.ar)) > -1 || quiero.indexOf(_capNorm(y.proyecto)) > -1;
+  }
   return false;
 }
 
@@ -65806,7 +65834,9 @@ function _capValores(tipo){
   var cuenta = {}, bonito = {};
   ((typeof trabsLocal === 'function' && trabsLocal()) || []).forEach(function(t){
     if(!t || (t.estatus||'activo') === 'cesado') return;
-    var vals = (tipo === 'puesto') ? [t.puesto] : [t.area, t.proyecto];
+    /* 18/12/2026 · Marcelo: «me sale Producción, SSOMA, que no son lugares: netamente los frentes de trabajo». El «lugar»
+       es el frente de trabajo de la ficha (ubicacion), no el área */
+    var vals = (tipo === 'puesto') ? [t.puesto] : [t.ubicacion];
     var visto = {};
     vals.forEach(function(v){
       var n = _capNorm(v); if(!n || visto[n]) return;
@@ -66120,11 +66150,11 @@ function capPintarDetalle(){
     if(!L.length){
       h += '<div class="aviso cap-nota"><b>'+(CAPS.para === 'puesto'
              ? 'Tu personal todavía no tiene puestos cargados.'
-             : 'Tu personal todavía no tiene área o lugar cargado.')+'</b>'+
+             : 'Tu personal todavía no tiene frente de trabajo en su ficha.')+'</b>'+
            '<p class="sub" style="margin:6px 0 0">Se completa en la ficha de cada trabajador, en «Mi personal».</p>'+
            '<button class="btn sec" style="margin:10px 0 0" onclick="ir(\'p-trabajadores\')">👷 Ir a Mi personal</button></div>';
     } else {
-      h += '<p class="sub cap-nota">'+(CAPS.para === 'puesto' ? 'Toca uno o varios puestos.' : 'Toca uno o varios lugares.')+'</p>';
+      h += '<p class="sub cap-nota">'+(CAPS.para === 'puesto' ? 'Toca uno o varios puestos.' : 'Toca uno o varios frentes de trabajo.')+'</p>';
       h += '<div class="cap-chips" id="cap-chips">';
       L.forEach(function(x){
         var on = CAPS.vals.some(function(v){ return _capNorm(v) === x.k; });
@@ -66205,10 +66235,15 @@ function capProgramar(){
   if(!_capPuedeObra()){ mal('Para programarla a tu obra tienes que entrar a tu empresa con tu cuenta.'); return; }
   if(fe < hoyISO()){ mal('Ese día ya pasó. Elige hoy o un día que viene.'); return; }
   if((CAPS.para === 'puesto' || CAPS.para === 'lugar') && !CAPS.vals.length){
-    mal(CAPS.para === 'puesto' ? 'Elige al menos un puesto.' : 'Elige al menos un lugar.'); return;
+    mal(CAPS.para === 'puesto' ? 'Elige al menos un puesto.' : 'Elige al menos un frente.'); return;
   }
   o.v = fe;
   o.para = (CAPS.para === 'todos') ? {k:'todos'} : {k:CAPS.para, v:CAPS.vals.slice()};
+  /* 18/12/2026 · por frente: los documentos de quienes están hoy en ese frente (le sale en su app aunque su celular no sepa
+     su frente; la matriz sabe a quién le tocaba) */
+  if(o.para.k === 'lugar'){ try{ var _q = o.para.v.map(_capNorm);
+    o.para.docs = ((typeof trabsLocal === 'function' && trabsLocal()) || []).filter(function(t){ return t && (t.estatus||'activo') !== 'cesado' && _q.indexOf(_capNorm(t.ubicacion)) > -1; })
+      .map(function(t){ return String(t.dni||'').toUpperCase().replace(/[^0-9A-Z]/g,''); }).filter(Boolean).slice(0,600); }catch(_d){} }
   o.pid = _capPid();
   var _fr = String(($('g-frente')||{}).value||'').replace(/\s+/g,' ').trim().slice(0,80);
   if(_fr) o.fr = _fr; else if(CAPS.para === 'lugar' && CAPS.vals.length === 1) o.fr = String(CAPS.vals[0]).slice(0,80);
@@ -77586,6 +77621,8 @@ function sectorInspec(){
 function ponerSectorInspec(s){ if(INSP_CAT[s]){ guardar(LS.sec,s); pintarInspec(); } }
 function inspecDe(sec,k){ var l=(INSP_CAT[sec]||{}).i||[]; for(var i=0;i<l.length;i++) if(l[i].k===k) return l[i];
   /* 14/10/2026 · los formatos propios de la empresa (insp-propias.js): su clave empieza con «mi-» */
+  /* 18/12/2026 (2) · la programada sin formato con su nombre: una de hallazgos con el nombre del programa */
+  if(/^prog-/.test(String(k||'')) && typeof IPROG==='object' && IPROG.virt[k]) return IPROG.virt[k];
   return (/^mi-/.test(String(k||'')) && typeof inspPropia==='function') ? inspPropia(k) : null; }
 function inspecGuardadas(){ var a=leer(LS_INSPEC,[]); return Array.isArray(a)?a:[]; }
 function guardarInspecLocal(a){ return guardar(LS_INSPEC,a); }
@@ -77867,6 +77904,110 @@ function inspAbrirToken(tk){
   EQ.pendTok=tk; ir('p-equipos');
 }
 /* 📋 2 · lo que haces, por cuándo toca, con «✅ Al día» o «⏳ Falta»; los formatos, debajo */
+/* ══ 18/12/2026 (2) · LAS INSPECCIONES PROGRAMADAS ════════════════════════════════════════════════════════════════
+   Marcelo: «dale la opción de hacer inspecciones programadas (del Excel de programa anual de inspecciones), o sea su
+   formato y que esté digital, y que siempre les pida fotos (2, 4, 6 fotos, depende del usuario)».
+   El programa anual de inspecciones se arma en la web («Programas del año»; también se pega del Excel). Aquí, arriba de
+   los formatos: las que tocan ESTE mes, cada una con su estado. Al tocarla se abre su formato —el del catálogo con el
+   mismo nombre, o uno propio de la empresa; si no hay, una inspección de hallazgos con su nombre— y no se guarda sin las
+   fotos que el programa pide (2, 4 o 6, lo elige quien arma el programa). Al guardarse, el programa la cuenta sola. */
+var LS_INSP_PROG='sstc_insp_prog_', IPROG={ emp:'', t:0, d:null, pide:null, virt:{} };
+function _ipNrm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^\s*(check ?list|inspeccion(es)?|inspecc?ion)\s+(de(l)?\s+|a\s+(la|los|las)\s+)?/,'').replace(/[^a-z0-9]+/g,' ').trim(); }
+function inspProgDe(){
+  var e=(typeof empActiva==='function') ? empActiva() : null; if(!e || !e.id) return null;
+  if(IPROG.emp!==e.id){ IPROG.emp=e.id; IPROG.d=leer(LS_INSP_PROG+e.id, null); IPROG.t=0; }
+  return IPROG.d;
+}
+function inspProgTraer(){
+  var e=(typeof empActiva==='function') ? empActiva() : null;
+  if(!e || !e.id || !(typeof hayCuenta==='function' && hayCuenta())) return Promise.resolve(null);
+  inspProgDe();
+  if(IPROG.pide) return IPROG.pide;
+  if(IPROG.t && Date.now()-IPROG.t<5*60e3) return Promise.resolve(IPROG.d);
+  var anio=hoyISO().slice(0, 4), eid=e.id;
+  IPROG.pide=sbGet('sst_doc?empresa=eq.'+encodeURIComponent(eid)+'&hoja=eq.ges-prog&select=nota,creado&order=creado.desc&limit=60').then(function(rows){
+    var d=null;
+    (rows||[]).forEach(function(r){ if(d) return; var o=r.nota; if(typeof o==='string'){ try{ o=JSON.parse(o); }catch(_j){ o=null; } }
+      if(o && o.k==='prog' && o.tipo==='insp' && String(o.anio)===anio && Array.isArray(o.items)) d=o; });
+    var x=d ? { anio:anio, cod:d.cod||'', items:d.items.filter(function(it){ return it && !it.ref && String(it.n||'').trim(); })
+                 .map(function(it){ return { id:String(it.id||''), n:String(it.n).trim(), fr:it.fr||'', resp:it.resp||'', fo:(['2','4','6'].indexOf(String(it.fo))>=0 ? +it.fo : 2), m:Array.isArray(it.m) ? it.m : [] }; }) } : { anio:anio, items:[] };
+    IPROG.d=x; IPROG.t=Date.now(); IPROG.pide=null; if(IPROG.emp===eid) guardar(LS_INSP_PROG+eid, x);
+    return x;
+  }, function(){ IPROG.pide=null; return IPROG.d; });
+  return IPROG.pide;
+}
+/* las que tocan este mes, con su estado (hecha si hay una guardada este mes con su nombre o su formato) */
+function inspProgDelMes(){
+  var d=inspProgDe(); if(!d || !d.items || d.anio!==hoyISO().slice(0, 4)) return [];
+  var mes=+hoyISO().slice(5, 7)-1, ym=hoyISO().slice(0, 7), hechas=inspecGuardadas().filter(function(r){ return String(r.fecha||'').slice(0, 7)===ym; });
+  return d.items.filter(function(it){ return (+it.m[mes]||0)>=1; }).map(function(it){
+    var k=_ipNrm(it.n), F=inspProgFormato(it);
+    var n=hechas.filter(function(r){ return r.prog===it.id || _ipNrm(r.nombre)===k || (F && r.k===F.k && !/^prog-/.test(F.k)); }).length;
+    return { it:it, hechas:n, F:F };
+  });
+}
+/* su formato: el del catálogo (cualquier sector) o el propio con el mismo nombre */
+function inspProgFormato(it){
+  var k=_ipNrm(it.n), sec=sectorInspec(), r=null;
+  var mira=function(s){ ((INSP_CAT[s]||{}).i||[]).forEach(function(t){ if(!r && _ipNrm(t.n)===k) r={ sec:s, k:t.k, n:t.n }; }); };
+  mira(sec); if(!r) Object.keys(INSP_CAT).forEach(function(s){ if(s!==sec) mira(s); });
+  if(!r && typeof inspPropias==='function') inspPropias().forEach(function(x){ if(!r && _ipNrm(x.n)===k) r={ sec:sec, k:x.k, n:x.n, propio:true }; });
+  return r;
+}
+function _inspProgHTML(){
+  var d=inspProgDe();
+  if(!d && typeof hayCuenta==='function' && hayCuenta()) return '<div id="ins-prog"></div>';
+  var L=inspProgDelMes(), mesN=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'][+hoyISO().slice(5, 7)-1];
+  if(!L.length){
+    return '<div id="ins-prog"><p class="sub" style="margin:2px 2px 12px;font-size:12.5px">📅 '+(d && d.items && d.items.length ? 'El programa de inspecciones no tiene nada para '+mesN+'.' : 'Sin programa de inspecciones '+hoyISO().slice(0, 4)+': se arma en la web, en «Programas del año» (también se pega del Excel), y las de cada mes salen aquí.')+'</p></div>';
+  }
+  var hechas=L.filter(function(x){ return x.hechas>0; }).length;
+  return '<div id="ins-prog" class="caja vidrio" style="padding:12px 14px;margin:0 0 14px"><div class="sec-tit" style="margin:0 0 4px">📅 <span>Programadas de '+mesN+'</span> · <span data-sin-trad>'+hechas+'/'+L.length+'</span></div>'+
+    '<p class="sub" style="margin:0 0 8px;font-size:12.5px">Del programa anual de inspecciones. Cada una pide sus fotos; al guardarla, el programa la cuenta sola.</p>'+
+    L.map(function(x){
+      var it=x.it, ok=x.hechas>0;
+      return '<button type="button" class="tarj vidrio" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:6px 0 0" onclick="inspProgAbrir(\''+escA(it.id)+'\')">'+
+        '<span style="font-size:20px">'+(ok ? '✅' : '⏳')+'</span><span style="flex:1;min-width:0"><b>'+esc(it.n)+'</b><small style="display:block;color:var(--gris)">'+
+        esc([FREQ_N[it.fr]||'', '📷 '+it.fo+' fotos', it.resp ? 'Resp.: '+it.resp : '', x.F ? '' : 'formato de hallazgos'].filter(Boolean).join(' · '))+'</small></span>'+
+        '<span class="sub" style="white-space:nowrap">'+(ok ? (x.hechas>1 ? x.hechas+' hechas' : 'Hecha') : 'Hacer ›')+'</span></button>';
+    }).join('')+'</div>';
+}
+function inspProgRepinta(){ var z=$('ins-prog'); if(z){ var t=document.createElement('div'); t.innerHTML=_inspProgHTML(); z.parentNode.replaceChild(t.firstChild, z); } }
+function inspProgAbrir(id){
+  var d=inspProgDe(), it=null; ((d && d.items)||[]).forEach(function(x){ if(x.id===id) it=x; }); if(!it) return;
+  var F=inspProgFormato(it), k, sec;
+  if(F){ k=F.k; sec=F.sec; }
+  else {
+    /* sin formato con ese nombre: una inspección de hallazgos (cada uno con su foto), con el nombre del programa */
+    k='prog-'+String(it.id).replace(/[^a-zA-Z0-9]/g,'').slice(0, 20); sec=sectorInspec();
+    IPROG.virt[k]={ k:k, n:it.n, f:FREQ_N[it.fr] ? it.fr : 'mensual', base:'Programa anual de inspecciones de la obra', ft:FREQ_N[it.fr]||'', m:'observaciones', prog:true };
+  }
+  abrirInspec(k, sec);
+  if(!INSP || !INSP.t) return;
+  INSP.prog={ id:it.id, n:it.n, fo:it.fo };
+  INSP.pf=[];
+  pintarCuerpoInspec();
+}
+/* las fotos que pide el programa: van arriba del formato */
+function inspProgFotosHTML(){
+  if(!INSP || !INSP.prog) return '';
+  var n=inspProgFotosCuenta(), N=INSP.prog.fo, pf=INSP.pf||[];
+  return '<div class="insp-fe" id="insp-pf" style="border:1.5px solid '+(n>=N ? 'var(--ok)' : 'var(--oro)')+'"><div class="insp-fe-cab"><b>📷 <span>Fotos que pide el programa</span></b> <small data-sin-trad>'+Math.min(n, N)+'/'+N+'</small></div>'+
+    '<p class="sub" style="margin:2px 0 8px;font-size:12.5px">«'+esc(INSP.prog.n)+'» se guarda con <b>'+N+' fotos</b> como mínimo (cuentan también las de cada unidad y las de los hallazgos).</p>'+
+    '<div class="insp-fe-l">'+pf.map(function(f, j){ return '<span class="insp-fe-f"><img src="'+escA(f)+'" alt=""><button type="button" aria-label="Quitar la foto" onclick="inspProgFotoQuitar('+j+')">✕</button></span>'; }).join('')+
+    (pf.length<6 ? '<button type="button" class="insp-fe-mas" onclick="inspProgFotoTomar()">＋ <span>Foto</span></button>' : '')+'</div></div>';
+}
+function inspProgFotosCuenta(){
+  var n=(INSP.pf||[]).length;
+  (INSP.unidades||[]).forEach(function(u){ n+=((u && u.fe)||[]).length; });
+  (INSP.obs||[]).forEach(function(o){ if(o && o.fotoAntes) n++; if(o && o.fotoDespues) n++; });
+  return n;
+}
+function inspProgFotoTomar(){
+  tomarFoto({max:1200, calidad:0.8, titulo:'Foto de la inspección'}).then(function(du){ if(!du || !INSP.prog) return; INSP.pf=INSP.pf||[]; if(INSP.pf.length>=6) return; INSP.pf.push(du); inspProgFotosRepinta(); });
+}
+function inspProgFotoQuitar(j){ (INSP.pf||[]).splice(j, 1); inspProgFotosRepinta(); }
+function inspProgFotosRepinta(){ var z=$('insp-pf'); if(z){ var d=document.createElement('div'); d.innerHTML=inspProgFotosHTML(); z.parentNode.replaceChild(d.firstChild, z); } }
 function _inspTabListas(){
   var sec=sectorInspec(), cat=INSP_CAT[sec], abiertos=hallazgosAbiertos(), hechas=inspecGuardadas();
   var h='<div class="ins-res">'+
@@ -77874,6 +78015,8 @@ function _inspTabListas(){
        '<span>'+(abiertos===1?'observación por levantar':'observaciones por levantar')+'</span></button>'+
      '<button type="button" class="ins-t" id="ins-t-hechas" onclick="ir(\'p-inspec-hechas\')"><b data-sin-trad>'+hechas.length+'</b>'+
        '<span>'+(hechas.length===1?'inspección guardada':'inspecciones guardadas')+'</span></button></div>';
+  /* 18/12/2026 (2) · las programadas del mes, arriba */
+  try{ h+=_inspProgHTML(); setTimeout(function(){ inspProgTraer().then(function(){ inspProgRepinta(); }); }, 0); }catch(_ipr){}
   h+='<div class="cart-busca"><span>🔎</span><input id="ins-q" placeholder="Buscar un formato: andamio, extintor, eléctrico…" '+
      'autocomplete="off" value="'+escA(INSPV.q)+'" oninput="inspBuscar(this.value)"></div>';
   h+='<div id="ins-lista">'+_inspListaHTML()+'</div>';
@@ -78397,9 +78540,10 @@ function abrirInspec(k, secForzado){
 }
 function pintarCuerpoInspec(){
   var t=INSP.t, modo=modoDe(t), c=$('insp-items'); if(!c) return;
-  if(modo==='observaciones'){ c.innerHTML=htmlObservaciones(); inspResumen(); return; }
-  if(modo==='matriz' && INSP.mat){ c.innerHTML=htmlMatrizEpp(); inspResumen(); return; }
-  var h='';
+  var _pf=(typeof inspProgFotosHTML==='function') ? inspProgFotosHTML() : '';
+  if(modo==='observaciones'){ c.innerHTML=_pf+htmlObservaciones(); inspResumen(); return; }
+  if(modo==='matriz' && INSP.mat){ c.innerHTML=_pf+htmlMatrizEpp(); inspResumen(); return; }
+  var h=_pf;
   /* 10/11/2026 · el dibujo con sus partes numeradas, si el formato tiene uno */
   var figK=(typeof figEqDe==='function') ? figEqDe(t.k) : '';
   if(figK) h=figEqHtml(figK);
@@ -79550,8 +79694,15 @@ function guardarInspeccion(exportar){
   /* 14/12/2026 · a una subcontrata: cuál, sí o sí */
   INSP_QUIEN.n = String(($('i-sub')||{}).value||'').replace(/\s+/g,' ').trim().slice(0, 120);
   if(INSP_QUIEN.t==='sub' && INSP_QUIEN.n.length<2){ msg.style.color='var(--mal)'; msg.textContent='Escribe a qué subcontrata inspeccionas.'; try{ $('i-sub').focus(); }catch(_fs){} return; }
+  /* 18/12/2026 (2) · la programada: sin sus fotos no se guarda */
+  if(INSP.prog && inspProgFotosCuenta()<INSP.prog.fo){
+    var _faltan=INSP.prog.fo-inspProgFotosCuenta();
+    msg.style.color='var(--mal)'; msg.textContent='Esta inspección programada pide '+INSP.prog.fo+' fotos: falta'+(_faltan===1?'':'n')+' '+_faltan+'.';
+    var _zp=$('insp-pf'); if(_zp && _zp.scrollIntoView) try{ _zp.scrollIntoView({block:'center', behavior:'smooth'}); }catch(_zs){}
+    return;
+  }
   /* las fotos de evidencia: sin ninguna, se pregunta (una vez) */
-  if(modo!=='observaciones' && modo!=='matriz' && !INSP._sinFotos && !(INSP.unidades||[]).some(function(u){ return u && u.fe && u.fe.length; })){
+  if(!INSP.prog && modo!=='observaciones' && modo!=='matriz' && !INSP._sinFotos && !(INSP.unidades||[]).some(function(u){ return u && u.fe && u.fe.length; })){
     confirmar('¿Sin fotos de evidencia?', 'Toma hasta 4 fotos de lo que inspeccionaste (en «Fotos de la inspección»): son la prueba de que se hizo.', function(){ INSP._sinFotos=true; guardarInspeccion(exportar); },
       { si:'Guardar sin fotos', no:'Tomar las fotos', icono:'📷', alNo:function(){ var z=document.querySelector('.insp-fe'); if(z && z.scrollIntoView) try{ z.scrollIntoView({block:'center', behavior:'smooth'}); }catch(_z){} } });
     return;
@@ -79571,7 +79722,8 @@ function guardarInspeccion(exportar){
     puntos=EM.puntos; hall=EM.hall;
   } else if(modo==='observaciones'){
     var llenas=INSP.obs.filter(function(o){ return (o.desc||'').trim(); });
-    if(!llenas.length){ msg.style.color='var(--mal)'; msg.textContent='Escribe al menos una observación.'; return; }
+    /* 18/12/2026 (2) · la programada puede salir sin hallazgos (todo conforme): sus fotos son la prueba */
+    if(!llenas.length && !INSP.prog){ msg.style.color='var(--mal)'; msg.textContent='Escribe al menos una observación.'; return; }
     var sinFoto=llenas.filter(function(o){ return !o.fotoAntes; });
     if(sinFoto.length){ msg.style.color='var(--mal)'; msg.textContent='Falta la foto del antes en '+sinFoto.length+' observación'+(sinFoto.length===1?'':'es')+': sin foto no prueba nada.'; return; }
     llenas.forEach(function(o){
@@ -79640,9 +79792,17 @@ function guardarInspeccion(exportar){
     fe:(modo==='observaciones' || modo==='matriz') ? [] : INSP.unidades.map(function(u,ui){ return { u:etiquetaUnidad(t,u,ui), f:(u.fe||[]).slice(0, INSP_FE_MAX) }; }).filter(function(x){ return x.f.length; }),
     autoriza:INSP.autoriza,
     puntos:puntos, hallazgos:hall,
+    /* 18/12/2026 (2) · de qué actividad del programa anual sale */
+    prog:(INSP.prog && INSP.prog.id) || undefined,
     resultado: hall.length? 'observado':'conforme', subido:false
   };
   if(EM){ reg.matriz=EM.matriz; reg.unidades=EM.unidades; }
+  /* 18/12/2026 (2) · las fotos del programa van con las de evidencia; y si el formato tiene otro nombre, el registro lleva
+     el del programa (así el programa la cuenta sola en la web) */
+  if(INSP.prog){
+    if(INSP.pf && INSP.pf.length) reg.fe.push({ u:'Fotos de la inspección', f:INSP.pf.slice(0, 6) });
+    if(_ipNrm(reg.nombre)!==_ipNrm(INSP.prog.n)){ reg.formatoN=reg.nombre; reg.nombre=INSP.prog.n; }
+  }
   /* 11/11/2026 · liberada en el acto (las tres firmas aquí): cuándo */
   if(inspLiberada(reg)) reg.libFecha=reg.fecha+' '+reg.hora;
   if(reg.quien.t==='sub'){ try{ var _ls=(leer(LS_INSP_SUBS, [])||[]).filter(function(n){ return String(n).toLowerCase()!==reg.quien.n.toLowerCase(); }); _ls.unshift(reg.quien.n); guardar(LS_INSP_SUBS, _ls.slice(0, 40)); }catch(_ls){} }
@@ -79782,6 +79942,8 @@ function inspItemsConFe(reg){
   (reg.fe||[]).forEach(function(x){
     var ok=(x.f||[]).filter(function(f){ return /^https:\/\//.test(String(f)); }); if(!ok.length) return;
     for(var i=0;i<P.length;i++) if((P[i].u||'')===(x.u||'')){ P[i].fe=ok; return; }
+    /* 18/12/2026 (2) · las fotos de la programada (no son de una unidad): con el primer punto, o en una fila propia */
+    if(P.length) P[0].fe=(P[0].fe||[]).concat(ok); else P.push({ b:'', t:'Fotos de la inspección', e:'', u:x.u||'', fe:ok });
   });
   return P;
 }
@@ -103976,7 +104138,11 @@ function pintarSalida(){
        '<p class="sub" style="margin:0 0 10px">Una empresa sin líder es una empresa a la que nadie puede '+
        'invitar gente, ni renovar el plan, ni recuperar el acceso. Primero pasa el mando a alguien '+
        'de tu equipo; después sales.</p>'+
-       '<button class="btn" style="margin:0" onclick="abrirTraspasarMando()">Pasarle el mando a otro</button></div>';
+       '<button class="btn" style="margin:0" onclick="abrirTraspasarMando()">Pasarle el mando a otro</button>'+
+       /* 18/12/2026 · Marcelo: «solo era yo en SST, no hay a quién pasarle la posta». Entonces la empresa queda en
+          custodia: sales; quien la retome pide el acceso y OBRASST lo confirma con la empresa (18/12 (2): ya sin clave) */
+       '<button class="btn sec" style="margin:10px 0 0" onclick="salCustodia()">No hay nadie más: dejar la empresa en custodia</button></div>';
+    if(SAL.custodia) h+=_salCustodiaHTML(e);
     c.innerHTML=h; return;
   }
 
@@ -104086,6 +104252,80 @@ function salBorrarLoLocal(codigo, idsTrab){
 /* ── la constancia ────────────────────────────────────────────────── */
 function _salN(x){ return (x==null)?0:Number(x)||0; }
 
+/* ── la empresa en custodia (18/12/2026) ───────────────────────────────
+   El último responsable sale sin dejar a nadie: nada se borra, el plan sigue hasta su fecha y nadie entra solo con el
+   código de la obra. (18/12 (2): ya sin clave: el nuevo responsable pide el acceso y OBRASST lo aprueba en la Consola.) El acta queda; el nuevo
+   responsable entra con el código de la obra + esa clave y queda como líder. Si la clave se pierde, la empresa la pide a
+   OBRASST con una carta de su representante legal. */
+function salCustodia(){ SAL.custodia=true; pintarSalida(); setTimeout(function(){ var x=$('salc-ent'); if(x) x.focus(); }, 60); }
+function _salCustodiaHTML(e){
+  return '<div class="caja vidrio" style="padding:15px;margin-top:14px">'+
+    '<div class="sec-tit" style="margin:0 0 8px">Dejar '+esc(e.nombre||'la empresa')+' en custodia</div>'+
+    '<ul class="sal-check">'+
+      '<li>No se borra nada: trabajadores, capacitaciones, registros y documentos se quedan con la empresa.</li>'+
+      '<li>El plan sigue hasta su fecha. Mientras nadie la tome, nadie entra solo con el código de la obra.</li>'+
+      '<li>Quien tome la posta escribe el <b>código de la obra</b> y deja sus datos: a OBRASST le llega el aviso, verifica con la empresa que es su nuevo responsable y le da el acceso como líder.</li>'+
+      '<li>Te llevas un acta en PDF para dejar constancia ante la empresa.</li>'+
+    '</ul>'+
+    '<label for="salc-ent" style="margin-top:12px">¿A quién de la empresa le avisas? <small style="font-weight:400;color:var(--gris)">(si quieres: nombre y cargo)</small></label>'+
+    '<input id="salc-ent" maxlength="120" placeholder="Ej.: Gerencia de obra · Jefe de RR. HH." autocomplete="off">'+
+    '<label for="salc-cod" style="margin-top:10px">Escribe el código de la obra para confirmar</label>'+
+    '<input id="salc-cod" placeholder="'+esc(e.codigo||'')+'" autocapitalize="characters" autocomplete="off">'+
+    '<p class="sub" id="salc-msg" style="margin:8px 0 0;min-height:18px"></p>'+
+    '<button class="btn peligro" style="margin:10px 0 0" onclick="salCustodiaHacer()">Dejarla en custodia y salir</button>'+
+    '<button class="btn sec" style="margin:8px 0 0" onclick="SAL.custodia=false;pintarSalida()">Mejor no</button></div>';
+}
+function salCustodiaHacer(){
+  if(SAL.yendo) return;
+  var e=SAL.emp||{}, msg=$('salc-msg');
+  var cod=String(($('salc-cod')||{}).value||'').trim(), ent=String(($('salc-ent')||{}).value||'').trim();
+  function mal(t){ if(msg){ msg.style.color='var(--mal)'; msg.textContent=t; } SAL.yendo=false; }
+  if(cod.replace(/-/g,'').toUpperCase() !== String(e.codigo||'').replace(/-/g,'').toUpperCase()){ mal('Ese no es el código de esta obra.'); return; }
+  SAL.yendo=true; if(msg){ msg.style.color='var(--gris)'; msg.textContent='Dejándola en custodia…'; }
+  var ids=[]; try{ (JSON.parse(localStorage.getItem('sstc_trab_'+e.codigo)||'[]')||[]).forEach(function(t){ if(t && t.id) ids.push(t.id); }); }catch(_i){}
+  sbRpc('sst_dejar_en_custodia', {p_emp:e.id, p_confirmo:cod, p_entrega:ent||null}).then(function(r){
+    if(!r || r.ok!==true){
+      var k=(r&&r.error)||'';
+      if(k==='hay_equipo'){ mal('Todavía hay '+(r.n||1)+' persona'+((r.n||1)===1?'':'s')+' de tu equipo en la empresa: pásale el mando a una de ellas.'); return; }
+      if(k==='codigo_no_coincide'){ mal('Ese no es el código de esta obra.'); return; }
+      if(k==='no_eres_lider'){ mal('Solo el líder puede dejarla en custodia.'); return; }
+      mal('No se pudo'+(k?' ('+k+')':'')+'. Inténtalo otra vez.'); return;
+    }
+    SAL.res=r; SAL.custodiaRes=r;
+    salBorrarLoLocal(e.codigo, ids);
+    try{ MIS_EMP=(MIS_EMP||[]).filter(function(x){ return String(x.id)!==String(e.id); }); }catch(_f){}
+    var act=empActiva();
+    if(act && act.codigo===e.codigo){ try{ cerrarSesion(); }catch(_c){} HIST=[]; try{ localStorage.removeItem(LS_PLAN); }catch(_p){} ROL='emp'; try{ guardar(LS_ROL,'emp'); }catch(_r){} }
+    SAL.paso='listo'; SAL.yendo=false; pintarSalida();
+    try{ cargarMisEmpresas(); }catch(_m){}
+  }).catch(function(err){
+    if(err===404 || String(err).indexOf('404')>=0){ mal('El servidor todavía no tiene la custodia. No se borró nada.'); return; }
+    mal('No hubo respuesta del servidor. Revisa la señal e inténtalo otra vez. No se borró nada.');
+  });
+}
+/* el acta de entrega: la clave, cómo se usa y qué hacer si se pierde */
+function salActaPDF(){
+  var r=SAL.custodiaRes||{}; if(!r.custodia && !r.clave) return;
+  if(typeof jspdf==='undefined' || !jspdf.jsPDF){ aviso('No se pudo armar el PDF','Inténtalo otra vez con señal.','📄'); return; }
+  var arma=function(){
+    var doc=new jspdf.jsPDF({unit:'pt', format:'a4'}), W=595, M=56, y=70;
+    doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.text('ACTA DE ENTREGA DE LA CUENTA OBRASST', W/2, y, {align:'center'}); y+=26;
+    doc.setFont('helvetica','normal'); doc.setFontSize(10.5);
+    var L=[['Empresa', r.empresa||''], ['RUC', r.ruc||'—'], ['Código de la obra', r.codigo||''], ['Fecha', fechaLarga(String(r.desde||'').slice(0,10)||hoyISO())], ['Se entrega a', r.entregado_a||'__________________________________']];
+    L.forEach(function(x){ doc.setFont('helvetica','bold'); doc.text(x[0]+':', M, y); doc.setFont('helvetica','normal'); doc.text(String(x[1]), M+130, y); y+=18; });
+    y+=14; doc.setFont('helvetica','normal'); doc.setFontSize(10.5);
+    var tx='El responsable de SST que firma dejó la cuenta de la empresa en OBRASST en custodia porque no quedaba nadie más de su equipo. '+
+      'No se borró ningún registro: trabajadores, capacitaciones, inspecciones, accidentes y documentos siguen guardados con la empresa, y el plan sigue vigente hasta su fecha.\n\n'+
+      'Para retomarla, la persona que la empresa designe: 1) descarga OBRASST (obrasstapp.com) y crea su cuenta con su correo; 2) en «Entrar a una empresa» escribe el código de la obra; '+
+      '3) la app le pide su nombre, cargo y celular, y le avisa a OBRASST. OBRASST confirma con la empresa que es su nuevo responsable de SST y le da el acceso como líder. Desde ahí puede invitar a su equipo.\n\n'+
+      'Ninguna persona ajena a la empresa puede tomar la cuenta: el acceso lo da OBRASST solo después de confirmarlo con la empresa.';
+    doc.splitTextToSize(tx, W-2*M).forEach(function(l){ doc.text(l, M, y); y+=14; });
+    y+=50; doc.line(M, y, M+200, y); doc.line(W-M-200, y, W-M, y); y+=14; doc.setFontSize(9);
+    doc.text('Entrega (responsable de SST que sale)', M, y); doc.text('Recibe (nombre, cargo y firma)', W-M-200, y);
+    doc.save('Acta de entrega OBRASST - '+String(r.empresa||'empresa').replace(/[\\/:*?"<>|]+/g,'-')+'.pdf');
+  };
+  try{ arma(); }catch(_e){ aviso('No se pudo armar el PDF','Inténtalo otra vez.','📄'); }
+}
 function _salListo(){
   var r=SAL.res||{}, R=(r.resumen&&r.resumen.ok)?r.resumen:null;
   var o=(R&&R.obra)||{};
@@ -104095,6 +104335,11 @@ function _salListo(){
     '<p class="sub">Desde hoy ya no perteneces a esa empresa. Sus registros quedaron completos en su nube, '+
     'y de este celular se borró todo lo suyo.</p>';
 
+  if(r.custodia || r.clave){
+    h+='<div class="sal-freno" style="border-color:var(--oro)"><div class="sal-f-t">🛡️ La empresa quedó en custodia</div>'+
+       '<p class="sub" style="margin:0 0 8px">Nadie puede entrar solo con el código. Cuando la empresa tenga su nuevo responsable de SST, esa persona escribe el código de la obra <b>'+esc(r.codigo||'')+'</b> y deja sus datos: a OBRASST le llega el aviso, lo confirma con la empresa y le da el acceso como líder.</p>'+
+       '<button class="btn" style="margin:12px 0 0" onclick="salActaPDF()">Descargar el acta de entrega (PDF)</button></div>';
+  } else
   h+='<div class="aviso ok" style="margin-top:14px"><b>Al líder le queda anotado que saliste, con la fecha.</b>'+
      '<p class="sub" style="margin:6px 0 0">No se fue nadie sin avisar: la salida es un estado, no un hueco.</p></div>';
 
@@ -121972,8 +122217,11 @@ function _qrTarjeta(op){
        '<div class="qv-nom">'+esc(op.nombre||'—')+'</div>'+
        (op.cargo?('<div class="qv-cargo">'+esc(op.cargo)+'</div>'):'')+
        (op.banda?('<div class="qv-pill">'+op.banda+'</div>'):'')+
+       (op.roles||'')+
      '</div>';
   h+=(op.antes||'');
+  /* 18/12/2026 · las secciones plegadas (QR del trabajador) */
+  if(op.secs) h+='<div class="qv-secs">'+op.secs+'</div>';
   if(op.datos && op.datos.length){
     h+='<div class="qv-tit">Datos</div><dl class="qv-lista">'+op.datos.map(function(d){
       return '<div class="qv-fila"><dt>'+esc(d[0])+'</dt><dd'+(d[2]?(' class="'+d[2]+'"'):'')+'>'+
@@ -122145,6 +122393,118 @@ function _qrCapsBloque(tf){
   }, 0);
   return '<div id="qv-caps-espera" data-id="' + escA(id) + '"><div class="qv-tit">🎓 Capacitaciones dadas</div><div class="qv-lista"><div class="qv-hab"><span class="tx"><small>Buscando sus capacitaciones…</small></span></div></div></div>';
 }
+/* ══ 18/12/2026 · LO QUE SE VE AL ESCANEAR EL QR DEL TRABAJADOR, ORDENADO ══════════════════════════════════════════
+   Marcelo: «nombre, foto, cargo, tipo de sangre; si pertenece al comité, subcomité o brigada de emergencia, colocar,
+   si no, no; sus aptitudes (altura, caliente, izaje…); sus capacitaciones —al tocar, ver su evaluación—; sus
+   amonestaciones —al tocar, el detalle—; y el EPP entregado. Que cada sección sea desplegable, guardada al inicio,
+   con un botón al costado para desplegarla. Excepto nombre, foto, cargo y comité/subcomité/brigada, si pertenece».
+   Arriba, siempre: la foto, el nombre, el cargo, el estado y, solo si lo es, comité / sub-comité / supervisor /
+   brigada. Abajo, cada sección plegada con lo esencial en su cabecera (el grupo sanguíneo se lee sin abrirla).
+   Las amonestaciones solo las ve quien puede ver su ficha (SST o producción de su obra); el EPP y las
+   capacitaciones, quien lo tiene en su personal. */
+var QR_VISTA = { caps:[], n:0 };
+function _qrFilasHTML(filas){
+  if(!filas || !filas.length) return '';
+  return '<div class="qv-lista">' + filas.map(function(f){
+    return '<div class="qv-fila"><span class="et">' + esc(f[0]) + '</span><span class="va' + (f[2] ? (' ' + f[2]) : '') + '">' + esc(f[1] == null || f[1] === '' ? '—' : f[1]) + '</span></div>';
+  }).join('') + '</div>';
+}
+function _qrSec(ic, tit, res, cuerpo, idRes){
+  if(!cuerpo) return '';
+  var id = 'qvs-' + (++QR_VISTA.n);
+  return '<section class="qv-sec"><button type="button" class="qv-sec-cab" aria-expanded="false" aria-controls="' + id + '" onclick="qrSecAlternar(this)">' +
+    '<span class="ic" aria-hidden="true">' + ic + '</span><span class="tx"><b>' + esc(tit) + '</b>' +
+    '<small' + (idRes ? ' id="' + idRes + '"' : '') + '>' + (res || '') + '</small></span><span class="qv-sec-ver">Ver <span aria-hidden="true">▾</span></span></button>' +
+    '<div class="qv-sec-cuerpo" id="' + id + '" hidden>' + cuerpo + '</div></section>';
+}
+function qrSecAlternar(b){
+  var c = document.getElementById(b.getAttribute('aria-controls')), ab = b.getAttribute('aria-expanded') !== 'true';
+  b.setAttribute('aria-expanded', ab ? 'true' : 'false'); if(c) c.hidden = !ab;
+  var v = b.querySelector('.qv-sec-ver'); if(v) v.innerHTML = ab ? 'Ocultar <span aria-hidden="true">▴</span>' : 'Ver <span aria-hidden="true">▾</span>';
+}
+/* comité / sub-comité / supervisor y brigada: chips en la cabecera, solo si lo es */
+function _qrRolesChips(roles, bri){
+  var ch = [];
+  (bri || []).forEach(function(x){ ch.push('<span class="qv-rol bri">🚨 ' + esc(habNombre(x).replace(/^Brigadista · /i, 'Brigada · ')) + '</span>'); });
+  (roles || []).forEach(function(r){ if(r && r[0] !== 'Brigada de emergencia') ch.push('<span class="qv-rol com">🏛️ ' + esc(r[0]) + (r[1] && r[1] !== 'Sí' ? ' · ' + esc(r[1]) : '') + '</span>'); });
+  return ch.length ? '<div class="qv-roles">' + ch.join('') + '</div>' : '';
+}
+function _qrHabFilas(lista){
+  return '<div class="qv-lista">' + lista.map(function(x){
+    var est = habEstado(x);
+    return '<div class="qv-hab"><span class="ic">' + x.ic + '</span><span class="tx"><span>' + esc(habNombre(x)) + '</span>' +
+      (x.vence ? '<small>' + (x.vigente ? 'Al día hasta el ' : 'Venció el ') + esc(_habFecha(x.vence)) + '</small>' : '') +
+      '</span><span class="hab-est ' + est + '">' + HAB_ETQ[est] + '</span></div>';
+  }).join('') + '</div>';
+}
+/* capacitaciones: cada una se toca y abre la evaluación que rindió */
+function qrVerEval(i){ var c = QR_VISTA.caps[i]; if(c) verEvaluacion(c); }
+function _qrCapsRes(l){ if(!l.length) return 'Ninguna todavía'; var ap = l.filter(function(c){ return esTaller(c) || esAprobado(c.resultado); }).length; return l.length + ' tema' + (l.length === 1 ? '' : 's') + ' · ' + ap + ' aprobado' + (ap === 1 ? '' : 's'); }
+function _qrCapsCuerpo(caps, sello){
+  var l = _qrCapsFilas(caps), h = sello || '';
+  QR_VISTA.caps = l;
+  if(caps && caps.copia && typeof capsCopiaNota === 'function') h += '<p class="qv-copia">' + capsCopiaNota(caps.copia) + '</p>';
+  if(!l.length) return h + '<div class="qv-lista"><div class="qv-hab"><span class="ic">🎓</span><span class="tx"><span>Todavía no rinde ninguna en OBRASST</span></span></div></div>';
+  h += '<div class="qv-lista qv-caps">';
+  l.forEach(function(c, i){
+    var tal = esTaller(c), ok = esAprobado(c.resultado), est = tal ? 'cap' : (ok ? 'ok' : 'ven');
+    var hayD = !!(c.detalle && c.detalle.p && c.detalle.p.length);
+    var nota = (!tal && c.puntaje != null && c.total) ? (' · ' + c.puntaje + '/' + c.total) : '';
+    h += '<button type="button" class="qv-hab qv-toca" onclick="qrVerEval(' + i + ')"><span class="ic">' + (tal ? '🛠️' : '🎓') + '</span><span class="tx"><span>' +
+      esc(String(c.tema || '').replace(/^\s*taller\s*:\s*/i, '')) + '</span><small>' + esc(fechaLarga(String(c.fecha || '').slice(0, 10))) + esc(nota) +
+      ' · ' + (tal ? 'ver su constancia' : (hayD ? 'ver su evaluación' : 'ver su constancia')) + '</small></span>' +
+      '<span class="hab-est ' + est + '">' + (tal ? 'Taller' : (ok ? 'Aprobó' : 'No aprobó')) + '</span><span class="ch" aria-hidden="true">›</span></button>';
+  });
+  return h + '</div>';
+}
+function _qrCapsSec(tf, sello){
+  var caps = null;
+  if(tf){ try{ caps = (typeof _pcCapsDe === 'function') ? _pcCapsDe(tf) : null; }catch(_c){ caps = null; } }
+  if(caps !== null && caps !== undefined) return _qrSec('🎓', 'Capacitaciones', _qrCapsRes(_qrCapsFilas(caps)), _qrCapsCuerpo(caps, sello));
+  if(!tf || !tf.id || typeof hayCuenta !== 'function' || !hayCuenta() || typeof cargarCapacitacionesDe !== 'function')
+    return sello ? _qrSec('🎓', 'Capacitaciones', 'Lo que trae su QR', sello) : '';
+  var id = String(tf.id);
+  setTimeout(function(){
+    cargarCapacitacionesDe(id).then(function(c){
+      var cu = document.getElementById('qv-caps-cuerpo'), rs = document.getElementById('qv-caps-res');
+      if(!cu || cu.getAttribute('data-id') !== id) return;
+      if(TF_CAP[id] === undefined){ cu.innerHTML = (sello || '') + '<p class="qv-copia">Sin señal: no se pudieron traer. Se ven en su ficha cuando vuelva.</p>'; if(rs) rs.textContent = 'Sin señal'; return; }
+      cu.innerHTML = _qrCapsCuerpo(c || [], sello); if(rs) rs.textContent = _qrCapsRes(_qrCapsFilas(c || []));
+    });
+  }, 0);
+  return _qrSec('🎓', 'Capacitaciones', 'Buscando…', '<div id="qv-caps-cuerpo" data-id="' + escA(id) + '"><p class="qv-copia">Buscando sus capacitaciones…</p></div>', 'qv-caps-res');
+}
+/* amonestaciones: solo para quien puede ver su ficha; cada una abre su detalle */
+function _qrAmonSec(tf, cod, datos){
+  if(!tf || !tf.id || typeof amonDe !== 'function') return '';
+  try{ if(!_qrFichaPermitida(cod, datos)) return ''; }catch(_p){ return ''; }
+  var am = amonDe(tf.id) || [];
+  if(!am.length) return _qrSec('⚠️', 'Amonestaciones', 'Ninguna', '<div class="qv-lista"><div class="qv-hab"><span class="tx"><span>Ninguna. Que siga así.</span></span></div></div>');
+  var sin = am.filter(function(a){ return amonPendientes(a) > 0; }).length;
+  return _qrSec('⚠️', 'Amonestaciones', am.length + (am.length === 1 ? ' papeleta' : ' papeletas') + (sin ? ' · ' + sin + ' sin firmar del todo' : ' · todas firmadas'), '<div class="qv-lista">' + am.map(function(a){
+    var pend = amonPendientes(a);
+    return '<button type="button" class="qv-hab qv-toca" onclick="verAmon(\'' + escA(a.id) + '\')"><span class="ic">📄</span><span class="tx"><span>' + esc(a.medida || '—') + '</span>' +
+      '<small>' + esc(fechaLarga(a.fecha) || a.fecha || '') + ' · ' + esc(String(a.desc || '').slice(0, 60)) + (String(a.desc || '').length > 60 ? '…' : '') + '</small></span>' +
+      '<span class="hab-est ' + (pend ? 'cap' : 'ok') + '">' + (pend ? 'Falta firmar' : 'Firmada') + '</span><span class="ch" aria-hidden="true">›</span></button>';
+  }).join('') + '</div>');
+}
+/* EPP: lo último de cada tipo, con su fecha */
+function _qrEppSec(tf){
+  if(!tf || !tf.id || typeof kardexDe !== 'function') return '';
+  var k = kardexDe(tf.id) || [], ult = {}, orden = [];
+  k.forEach(function(x){
+    var key = (x.epp || '').trim().toLowerCase(); if(!key) return;
+    if(!ult[key]){ ult[key] = { epp:x.epp, fecha:x.fecha, veces:0 }; orden.push(key); }
+    ult[key].veces++; if(String(x.fecha || '') > String(ult[key].fecha || '')) ult[key].fecha = x.fecha;
+  });
+  if(!orden.length) return _qrSec('🦺', 'EPP entregado', 'Ninguna entrega registrada', '<div class="qv-lista"><div class="qv-hab"><span class="tx"><span>Todavía no tiene ninguna entrega registrada.</span></span></div></div>');
+  orden.sort(function(a, b){ return String(ult[b].fecha || '').localeCompare(String(ult[a].fecha || '')); });
+  var ultima = ult[orden[0]].fecha;
+  return _qrSec('🦺', 'EPP entregado', orden.length + ' tipo' + (orden.length === 1 ? '' : 's') + (ultima ? ' · la última, ' + esc(fechaLarga(ultima) || ultima) : ''),
+    '<div class="qv-lista">' + orden.map(function(key){ var u = ult[key];
+      return '<div class="qv-hab"><span class="ic">🦺</span><span class="tx"><span>' + esc(u.epp) + '</span><small>' + (u.fecha ? esc(fechaLarga(u.fecha) || u.fecha) : 'sin fecha') +
+        (u.veces > 1 ? ' · ' + u.veces + ' entregas' : '') + '</small></span></div>'; }).join('') + '</div>');
+}
 function verificarCred(codigo){
   var cod=String(codigo!=null?codigo:(($('v-cod')||{}).value||'')).trim();
   var out=$('v-resultado');
@@ -122172,18 +122532,18 @@ function verificarCred(codigo){
       /* lo que el QR trae de capacitaciones: en la puerta se ve de un
          vistazo para qué lo prepararon, sin dejar de decir que eso no
          es la habilitación que da la empresa */
-      var _ins=insigDelQR(dt.b), _ex=(typeof pcSelloQRHTML==='function') ? pcSelloQRHTML(dt.k) : '';
-      if(_ins.length){
-        /* 25/09 · brigada y alto riesgo, cada uno en su bloque */
-        _ex=_qrHabBloques(_ins)+_ex;
-      }
-      try{ _ex+=_qrCapsBloque(tf); }catch(_cq){}
+      /* 18/12/2026 · arriba lo que no se pliega (foto, nombre, cargo y, si lo es, comité o brigada); lo demás, en secciones plegadas */
+      var _ins=insigDelQR(dt.b), _sello=(typeof pcSelloQRHTML==='function') ? pcSelloQRHTML(dt.k) : '';
+      var _rolesT=[]; try{ _rolesT=_qrRoles({d:dt.d, n:dt.n, h:[]}, tf); }catch(_r){}
+      var _altoT=_ins.filter(function(x){ return !x.bri; });
+      var _secsT=_qrSec('⚠️', 'Aptitudes · trabajo de alto riesgo', _altoT.length ? _altoT.length + ' · capacitado en' : 'Sin trabajos de alto riesgo',
+          _altoT.length ? _qrHabFilas(_altoT) : '<div class="qv-lista"><div class="qv-hab"><span class="tx"><span>Su QR no trae ninguna capacitación de alto riesgo.</span></span></div></div>') +
+        _qrCapsSec(tf, _sello) + _qrAmonSec(tf, cod, dt) + _qrEppSec(tf) +
+        _qrSec('🪪', 'Sus datos', esc(dt.o || ''), _qrFilasHTML([[((tf && tf.td && typeof docCortoDe==='function') ? docCortoDe(tf) : 'Documento'), dt.d||'—'], ['Obra', dt.o||'—'],
+               ['En tu registro', tf ? ((tf.estatus||'activo').toUpperCase()) : 'No figura', tf ? '' : 'mal']]));
       _QR_FOTO=tf;
       out.innerHTML=_qrTarjeta({clase:'trab', banda:'🪪 QR de trabajador', nombre:dt.n||'', cargo:dt.c||'',
-        datos:[[((tf && tf.td && typeof docCortoDe==='function') ? docCortoDe(tf) : 'Documento'), dt.d||'—'], ['Obra', dt.o||'—'],
-               ['En tu registro', tf ? ((tf.estatus||'activo').toUpperCase()) : 'No figura', tf ? '' : 'mal']]
-               .concat((function(){ try{ return _qrRoles({d:dt.d, n:dt.n, h:[]}, tf); }catch(_r){ return []; } })()),
-        extra:_ex,
+        roles:_qrRolesChips(_rolesT, _ins.filter(function(x){ return x.bri; })), secs:_secsT,
         aviso:'Estos datos salen del celular del <b>propio trabajador</b>, también lo de «capacitado en». Sirven para saber quién es y dónde está, pero <b>no son la credencial de la empresa ni habilitan para nada</b>. Para altura, andamios, izaje o espacios confinados pide la credencial.',
         pie:'Leído sin internet · datos de su propio celular'})+_qrBotonFicha(tf, cod, dt);
       _qrPonerFoto(out);
@@ -122215,32 +122575,28 @@ function verificarCred(codigo){
     var hs=(d.h||[]).filter(function(k){ return !!habilDe(k); }), tf2=_qrFicha(d.d, d.n);
     /* 26/09 · lo de la emergencia va primero: el que escanea un casco
        con prisa busca eso, y a quién llamar, de un toque */
+    /* 18/12/2026 · arriba lo que no se pliega; abajo, cada sección plegada con lo esencial en su cabecera:
+       el grupo sanguíneo se lee sin abrir la de emergencia */
     var _em=[];
     if(d.s) _em.push(['Grupo sanguíneo', d.s, 'sangre']);
-    /* a quién: su nombre; el número va en el botón rojo de abajo */
     if(d.q || d.e) _em.push(['Avisar a', d.q || d.e]);
-    var _emH=_qrGrupo('🚑 En una emergencia', _em);
-    if(d.e) _emH+='<a class="qv-llamar" href="tel:'+escA(_telLimpio(d.e))+'"><span>📞</span> <span>Llamar</span> <span data-sin-trad>'+esc(d.e)+'</span></a>';
-    var extra=(typeof pcSelloQRHTML==='function') ? pcSelloQRHTML(d.k) : '';
-    try{ extra+=_qrCapsBloque(tf2); }catch(_cq){}
-    /* 25/09 · lo que la credencial habilita, en dos bloques: brigada y alto riesgo */
+    var _emC=_qrFilasHTML(_em);
+    if(d.e) _emC+='<a class="qv-llamar" href="tel:'+escA(_telLimpio(d.e))+'"><span>📞</span> <span>Llamar</span> <span data-sin-trad>'+esc(d.e)+'</span></a>';
+    var _sello2=(typeof pcSelloQRHTML==='function') ? pcSelloQRHTML(d.k) : '';
     var _hsL=hs.map(function(k){ var hb=habilDe(k)||{}; return {k:k, ic:hb.ic||'⭐', n:hb.n||k, bri:!!hb.bri, cred:true, vigente:vigente, vence:vence||''}; });
-    extra+=_qrHabBloques(_hsL.filter(function(x){ return x.bri; }));
-    if(_hsL.some(function(x){ return !x.bri; })) extra+=_qrHabBloques(_hsL.filter(function(x){ return !x.bri; }));
-    else extra+='<div class="qv-tit">⚠️ Trabajo de alto riesgo</div><div class="qv-lista">'+
-                '<div class="qv-fila"><span class="va" style="text-align:left;font-weight:500;font-size:14px">'+
-                'Solo trabajo general. Para altura, andamios, izaje, espacios confinados o caliente, <b>no</b>.</span></div></div>';
-    /* brigada, comité, sub-comité o supervisor de SST: van con sus datos,
-       y solo si lo es (la brigada ya va en su bloque de arriba) */
-    var _roles=[]; try{ _roles=_qrRoles(d, tf2).filter(function(r){ return r[0]!=='Brigada de emergencia'; }); }catch(_rl){}
+    var _alto=_hsL.filter(function(x){ return !x.bri; });
+    var _roles=[]; try{ _roles=_qrRoles(d, tf2); }catch(_rl){}
+    var _secs=_qrSec('🚑', 'En una emergencia', d.s ? 'Grupo sanguíneo <b class="qv-sangre-res">'+esc(d.s)+'</b>'+(d.e ? ' · llamar a '+esc(d.q || d.e) : '') : (d.q || d.e ? 'Avisar a '+esc(d.q || d.e) : ''), _emC) +
+      _qrSec('⚠️', 'Aptitudes · trabajo de alto riesgo', _alto.length ? _alto.map(function(x){ return esc(habNombre(x)); }).join(' · ') : 'Solo trabajo general',
+        _alto.length ? _qrHabFilas(_alto) : '<div class="qv-lista"><div class="qv-fila"><span class="va" style="text-align:left;font-weight:500;font-size:14px">Solo trabajo general. Para altura, andamios, izaje, espacios confinados o caliente, <b>no</b>.</span></div></div>') +
+      _qrCapsSec(tf2, _sello2) + _qrAmonSec(tf2, cod, d) + _qrEppSec(tf2) +
+      _qrSec('🪪', 'Sus datos', vigente ? 'Vigente hasta '+esc(fechaV(vence)) : 'Vencida', _qrFilasHTML([[((tf2 && tf2.td && typeof docCortoDe==='function') ? docCortoDe(tf2) : 'Documento'), d.d||'—'], ['Empresa / obra', d.o||'—'],
+             ['Vigente hasta', fechaV(vence), vigente?'':'mal'], ['En tu registro', tf2 ? ((tf2.estatus||'activo').toUpperCase()) : '—']]));
     _QR_FOTO=tf2;
     out.innerHTML=_qrTarjeta({clase:(vigente?'ok':'mal'),
       banda:(vigente?'✅ Habilitado para ingresar':'⛔ Credencial vencida · no dejar pasar'),
-      nombre:d.n||'', cargo:d.c||'', antes:_emH,
-      datos:[[((tf2 && tf2.td && typeof docCortoDe==='function') ? docCortoDe(tf2) : 'Documento'), d.d||'—'], ['Empresa / obra', d.o||'—'],
-             ['Vigente hasta', fechaV(vence), vigente?'':'mal'],
-             ['En tu registro', tf2 ? ((tf2.estatus||'activo').toUpperCase()) : '—']].concat(_roles),
-      extra:extra, aviso:(_fe==='vieja' ? 'Tiene la <b>firma de antes</b>: vale hasta el 26 de noviembre de 2026. Pide a su empresa que la vuelva a imprimir desde OBRASST.' : ''),
+      nombre:d.n||'', cargo:d.c||'', roles:_qrRolesChips(_roles, _hsL.filter(function(x){ return x.bri; })), secs:_secs,
+      aviso:(_fe==='vieja' ? 'Tiene la <b>firma de antes</b>: vale hasta el 26 de noviembre de 2026. Pide a su empresa que la vuelva a imprimir desde OBRASST.' : ''),
       pie:(_fe==='ok' ? 'Verificado sin internet · firma de OBRASST' : 'Verificado sin internet · firma de antes')})+_qrBotonFicha(tf2, cod, d);
     _qrPonerFoto(out);
     /* 28/10/2026 · con cuenta y señal, lo de hoy en la obra (CUMPLE-APP) */
@@ -123118,7 +123474,7 @@ function _idListo(j){
               proyecto: j.proyecto || '',
               /* el área decide qué capacitación programada le toca cuando
                  el supervisor la programa «por lugar» */
-              ar: j.area || '',
+              ar: j.area || '', ub: j.ubicacion || '',
               /* la marca explicita del supervisor. Si no viene, el texto
                  del puesto decide solo (soyAlmacenero lo resuelve). */
               almacenero: j.almacenero === true });
@@ -133403,6 +133759,15 @@ function entrarEmpresaCorreo(){
         m.innerHTML += '<div style="margin-top:9px"><button class="btn sec" style="margin:0" onclick="ir(\'p-acceso\');prepAcceso()">Pedirle acceso de todos modos</button></div>';
         return;
       }
+      /* 18/12/2026 · la empresa quedó en custodia (su último responsable salió sin dejar a nadie): se pide el acceso a OBRASST */
+      if(j && j.motivo==='en_custodia'){
+        m.style.color='var(--texto)'; CUST_COD=j.codigo||cod;
+        m.innerHTML='<b>«'+esc(j.empresa||'Esa empresa')+'» está en custodia</b>: su último responsable de SST salió y no quedó nadie. '+
+          'Deja tus datos: a OBRASST le llega el aviso, lo confirma con la empresa y te da el acceso como líder.'+
+          '<div id="cust-caja" style="margin-top:9px"><p class="sub">Revisando…</p></div>';
+        custPintar();
+        return;
+      }
       m.textContent = (j&&j.motivo==='codigo_no_existe') ? 'Ese código no existe. Revísalo.'
         : (j&&j.motivo==='sin_sesion') ? 'Entra a tu cuenta primero.'
         : 'No se pudo entrar.';
@@ -133416,6 +133781,59 @@ function entrarEmpresaCorreo(){
     refrescarPlan().then(function(){ if(typeof pintarEmpHome==='function') pintarEmpHome(); });
     ir('p-emp-home');
   }).catch(function(err){ m.style.color='var(--mal)'; m.textContent='No se pudo buscar. '+porQue(err); });
+}
+/* 18/12/2026 (2) · Marcelo: «¿cuál es la clave? ¿quién la origina? No tiene sentido… quizás contactarse conmigo, un
+   correo o una notificación, y ya me contacto con la empresa». Sin clave: quien quiere tomar la posta deja su nombre,
+   cargo y celular (el correo es el de su cuenta). A Marcelo le llega el aviso (al celular y al correo, como las fallas),
+   lo confirma con la empresa y lo aprueba en la Consola → queda como líder. */
+var CUST_COD='';
+function custPintar(){
+  var c=$('cust-caja'); if(!c) return;
+  sbRpc('sst_custodia_mi_pedido',{p_cod:CUST_COD}).then(function(r){
+    if(r && r.hay && r.estado==='pendiente'){
+      c.innerHTML='<div class="aviso ok"><b>Tu pedido está enviado</b><p class="sub" style="margin:4px 0 0">Desde el '+esc(fechaLarga(String(r.creado||'').slice(0,10))||'')+'. OBRASST lo está confirmando con la empresa; te escribimos a tu correo o celular. Cuando te den el acceso, toca «Revisar».</p></div>'+
+        '<button class="btn sec" style="margin:9px 0 0" onclick="custRevisar()">Revisar</button>';
+      return;
+    }
+    if(r && r.hay && r.estado==='aprobado'){ custRevisar(); return; }
+    var rech=(r && r.hay && r.estado==='rechazado') ? '<div class="aviso ojo" style="margin-bottom:8px">Tu pedido anterior no se aprobó'+(r.respuesta?': '+esc(r.respuesta):'')+'. Puedes volver a pedirlo.</div>' : '';
+    c.innerHTML=rech+
+      '<label for="cust-nom">Tus nombres y apellidos</label><input id="cust-nom" maxlength="120" autocomplete="name">'+
+      '<label for="cust-car" style="margin-top:8px">Tu cargo en la empresa</label><input id="cust-car" maxlength="80" placeholder="Ej.: Supervisor de SST">'+
+      '<label for="cust-cel" style="margin-top:8px">Tu celular</label><input id="cust-cel" maxlength="30" inputmode="tel" autocomplete="tel">'+
+      '<label for="cust-nota" style="margin-top:8px">Algo más <small style="font-weight:400;color:var(--gris)">(opcional: quién te designó, desde cuándo)</small></label><input id="cust-nota" maxlength="300">'+
+      '<p class="sub" id="cust-msg" style="margin:6px 0 0;min-height:18px"></p>'+
+      '<button class="btn" style="margin:6px 0 0" onclick="custPedir()">Pedir el acceso</button>';
+  }, function(){ c.innerHTML='<p class="sub" style="color:var(--mal)">No hubo respuesta del servidor. Revisa la señal.</p>'; });
+}
+function custPedir(){
+  var m=$('cust-msg'); if(!m) return;
+  var v=function(id){ return String((($(id)||{}).value)||'').trim(); };
+  var n=v('cust-nom'), ca=v('cust-car'), ce=v('cust-cel');
+  m.style.color='var(--mal)';
+  if(n.length<5){ m.textContent='Escribe tus nombres y apellidos.'; return; }
+  if(ca.length<3){ m.textContent='Escribe tu cargo.'; return; }
+  if(ce.replace(/\D/g,'').length<7){ m.textContent='Escribe tu celular.'; return; }
+  m.style.color='var(--gris)'; m.textContent='Enviando…';
+  sbRpc('sst_custodia_pedir',{p_cod:CUST_COD, p_nombre:n, p_cargo:ca, p_cel:ce, p_nota:v('cust-nota')||null}).then(function(r){
+    if(r && r.ok){ custPintar(); return; }
+    m.style.color='var(--mal)';
+    m.textContent=({muy_seguido:'Demasiados intentos seguidos. Espera unos minutos.', no_en_custodia:'Esa empresa ya no está en custodia: vuelve a escribir el código.',
+      falta_nombre:'Escribe tus nombres y apellidos.', falta_cargo:'Escribe tu cargo.', falta_cel:'Escribe tu celular.'})[r&&r.motivo] || 'No se pudo enviar. Inténtalo otra vez.';
+  }, function(err){ m.style.color='var(--mal)'; m.textContent='No se pudo enviar. '+porQue(err); });
+}
+function custRevisar(){
+  sbRpc('sst_custodia_mi_pedido',{p_cod:CUST_COD}).then(function(r){
+    if(!(r && r.hay && r.estado==='aprobado')){ toast('Todavía está en revisión.'); return; }
+    sbRpc('sst_unirme',{p_cod:CUST_COD}).then(function(j){
+      if(!j || !j.ok){ toast('No se pudo abrir la empresa. Inténtalo otra vez.'); return; }
+      abrirSesion(correoCuenta(), {codigo:j.codigo, id:j.id, nombre:j.nombre, rol:'dueno'});
+      ROL_EMP_SERVIDOR='dueno'; ROL='emp'; guardar(LS_ROL,'emp'); HIST=[]; MIS_EMP=[];
+      refrescarPlan().then(function(){ if(typeof pintarEmpHome==='function') pintarEmpHome(); });
+      ir('p-emp-home');
+      aviso('Ya eres el líder','Tomaste la posta de «'+(j.nombre||'la empresa')+'». Todo lo registrado está aquí. Invita a tu equipo desde «Obras y equipo».','🛡️');
+    });
+  }, function(){ toast('Sin respuesta del servidor. Revisa la señal.'); });
 }
 // ---- crear la empresa (el servidor genera el código y me deja como dueño) ----
 /* ── LA PRUEBA DE 30 DIAS, SIN PEDIRLE NADA A NADIE ───────────────
@@ -140812,7 +141230,7 @@ window.addEventListener('load', function(){ try{ pintarInstalar(); }catch(e){} }
    18/09/2026 al publicar el arreglo de las notificaciones.
    Los dos se cambian juntos, y `armar.py` lo verifica antes de dejar
    publicar. No se toca uno solo. */
-var SELLO_APP='6d995d3235';
+var SELLO_APP='d3093d4be5';
 var ACT_CADA=6*60*1000;
 var _ACT_LISTA=false, _ACT_PEDIDO=0, _ACT_SELLO_NUEVO='';
 var LS_ACT_RECARGA='sstc_recargada';
