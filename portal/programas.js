@@ -197,6 +197,8 @@ function progLimpio(n){
   d.items=(Array.isArray(n.items) ? n.items : []).map(function(x){
     x=x||{};
     var o={ id:String(x.id||_pgId()), n:String(x.n||''), resp:String(x.resp||''), a:String(x.a||''), h:(x.h==null || x.h==='') ? '' : String(x.h), fr:String(x.fr||''), g:String(x.g||''), obs:String(x.obs||''), m:_pgMeses(x.m) };
+    /* 18/12/2026 (2) · las fotos que la app pide al hacer esta inspección programada (2, 4 o 6) */
+    if(n.tipo==='insp') o.fo=(['2', '4', '6'].indexOf(String(x.fo))>=0) ? String(x.fo) : '2';
     if(x.ref && progTipo(x.ref).k===x.ref && x.ref!=='sst') o.ref=x.ref;
     return o;
   });
@@ -572,7 +574,7 @@ function _pgPatron(fr, desde){
 function _pgfCopia(prev, anio, des){
   var d=progVacio(prev.tipo, anio, des);
   ['cod', 'ver', 'obj', 'alc', 'meta', 'ind', 'pres', 'rec'].forEach(function(c){ if(prev[c]) d[c]=prev[c]; });
-  d.items=(prev.items||[]).map(function(x){ var o={ id:_pgId(), n:x.n, resp:x.resp, a:x.a, h:x.h, fr:x.fr, g:x.g, obs:x.obs, m:x.m.map(function(v){ return v ? 1 : 0; }) }; if(x.ref) o.ref=x.ref; return o; });
+  d.items=(prev.items||[]).map(function(x){ var o={ id:_pgId(), n:x.n, resp:x.resp, a:x.a, h:x.h, fr:x.fr, g:x.g, obs:x.obs, fo:x.fo, m:x.m.map(function(v){ return v ? 1 : 0; }) }; if(x.ref) o.ref=x.ref; return o; });
   if((prev.firmas||[]).length) d.firmas=prev.firmas.map(function(f){ return { rol:f.rol, nombre:f.nombre, cargo:f.cargo }; });
   d.base=prev.base!==false;
   return d;
@@ -689,7 +691,7 @@ function _pgfDatos(){
 function _pgfCols(tipo){
   var M='358px 34px 46px 26px';
   if(tipo==='cap') return { css:'26px minmax(0,2fr) minmax(0,1.1fr) minmax(0,1fr) 56px '+M, cab:['N.º', 'Tema', 'Responsable', 'Dirigido a', 'Horas'], n:'Tema' };
-  if(tipo==='insp') return { css:'26px minmax(0,2fr) minmax(0,1.1fr) 118px '+M, cab:['N.º', 'Qué se inspecciona', 'Responsable', 'Frecuencia'], n:'Qué se inspecciona' };
+  if(tipo==='insp') return { css:'26px minmax(0,2fr) minmax(0,1.1fr) 118px 76px '+M, cab:['N.º', 'Qué se inspecciona', 'Responsable', 'Frecuencia', 'Fotos'], n:'Qué se inspecciona' };
   if(tipo==='sim') return { css:'26px minmax(0,1.4fr) minmax(0,1.6fr) minmax(0,1fr) '+M, cab:['N.º', 'Simulacro', 'Escenario', 'Responsable'], n:'Simulacro' };
   if(tipo==='camp') return { css:'26px minmax(0,1.4fr) minmax(0,1.6fr) minmax(0,1fr) '+M, cab:['N.º', 'Campaña', 'Lema o mensaje', 'Responsable'], n:'Campaña' };
   if(tipo==='mon') return { css:'26px minmax(0,2fr) minmax(0,1.1fr) 118px '+M, cab:['N.º', 'Qué se monitorea', 'Responsable', 'Frecuencia'], n:'Qué se monitorea' };
@@ -730,7 +732,9 @@ function _pgfFilaHTML(it, i){
   else if(t==='cap') h+=inp('n', 'Tema', ' list="pgf-dl-n"')+inp('resp', 'Responsable', ' list="pgf-dl-g"')+inp('a', 'Dirigido a', ' placeholder="Todo el personal"')+
     '<div class="pg-mit">'+et('Horas')+'<input data-k="h" inputmode="decimal" maxlength="5" autocomplete="off" aria-label="Horas, fila '+(i+1)+'" value="'+esc(it.h||'')+'"></div>';
   else if(t==='insp' || t==='mon') h+=inp('n', t==='mon' ? 'Qué se monitorea' : 'Qué se inspecciona', ' list="pgf-dl-n"')+inp('resp', 'Responsable', ' list="pgf-dl-g"')+
-    '<div class="pg-mit">'+et('Frecuencia')+'<select data-k="fr" aria-label="Frecuencia, fila '+(i+1)+'"><option value="">—</option>'+PROG_FREQ.map(function(x){ return '<option value="'+x[0]+'"'+(it.fr===x[0] ? ' selected' : '')+'>'+x[1]+'</option>'; }).join('')+'</select></div>';
+    '<div class="pg-mit">'+et('Frecuencia')+'<select data-k="fr" aria-label="Frecuencia, fila '+(i+1)+'"><option value="">—</option>'+PROG_FREQ.map(function(x){ return '<option value="'+x[0]+'"'+(it.fr===x[0] ? ' selected' : '')+'>'+x[1]+'</option>'; }).join('')+'</select></div>'+
+    /* 18/12/2026 (2) · la inspección programada se hace en la app con su formato, y pide estas fotos sí o sí */
+    (t==='insp' ? '<div class="pg-mit">'+et('Fotos')+'<select data-k="fo" aria-label="Fotos que pide la app, fila '+(i+1)+'" title="Las fotos que la app pide al hacer esta inspección">'+['2', '4', '6'].map(function(v){ return '<option value="'+v+'"'+(String(it.fo||'2')===v ? ' selected' : '')+'>'+v+' fotos</option>'; }).join('')+'</select></div>' : '');
   else h+=inp('n', t==='sim' ? 'Simulacro' : (t==='aud' ? 'Auditoría' : 'Campaña'), ' list="pgf-dl-n"')+inp('a', t==='sim' ? 'Escenario' : (t==='aud' ? 'Alcance' : 'Lema o mensaje'))+inp('resp', 'Responsable', ' list="pgf-dl-g"');
   h+='<div>'+et('Meses · un toque: programado · otro: ejecutado')+'<div class="pg-meses" role="group" aria-label="Los meses de la fila '+(i+1)+'">'+_pgfMesesHTML(it)+'</div></div>'+
      (it.ref ? '<span></span>' : '<button type="button" class="pg-12" data-que="todo" title="Marcar los doce meses (o limpiarlos)" aria-label="Marcar los doce meses de la fila '+(i+1)+'">12</button>')+

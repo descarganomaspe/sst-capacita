@@ -1368,7 +1368,10 @@ var RCAP = (function(){
         if(pa.k === 'trab') return !!p.id && (Array.isArray(pa.v) ? pa.v : []).indexOf(p.id) > -1;
         var quiero = (Array.isArray(pa.v) ? pa.v : []).map(nrm).filter(Boolean);
         if(pa.k === 'puesto') return quiero.indexOf(nrm(p.cargo)) > -1;
-        if(pa.k === 'lugar'){ var fr = situacionEn(p, s.dia).a || p.frente; return quiero.indexOf(nrm(fr)) > -1; }
+        if(pa.k === 'lugar'){
+          /* 18/12/2026 · por frente: por los documentos que guardó quien la programó, o por su frente (ubicación) ese día */
+          if(Array.isArray(pa.docs) && pa.docs.length) return pa.docs.indexOf(docClave(p.dni)) > -1;
+          var fr = ubicacionEn(p, s.dia) || situacionEn(p, s.dia).a || p.frente; return quiero.indexOf(nrm(fr)) > -1; }
         return false;
       });
     }

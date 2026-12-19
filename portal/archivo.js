@@ -556,7 +556,8 @@ function arcPintar(){
   var sub=vis.length+' '+(vis.length===1 ? 'archivo' : 'archivos')+(nE ? ' · '+nE+' '+(nE===1?'escaneo':'escaneos') : '')+(nF ? ' · '+nF+' '+(nF===1?'foto':'fotos')+' de obra' : '');
   var h='<div class="arc-cab"><div><h2>'+(mEsc ? 'Escaneos y fotos de la app' : 'Archivo de la obra')+'</h2><p class="sub" id="arc-cuantos">'+esc(sub)+'</p></div>'+
         '<div class="arc-cab-acc">'+(mEsc ? '' : '<button type="button" class="bt sec chico" id="arc-orden5" title="En cuál de las 5 carpetas de seguridad va cada carpeta">🗂️ Ordenar carpetas</button>')+
-        '<button type="button" class="bt sec chico" onclick="abrirEstudioPdf()">🛠️ Herramientas PDF / Imágenes</button>'+
+        '<button type="button" class="bt sec chico" onclick="abrirEstudioPdf()">📄 Herramientas PDF: dividir, unir, foliar…</button>'+
+        '<button type="button" class="bt sec chico" onclick="if(typeof polIr===\'function\') polIr()">📜 Política de SST</button>'+
         '<button type="button" class="bt chico" id="arc-unir" title="Une PDF y fotos en un solo PDF, en el orden que elijas">⧉ Unir en un PDF</button>'+
         (_arcJefe() ? '<button type="button" class="bt sec chico" id="arc-cfg">⚙ Qué se ve en la web</button>' : '')+'</div></div>';
   h+=_arcFranjaWeb();

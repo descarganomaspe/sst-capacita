@@ -159,115 +159,6 @@
     });
   }
 
-  function _inyectarEstilos(){
-    if(document.getElementById('pdfe-css')) return;
-    var st = document.createElement('style');
-    st.id = 'pdfe-css';
-    st.textContent =
-      '#pdfe-modal,#pdfe-modal *{box-sizing:border-box;font-family:var(--letra,"Plus Jakarta Sans",sans-serif)!important}' +
-      '#pdfe-modal{position:fixed;inset:0;z-index:9950;background:rgba(8,34,47,.72);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(4px)}' +
-      '#pdfe-modal[hidden],#pdfe-ed-ov[hidden],#pdfe-img-ov[hidden]{display:none!important}' +
-      '.pdfe-caja{background:#F8FAFC;color:#08222F;width:min(1320px,98vw);height:min(92vh,940px);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.35);border:1px solid rgba(11,42,58,.15)}' +
-      '.pdfe-cab{background:#fff;padding:12px 18px;border-bottom:1px solid #E2E8F0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}' +
-      '.pdfe-tit{display:flex;align-items:center;gap:10px}' +
-      '.pdfe-sq{width:40px;height:40px;border-radius:30%;background:#fff;border:1px solid rgba(11,42,58,.08);box-shadow:inset 0 2px 6px rgba(0,0,0,.04),0 3px 9px rgba(11,42,58,.09);display:flex;align-items:center;justify-content:center;flex-shrink:0}' +
-      '.pdfe-sq img{width:24px;height:24px;object-fit:contain}' +
-      '.pdfe-bar{background:#fff;padding:10px 18px;border-bottom:1px solid #E2E8F0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}' +
-      '.pdfe-grp{display:flex;align-items:center;gap:6px;padding-right:10px;border-right:1px solid #E2E8F0;flex-wrap:wrap}' +
-      '.pdfe-grp:last-child{border-right:none}' +
-      '.pdfe-btn{border:1px solid rgba(11,42,58,.16);background:#fff;color:#08222F;padding:7px 11px;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}' +
-      '.pdfe-btn:hover{background:#F1F5F9}' +
-      '.pdfe-btn.pri{background:linear-gradient(135deg,#FFC933,#F5B700);border-color:#E0A800;color:#08222F}' +
-      '.pdfe-btn.osc{background:#0B2A3A;border-color:#0B2A3A;color:#fff}' +
-      '.pdfe-btn.pel{background:#FEF2F2;border-color:#FECACA;color:#B91C1C}' +
-      '.pdfe-btn:disabled{opacity:.5;cursor:not-allowed}' +
-      '.pdfe-in{padding:6px 10px;border:1px solid #CBD5E1;border-radius:9px;font-size:12.5px;background:#fff;color:#08222F}' +
-      '.pdfe-body{flex:1;overflow:auto;padding:16px}' +
-      '.pdfe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px}' +
-      '.pdfe-card{background:#fff;border:2px solid #E2E8F0;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;position:relative;transition:border-color .12s,box-shadow .12s}' +
-      '.pdfe-card.sel{border-color:#F5B700;background:#FFFBEB;box-shadow:0 4px 14px rgba(245,183,0,.22)}' +
-      '.pdfe-thumb-wrap{background:#E2E8F0;border-radius:9px;min-height:190px;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;position:relative}' +
-      '.pdfe-thumb-wrap canvas,.pdfe-thumb-wrap img{max-width:100%;max-height:215px;display:block;object-fit:contain}' +
-      '.pdfe-badge-num{position:absolute;top:6px;left:6px;background:rgba(11,42,58,.86);color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px}' +
-      '.pdfe-badge-ed{position:absolute;top:6px;right:6px;background:#FFC933;color:#08222F;font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:999px}' +
-      '.pdfe-card-ops{display:flex;flex-wrap:wrap;gap:4px;justify-content:space-between}' +
-      '.pdfe-mini{border:1px solid #CBD5E1;background:#fff;color:#08222F;border-radius:7px;padding:4px 6px;font-size:11px;font-weight:700;cursor:pointer;flex:1;min-width:28px;text-align:center}' +
-      '.pdfe-mini:hover{background:#F1F5F9}' +
-      '.pdfe-foot{background:#fff;border-top:1px solid #E2E8F0;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px}' +
-      '#pdfe-ed-ov,#pdfe-img-ov{position:fixed;inset:0;z-index:9980;background:rgba(8,34,47,.82);display:flex;align-items:center;justify-content:center;padding:14px}' +
-      '.pdfe-ed-box{background:#fff;width:min(1080px,96vw);height:min(90vh,860px);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}' +
-      '.pdfe-ed-main{flex:1;display:grid;grid-template-columns:1fr 290px;overflow:hidden}' +
-      '@media(max-width:860px){.pdfe-ed-main{grid-template-columns:1fr}}' +
-      '.pdfe-ed-stage{background:#CBD5E1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:18px}' +
-      '.pdfe-canvas-wrap{position:relative;display:inline-block;box-shadow:0 8px 28px rgba(0,0,0,.25);background:#fff;cursor:crosshair}' +
-      '.pdfe-ed-side{border-left:1px solid #E2E8F0;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px;background:#F8FAFC}';
-    document.head.appendChild(st);
-  }
-
-  function _crearModalDOM(){
-    var ex = document.getElementById('pdfe-modal');
-    if(ex) return ex;
-    var dv = document.createElement('div');
-    dv.id = 'pdfe-modal';
-    dv.hidden = true;
-    var icPdf = (typeof i3dImg === 'function') ? i3dImg('page_facing_up') : '📄';
-    dv.innerHTML =
-      '<div class="pdfe-caja">' +
-        '<div class="pdfe-cab">' +
-          '<div class="pdfe-tit">' +
-            '<div class="pdfe-sq">' + icPdf + '</div>' +
-            '<div><b id="pdfe-tit-nom" style="font-size:15.5px">Estudio PDF · Documentos de Obra</b>' +
-            '<div id="pdfe-sub" style="font-size:12px;color:#64748B">Divide, inserta, extrae, edita o convierte PDFs e imágenes sin salir de Documentos.</div></div>' +
-          '</div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-            '<button type="button" class="pdfe-btn" data-pe="abrir-local">📂 Cargar PDF</button>' +
-            '<button type="button" class="pdfe-btn" data-pe="abrir-imgs">🖼️ Imágenes → PDF</button>' +
-            '<button type="button" class="pdfe-btn" data-pe="deshacer">↩ Deshacer</button>' +
-            '<button type="button" class="pdfe-btn osc" data-pe="guardar-doc">☁️ Guardar en Documentos</button>' +
-            '<button type="button" class="pdfe-btn pel" data-pe="cerrar">✕ Cerrar</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="pdfe-bar">' +
-          '<div class="pdfe-grp">' +
-            '<button type="button" class="pdfe-btn" data-pe="sel-todas">✓ Todas</button>' +
-            '<button type="button" class="pdfe-btn" data-pe="sel-ninguna">☐ Ninguna</button>' +
-            '<button type="button" class="pdfe-btn" data-pe="sel-invertir">⇄ Invertir</button>' +
-            '<input type="text" id="pdfe-rangos" class="pdfe-in" style="width:155px" placeholder="Ej: 1, 3, 5-12">' +
-            '<button type="button" class="pdfe-btn" data-pe="sel-rango">Marcar #</button>' +
-          '</div>' +
-          '<div class="pdfe-grp">' +
-            '<button type="button" class="pdfe-btn pri" data-pe="dividir-zip">✂️ Dividir 1x1 (ZIP)</button>' +
-            '<button type="button" class="pdfe-btn" data-pe="extraer-sin">📤 Extraer sin modificar</button>' +
-            '<button type="button" class="pdfe-btn" data-pe="extraer-mod">✂️ Extraer y quitar del PDF</button>' +
-            '<button type="button" class="pdfe-btn" data-pe="descargar-todo">⬇️ Descargar PDF actual</button>' +
-          '</div>' +
-          '<div class="pdfe-grp">' +
-            '<span style="font-size:12px;font-weight:700">Insertar PDF</span>' +
-            '<select id="pdfe-ins-donde" class="pdfe-in"><option value="despues">Después de pág.</option><option value="antes">Antes de pág.</option></select>' +
-            '<input type="number" id="pdfe-ins-pag" class="pdfe-in" style="width:68px" min="1" value="1">' +
-            '<button type="button" class="pdfe-btn" data-pe="insertar-pdf">➕ Añadir PDF</button>' +
-          '</div>' +
-          '<div class="pdfe-grp">' +
-            '<button type="button" class="pdfe-btn" data-pe="pdf-a-imgs">🖼️ PDF → Imágenes</button>' +
-            '<button type="button" class="pdfe-btn pel" data-pe="borrar-sel">🗑️ Quitar marcadas</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="pdfe-body" id="pdfe-body"></div>' +
-        '<div class="pdfe-foot">' +
-          '<span id="pdfe-estado" style="font-weight:700">Listo. Carga un PDF o abre uno desde Documentos.</span>' +
-          '<span id="pdfe-conteo" style="color:#475569">0 páginas · 0 marcadas</span>' +
-        '</div>' +
-        '<input type="file" id="pdfe-file-base" accept="application/pdf" hidden>' +
-        '<input type="file" id="pdfe-file-ins" accept="application/pdf" hidden>' +
-      '</div>' +
-      '<div id="pdfe-ed-ov" hidden></div>' +
-      '<div id="pdfe-img-ov" hidden></div>';
-
-    document.body.appendChild(dv);
-    _enlazarEventosModal(dv);
-    return dv;
-  }
-
   function _parsearRangos(txt, maxPag){
     var res = {};
     String(txt || '').split(',').forEach(function(part){
@@ -316,11 +207,12 @@
           ST.nombre = nombre || 'documento.pdf';
           ST.paginas = nuevas;
           ST.historial = [];
+          if(typeof UTW === 'object' && UTW) UTW.fol = null;   /* el folio se pone al PDF recién abierto */
           _aviso('PDF listo: ' + nuevas.length + ' páginas cargadas.', 'ok');
         }
         var tn = document.getElementById('pdfe-tit-nom');
-        if(tn) tn.textContent = 'Estudio PDF · ' + ST.nombre;
-        _pintarGrid();
+        if(tn) tn.textContent = ST.nombre + ' · ' + ST.paginas.length + ' páginas';
+        _pintarCinta(); _pintarCuerpo();
       });
     }).catch(function(err){
       _aviso('No se pudo abrir el PDF: ' + (err && err.message ? err.message : err), 'mal');
@@ -339,41 +231,44 @@
   function _pintarGrid(){
     var body = document.getElementById('pdfe-body');
     if(!body) return;
+    if(['org', 'div', 'edit', 'conv'].indexOf(ST.tab) < 0){ _pintarCuerpo(); return; }
     _actualizarConteo();
     ST.colaRender = [];
     if(!ST.paginas.length){
-      body.innerHTML =
-        '<div style="text-align:center;padding:60px 20px;color:#475569">' +
-          '<b style="font-size:16px;color:#08222F">Aún no hay un PDF cargado</b>' +
-          '<p style="margin:8px 0 18px">Toca <b>«Cargar PDF»</b> para trabajar un documento (incluso de 100+ hojas) o <b>«Imágenes → PDF»</b> para armar uno desde fotos.</p>' +
-        '</div>';
+      body.innerHTML = _dropHTML(ST.tab === 'div' ? 'Arrastra aquí el PDF que vas a dividir' : 'Arrastra aquí tu PDF desde el escritorio o una carpeta',
+        'o haz clic para elegirlo · aparecen sus páginas al instante');
       return;
     }
-    var h = '<div class="pdfe-grid">';
+    var ayuda = { org: 'Arrastra una página para cambiarla de lugar. Tócala para marcarla.', div: 'Toca las páginas que quieres extraer: se marcan y su número aparece arriba.',
+      edit: 'Toca la página que vas a editar.', conv: 'Marca las páginas a convertir; si no marcas ninguna, se convierten todas.' }[ST.tab] || '';
+    var h = '<p style="margin:0 2px 10px;font-size:12.5px;color:#5B6B76">' + ayuda + '</p><div class="pdfe-grid" id="pdfe-grid">';
     ST.paginas.forEach(function(pg, i){
       var nOps = (pg.ops || []).length + (pg.aplanadaDataUrl ? 1 : 0);
-      h += '<div class="pdfe-card' + (pg.sel ? ' sel' : '') + '" data-idx="' + i + '">' +
-        '<div class="pdfe-thumb-wrap" data-pe="toggle-sel" data-idx="' + i + '">' +
-          '<span class="pdfe-badge-num">Pág. ' + (i + 1) + '</span>' +
+      h += '<div class="pdfe-card' + (pg.sel ? ' sel' : '') + '" data-idx="' + i + '"' + (ST.tab === 'org' ? ' draggable="true"' : '') + '>' +
+        '<div class="pdfe-thumb-wrap" data-pe="toggle-sel" data-idx="' + i + '" title="' + (ST.tab === 'edit' ? 'Editar esta página' : 'Marcar o desmarcar') + '">' +
+          '<span class="pdfe-badge-num">' + (i + 1) + '</span>' +
           (nOps ? '<span class="pdfe-badge-ed">✏️ ' + nOps + '</span>' : '') +
           (pg.aplanadaDataUrl
-            ? '<img src="' + pg.aplanadaDataUrl + '" alt="Pág. ' + (i + 1) + '">'
+            ? '<img src="' + pg.aplanadaDataUrl + '" alt="Página ' + (i + 1) + '">'
             : '<canvas id="pdfe-cv-' + pg.uid + '" width="160" height="210"></canvas>') +
+          (ST.tab !== 'edit' ? '<span class="pdfe-chk" aria-hidden="true">' + (pg.sel ? '✓' : '') + '</span>' : '') +
         '</div>' +
+        (ST.tab === 'org' ?
         '<div class="pdfe-card-ops">' +
-          '<button type="button" class="pdfe-mini" data-pe="editar-pag" data-idx="' + i + '" title="Editar texto, firma, tapar">✏️ Editar</button>' +
-          '<button type="button" class="pdfe-mini" data-pe="copiar-img" data-idx="' + i + '" title="Copiar hoja como imagen">📋 Img</button>' +
-          '<button type="button" class="pdfe-mini" data-pe="rotar" data-idx="' + i + '" title="Rotar 90°">↻</button>' +
-          '<button type="button" class="pdfe-mini" data-pe="duplicar" data-idx="' + i + '" title="Duplicar hoja">⧉</button>' +
-          '<button type="button" class="pdfe-mini" data-pe="mover-izq" data-idx="' + i + '" title="Mover atrás">◀</button>' +
-          '<button type="button" class="pdfe-mini" data-pe="mover-der" data-idx="' + i + '" title="Mover adelante">▶</button>' +
-          '<button type="button" class="pdfe-mini" data-pe="borrar-uno" data-idx="' + i + '" title="Eliminar hoja" style="color:#B91C1C">✕</button>' +
-        '</div>' +
+          '<button type="button" class="pdfe-mini" data-pe="mover-izq" data-idx="' + i + '" title="Mover antes" aria-label="Mover antes">◀</button>' +
+          '<button type="button" class="pdfe-mini" data-pe="rotar" data-idx="' + i + '" title="Girar 90°" aria-label="Girar">↻</button>' +
+          '<button type="button" class="pdfe-mini" data-pe="duplicar" data-idx="' + i + '" title="Duplicar" aria-label="Duplicar">⧉</button>' +
+          '<button type="button" class="pdfe-mini" data-pe="borrar-uno" data-idx="' + i + '" title="Quitar" aria-label="Quitar" style="color:#B91C1C">✕</button>' +
+          '<button type="button" class="pdfe-mini" data-pe="mover-der" data-idx="' + i + '" title="Mover después" aria-label="Mover después">▶</button>' +
+        '</div>' : '') +
+        (ST.tab === 'conv' ? '<div class="pdfe-card-ops"><button type="button" class="pdfe-mini" data-pe="copiar-img" data-idx="' + i + '">📋 Copiar como imagen</button></div>' : '') +
       '</div>';
     });
     h += '</div>';
     body.innerHTML = h;
-
+    if(ST.tab === 'org') _arrastrable(document.getElementById('pdfe-grid'), '.pdfe-card', 'data-idx', function(de, a){
+      _guardarSnapshot(); var x = ST.paginas.splice(de, 1)[0]; ST.paginas.splice(a, 0, x); _pintarGrid();
+    });
     ST.paginas.forEach(function(pg){
       if(!pg.aplanadaDataUrl) ST.colaRender.push(pg);
     });
@@ -951,7 +846,7 @@
     _aviso('Compilando y subiendo PDF a Documentos de Obra…', 'info');
     _compilarPdfDeLista(ST.paginas).then(function(bytes){
       var f = new File([bytes], nom.replace(/\.pdf$/i, '') + '.pdf', { type: 'application/pdf' });
-      return subirFoto('docs', f).then(function(url){
+      return (typeof subirArchivoP === 'function' ? subirArchivoP('docs', f) : subirFoto('docs', f)).then(function(url){
         return sbPost('sst_doc', { empresa: emp.id, hoja: hoja.trim(), nombre: nom.trim(), url: url, nota: 'Editado en Estudio PDF (' + ST.paginas.length + ' págs.)' });
       });
     }).then(function(){
@@ -962,92 +857,470 @@
     }).then(function(){ ST.enVuelo = false; });
   }
 
+  /* ══ 18/12/2026 · LAS HERRAMIENTAS PDF, ORDENADAS «COMO NITRO» ═══════════════════════════════════════════════════
+     Marcelo: «no entiendo dónde va cada cosa… más sencillo y práctico, como un Nitro 10, ordenado; dar la opción de jalar
+     el archivo desde el escritorio y que se cargue solo; si voy a dividir y jalo el PDF, que salgan sus páginas y las
+     opciones: dividir todas, extraer tales páginas (juntas o divididas); y unir, más entendible». Y «Utilitarios» se
+     acopla aquí: ya no son dos lugares.
+     Una sola ventana con una cinta de pestañas (Inicio · Organizar · Dividir · Unir · Editar · Foliar y firmar ·
+     Convertir · Crear). En cualquier pestaña se puede soltar el archivo encima. Todo se hace en esta computadora. */
+  var PDFE_TABS = [
+    ['inicio', '🏠', 'Inicio'], ['org', '🗂️', 'Organizar'], ['div', '✂️', 'Dividir'], ['unir', '🧩', 'Unir'],
+    ['edit', '✏️', 'Editar'], ['fol', '🔏', 'Foliar y firmar'], ['conv', '🔄', 'Convertir'], ['crear', '🖼️', 'Crear']
+  ];
+  var PDFE_QUE = {
+    inicio: 'Elige qué quieres hacer, o suelta tu archivo aquí.',
+    org: 'Ordena las páginas: arrástralas, gíralas, duplícalas o quítalas. Puedes insertar otro PDF donde quieras.',
+    div: 'Suelta tu PDF: aparecen sus páginas y eliges cómo dividirlo.',
+    unir: 'Suelta varios PDF y fotos, ordénalos y únelos en un solo PDF.',
+    edit: 'Toca una página para escribir texto, poner una firma o un sello (imagen), tapar o resaltar.',
+    fol: 'Folio en una esquina, un sello de texto («COPIA CONTROLADA», «RECIBIDO»…) y la imagen de una firma.',
+    conv: 'PDF a imágenes (PNG) o fotos a PDF.',
+    crear: 'Panel fotográfico (2 a 12 fotos por hoja) y etiquetas QR para imprimir.'
+  };
+  ST.tab = 'inicio';
+  ST.unir = [];            /* [{ id, nombre, tipo:'pdf'|'img', bytes, file, paginas }] */
+  ST.div = { modo: 'todas', rango: '', junto: 'uno', cada: 2, rangos: '' };
+
+  function _inyectarEstilos(){
+    if(document.getElementById('pdfe-css')) return;
+    var st = document.createElement('style');
+    st.id = 'pdfe-css';
+    st.textContent =
+      '#pdfe-modal,#pdfe-modal *{box-sizing:border-box}' +
+      '#pdfe-modal{position:fixed;inset:0;z-index:9950;background:rgba(8,34,47,.72);display:flex;align-items:center;justify-content:center;padding:10px;font-family:var(--f,system-ui,sans-serif)}' +
+      '#pdfe-modal[hidden],#pdfe-ed-ov[hidden],#pdfe-img-ov[hidden]{display:none!important}' +
+      '.pdfe-caja{background:#F4F6F8;color:#0B2A3A;width:min(1360px,99vw);height:min(94vh,960px);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.35);position:relative}' +
+      '.pdfe-cab{background:#0B2A3A;color:#fff;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}' +
+      '.pdfe-cab b{font-size:15px}.pdfe-cab small{display:block;color:#9FB3C0;font-size:12px;font-weight:400;max-width:52ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.pdfe-cab .pdfe-btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}.pdfe-cab .pdfe-btn:hover{background:rgba(255,255,255,.18)}' +
+      '.pdfe-cab .pdfe-btn.pri{background:#F5B700;border-color:#F5B700;color:#0B2A3A}' +
+      '.pdfe-tabs{display:flex;gap:2px;background:#0B2A3A;padding:0 10px;overflow-x:auto}' +
+      '.pdfe-tab{border:0;background:transparent;color:#C9D6DE;padding:9px 14px 10px;font-size:13.5px;font-weight:600;cursor:pointer;border-radius:8px 8px 0 0;white-space:nowrap}' +
+      '.pdfe-tab:hover{color:#fff}.pdfe-tab.on{background:#F4F6F8;color:#0B2A3A}' +
+      '.pdfe-cinta{background:#fff;border-bottom:1px solid #DCE3E8;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}' +
+      '.pdfe-que{width:100%;font-size:12.5px;color:#5B6B76;margin:0 0 2px}' +
+      '.pdfe-gr{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;padding-right:12px;border-right:1px solid #E3E8EC}.pdfe-gr:last-child{border-right:0}' +
+      '.pdfe-gr > span{width:100%;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#8A99A3;font-weight:700}' +
+      '.pdfe-big{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:74px;padding:6px 8px;border:1px solid transparent;border-radius:8px;background:transparent;color:#0B2A3A;font-size:12px;font-weight:600;cursor:pointer}' +
+      '.pdfe-big i{font-style:normal;font-size:22px;line-height:1}.pdfe-big:hover{background:#EEF3F6;border-color:#D5DEE4}.pdfe-big.pri{background:#FFF6D6;border-color:#F5B700}' +
+      '.pdfe-btn{border:1px solid #C9D3DA;background:#fff;color:#0B2A3A;padding:7px 11px;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}' +
+      '.pdfe-btn:hover{background:#F1F5F8}.pdfe-btn.pri{background:#F5B700;border-color:#E0A800}.pdfe-btn.osc{background:#0B2A3A;border-color:#0B2A3A;color:#fff}.pdfe-btn.pel{color:#B91C1C}' +
+      '.pdfe-btn:disabled,.pdfe-big:disabled{opacity:.45;cursor:not-allowed}' +
+      '.pdfe-in{padding:6px 9px;border:1px solid #C9D3DA;border-radius:8px;font-size:13px;background:#fff;color:#0B2A3A;margin:0}' +
+      '.pdfe-body{flex:1;overflow:auto;padding:14px;position:relative}' +
+      '.pdfe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}' +
+      '.pdfe-card{background:#fff;border:2px solid #E2E8F0;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:5px;position:relative}' +
+      '.pdfe-card.sel{border-color:#F5B700;background:#FFFBEB}.pdfe-card.arr{opacity:.4}.pdfe-card.sobre{border-color:#2563A8;border-style:dashed}' +
+      '.pdfe-thumb-wrap{background:#E9EEF2;border-radius:6px;min-height:170px;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;position:relative}' +
+      '.pdfe-thumb-wrap canvas,.pdfe-thumb-wrap img{max-width:100%;max-height:200px;display:block}' +
+      '.pdfe-badge-num{position:absolute;top:5px;left:5px;background:rgba(11,42,58,.86);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px}' +
+      '.pdfe-badge-ed{position:absolute;top:5px;right:5px;background:#F5B700;color:#0B2A3A;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px}' +
+      '.pdfe-chk{position:absolute;bottom:6px;right:6px;width:22px;height:22px;border-radius:6px;background:#fff;border:2px solid #9FB0BC;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#0B2A3A}' +
+      '.pdfe-card.sel .pdfe-chk{background:#F5B700;border-color:#E0A800}' +
+      '.pdfe-card-ops{display:flex;gap:3px}' +
+      '.pdfe-mini{border:1px solid #D5DEE4;background:#fff;color:#0B2A3A;border-radius:6px;padding:3px 0;font-size:12px;cursor:pointer;flex:1;text-align:center}.pdfe-mini:hover{background:#F1F5F8}' +
+      '.pdfe-foot{background:#fff;border-top:1px solid #DCE3E8;padding:7px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px}' +
+      '.pdfe-drop{border:2.5px dashed #A9B8C3;border-radius:14px;background:#fff;padding:34px 20px;text-align:center;color:#4A5B66;cursor:pointer}' +
+      '.pdfe-drop b{display:block;font-size:17px;color:#0B2A3A;margin:6px 0}.pdfe-drop i{font-style:normal;font-size:38px}' +
+      '.pdfe-drop:hover{border-color:#F5B700;background:#FFFCF0}' +
+      '.pdfe-sobre{position:absolute;inset:0;z-index:30;background:rgba(245,183,0,.16);border:4px dashed #F5B700;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#0B2A3A;pointer-events:none}' +
+      '.pdfe-tareas{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:16px}' +
+      '.pdfe-tarea{display:flex;gap:10px;align-items:flex-start;text-align:left;background:#fff;border:1px solid #DCE3E8;border-radius:12px;padding:12px;cursor:pointer;color:#0B2A3A}' +
+      '.pdfe-tarea:hover{border-color:#F5B700;box-shadow:0 4px 14px rgba(11,42,58,.08)}.pdfe-tarea i{font-style:normal;font-size:24px}.pdfe-tarea b{display:block;font-size:14px}.pdfe-tarea small{color:#5B6B76;font-size:12px}' +
+      '.pdfe-op{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid #DCE3E8;border-radius:10px;background:#fff;cursor:pointer;min-width:220px;flex:1}' +
+      '.pdfe-op.on{border-color:#F5B700;background:#FFF9E3}.pdfe-op input{margin-top:3px}.pdfe-op b{display:block;font-size:13px}.pdfe-op small{color:#5B6B76;font-size:11.5px}' +
+      '.pdfe-ops{display:flex;flex-wrap:wrap;gap:8px;width:100%}' +
+      '.pdfe-lista{display:flex;flex-direction:column;gap:6px;max-width:860px}' +
+      '.pdfe-fila{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #DCE3E8;border-radius:10px;padding:8px 10px}' +
+      '.pdfe-fila.arr{opacity:.4}.pdfe-fila.sobre{border-color:#2563A8;border-style:dashed}' +
+      '.pdfe-fila .n{font-weight:800;width:24px;text-align:center;color:#8A99A3}.pdfe-fila .nom{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.pdfe-fila .agarre{cursor:grab;color:#8A99A3;font-size:18px;padding:0 4px}.pdfe-fila img{width:38px;height:48px;object-fit:cover;border-radius:4px;border:1px solid #DCE3E8}' +
+      '.pdfe-fila .ic{width:38px;height:48px;border-radius:4px;background:#FDECEC;color:#B91C1C;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}' +
+      '.pdfe-incrus{background:#fff;border-radius:12px;padding:6px 14px}' +
+      '#pdfe-ed-ov,#pdfe-img-ov{position:fixed;inset:0;z-index:9980;background:rgba(8,34,47,.82);display:flex;align-items:center;justify-content:center;padding:14px}' +
+      '.pdfe-ed-box{background:#fff;width:min(1080px,96vw);height:min(90vh,860px);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}' +
+      '.pdfe-ed-box .pdfe-cab{background:#fff;color:#0B2A3A;border-bottom:1px solid #DCE3E8}' +
+      '.pdfe-ed-main{flex:1;display:grid;grid-template-columns:1fr 290px;overflow:hidden}@media(max-width:860px){.pdfe-ed-main{grid-template-columns:1fr}}' +
+      '.pdfe-ed-stage{background:#CBD5E1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:18px}' +
+      '.pdfe-canvas-wrap{position:relative;display:inline-block;box-shadow:0 8px 28px rgba(0,0,0,.25);background:#fff;cursor:crosshair}' +
+      '.pdfe-ed-side{border-left:1px solid #E2E8F0;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px;background:#F8FAFC}' +
+      '@media(max-width:700px){.pdfe-big{min-width:62px;font-size:11px}.pdfe-cab small{max-width:30ch}.pdfe-cinta{max-height:44vh;overflow:auto}.pdfe-caja{height:96vh}}';
+    document.head.appendChild(st);
+  }
+
+  function _crearModalDOM(){
+    var ex = document.getElementById('pdfe-modal');
+    if(ex) return ex;
+    var dv = document.createElement('div');
+    dv.id = 'pdfe-modal';
+    dv.hidden = true;
+    dv.setAttribute('role', 'dialog'); dv.setAttribute('aria-label', 'Herramientas PDF');
+    dv.innerHTML =
+      '<div class="pdfe-caja" id="pdfe-caja">' +
+        '<div class="pdfe-cab">' +
+          '<div><b>📄 Herramientas PDF</b><small id="pdfe-tit-nom">Ningún archivo abierto</small></div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+            '<button type="button" class="pdfe-btn" data-pe="abrir-local">📂 Abrir PDF</button>' +
+            '<button type="button" class="pdfe-btn" data-pe="deshacer" title="Deshacer el último cambio">↩ Deshacer</button>' +
+            '<button type="button" class="pdfe-btn" data-pe="descargar-todo">⬇️ Descargar</button>' +
+            '<button type="button" class="pdfe-btn pri" data-pe="guardar-doc">☁️ Guardar en Documentos</button>' +
+            '<button type="button" class="pdfe-btn" data-pe="cerrar" aria-label="Cerrar">✕</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="pdfe-tabs" role="tablist">' + PDFE_TABS.map(function(t){
+          return '<button type="button" role="tab" class="pdfe-tab" data-tab="' + t[0] + '">' + t[1] + ' ' + t[2] + '</button>'; }).join('') + '</div>' +
+        '<div class="pdfe-cinta" id="pdfe-cinta"></div>' +
+        '<div class="pdfe-body" id="pdfe-body"></div>' +
+        '<div class="pdfe-foot">' +
+          '<span id="pdfe-estado" style="font-weight:600">🔒 Todo se hace en tu computadora: nada se sube, salvo que elijas «Guardar en Documentos».</span>' +
+          '<span id="pdfe-conteo" style="color:#5B6B76"></span>' +
+        '</div>' +
+        '<input type="file" id="pdfe-file-base" accept="application/pdf,image/png,image/jpeg,image/webp" hidden>' +
+        '<input type="file" id="pdfe-file-ins" accept="application/pdf" hidden>' +
+        '<input type="file" id="pdfe-file-unir" accept="application/pdf,image/png,image/jpeg,image/webp" multiple hidden>' +
+      '</div>' +
+      '<div id="pdfe-ed-ov" hidden></div>' +
+      '<div id="pdfe-img-ov" hidden></div>';
+    document.body.appendChild(dv);
+    _enlazarEventosModal(dv);
+    return dv;
+  }
+
+  /* ── la cinta de cada pestaña ── */
+  function _big(a, ic, t, cl, tit){ return '<button type="button" class="pdfe-big' + (cl ? ' ' + cl : '') + '" data-pe="' + a + '"' + (tit ? ' title="' + _esc(tit) + '"' : '') + '><i>' + ic + '</i>' + t + '</button>'; }
+  function _hayPdf(){ return ST.paginas.length > 0; }
+  function _pintarCinta(){
+    var c = document.getElementById('pdfe-cinta'); if(!c) return;
+    Array.prototype.forEach.call(document.querySelectorAll('#pdfe-modal .pdfe-tab'), function(b){ var on = b.getAttribute('data-tab') === ST.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    var h = '<p class="pdfe-que">' + _esc(PDFE_QUE[ST.tab] || '') + '</p>';
+    var marcar = '<div class="pdfe-gr"><span>Marcar páginas</span>' + _big('sel-todas', '☑', 'Todas') + _big('sel-ninguna', '☐', 'Ninguna') + _big('sel-invertir', '⇄', 'Invertir') +
+      '<input type="text" id="pdfe-rangos" class="pdfe-in" style="width:130px" placeholder="Ej.: 1, 3, 5-12" aria-label="Páginas a marcar">' + _big('sel-rango', '#', 'Marcar') + '</div>';
+    if(ST.tab === 'inicio'){
+      h += '<div class="pdfe-gr"><span>Empezar</span>' + _big('abrir-local', '📂', 'Abrir PDF', 'pri') + _big('ir-unir', '🧩', 'Unir archivos') + _big('abrir-imgs', '🖼️', 'Fotos a PDF') + '</div>';
+    } else if(ST.tab === 'org'){
+      h += marcar + '<div class="pdfe-gr"><span>Las marcadas</span>' + _big('rotar-sel', '↻', 'Girar') + _big('dup-sel', '⧉', 'Duplicar') + _big('borrar-sel', '🗑️', 'Quitar', '', 'Quitar las páginas marcadas') + '</div>' +
+        '<div class="pdfe-gr"><span>Insertar otro PDF</span><select id="pdfe-ins-donde" class="pdfe-in"><option value="despues">después de la pág.</option><option value="antes">antes de la pág.</option><option value="fin">al final</option></select>' +
+        '<input type="number" id="pdfe-ins-pag" class="pdfe-in" style="width:64px" min="1" value="' + Math.max(1, ST.paginas.length) + '" aria-label="Página">' + _big('insertar-pdf', '➕', 'Insertar') + '</div>';
+    } else if(ST.tab === 'div'){
+      var D = ST.div, op = function(k, t, s, extra){ return '<label class="pdfe-op' + (D.modo === k ? ' on' : '') + '"><input type="radio" name="pdfe-dm" value="' + k + '"' + (D.modo === k ? ' checked' : '') + '><span><b>' + t + '</b><small>' + s + '</small>' + (extra || '') + '</span></label>'; };
+      h += '<div class="pdfe-ops">' +
+        op('todas', 'Dividir todas', 'Cada página en su propio PDF (se descargan juntas en un ZIP).') +
+        op('extraer', 'Extraer páginas', 'Las que marques o escribas:', '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input id="pdfe-dv-rango" class="pdfe-in" style="width:140px" placeholder="Ej.: 2, 5-8" value="' + _esc(D.rango) + '">' +
+          '<select id="pdfe-dv-junto" class="pdfe-in"><option value="uno"' + (D.junto === 'uno' ? ' selected' : '') + '>juntas, en un PDF</option><option value="sep"' + (D.junto === 'sep' ? ' selected' : '') + '>cada una por separado</option></select></div>') +
+        op('cada', 'Cada cierto número de páginas', 'Ej.: de 2 en 2 (pág. 1-2, 3-4…).', '<div style="margin-top:6px"><input type="number" id="pdfe-dv-cada" class="pdfe-in" style="width:70px" min="1" value="' + (D.cada || 2) + '"> páginas</div>') +
+        op('rangos', 'Por rangos', 'Cada rango en su PDF. Ej.: 1-3; 4-10; 11-15', '<div style="margin-top:6px"><input id="pdfe-dv-rangos" class="pdfe-in" style="width:200px" placeholder="1-3; 4-10; 11-15" value="' + _esc(D.rangos) + '"></div>') +
+        '</div><div class="pdfe-gr" style="border:0">' + _big('dividir', '✂️', 'Dividir', 'pri') + (D.modo === 'extraer' ? _big('extraer-mod', '✂️', 'Extraer y quitar', '', 'Descarga las páginas y las quita del documento abierto') : '') + '</div>';
+    } else if(ST.tab === 'unir'){
+      h += '<div class="pdfe-gr"><span>Archivos</span>' + _big('unir-agregar', '➕', 'Agregar PDF o fotos', 'pri') + _big('unir-vaciar', '🧹', 'Vaciar lista') + '</div>' +
+        '<div class="pdfe-gr"><span>Resultado</span><input id="pdfe-unir-nom" class="pdfe-in" style="width:200px" placeholder="Nombre del PDF" value="' + _esc(ST.unirNom || 'documento_unido') + '">' +
+        _big('unir-bajar', '⬇️', 'Unir y descargar', 'pri') + _big('unir-abrir', '🗂️', 'Unir y seguir editando') + '</div>';
+    } else if(ST.tab === 'edit'){
+      h += '<div class="pdfe-gr"><span>Cómo</span><p style="margin:0;font-size:13px;max-width:62ch">Toca una página. En la ventana que se abre eliges <b>Texto</b>, <b>Firma / imagen</b>, <b>Tapar</b> (blanquear) o <b>Resaltar</b>, y haces clic donde va.</p></div>';
+    } else if(ST.tab === 'conv'){
+      h += '<div class="pdfe-gr"><span>PDF a imágenes</span>' + _big('pdf-a-imgs', '🖼️', 'Páginas a PNG', '', 'Las marcadas, o todas si no marcaste ninguna') + '</div>' +
+        '<div class="pdfe-gr"><span>Imágenes a PDF</span>' + _big('abrir-imgs', '📄', 'Fotos a PDF') + '</div>';
+    } else if(ST.tab === 'fol' || ST.tab === 'crear'){
+      if(ST.tab === 'crear') h += '<div class="pdfe-gr"><span>Qué crear</span>' + _big('crear-pan', '🖼️', 'Panel de fotos', ST.sub !== 'qr' ? 'pri' : '') + _big('crear-qr', '🔳', 'Etiquetas QR', ST.sub === 'qr' ? 'pri' : '') + '</div>';
+    }
+    c.innerHTML = h;
+    c.onchange = function(ev){
+      var t = ev.target;
+      if(t.name === 'pdfe-dm'){ ST.div.modo = t.value; _pintarCinta(); return; }
+      if(t.id === 'pdfe-dv-junto') ST.div.junto = t.value;
+    };
+    c.oninput = function(ev){
+      var t = ev.target;
+      if(t.id === 'pdfe-dv-rango'){ ST.div.rango = t.value; var m = _parsearRangos(t.value, ST.paginas.length); ST.paginas.forEach(function(p, i){ p.sel = !!m[i]; }); _marcarCards(); }
+      if(t.id === 'pdfe-dv-cada') ST.div.cada = parseInt(t.value, 10) || 1;
+      if(t.id === 'pdfe-dv-rangos') ST.div.rangos = t.value;
+      if(t.id === 'pdfe-unir-nom') ST.unirNom = t.value;
+    };
+  }
+  function _marcarCards(){
+    Array.prototype.forEach.call(document.querySelectorAll('#pdfe-body .pdfe-card'), function(cd){ var p = ST.paginas[+cd.getAttribute('data-idx')]; if(!p) return; cd.classList.toggle('sel', !!p.sel); var k = cd.querySelector('.pdfe-chk'); if(k) k.textContent = p.sel ? '✓' : ''; });
+    _actualizarConteo();
+  }
+  /* el rango escrito a partir de lo marcado (1, 3, 5-8) */
+  function _rangoDeMarcadas(){
+    var L = [], out = [];
+    ST.paginas.forEach(function(p, i){ if(p.sel) L.push(i + 1); });
+    for(var i = 0; i < L.length; i++){ var a = L[i], b = a; while(i + 1 < L.length && L[i + 1] === b + 1){ b = L[++i]; } out.push(a === b ? String(a) : a + '-' + b); }
+    return out.join(', ');
+  }
+  function _irTab(t){
+    ST.tab = t; ST.sub = ST.sub || '';
+    _pintarCinta(); _pintarCuerpo();
+  }
+  function _pintarCuerpo(){
+    var body = document.getElementById('pdfe-body'); if(!body) return;
+    if(ST.tab === 'inicio') return _pintarInicio(body);
+    if(ST.tab === 'unir') return _pintarUnir(body);
+    if(ST.tab === 'fol' || ST.tab === 'crear') return _pintarUtil(body);
+    _pintarGrid();
+  }
+  function _dropHTML(t, s){
+    return '<div class="pdfe-drop" data-pe="abrir-local"><i>📥</i><b>' + t + '</b>' + s + '</div>';
+  }
+  function _pintarInicio(body){
+    _actualizarConteo();
+    var tareas = [['div', '✂️', 'Dividir PDF', 'Todas las páginas por separado, o extraer las que elijas.'], ['unir', '🧩', 'Unir PDF y fotos', 'Varios archivos en uno, en el orden que quieras.'],
+      ['org', '🗂️', 'Organizar páginas', 'Ordenar, girar, duplicar, quitar o insertar páginas.'], ['edit', '✏️', 'Editar páginas', 'Texto, firma o sello, tapar y resaltar.'],
+      ['fol', '🔏', 'Foliar, sellar y firmar', 'Folio en la esquina, «COPIA CONTROLADA», firma.'], ['conv', '🔄', 'Convertir', 'PDF a imágenes y fotos a PDF.'],
+      ['crear', '🖼️', 'Panel de fotos y QR', 'Panel fotográfico y etiquetas QR.']];
+    body.innerHTML = _dropHTML('Arrastra aquí tu PDF desde el escritorio o una carpeta', 'o haz clic para elegirlo · también fotos (JPG, PNG)') +
+      (_hayPdf() ? '<p style="margin:12px 2px 0;font-size:13px">Tienes abierto <b>' + _esc(ST.nombre) + '</b> (' + ST.paginas.length + ' páginas). Elige qué hacer con él:</p>' : '') +
+      '<div class="pdfe-tareas">' + tareas.map(function(x){ return '<button type="button" class="pdfe-tarea" data-ir="' + x[0] + '"><i>' + x[1] + '</i><span><b>' + x[2] + '</b><small>' + x[3] + '</small></span></button>'; }).join('') + '</div>';
+  }
+  function _pintarUnir(body){
+    _actualizarConteo();
+    var L = ST.unir;
+    var h = _dropHTML(L.length ? 'Suelta más archivos para agregarlos' : 'Arrastra aquí los PDF y las fotos que quieres unir', 'o haz clic para elegirlos · después ordénalos arrastrando');
+    h = h.replace('data-pe="abrir-local"', 'data-pe="unir-agregar"');
+    if(L.length){
+      var tot = L.reduce(function(s, x){ return s + (x.paginas || 1); }, 0);
+      h += '<p style="margin:14px 2px 6px;font-size:13px"><b>' + L.length + ' archivo' + (L.length === 1 ? '' : 's') + '</b> · ' + tot + ' página' + (tot === 1 ? '' : 's') + ' en total. Se unen en este orden (arrastra ☰ o usa las flechas):</p><div class="pdfe-lista" id="pdfe-lista">' +
+        L.map(function(x, i){
+          return '<div class="pdfe-fila" draggable="true" data-ui="' + i + '"><span class="agarre" title="Arrastra para ordenar">☰</span><span class="n">' + (i + 1) + '</span>' +
+            (x.tipo === 'img' ? '<img src="' + x.du + '" alt="">' : '<span class="ic">PDF</span>') +
+            '<span class="nom" title="' + _esc(x.nombre) + '">' + _esc(x.nombre) + '<small style="display:block;color:#5B6B76">' + (x.tipo === 'img' ? 'foto · 1 hoja A4' : (x.paginas + ' página' + (x.paginas === 1 ? '' : 's'))) + '</small></span>' +
+            '<button type="button" class="pdfe-mini" style="flex:0 0 34px" data-pe="unir-sube" data-ui="' + i + '" aria-label="Subir">▲</button>' +
+            '<button type="button" class="pdfe-mini" style="flex:0 0 34px" data-pe="unir-baja" data-ui="' + i + '" aria-label="Bajar">▼</button>' +
+            '<button type="button" class="pdfe-mini" style="flex:0 0 34px;color:#B91C1C" data-pe="unir-quita" data-ui="' + i + '" aria-label="Quitar">✕</button></div>';
+        }).join('') + '</div>';
+    }
+    body.innerHTML = h;
+    _arrastrable(document.getElementById('pdfe-lista'), '.pdfe-fila', 'data-ui', function(de, a){ var x = ST.unir.splice(de, 1)[0]; ST.unir.splice(a, 0, x); _pintarUnir(body); });
+  }
+  function _pintarUtil(body){
+    var tab = ST.tab === 'fol' ? 'fol' : (ST.sub === 'qr' ? 'qr' : 'pan');
+    body.innerHTML = '<div class="pdfe-incrus" id="pdfe-util"><div class="vacio carga">Abriendo…</div></div>';
+    _actualizarConteo();
+    var p = (typeof cargarUtil === 'function') ? cargarUtil() : Promise.reject('sin_util');
+    p.then(function(){
+      var c = document.getElementById('pdfe-util'); if(!c) return;
+      if(typeof _utCss === 'function') _utCss();
+      if(typeof UTW === 'object'){ UTW.tab = tab; UTW.caja = c; }
+      if(tab === 'fol') utFolPintar(c); else if(tab === 'qr') utQrPintar(c); else utPanPintar(c);
+      /* si ya hay un PDF abierto aquí, el folio y la firma se le ponen a ese, sin volver a elegirlo */
+      if(tab === 'fol' && _hayPdf() && !UTW.fol && typeof _utAbrirPdf === 'function'){
+        _compilarPdfDeLista(ST.paginas).then(function(bytes){
+          var f = new File([bytes], _nombreBase() + '.pdf', { type: 'application/pdf' });
+          return _utAbrirPdf(f, 'ut-fol-msg', false);
+        }).then(function(S2){ if(S2 && ST.tab === 'fol'){ UTW.fol = S2; utFolPintar(c); } }, function(){});
+      }
+    }, function(){ var c = document.getElementById('pdfe-util'); if(c) c.innerHTML = '<div class="aviso mal">No se pudo abrir esta herramienta. Revisa tu conexión y vuelve a intentarlo.</div>'; });
+  }
+  /* ordenar arrastrando (las páginas y la lista de Unir) */
+  function _arrastrable(cont, sel, attr, mover){
+    if(!cont) return;
+    var de = null;
+    cont.addEventListener('dragstart', function(ev){ var it = ev.target.closest(sel); if(!it) return; de = +it.getAttribute(attr); it.classList.add('arr'); try{ ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', 'pdfe'); }catch(_e){} });
+    cont.addEventListener('dragend', function(){ de = null; Array.prototype.forEach.call(cont.querySelectorAll(sel), function(x){ x.classList.remove('arr', 'sobre'); }); });
+    cont.addEventListener('dragover', function(ev){ if(de == null) return; ev.preventDefault(); ev.stopPropagation(); var it = ev.target.closest(sel); Array.prototype.forEach.call(cont.querySelectorAll(sel), function(x){ x.classList.toggle('sobre', x === it); }); });
+    cont.addEventListener('drop', function(ev){ if(de == null) return; ev.preventDefault(); ev.stopPropagation(); var it = ev.target.closest(sel); if(!it) return; var a = +it.getAttribute(attr); if(a !== de) mover(de, a); de = null; });
+  }
+
+  /* ── los archivos que llegan (soltados o elegidos) ── */
+  function _esImg(f){ return /^image\/(png|jpe?g|webp)$/i.test(f.type || '') || /\.(png|jpe?g|webp)$/i.test(f.name || ''); }
+  function _esPdf(f){ return /pdf/i.test(f.type || '') || /\.pdf$/i.test(f.name || ''); }
+  function _recibir(files){
+    files = Array.prototype.slice.call(files || []).filter(function(f){ return _esPdf(f) || _esImg(f); });
+    if(!files.length){ _aviso('Suelta un PDF o fotos (JPG, PNG).', 'mal'); return; }
+    if(ST.tab === 'unir'){ _unirAgregar(files); return; }
+    var pdfs = files.filter(_esPdf), imgs = files.filter(_esImg);
+    if(pdfs.length > 1 || (pdfs.length && imgs.length)){ ST.tab = 'unir'; _unirAgregar(files); _pintarCinta(); return; }
+    if(pdfs.length){
+      if(ST.tab === 'org' && _hayPdf()){ _leerArchivoBytes(pdfs[0]).then(function(b){ _cargarPdfBytes(b, pdfs[0].name, ST.paginas.length); }); return; }
+      _leerArchivoBytes(pdfs[0]).then(function(b){ return _cargarPdfBytes(b, pdfs[0].name); }).then(function(){
+        if(_hayPdf() && ST.tab === 'inicio') _irTab('org'); else { _pintarCinta(); _pintarCuerpo(); }
+      });
+      return;
+    }
+    /* solo fotos: se arma el PDF (una por hoja A4) y se abre */
+    _aviso('Armando un PDF con ' + imgs.length + ' foto' + (imgs.length === 1 ? '' : 's') + '…', 'info');
+    _construirPdfDesdeImagenes(imgs, 'a4v').then(function(bytes){ return _cargarPdfBytes(new Uint8Array(bytes), 'fotos.pdf'); })
+      .then(function(){ if(ST.tab === 'inicio') _irTab('org'); }, function(e){ _aviso('No se pudo armar el PDF: ' + e, 'mal'); });
+  }
+  function _unirAgregar(files){
+    var seq = Promise.resolve();
+    _aviso('Leyendo ' + files.length + ' archivo' + (files.length === 1 ? '' : 's') + '…', 'info');
+    files.forEach(function(f){
+      seq = seq.then(function(){
+        if(_esImg(f)){
+          if(f.size > MAX_IMG_BYTES){ _aviso('«' + f.name + '» pesa más de 15 MB: no se agregó.', 'mal'); return; }
+          return _leerArchivoDataUrl(f).then(function(du){ ST.unir.push({ id: _uid(), nombre: f.name, tipo: 'img', file: f, du: du, paginas: 1 }); });
+        }
+        if(f.size > MAX_PDF_BYTES){ _aviso('«' + f.name + '» pesa más de 50 MB: no se agregó.', 'mal'); return; }
+        return _leerArchivoBytes(f).then(function(b){
+          if(!_esPdfMagico(b)){ _aviso('«' + f.name + '» no es un PDF válido.', 'mal'); return; }
+          return _asegurarLibs().then(function(){ return window.PDFLib.PDFDocument.load(b, { ignoreEncryption: true }); }).then(function(d){
+            ST.unir.push({ id: _uid(), nombre: f.name, tipo: 'pdf', bytes: b, paginas: d.getPageCount() });
+          });
+        });
+      });
+    });
+    return seq.then(function(){
+      _aviso(ST.unir.length + ' archivo' + (ST.unir.length === 1 ? '' : 's') + ' en la lista.', 'ok');
+      if(ST.tab === 'unir') _pintarUnir(document.getElementById('pdfe-body'));
+    }, function(e){ _aviso('No se pudo leer un archivo: ' + (e && e.message ? e.message : e), 'mal'); });
+  }
+  function _unirArmar(){
+    return _asegurarLibs().then(function(){
+      var P = window.PDFLib;
+      return P.PDFDocument.create().then(function(out){
+        var seq = Promise.resolve();
+        ST.unir.forEach(function(x){
+          seq = seq.then(function(){
+            if(x.tipo === 'pdf') return P.PDFDocument.load(x.bytes, { ignoreEncryption: true }).then(function(src){
+              return out.copyPages(src, src.getPageIndices()).then(function(pp){ pp.forEach(function(p){ out.addPage(p); }); });
+            });
+            return _construirPdfDesdeImagenes([x.file], 'a4v').then(function(b){ return P.PDFDocument.load(b); }).then(function(src){
+              return out.copyPages(src, src.getPageIndices()).then(function(pp){ pp.forEach(function(p){ out.addPage(p); }); });
+            });
+          });
+        });
+        return seq.then(function(){ return out.save(); });
+      });
+    });
+  }
+  function _nomUnir(){ var n = String(ST.unirNom || 'documento_unido').trim().replace(/[\\/:*?"<>|]+/g, '-') || 'documento_unido'; return /\.pdf$/i.test(n) ? n : n + '.pdf'; }
+
+  /* ── dividir ── */
+  function _dividir(){
+    if(!_hayPdf()){ _aviso('Primero suelta o abre el PDF que vas a dividir.', 'mal'); return; }
+    if(ST.enVuelo) return;
+    var D = ST.div, N = ST.paginas.length, grupos = [];
+    if(D.modo === 'todas') ST.paginas.forEach(function(p, i){ grupos.push({ n: String(i + 1), l: [p] }); });
+    else if(D.modo === 'extraer'){
+      var m = _parsearRangos(D.rango || _rangoDeMarcadas(), N), L = ST.paginas.filter(function(p, i){ return m[i]; });
+      if(!L.length){ _aviso('Escribe las páginas (ej.: 2, 5-8) o márcalas tocándolas.', 'mal'); return; }
+      if(D.junto === 'uno') grupos.push({ n: 'pags_' + (D.rango || _rangoDeMarcadas()).replace(/\s+/g, '').replace(/,/g, '_'), l: L });
+      else L.forEach(function(p){ grupos.push({ n: String(ST.paginas.indexOf(p) + 1), l: [p] }); });
+    } else if(D.modo === 'cada'){
+      var k = Math.max(1, D.cada || 1);
+      for(var i = 0; i < N; i += k) grupos.push({ n: (i + 1) + '-' + Math.min(N, i + k), l: ST.paginas.slice(i, i + k) });
+    } else {
+      String(D.rangos || '').split(/[;\n]+/).forEach(function(r){ r = r.trim(); if(!r) return; var mm = _parsearRangos(r, N), L2 = ST.paginas.filter(function(p, j){ return mm[j]; }); if(L2.length) grupos.push({ n: r.replace(/\s+/g, '').replace(/,/g, '_'), l: L2 }); });
+      if(!grupos.length){ _aviso('Escribe los rangos separados por punto y coma: 1-3; 4-10; 11-15', 'mal'); return; }
+    }
+    ST.enVuelo = true;
+    var base = _nombreBase();
+    if(grupos.length === 1){
+      _aviso('Armando el PDF…', 'info');
+      _compilarPdfDeLista(grupos[0].l).then(function(b){ _descargarBlob(new Blob([b], { type: 'application/pdf' }), base + '_' + grupos[0].n + '.pdf'); _aviso('Listo: se descargó el PDF con ' + grupos[0].l.length + ' página' + (grupos[0].l.length === 1 ? '' : 's') + '.', 'ok'); })
+        .catch(function(e){ _aviso('No se pudo dividir: ' + e, 'mal'); }).then(function(){ ST.enVuelo = false; });
+      return;
+    }
+    _aviso('Dividiendo en ' + grupos.length + ' PDF…', 'info');
+    var zip = new window.JSZip(), seq = Promise.resolve();
+    grupos.forEach(function(g){ seq = seq.then(function(){ return _compilarPdfDeLista(g.l).then(function(b){ var n = g.n; if(/^\d+$/.test(n)) while(n.length < 3) n = '0' + n; zip.file(base + '_' + n + '.pdf', b); }); }); });
+    seq.then(function(){ return zip.generateAsync({ type: 'blob' }); }).then(function(blob){
+      _descargarBlob(blob, base + '_dividido_' + grupos.length + '.zip');
+      _aviso('Listo: ' + grupos.length + ' PDF en un ZIP.', 'ok');
+    }).catch(function(e){ _aviso('No se pudo dividir: ' + e, 'mal'); }).then(function(){ ST.enVuelo = false; });
+  }
+
   function _enlazarEventosModal(dv){
-    var fb = dv.querySelector('#pdfe-file-base');
-    var fi = dv.querySelector('#pdfe-file-ins');
-    if(fb){
-      fb.onchange = function(){
-        var f = fb.files && fb.files[0]; fb.value = ''; if(!f) return;
-        _leerArchivoBytes(f).then(function(b){ _cargarPdfBytes(b, f.name); });
-      };
-    }
-    if(fi){
-      fi.onchange = function(){
-        var f = fi.files && fi.files[0]; fi.value = ''; if(!f) return;
-        var num = Math.max(1, parseInt((document.getElementById('pdfe-ins-pag') || {}).value, 10) || 1);
-        var donde = (document.getElementById('pdfe-ins-donde') || {}).value || 'despues';
-        var pos = (donde === 'antes') ? (num - 1) : num;
-        _leerArchivoBytes(f).then(function(b){ _cargarPdfBytes(b, f.name, pos); });
-      };
-    }
+    var fb = dv.querySelector('#pdfe-file-base'), fi = dv.querySelector('#pdfe-file-ins'), fu = dv.querySelector('#pdfe-file-unir');
+    fb.onchange = function(){ var L = Array.prototype.slice.call(fb.files || []); fb.value = ''; if(L.length) _recibir(L); };
+    fu.onchange = function(){ var L = Array.prototype.slice.call(fu.files || []); fu.value = ''; if(L.length) _unirAgregar(L); };
+    fi.onchange = function(){
+      var f = fi.files && fi.files[0]; fi.value = ''; if(!f) return;
+      var num = Math.max(1, parseInt((document.getElementById('pdfe-ins-pag') || {}).value, 10) || 1);
+      var donde = (document.getElementById('pdfe-ins-donde') || {}).value || 'despues';
+      var pos = donde === 'fin' ? ST.paginas.length : (donde === 'antes' ? num - 1 : num);
+      _leerArchivoBytes(f).then(function(b){ _cargarPdfBytes(b, f.name, pos); });
+    };
+    /* soltar archivos en cualquier parte de la ventana */
+    var caja = dv.querySelector('#pdfe-caja'), capa = null, cuenta = 0;
+    var esArchivo = function(ev){ try{ return Array.prototype.indexOf.call(ev.dataTransfer.types || [], 'Files') > -1; }catch(_e){ return false; } };
+    caja.addEventListener('dragenter', function(ev){ if(!esArchivo(ev)) return; ev.preventDefault(); cuenta++; if(!capa){ capa = document.createElement('div'); capa.className = 'pdfe-sobre'; capa.textContent = ST.tab === 'unir' ? 'Suelta para agregar a la lista' : 'Suelta tu archivo aquí'; caja.appendChild(capa); } });
+    caja.addEventListener('dragover', function(ev){ if(!esArchivo(ev)) return; ev.preventDefault(); try{ ev.dataTransfer.dropEffect = 'copy'; }catch(_e){} });
+    caja.addEventListener('dragleave', function(ev){ if(!esArchivo(ev)) return; if(--cuenta <= 0){ cuenta = 0; if(capa){ capa.remove(); capa = null; } } });
+    caja.addEventListener('drop', function(ev){
+      if(!esArchivo(ev)) return; ev.preventDefault(); cuenta = 0; if(capa){ capa.remove(); capa = null; }
+      if(ST.tab === 'fol' || ST.tab === 'crear'){
+        /* aquí manda la herramienta incrustada: si se soltó fuera de su recuadro, se lo pasamos a él */
+        if(ev.target.closest && ev.target.closest('.ut-zona')) return;
+        var inp = document.querySelector('#pdfe-util .ut-zona input[type=file]');
+        if(inp){ try{ inp.files = ev.dataTransfer.files; inp.dispatchEvent(new Event('change', { bubbles: true })); }catch(_e){} }
+        return;
+      }
+      _recibir(ev.dataTransfer.files);
+    });
+    document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape' && !dv.hidden && document.getElementById('pdfe-ed-ov').hidden && document.getElementById('pdfe-img-ov').hidden){ dv.hidden = true; ST.abierto = false; } });
 
     dv.addEventListener('click', function(ev){
+      var tb = ev.target.closest('[data-tab]'); if(tb && dv.contains(tb) && tb.classList.contains('pdfe-tab')){ _irTab(tb.getAttribute('data-tab')); return; }
+      var ir = ev.target.closest('[data-ir]'); if(ir){ _irTab(ir.getAttribute('data-ir')); return; }
       var b = ev.target.closest('[data-pe]');
       if(!b) return;
       var a = b.getAttribute('data-pe');
-      var idx = parseInt(b.getAttribute('data-idx'), 10);
+      var idx = parseInt(b.getAttribute('data-idx'), 10), ui = parseInt(b.getAttribute('data-ui'), 10);
+      var marcadas = function(){ var s = _paginasMarcadas(); if(!s.length) _aviso('Primero marca páginas (tócalas, o usa «Todas»).', 'mal'); return s; };
 
       if(a === 'cerrar'){ dv.hidden = true; ST.abierto = false; return; }
-      if(a === 'abrir-local'){ if(fb) fb.click(); return; }
-      if(a === 'insertar-pdf'){ if(fi) fi.click(); return; }
+      if(a === 'abrir-local'){ fb.click(); return; }
+      if(a === 'insertar-pdf'){ if(!_hayPdf()){ fb.click(); return; } fi.click(); return; }
       if(a === 'abrir-imgs'){ _abrirModalImagenesAPdf(); return; }
+      if(a === 'ir-unir'){ _irTab('unir'); return; }
       if(a === 'deshacer'){ _deshacer(); return; }
-      if(a === 'sel-todas'){ ST.paginas.forEach(function(p){ p.sel = true; }); _pintarGrid(); return; }
-      if(a === 'sel-ninguna'){ ST.paginas.forEach(function(p){ p.sel = false; }); _pintarGrid(); return; }
-      if(a === 'sel-invertir'){ ST.paginas.forEach(function(p){ p.sel = !p.sel; }); _pintarGrid(); return; }
-      if(a === 'sel-rango'){
-        var mapa = _parsearRangos((document.getElementById('pdfe-rangos') || {}).value, ST.paginas.length);
-        ST.paginas.forEach(function(p, i){ p.sel = !!mapa[i]; });
-        _pintarGrid(); return;
-      }
+      if(a === 'sel-todas'){ ST.paginas.forEach(function(p){ p.sel = true; }); _marcarCards(); return; }
+      if(a === 'sel-ninguna'){ ST.paginas.forEach(function(p){ p.sel = false; }); _marcarCards(); return; }
+      if(a === 'sel-invertir'){ ST.paginas.forEach(function(p){ p.sel = !p.sel; }); _marcarCards(); return; }
+      if(a === 'sel-rango'){ var mapa = _parsearRangos((document.getElementById('pdfe-rangos') || {}).value, ST.paginas.length); ST.paginas.forEach(function(p, i){ p.sel = !!mapa[i]; }); _marcarCards(); return; }
       if(a === 'toggle-sel' && !isNaN(idx) && ST.paginas[idx]){
-        ST.paginas[idx].sel = !ST.paginas[idx].sel;
-        var card = b.closest('.pdfe-card');
-        if(card) card.classList.toggle('sel', ST.paginas[idx].sel);
-        _actualizarConteo(); return;
-      }
-      if(a === 'dividir-zip'){ _dividirUnoPorUnoZip(); return; }
-      if(a === 'extraer-sin'){ _extraerHojas(false); return; }
-      if(a === 'extraer-mod'){ _extraerHojas(true); return; }
-      if(a === 'pdf-a-imgs'){ _exportarPdfAImagenes(); return; }
-      if(a === 'guardar-doc'){ _guardarEnDocumentosObra(); return; }
-      if(a === 'descargar-todo'){
-        if(!ST.paginas.length){ _aviso('No hay páginas cargadas.', 'mal'); return; }
-        _aviso('Compilando PDF completo…', 'info');
-        _compilarPdfDeLista(ST.paginas).then(function(bytes){
-          _descargarBlob(new Blob([bytes], { type: 'application/pdf' }), _nombreBase() + '_editado.pdf');
-          _aviso('PDF completo descargado.', 'ok');
-        }).catch(function(err){ _aviso('Error compilando: ' + err, 'mal'); });
+        if(ST.tab === 'edit'){ _abrirEditorPagina(idx); return; }
+        ST.paginas[idx].sel = !ST.paginas[idx].sel; _marcarCards();
+        if(ST.tab === 'div'){ ST.div.rango = _rangoDeMarcadas(); if(ST.div.modo !== 'extraer'){ ST.div.modo = 'extraer'; _pintarCinta(); } else { var ri = document.getElementById('pdfe-dv-rango'); if(ri) ri.value = ST.div.rango; } }
         return;
       }
+      if(a === 'dividir'){ _dividir(); return; }
+      if(a === 'extraer-mod'){ var m0 = _parsearRangos(ST.div.rango || _rangoDeMarcadas(), ST.paginas.length); ST.paginas.forEach(function(p, i){ p.sel = !!m0[i]; }); _extraerHojas(true); return; }
+      if(a === 'pdf-a-imgs'){ if(!_hayPdf()){ _aviso('Primero abre o suelta un PDF.', 'mal'); return; } _exportarPdfAImagenes(); return; }
+      if(a === 'guardar-doc'){ _guardarEnDocumentosObra(); return; }
+      if(a === 'descargar-todo'){
+        if(ST.tab === 'unir' && ST.unir.length){ b = { getAttribute: function(){ return 'unir-bajar'; } }; a = 'unir-bajar'; }
+        else {
+          if(!_hayPdf()){ _aviso('No hay un PDF abierto.', 'mal'); return; }
+          _aviso('Armando el PDF…', 'info');
+          _compilarPdfDeLista(ST.paginas).then(function(bytes){ _descargarBlob(new Blob([bytes], { type: 'application/pdf' }), _nombreBase() + '_editado.pdf'); _aviso('PDF descargado.', 'ok'); })
+            .catch(function(err){ _aviso('No se pudo armar: ' + err, 'mal'); });
+          return;
+        }
+      }
+      if(a === 'rotar-sel'){ var s1 = marcadas(); if(!s1.length) return; _guardarSnapshot(); s1.forEach(function(p){ p.rot = (p.rot + 90) % 360; }); _pintarGrid(); return; }
+      if(a === 'dup-sel'){ var s2 = marcadas(); if(!s2.length) return; _guardarSnapshot(); s2.slice().reverse().forEach(function(p){ var i0 = ST.paginas.indexOf(p), cp = JSON.parse(JSON.stringify(p)); cp.uid = _uid(); cp.sel = false; ST.paginas.splice(i0 + 1, 0, cp); }); _pintarGrid(); return; }
       if(a === 'borrar-sel'){
-        var sel = _paginasMarcadas();
-        if(!sel.length){ _aviso('Marca las hojas que quieres quitar.', 'mal'); return; }
-        _guardarSnapshot();
-        ST.paginas = ST.paginas.filter(function(p){ return !p.sel; });
-        _pintarGrid(); _aviso('Hojas marcadas quitadas.', 'ok'); return;
+        var s3 = marcadas(); if(!s3.length) return;
+        if(s3.length >= ST.paginas.length){ _aviso('No puedes quitar todas las páginas.', 'mal'); return; }
+        _guardarSnapshot(); ST.paginas = ST.paginas.filter(function(p){ return !p.sel; }); _pintarGrid(); _aviso(s3.length + ' página' + (s3.length === 1 ? '' : 's') + ' quitada' + (s3.length === 1 ? '' : 's') + ' (puedes deshacer).', 'ok'); return;
       }
-      if(a === 'rotar' && ST.paginas[idx]){
-        _guardarSnapshot(); ST.paginas[idx].rot = (ST.paginas[idx].rot + 90) % 360; _pintarGrid(); return;
-      }
-      if(a === 'duplicar' && ST.paginas[idx]){
-        _guardarSnapshot();
-        var cp = JSON.parse(JSON.stringify(ST.paginas[idx])); cp.uid = _uid(); cp.sel = false;
-        ST.paginas.splice(idx + 1, 0, cp); _pintarGrid(); return;
-      }
-      if(a === 'mover-izq' && idx > 0){
-        _guardarSnapshot();
-        var t1 = ST.paginas[idx]; ST.paginas[idx] = ST.paginas[idx - 1]; ST.paginas[idx - 1] = t1; _pintarGrid(); return;
-      }
-      if(a === 'mover-der' && idx < ST.paginas.length - 1){
-        _guardarSnapshot();
-        var t2 = ST.paginas[idx]; ST.paginas[idx] = ST.paginas[idx + 1]; ST.paginas[idx + 1] = t2; _pintarGrid(); return;
-      }
-      if(a === 'borrar-uno' && ST.paginas[idx]){
-        _guardarSnapshot(); ST.paginas.splice(idx, 1); _pintarGrid(); return;
-      }
+      if(a === 'rotar' && ST.paginas[idx]){ _guardarSnapshot(); ST.paginas[idx].rot = (ST.paginas[idx].rot + 90) % 360; _pintarGrid(); return; }
+      if(a === 'duplicar' && ST.paginas[idx]){ _guardarSnapshot(); var cp = JSON.parse(JSON.stringify(ST.paginas[idx])); cp.uid = _uid(); cp.sel = false; ST.paginas.splice(idx + 1, 0, cp); _pintarGrid(); return; }
+      if(a === 'borrar-uno' && ST.paginas[idx]){ if(ST.paginas.length < 2){ _aviso('Es la única página.', 'mal'); return; } _guardarSnapshot(); ST.paginas.splice(idx, 1); _pintarGrid(); return; }
+      if(a === 'mover-izq' && idx > 0){ _guardarSnapshot(); var t1 = ST.paginas[idx]; ST.paginas[idx] = ST.paginas[idx - 1]; ST.paginas[idx - 1] = t1; _pintarGrid(); return; }
+      if(a === 'mover-der' && idx < ST.paginas.length - 1){ _guardarSnapshot(); var t2 = ST.paginas[idx]; ST.paginas[idx] = ST.paginas[idx + 1]; ST.paginas[idx + 1] = t2; _pintarGrid(); return; }
       if(a === 'editar-pag' && ST.paginas[idx]){ _abrirEditorPagina(idx); return; }
       if(a === 'copiar-img' && ST.paginas[idx]){ _copiarHojaComoImagen(idx); return; }
+      if(a === 'crear-pan' || a === 'crear-qr'){ ST.sub = a === 'crear-qr' ? 'qr' : 'pan'; _pintarCinta(); _pintarCuerpo(); return; }
+      /* unir */
+      if(a === 'unir-agregar'){ fu.click(); return; }
+      if(a === 'unir-vaciar'){ ST.unir = []; _pintarUnir(document.getElementById('pdfe-body')); return; }
+      if(a === 'unir-quita' && ST.unir[ui]){ ST.unir.splice(ui, 1); _pintarUnir(document.getElementById('pdfe-body')); return; }
+      if((a === 'unir-sube' && ui > 0) || (a === 'unir-baja' && ui < ST.unir.length - 1)){ var j = a === 'unir-sube' ? ui - 1 : ui + 1, t = ST.unir[ui]; ST.unir[ui] = ST.unir[j]; ST.unir[j] = t; _pintarUnir(document.getElementById('pdfe-body')); return; }
+      if(a === 'unir-bajar' || a === 'unir-abrir'){
+        if(!ST.unir.length){ _aviso('Agrega primero los archivos (suéltalos aquí).', 'mal'); return; }
+        if(ST.enVuelo) return; ST.enVuelo = true;
+        _aviso('Uniendo ' + ST.unir.length + ' archivo' + (ST.unir.length === 1 ? '' : 's') + '…', 'info');
+        var nom = _nomUnir();
+        _unirArmar().then(function(bytes){
+          if(a === 'unir-bajar'){ _descargarBlob(new Blob([bytes], { type: 'application/pdf' }), nom); _aviso('Listo: «' + nom + '» descargado.', 'ok'); return; }
+          return _cargarPdfBytes(new Uint8Array(bytes), nom).then(function(){ _irTab('org'); });
+        }).catch(function(e){ _aviso('No se pudo unir: ' + (e && e.message ? e.message : e), 'mal'); }).then(function(){ ST.enVuelo = false; });
+        return;
+      }
     });
   }
 
@@ -1058,19 +1331,21 @@
     dv.hidden = false;
     ST.abierto = true;
     ST.hojaDestino = opts.hoja || 'General';
+    if(opts.tab) ST.tab = opts.tab;
     if(opts.url){
       if(!_urlSegura(opts.url)){ _aviso('URL de documento bloqueada por seguridad.', 'mal'); return; }
-      ST.fuentes = []; ST.paginas = []; _pintarGrid();
-      _aviso('Descargando documento para abrir en Estudio PDF…', 'info');
+      ST.fuentes = []; ST.paginas = []; if(!opts.tab) ST.tab = 'org';
+      _pintarCinta(); _pintarCuerpo();
+      _aviso('Abriendo el documento…', 'info');
       _fetchRetry(opts.url, {}, 3).then(function(r){ return r.arrayBuffer(); }).then(function(ab){
         return _cargarPdfBytes(new Uint8Array(ab), opts.nombre || 'documento.pdf');
-      }).catch(function(err){
-        _aviso('No se pudo descargar el PDF del servidor: ' + (err && err.message ? err.message : err), 'mal');
+      }).then(function(){ _pintarCinta(); }).catch(function(err){
+        _aviso('No se pudo descargar el PDF: ' + (err && err.message ? err.message : err), 'mal');
       });
     } else if(opts.file){
-      _leerArchivoBytes(opts.file).then(function(b){ _cargarPdfBytes(b, opts.file.name); });
+      _pintarCinta(); _pintarCuerpo(); _recibir([opts.file]);
     } else {
-      _pintarGrid();
+      _pintarCinta(); _pintarCuerpo();
     }
   }
 

@@ -4695,7 +4695,7 @@ var AREAS = [
   { id:'a-reportes', n:'Reportes',               ic:'🚨', v:['reportes', 'buenas', 'denuncias', 'pulso'] },
   { id:'a-comite',   n:'Comité y emergencias',   ic:'🏛', v:['comite', 'cargos', 'quien', 'frentes', 'auxilios', 'simulacros'] },
   { id:'a-ambiente', n:'Medio ambiente',         ic:'🌱', v:['ambiente', 'huella'] },
-  { id:'a-docs',     n:'Documentos y avisos',    ic:'☰',  v:['docs', 'formatos', 'escaneos', 'util', 'qr', 'senales', 'boletines', 'noticias', 'normas'] },   /* 9/11/2026 · «Formatos» */
+  { id:'a-docs',     n:'Documentos y avisos',    ic:'☰',  v:['docs', 'formatos', 'escaneos', 'qr', 'senales', 'boletines', 'noticias', 'normas'] },   /* 9/11/2026 · «Formatos» */
   { id:'a-indic',    n:'Programas e indicadores', ic:'📈', v:['programas', 'objetivos', 'est-sst', 'acc', 'hh'] },
   /* 27/10/2026 · la carpeta de auditoría (SSOMA) y el ciclo de auditoría (Gestión SST): portal/auditoria.js */
   { id:'a-audit',    n:'Auditoría',              ic:'🗂', v:['aud', 'cert', 'aud-sala', 'aud-sim', 'aud-int', 'aud-acc', 'aud-rev'] },
@@ -5086,14 +5086,14 @@ var AREA_GRUPOS = [
   { k:'sst', n:'SST, medio ambiente y calidad', ic:'🦺', menu:null },
   { k:'gerencia', n:'Gerencia y legal', ic:'🏢', menu:[
     { g:'Gerencia y legal', v:['avisos', ['resumen','obra'], 'os', 'informe', 'aud', 'cert', 'acc', 'programas'] },
-    { g:'Documentos', v:['docs', 'util', 'normas'] }, { g:'Comunicación', v:['chat', 'llamada'] }] },
+    { g:'Documentos', v:['docs', 'normas'] }, { g:'Comunicación', v:['chat', 'llamada'] }] },
   { k:'produccion', n:'Producción y mantenimiento', ic:'🏗️', menu:[
     { g:'Producción y mantenimiento', v:['avisos', ['obra','resumen'], 'ats', 'alto', 'equipos', 'inspeq', 'bloqueos', 'insp', 'parte'] }, { g:'Comunicación', v:['chat', 'llamada'] }] },
   { k:'logistica', n:'Logística y almacén', ic:'📦', menu:[
     { g:'Logística y almacén', v:['avisos', 'eppobra', ['kardex','epp'], 'reqs', 'pedidos', 'quimicos', 'equipos'] }, { g:'Comunicación', v:['chat', 'llamada'] }] },
   { k:'administracion', n:'Administración y RRHH', ic:'🗂️', menu:[
     { g:'Administración y RRHH', v:['avisos', ['personal','personas'], 'sctr', 'tareo', 'hh', 'legajo', 'cred'] },
-    { g:'Documentos', v:['docs', 'util'] }, { g:'Comunicación', v:['chat', 'llamada'] }] },
+    { g:'Documentos', v:['docs'] }, { g:'Comunicación', v:['chat', 'llamada'] }] },
   { k:'salud', n:'Salud ocupacional', ic:'🩺', menu:[
     { g:'Salud ocupacional', v:['avisos', 'emo', 'inf-salud', 'auxilios', ['personal','personas']] }, { g:'Comunicación', v:['chat', 'llamada'] }] }
 ];
@@ -8441,7 +8441,7 @@ function paraTexto(p){
   if(!p || !p.k || p.k==='todos') return 'Toda la obra';
   if(p.k==='trab'){ var n=(Array.isArray(p.v)?p.v:[]).length; return n+(n===1?' persona':' personas'); }
   var v=(Array.isArray(p.v)?p.v:[]).join(', ');
-  return (p.k==='puesto'?'Puesto':'Lugar')+': '+v;
+  return (p.k==='puesto'?'Puesto':'Frente')+': '+v;
 }
 function vistaProgramadas(caja){
   cargando(caja);
@@ -9025,7 +9025,7 @@ function abrirDenuncia(d){
    Las listas no traen las imágenes de las firmas: solo «firmado» (la
    hora en que llegó). Las firmas se piden cuando se abre una evaluación
    o se arma un PDF. */
-var EVPDF_VER='02c22383eb';
+var EVPDF_VER='87ffcf4d1f';
 var PCONS = { vista:'todas', fir:null, det:null, filas:[], encs:null, pais:{}, fmt:{} };
 var _EVPDF_CARGA = null;
 function cargarEvPDF(){
@@ -11108,7 +11108,8 @@ function vistaDocs(caja, modo){
   var ac=$('acciones');
   if(ac) ac.innerHTML=(DC.modo ? '<button type="button" class="bt sec" id="dc-todo">☰ Todos los documentos</button>'
     : '<button type="button" class="bt sec" id="dc-qr">▣ Carteles QR</button><button type="button" class="bt sec" id="dc-enlace">🔗 Agregar un enlace</button>')+
-    '<button type="button" class="bt sec" onclick="abrirEstudioPdf()">🛠️ Herramientas PDF / Imágenes</button>';
+    '<button type="button" class="bt sec" onclick="abrirEstudioPdf()">📄 Herramientas PDF: dividir, unir, foliar…</button>'+
+    '<button type="button" class="bt sec" onclick="polIr()">📜 Política de SST</button>';
   caja.innerHTML=(DC.modo ?
     '<div class="pi-zona" id="dc-zona" tabindex="0" role="button" aria-label="Arrastra aquí los PDF o las fotos escaneados, o toca para elegirlos">'+
       '<b>⬆ Arrastra aquí los PDF o las fotos de hojas escaneadas</b>'+
@@ -11184,7 +11185,7 @@ function vistaDocs(caja, modo){
 }
 /* 08/10/2026 · el archivo de la obra (archivo.js): carpetas, vista previa, cambiar el nombre, mover, descargar, quitar y
    unir en un PDF. Si no carga (sin conexión), la tabla de siempre. */
-var ARCHIVO_VER='1bee7187e3';                         /* lo pone armar.py: el hash de portal/archivo.js */
+var ARCHIVO_VER='71653d588f';                         /* lo pone armar.py: el hash de portal/archivo.js */
 var _ARC_CARGA=null;
 function cargarArchivo(){
   if(typeof arcPintar==='function') return Promise.resolve(true);
@@ -11548,7 +11549,8 @@ function capGuardarP(o, titulo){
    «Cambiar» una programada y para «Reprogramar a los que faltan». */
 var PCAP={ n:0, tema:'', q:'', abierto:true, para:'todos', vals:[], trab:[], propios:[], lite:false, personas:[], qg:'', pre:null };
 function _pcTrab(){
-  var l=['id,nombre,dni,puesto,area,proyecto,estatus,usuario', 'id,nombre,dni,puesto,area,estatus,usuario', 'id,nombre,dni,puesto,area,estatus'];
+  /* 18/12/2026 · con su frente de trabajo (ubicacion): «Por frente» elige de ahí, no del área (Producción, SSOMA no son frentes) */
+  var l=['id,nombre,dni,puesto,area,proyecto,ubicacion,estatus,usuario', 'id,nombre,dni,puesto,area,proyecto,estatus,usuario', 'id,nombre,dni,puesto,area,estatus,usuario', 'id,nombre,dni,puesto,area,estatus'];
   function prueba(i){
     return traerTodo('sst_trabajador', '&select='+l[i]+'&order=nombre.asc', 5000).catch(function(c){
       if(c===400 && i+1<l.length) return prueba(i+1);
@@ -11563,7 +11565,8 @@ function _pcValores(tipo){
   var cuenta={}, bonito={};
   (PCAP.trab||[]).forEach(function(t){
     if(!t || (t.estatus||'activo')==='cesado') return;
-    var vals=(tipo==='puesto') ? [t.puesto] : [t.area, t.proyecto], visto={};
+    /* 18/12/2026 · el «lugar» es el frente de trabajo de la ficha (ubicacion); el área (Producción, SSOMA) no es un frente */
+    var vals=(tipo==='puesto') ? [t.puesto] : [t.ubicacion], visto={};
     vals.forEach(function(v){
       var n=nrm(v); if(!n || visto[n]) return;
       visto[n]=1; cuenta[n]=(cuenta[n]||0)+1; if(!bonito[n]) bonito[n]=String(v).trim();
@@ -11707,11 +11710,11 @@ function _pcPintarPara(){
   }
   var L=_pcValores(PCAP.para);
   if(!L.length){
-    c.innerHTML='<div class="aviso ojo">'+(PCAP.para==='puesto' ? 'Tu personal todavía no tiene puestos cargados.' : 'Tu personal todavía no tiene área o lugar cargado.')+
+    c.innerHTML='<div class="aviso ojo">'+(PCAP.para==='puesto' ? 'Tu personal todavía no tiene puestos cargados.' : 'Tu personal todavía no tiene frente de trabajo en su ficha (Personal › la ficha › «Frente de trabajo»).')+
       ' Se completa en la ficha de cada trabajador, en «Personal».</div>';
     return;
   }
-  c.innerHTML='<p class="ayuda" style="margin:0 0 8px">'+(PCAP.para==='puesto' ? 'Toca uno o varios puestos.' : 'Toca uno o varios lugares.')+'</p>'+
+  c.innerHTML='<p class="ayuda" style="margin:0 0 8px">'+(PCAP.para==='puesto' ? 'Toca uno o varios puestos.' : 'Toca uno o varios frentes de trabajo.')+'</p>'+
     '<div class="chips" id="pc-chips">'+L.map(function(x){
       var on=PCAP.vals.some(function(v){ return nrm(v)===x.k; });
       return '<button type="button" class="chip'+(on?' on':'')+'" aria-pressed="'+(on?'true':'false')+'" data-v="'+esc(x.v)+'">'+esc(x.v)+' <i>'+x.n+'</i></button>';
@@ -11940,12 +11943,12 @@ function abrirProgramar(pre){
       '<div class="campo"><label id="pc-para-t">Para quiénes</label>'+
         '<div class="seg seg-4" id="pc-para" role="radiogroup" aria-labelledby="pc-para-t">'+
           '<button type="button" role="radio" data-k="todos">Toda la obra</button><button type="button" role="radio" data-k="puesto">Por puesto</button>'+
-          '<button type="button" role="radio" data-k="lugar">Por lugar</button><button type="button" role="radio" data-k="trab">Por persona</button>'+
+          '<button type="button" role="radio" data-k="lugar">Por frente</button><button type="button" role="radio" data-k="trab">Por persona</button>'+
         '</div><div id="pc-det"></div></div>'+
       /* 15/12/2026 · Marcelo: «al programar, elegir en qué frente de trabajo se encuentran, para que en el QR o en la app salga en la
          evaluación y tener el seguimiento en la matriz» */
       '<div class="campo"><label for="pc-fr">Frente de trabajo donde se da</label><input id="pc-fr" list="pc-frl" maxlength="80" autocomplete="off" placeholder="Elígelo o escríbelo (opcional)" value="'+esc(pre.fr||'')+'">'+
-        '<datalist id="pc-frl">'+(function(){ var v={}, L=[]; (PCAP.trab||[]).forEach(function(t){ var a=String(t.area||'').trim(); if(a && !v[nrm(a)]){ v[nrm(a)]=1; L.push(a); } }); return L.sort(function(a, b){ return a.localeCompare(b, 'es'); }).map(function(a){ return '<option value="'+esc(a)+'"></option>'; }).join(''); })()+'</datalist>'+
+        '<datalist id="pc-frl">'+(function(){ var v={}, L=[]; (PCAP.trab||[]).forEach(function(t){ var a=String(t.ubicacion||'').trim(); if(a && !v[nrm(a)]){ v[nrm(a)]=1; L.push(a); } }); return L.sort(function(a, b){ return a.localeCompare(b, 'es'); }).map(function(a){ return '<option value="'+esc(a)+'"></option>'; }).join(''); })()+'</datalist>'+
         '<p class="ayuda">Sale en la evaluación y en la constancia, y en la matriz de seguimiento cada nota queda en el frente donde se rindió.</p></div>'+
       '<div class="seccion"><h3>Quién evalúa</h3>'+
         '<div class="campo"><label for="pc-ev">Nombre del evaluador</label><input id="pc-ev" maxlength="80" autocomplete="name" placeholder="Nombre y apellidos" value="'+esc(pf.nombre||'')+'"></div>'+
@@ -11975,13 +11978,16 @@ function _pcProgramar(){
   if(!_pcPuede(id)){ mal('Ese tema se programa con un plan de pago.'); return; }
   if(!dias.length || dias.some(function(x){ return !/^\d{4}-\d{2}-\d{2}$/.test(x); })){ mal('Elige el día.', 'pc-dia'); return; }
   if(dias.some(function(x){ return x<hoy; })){ mal(dias.length>1 ? 'Uno de los días ya pasó. Elige hoy o días que vienen.' : 'Ese día ya pasó. Elige hoy o un día que viene.', 'pc-dia'); return; }
-  if((PCAP.para==='puesto' || PCAP.para==='lugar') && !PCAP.vals.length){ mal(PCAP.para==='puesto' ? 'Elige al menos un puesto.' : 'Elige al menos un lugar.'); return; }
+  if((PCAP.para==='puesto' || PCAP.para==='lugar') && !PCAP.vals.length){ mal(PCAP.para==='puesto' ? 'Elige al menos un puesto.' : 'Elige al menos un frente.'); return; }
   if(PCAP.para==='trab' && !PCAP.personas.length){ mal('Marca al menos una persona.', 'pc-qg'); return; }
   if(ev.length<3){ mal('Escribe el nombre de quien evalúa: sale en la constancia.', 'pc-ev'); return; }
   var pf={ nombre:ev, empresa:String($('pc-em').value||'').replace(/\s+/g,' ').trim(), vinculo:$('pc-vi').value||'Principal' };
   guardarPerfilEval(pf);
   var t=CAT_IX.tema[id], nombre=_pcNombre(id);
   var para=(PCAP.para==='todos') ? {k:'todos'} : (PCAP.para==='trab' ? {k:'trab', v:PCAP.personas.slice(0,300)} : {k:PCAP.para, v:PCAP.vals.slice()});
+  /* 18/12/2026 · por frente: también los documentos de quienes están hoy en ese frente (así le sale en su app aunque su
+     celular no sepa su frente, y la matriz sabe a quién le tocaba) */
+  if(para.k==='lugar'){ var _q=para.v.map(nrm); para.docs=_pcActivos().filter(function(t){ return _q.indexOf(nrm(t.ubicacion))>-1; }).map(function(t){ return String(t.dni||'').toUpperCase().replace(/[^0-9A-Z]/g,''); }).filter(Boolean).slice(0,600); }
   var paquete=function(fe){
     var o={ t:'E', d:id, s:(t && t[3]!=='*') ? t[3] : sectorObraP(), fe:fe,
             ev:pf.nombre, ob:String(nombreObraP()||''), em:pf.empresa, vi:pf.vinculo,
@@ -20039,7 +20045,9 @@ var V = {
   /* 09/10/2026 · lo que el equipo escanea con el celular, por tipo, y las fotos de obra: verlos, unirlos en un PDF, bajarlos */
   /* 4/11/2026 · V7.8f · los utilitarios de PDF y fotos (portal/utilitarios.js): en la computadora, sin subir nada */
   util:   {id:'util', g:'Registros', ic:'🧰', n:'Utilitarios PDF y fotos', s:'Unir PDF y fotos; quitar, sacar o girar páginas; foliar, sellar y firmar; el panel de fotos y las etiquetas QR. Se hace en tu computadora: lo que eliges aquí no se sube', tablas:[],
-           pintar:function(caja){ cargando(caja); utilIr('vistaUtil', caja); }},
+           /* 18/12/2026 · «Utilitarios» ya no es una sección aparte: todo vive en Documentos → «Herramientas PDF» (pestañas como Nitro).
+              Quien llegue por un enlace viejo va a Documentos y se le abren las herramientas. */
+           pintar:function(caja){ navegar('docs'); setTimeout(function(){ if(typeof abrirEstudioPdf==='function') abrirEstudioPdf({ tab:'inicio' }); }, 60); }},
   /* 4/11/2026 · V7.9d · la revisión ergonómica del puesto de oficina (portal/ergo.js), con la R.M. 375-2008-TR */
   ergo:   {id:'ergo', g:'Registros', ic:'🪑', n:'Ergonomía de oficina', s:'La revisión rápida del puesto: la silla, la mesa, la pantalla y las pausas, con lo que pide la R.M. 375-2008-TR y qué cambiar', tablas:['sst_doc'],
            pintar:function(caja){ cargando(caja); ergoIr('vistaErgo', caja); }},
@@ -20717,7 +20725,7 @@ var PAPAPP_VER='b79cf84901';   /* lo pone armar.py: el hash de portal/papeles-ap
 var PAPELES_VER='2adea30117';   /* lo pone armar.py: el hash de portal/papeles.js */
 var _PAP_CARGA=null;
 /* 07/10/2026 · los programas del año: portal/programas.js llega después de lo de los papeles (usa su dibujo de hojas) */
-var PROGRAMAS_VER='911d5913d0';   /* lo pone armar.py: el hash de portal/programas.js */
+var PROGRAMAS_VER='70463c0527';   /* lo pone armar.py: el hash de portal/programas.js */
 var _PROG_CARGA=null;
 function cargarProgramas(){
   if(typeof progVista==='function') return Promise.resolve(true);
@@ -21069,6 +21077,14 @@ function audIr(fn){
   var a=Array.prototype.slice.call(arguments, 1);
   return cargarAuditoria().then(function(){ return window[fn].apply(null, a); },
                                function(){ if(a[0] && a[0].nodeType===1) fallo(a[0], 0); else toast('No se pudo abrir esta parte. Revisa tu conexión e inténtalo otra vez.'); });
+}
+/* 18/12/2026 · la Política de SST (portal/politica.js): se arma con sus modelos, recién cuando alguien la abre */
+var POLITICA_VER='31ef070a4d';   /* lo pone herr/huellas.py */
+var _POL_CARGA=null;
+function polIr(){
+  var p=(typeof abrirPolitica==='function') ? Promise.resolve(true)
+    : (_POL_CARGA || (_POL_CARGA=_cargarJS('politica.js?v='+(POLITICA_VER||'0'), function(){ return typeof abrirPolitica==='function'; })));
+  p.then(function(){ abrirPolitica(); }, function(){ _POL_CARGA=null; toast('No se pudo abrir la política. Revisa tu conexión e inténtalo otra vez.'); });
 }
 /* 4/11/2026 · V7.8f · los utilitarios de PDF y fotos (portal/utilitarios.js), recién cuando alguien abre su sección */
 var UTIL_VER='4e4308666b';   /* lo pone herr/huellas.py: el md5 de portal/utilitarios.js */
@@ -23313,11 +23329,49 @@ function altaUnirme(){
       if(j && j.motivo==='tope_gestores'){
         altaAcceso({ruc:'', cod:cod, tope:'«'+(j.empresa||'Esa empresa')+'» ya tiene sus '+(j.tope||'')+' puestos de gestión ocupados. Puedes pedirle acceso a quien la tiene'+(j.dueno ? ' ('+j.dueno+')' : '')+': puede sumar un puesto por '+_plata(INI_EXTRA.puesto)+' al mes.'}); return;
       }
+      /* 18/12/2026 (2) · en custodia: su último responsable salió sin dejar a nadie. Sin clave: se piden los datos,
+         a OBRASST le llega el aviso, lo confirma con la empresa y aprueba el acceso en la Consola */
+      if(j && j.motivo==='en_custodia'){ altaCustodia(j.codigo||cod, j.empresa||'La empresa'); return; }
       _altaMsg((j && j.motivo==='codigo_no_existe') ? 'Ese código no existe. Revísalo.' : (j && j.motivo==='sin_sesion') ? 'Tu sesión venció: vuelve a entrar.' : 'No se pudo entrar.');
       return;
     }
     return _altaAdentro();
   }).catch(function(e){ _altaOcupado(false); _altaMsg('No se pudo buscar. '+_altaPorQue(e)); });
+}
+function altaCustodia(cod, emp){
+  sbRpc('sst_custodia_mi_pedido', {p_cod:cod}).then(function(r){
+    if(r && r.hay && r.estado==='aprobado'){
+      sbRpc('sst_unirme', {p_cod:cod}).then(function(j){ if(j && j.ok){ toast('Ya eres el líder de «'+(j.nombre||emp)+'»'); _altaAdentro(); } else _altaMsg('No se pudo abrir la empresa. Inténtalo otra vez.'); });
+      return;
+    }
+    if(r && r.hay && r.estado==='pendiente'){
+      abrirHoja('«'+emp+'» está en custodia', 'Tu pedido está enviado',
+        '<p>Lo enviaste el '+esc(fechaLarga(String(r.creado||'').slice(0,10))||'')+'. OBRASST lo está confirmando con la empresa y te escribe a tu correo o celular.</p><p class="ayuda">Cuando te den el acceso, vuelve a escribir el código de la obra y entras como líder.</p>',
+        '<button type="button" class="bt" onclick="cerrarHoja()">Entendido</button>');
+      return;
+    }
+    abrirHoja('«'+emp+'» está en custodia', 'Su último responsable de SST salió y no quedó nadie',
+      (r && r.hay && r.estado==='rechazado' ? '<p class="msg mal">Tu pedido anterior no se aprobó'+(r.respuesta?': '+esc(r.respuesta):'')+'.</p>' : '')+
+      '<p>Deja tus datos: a OBRASST le llega el aviso, lo confirma con la empresa y te da el acceso como líder. Todo lo registrado sigue ahí.</p>'+
+      '<div class="campo"><label for="alc-nom">Tus nombres y apellidos</label><input id="alc-nom" maxlength="120" autocomplete="name"></div>'+
+      '<div class="campo"><label for="alc-car">Tu cargo en la empresa</label><input id="alc-car" maxlength="80" placeholder="Ej.: Supervisor de SST"></div>'+
+      '<div class="campo"><label for="alc-cel">Tu celular</label><input id="alc-cel" maxlength="30" inputmode="tel" autocomplete="tel"></div>'+
+      '<div class="campo"><label for="alc-nota">Algo más <small>(opcional: quién te designó, desde cuándo)</small></label><input id="alc-nota" maxlength="300"></div>'+
+      '<p class="msg mal" id="alc-msg"></p>',
+      '<button type="button" class="bt" id="alc-ok">Pedir el acceso</button>');
+    $('alc-ok').onclick=function(){
+      var b=this, mm=$('alc-msg'), v=function(id){ return String(($(id)||{}).value||'').trim(); };
+      if(v('alc-nom').length<5){ mm.textContent='Escribe tus nombres y apellidos.'; return; }
+      if(v('alc-car').length<3){ mm.textContent='Escribe tu cargo.'; return; }
+      if(v('alc-cel').replace(/\D/g,'').length<7){ mm.textContent='Escribe tu celular.'; return; }
+      b.disabled=true; mm.textContent='';
+      sbRpc('sst_custodia_pedir', {p_cod:cod, p_nombre:v('alc-nom'), p_cargo:v('alc-car'), p_cel:v('alc-cel'), p_nota:v('alc-nota')||null}).then(function(x){
+        b.disabled=false;
+        if(x && x.ok){ cerrarHoja(); toast('Pedido enviado: OBRASST lo confirma con la empresa y te escribe.'); return; }
+        mm.textContent=({muy_seguido:'Demasiados intentos seguidos. Espera unos minutos.', no_en_custodia:'Esa empresa ya no está en custodia: vuelve a escribir el código.'})[x&&x.motivo] || 'No se pudo enviar. Inténtalo otra vez.';
+      }, function(){ b.disabled=false; mm.textContent='No se pudo. Revisa tu conexión.'; });
+    };
+  }, function(){ _altaMsg('No hubo respuesta del servidor. Revisa tu conexión.'); });
 }
 /* ── con una invitación ── */
 function altaInvitacion(){
