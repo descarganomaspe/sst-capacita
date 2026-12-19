@@ -687,6 +687,7 @@ function salir(){
 
 /* ══ LAS SECCIONES ═══════════════════════════════════════════════ */
 var IC = {
+  custodia:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.8v5.200c0 4.300-2.900 7.600-7 9-4.100-1.400-7-4.700-7-9V6.300z"/><path d="M9 12l2.200 2.200L15.500 10"/></svg>',
   resumen:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4.5" rx="1.5"/><rect x="13.5" y="11" width="7" height="9.5" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg>',
   fallas:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5a3 3 0 0 1 6 0V9H9z"/><rect x="7" y="9" width="10" height="11" rx="5"/><path d="M12 12v8M3.5 13h3.5M17 13h3.5M4.5 8l2.5 1.7M19.5 8L17 9.7M4.5 19l2.5-1.7M19.5 19L17 17.3"/></svg>',
   ventas:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6L6 18.9z"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg>',
@@ -715,11 +716,12 @@ var VISTAS = [
   {id:'os',       n:'OBRASST OS',        c:'OS',       s:'Los interruptores de cada módulo (lo que no está construido no se enciende), los pedidos del Marketplace SST y el RNP que declara cada aliado'},
   {id:'reuniones', n:'Asistente de plan', c:'Citas', s:'Quién respondió «¿Qué plan te conviene?», qué le salió, y las reuniones de 15 minutos por Google Meet que pidieron'},
   {id:'codigos',  n:'Códigos',           c:'Códigos',  s:'Créalos cuando los vas a dar, anota para quién y busca el de un cliente'},
+  {id:'custodia', n:'Custodia',          c:'Custodia', s:'Empresas cuyo último responsable de SST salió sin dejar a nadie. Quien quiere tomar la posta deja sus datos: lo confirmas con la empresa y le das el acceso como líder'},
   {id:'avisos',   n:'Avisos',            c:'Avisos',   s:'Que cada falla te llegue al celular y a la PC, al instante'}
 ];
 var VISTA = { actual:null, recargar:null };
 function vistaDe(id){ return VISTAS.filter(function(v){ return v.id===id; })[0]; }
-function pintor(id){ return ({resumen:vistaResumen, fallas:vistaFallas, reclamos:vistaReclamos, ventas:vistaVentas, comprobantes:vistaComprobantes, empresas:vistaEmpresas, central:vistaCentral, aliados:vistaAliados, os:vistaOs, reuniones:vistaReuniones, codigos:vistaCodigos, avisos:vistaAvisos, uso:vistaUso})[id]; }
+function pintor(id){ return ({resumen:vistaResumen, fallas:vistaFallas, reclamos:vistaReclamos, ventas:vistaVentas, comprobantes:vistaComprobantes, empresas:vistaEmpresas, central:vistaCentral, aliados:vistaAliados, os:vistaOs, reuniones:vistaReuniones, codigos:vistaCodigos, avisos:vistaAvisos, uso:vistaUso, custodia:vistaCustodia})[id]; }
 function navegar(id, desdeHistoria){
   var v = vistaDe(id); if(!v) v = VISTAS[0];
   var antes = VISTA.actual;
@@ -1806,7 +1808,7 @@ function vistaEmpresas(caja){
         };
       }
       var F=[['todas','Todas', t.n||0], ['vigente','Con plan', pe.vigente||0], ['prueba','En su mes gratis', pe.prueba||0], ['vencido','Plan vencido', pe.vencido||0], ['lite','LITE', pe.lite||0]];
-      if(t.de_baja!=null) F.push(['baja','Dadas de baja', t.de_baja||0]);
+      if(t.de_baja!=null) F.push(['baja','Dadas de baja o eliminadas', t.de_baja||0]);
       $('emp-cifras').innerHTML = F.map(function(x){
         return '<button type="button" class="cifra'+(EMP.filtro===x[0]?' sel':'')+'" data-f="'+x[0]+'" aria-pressed="'+(EMP.filtro===x[0])+'"'+(EMP.filtro===x[0]?' style="border-color:var(--casco);box-shadow:0 0 0 1px var(--casco)"':'')+'>'+
           '<span class="et">'+esc(x[1])+'</span><span class="v">'+num(x[2])+'</span></button>';
@@ -1858,12 +1860,29 @@ function vistaEmpresas(caja){
         {k:'baja', t:'Dada de baja', h:function(x){ return esc(fechaHora(x.baja))+(x.admin?'<span class="sub">'+esc(x.admin)+'</span>':''); }, v:function(x){ return x.baja||''; }},
         {k:'motivo', t:'Por qué', h:function(x){ return x.motivo ? esc(x.motivo) : '<span class="gris-t">—</span>'; }},
         {k:'guardado', t:'Se guardó', h:function(x){ return esc(_empGuardado(x.guardado)); }, v:function(x){ return _empGuardado(x.guardado); }},
-        {k:'acc', t:'', acc:true, h:function(){ return '<button type="button" class="bt sec chico" data-acc="devolver">Devolver</button>'; }}
+        {k:'acc', t:'', acc:true, h:function(){ return '<button type="button" class="bt sec chico" data-acc="devolver">Devolver</button> <button type="button" class="bt sec chico" data-acc="borrar" style="color:var(--mal)">Borrar la copia</button>'; }}
       ];
       tc._est = {q:'', ord:'baja', asc:false};
       tabla(tc, cols, L, {orden:'baja', asc:false, unidad:'dadas de baja', archivo:'empresas-de-baja-obrasst', sinBuscar:true,
         vacio:'Ninguna empresa dada de baja', vacioSub:'Se da de baja desde el detalle de la empresa, si nadie la usa.',
         accion:function(a, x, b){
+          /* 18/12/2026 (2) · la copia, para siempre: se escribe el código */
+          if(a==='borrar'){
+            abrirHoja('Borrar la copia de «'+(x.nombre||'')+'»', 'Para siempre: ya no se podrá devolver',
+              '<p>Se borra la copia guardada de la empresa y de todo lo que registró. No se puede deshacer.</p>'+
+              '<div class="campo"><label for="bj-cod">Escribe su código para confirmar</label><input id="bj-cod" class="mono" placeholder="'+esc(x.codigo||'')+'" autocomplete="off"></div><p class="msg" id="bj-msg"></p>',
+              '<button type="button" class="bt sec" onclick="cerrarHoja()">Cancelar</button><button type="button" class="bt mal" id="bj-si">Borrar para siempre</button>');
+            $('bj-si').onclick=function(){
+              var bt=this, c=$('bj-cod').value.trim(), m=$('bj-msg');
+              if(c.replace(/-/g,'').toUpperCase()!==String(x.codigo||'').replace(/-/g,'').toUpperCase()){ m.className='msg mal'; m.textContent='Ese no es su código.'; return; }
+              bt.disabled=true;
+              sbRpc('sst_admin_baja_borrar', {p_id:x.id, p_confirmo:c}).then(function(j){
+                if(j && j.ok){ cerrarHoja(); toast('Copia borrada.'); pinta(); return; }
+                bt.disabled=false; m.className='msg mal'; m.textContent='No se pudo. Si falta el SQL «2026-12-18c-eliminar-empresa», córrelo primero.';
+              }, function(){ bt.disabled=false; m.className='msg mal'; m.textContent='No se pudo: revisa tu conexión.'; });
+            };
+            return;
+          }
           if(a!=='devolver') return;
           confirmar('Devolver «'+(x.nombre||'')+'»', 'Vuelve tal como estaba, con su código '+(x.codigo||'')+' y lo que se guardó.', {si:'Sí, devolverla'}).then(function(si){
             if(!si) return;
@@ -2396,7 +2415,7 @@ function _empLineaTiempo(r){
   var nota = (real && fin && real!==fin) ? '<p class="ayuda" style="margin:8px 0 0">La fecha de hoy ('+esc(fechaLarga(real))+') no sale de lo de arriba: se cambió por otro lado (el editor SQL).</p>' : '';
   return '<div class="seccion"><h3>De dónde sale la fecha</h3><ol class="linea">'+li.join('')+'</ol>'+nota+'</div>';
 }
-var REG_ACC = { vence_corregido:'Vencimiento corregido', empresa_baja:'Dada de baja', empresa_devuelta:'Devuelta' };
+var REG_ACC = { vence_corregido:'Vencimiento corregido', empresa_baja:'Dada de baja', empresa_devuelta:'Devuelta', empresa_eliminada:'Eliminada', custodia_aprobada:'Custodia: acceso aprobado', custodia_rechazada:'Custodia: pedido rechazado' };
 function _empRegistro(r){
   var G=r.registro||[]; if(!G.length) return '';
   return '<div class="seccion"><h3>Lo que se hizo desde la consola</h3><ul class="linea">'+G.map(function(g){
@@ -2408,7 +2427,9 @@ function _empAcciones(r){
   var e=r.empresa||{}, no=(r.baja||{}).por_que_no, puedeCorregir=e.plan && e.plan!=='lite';
   var h='<h3>Acciones</h3><div class="acciones">'+
     (puedeCorregir?'<button type="button" class="bt sec" id="em-corregir">Corregir el vencimiento</button>':'')+
-    (no?'':'<button type="button" class="bt mal" id="em-baja">Dar de baja esta empresa</button>')+'</div>';
+    (no?'':'<button type="button" class="bt mal" id="em-baja">Dar de baja esta empresa</button>')+
+    /* 18/12/2026 (2) · eliminarla aunque tenga gente y registros (las gratis que nadie usa): se empieza de 0 */
+    ((no && no!=='tiene_codigos' && no!=='tiene_compras')?'<button type="button" class="bt mal" id="em-elim">Eliminar esta empresa de OBRASST</button>':'')+'</div>';
   if(no) h+='<p class="ayuda" style="margin:10px 0 0">No se puede dar de baja: '+esc(BAJA_NO[no]||no)+'</p>';
   if(!puedeCorregir && no) h='<h3>Acciones</h3><p class="ayuda" style="margin:0">Es LITE (no tiene vencimiento que corregir) y no se puede dar de baja: '+esc(BAJA_NO[no]||no)+'</p>';
   return h;
@@ -2437,6 +2458,33 @@ function _empCablearAcciones(x, r){
                             es_lite:'Es LITE: no tiene vencimiento que corregir.', es_la_misma:'Ya vence ese día.', no_eres_admin:'Esta cuenta no es la del creador.'})[j&&j.motivo] ||
                           'No se pudo guardar. Si falta el SQL «2026-10-13-consola-corregir-y-baja», córrelo primero.';
       }, function(){ b.disabled=false; msg.className='msg mal'; msg.textContent='No se pudo guardar: revisa tu conexión.'; });
+    };
+  };
+  var be=$('em-elim');
+  if(be) be.onclick=function(){
+    var ult=x.ultimo_ingreso ? 'Su gente entró por última vez '+hace(x.ultimo_ingreso)+'.' : 'No hay registro de que alguien haya entrado.';
+    caja.innerHTML='<h3>Eliminar «'+esc(e.nombre||'')+'» de OBRASST</h3>'+
+      '<p style="margin:0 0 8px">Sale de OBRASST con sus obras, su equipo (las cuentas pierden el acceso) y todo lo que registró: trabajadores, capacitaciones, EPP, documentos… Su código <span class="mono">'+esc(e.codigo||'')+'</span> queda libre y quien llegue después crea su empresa desde cero. '+esc(ult)+'</p>'+
+      '<ul class="ayuda" style="margin:0 0 12px;padding-left:18px"><li>Se guarda una copia en «Dadas de baja»: si fue un error, se devuelve; o borras la copia para siempre.</li>'+
+      '<li>El mes gratis que usó queda anotado a su RUC: no se repite.</li>'+
+      (e.plan && e.plan!=='lite' && e.vence && String(e.vence).slice(0,10)>=hoyLima() ? '<li><b>Ojo: tiene '+esc(planN(e.plan))+' hasta el '+esc(fechaLarga(e.vence))+'</b> (mes gratis o regalado: no hay pagos).</li>' : '')+'</ul>'+
+      '<div class="campo"><label for="em-emot">Por qué</label><input id="em-emot" maxlength="200" placeholder="Ej.: gratis, nadie entra desde junio"></div>'+
+      '<div class="campo"><label for="em-ecod">Escribe su código para confirmar</label><input id="em-ecod" class="mono" placeholder="'+esc(e.codigo||'')+'" autocomplete="off"></div>'+
+      '<p class="msg" id="em-msg" role="status"></p>'+
+      '<div class="acciones"><button type="button" class="bt sec" id="em-cancelar">Cancelar</button><button type="button" class="bt mal" id="em-esi">Sí, eliminarla</button></div>';
+    $('em-cancelar').onclick=volver;
+    $('em-esi').onclick=function(){
+      var b=this, msg=$('em-msg'), mot=$('em-emot').value.trim(), cod=$('em-ecod').value.trim();
+      if(mot.length<5){ msg.className='msg mal'; msg.textContent='Escribe por qué (queda en el registro).'; return; }
+      if(cod.replace(/-/g,'').toUpperCase()!==String(e.codigo||'').replace(/-/g,'').toUpperCase()){ msg.className='msg mal'; msg.textContent='Ese no es su código.'; return; }
+      b.disabled=true; msg.className='msg gris'; msg.textContent='Eliminando…';
+      sbRpc('sst_admin_empresa_eliminar', {p_id:e.id, p_confirmo:cod, p_motivo:mot}).then(function(j){
+        if(j && j.ok){ cerrarHoja(); toast('«'+(e.nombre||'')+'» se eliminó de OBRASST. La copia está en «Dadas de baja».'); if(VISTA.recargar) VISTA.recargar(); return; }
+        b.disabled=false; msg.className='msg mal';
+        msg.textContent=({tiene_codigos:'No se puede: tiene códigos activados (son el registro de lo que se pagó).', tiene_compras:'No se puede: tiene compras de Google Play.',
+          codigo_no_coincide:'Ese no es su código.', es_una_obra:'Es una obra: se elimina la empresa madre.', falta_motivo:'Escribe por qué.', no_eres_admin:'Esta cuenta no es la del creador.'})[j&&j.motivo] ||
+          'No se pudo. Si falta el SQL «2026-12-18c-eliminar-empresa», córrelo primero.';
+      }, function(){ b.disabled=false; msg.className='msg mal'; msg.textContent='No se pudo: revisa tu conexión.'; });
     };
   };
   var bb=$('em-baja');
@@ -3899,6 +3947,52 @@ function _cpAbrirAjustes(){
   });
 }
 
+/* ══ 18/12/2026 (2) · LA CUSTODIA: QUIÉN PIDE TOMAR LA POSTA ═════════════════════════════════════════════════════════
+   Marcelo: «¿cuál es la clave? ¿quién la origina? … quizás contactarse conmigo, un correo o una notificación, y ya me
+   contacto con la empresa». Cada pedido llega como aviso (al celular y al correo, como las fallas) y aquí se ve con sus
+   datos. Lo confirmas con la empresa (su gerencia, RR. HH.) y lo apruebas: queda como líder. O lo rechazas, con el porqué. */
+function vistaCustodia(caja){
+  cargando(caja);
+  function pinta(){
+    sbRpc('sst_admin_custodias', {}).then(function(r){
+      if(!r || !r.ok){ caja.innerHTML='<div class="vacio"><b>No se pudo abrir</b>'+esc(r&&r.motivo==='no_eres_admin'?'Esta cuenta no es la del creador.':'Falta el SQL «2026-12-18b-custodia-pedido».')+'</div>'; return; }
+      marcarActualizado();
+      var L=r.lista||[];
+      if(!L.length){ caja.innerHTML='<div class="vacio"><b>Ninguna empresa en custodia</b>Cuando el único responsable de SST de una empresa sale sin dejar a nadie, la empresa aparece aquí.</div>'; return; }
+      caja.innerHTML=L.map(function(c){
+        var P=c.pedidos||[], pend=P.filter(function(p){ return p.estado==='pendiente'; }).length;
+        return '<div class="tarj" style="margin-bottom:16px;padding:14px 16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">'+
+          '<div><b style="font-size:16px">'+esc(c.nombre||'—')+'</b><span class="sub" style="display:block">código <span class="mono">'+esc(c.codigo||'')+'</span>'+(c.ruc?' · RUC '+esc(c.ruc):'')+' · '+esc(planN(c.plan))+(c.vence?' hasta el '+esc(fechaLarga(c.vence)):'')+'</span></div>'+
+          '<span class="pill '+(c.estado==='activa'?(pend?'ojo':'gris'):'ok')+'">'+(c.estado==='activa'?(pend?pend+' por revisar':'En custodia'):'Ya tiene líder')+'</span></div>'+
+          '<p class="sub" style="margin:6px 0 10px">La dejó '+esc(c.dejo||'—')+(c.dejo_correo?' ('+esc(c.dejo_correo)+')':'')+' el '+esc(fechaHora(c.desde))+(c.entregado_a?' · avisó a: '+esc(c.entregado_a):'')+'</p>'+
+          (P.length ? '<div class="tabla-caja"><table><thead><tr><th>Quién pide</th><th>Contacto</th><th>Cuándo</th><th>Estado</th><th></th></tr></thead><tbody>'+P.map(function(p){
+              return '<tr><td><b>'+esc(p.nombre||'—')+'</b><span class="sub">'+esc(p.cargo||'')+'</span>'+(p.nota?'<span class="sub">«'+esc(p.nota)+'»</span>':'')+'</td>'+
+                '<td><span class="mono">'+esc(p.correo||'—')+'</span><span class="sub mono">'+esc(p.cel||'')+'</span></td>'+
+                '<td>'+esc(fechaHora(p.creado))+'<span class="sub">'+esc(hace(p.creado))+'</span></td>'+
+                '<td>'+(p.estado==='pendiente'?'<span class="pill ojo">Por revisar</span>':(p.estado==='aprobado'?'<span class="pill ok">Aprobado</span>':'<span class="pill gris">Rechazado</span>'))+(p.respuesta?'<span class="sub">«'+esc(p.respuesta)+'»</span>':'')+'</td>'+
+                '<td>'+(p.estado==='pendiente' && c.estado==='activa' ? '<button type="button" class="bt chico" data-cu="si" data-id="'+esc(p.id)+'" data-n="'+esc(p.nombre||'')+'" data-e="'+esc(c.nombre||'')+'">Aprobar</button> <button type="button" class="bt sec chico" data-cu="no" data-id="'+esc(p.id)+'" data-n="'+esc(p.nombre||'')+'" data-e="'+esc(c.nombre||'')+'">Rechazar</button>' : '')+'</td></tr>';
+            }).join('')+'</tbody></table></div>' : '<p class="ayuda" style="margin:0">Nadie pidió entrar todavía.</p>')+'</div>';
+      }).join('');
+      [].forEach.call(caja.querySelectorAll('[data-cu]'), function(b){ b.onclick=function(){
+        var si=b.getAttribute('data-cu')==='si', n=b.getAttribute('data-n'), em=b.getAttribute('data-e');
+        abrirHoja(si?'Darle el acceso a '+n:'Rechazar el pedido de '+n, em,
+          (si?'<p>Queda como <b>líder</b> de «'+esc(em)+'», con todo lo registrado. Hazlo solo después de confirmarlo con la empresa (gerencia o RR. HH.).</p>':'<p>Se le dice que no, con el porqué que escribas (lo ve en la app).</p>')+
+          '<div class="campo"><label for="cu-mot">'+(si?'Cómo lo confirmaste':'Por qué')+'</label><input id="cu-mot" maxlength="300" placeholder="'+(si?'Ej.: confirmado con RR. HH. por correo el 19/12':'Ej.: la empresa no lo reconoce')+'"></div><p class="msg" id="cu-msg"></p>',
+          '<button type="button" class="bt sec" onclick="cerrarHoja()">Cancelar</button><button type="button" class="bt'+(si?'':' mal')+'" id="cu-ok">'+(si?'Sí, darle el acceso':'Rechazar')+'</button>');
+        $('cu-ok').onclick=function(){
+          var bt=this, mot=$('cu-mot').value.trim(), m=$('cu-msg');
+          if(mot.length<5){ m.className='msg mal'; m.textContent='Escríbelo (queda en el registro).'; return; }
+          bt.disabled=true;
+          sbRpc('sst_admin_custodia_resolver', {p_pedido:b.getAttribute('data-id'), p_aprobar:si, p_motivo:mot}).then(function(j){
+            if(j && j.ok){ cerrarHoja(); toast(si?'Listo: ya es el líder.':'Pedido rechazado.'); pinta(); return; }
+            bt.disabled=false; m.className='msg mal'; m.textContent=({ya_resuelto:'Ese pedido ya se resolvió.', no_en_custodia:'La empresa ya no está en custodia.'})[j&&j.motivo]||'No se pudo.';
+          }, function(){ bt.disabled=false; m.className='msg mal'; m.textContent='No se pudo: revisa tu conexión.'; });
+        };
+      }; });
+    }, function(){ caja.innerHTML='<div class="vacio"><b>No se pudo abrir</b>Revisa tu conexión.</div>'; });
+  }
+  VISTA.recargar=function(silencio){ if(silencio && HOJA.abierta) return; pinta(); }; pinta();
+}
 function vistaAvisos(caja){
   caja.innerHTML='<div class="tarj"><div class="tarj-cuerpo" id="avp"></div></div>'+
     '<div class="tarj"><div class="tarj-cab"><div><h2>Equipos que reciben</h2><p class="sub">Cada celular o PC donde activaste los avisos.</p></div></div><div id="avp-equipos"><div class="vacio">Cargando…</div></div></div>'+
