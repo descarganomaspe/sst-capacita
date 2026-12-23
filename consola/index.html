@@ -697,6 +697,7 @@ var IC = {
   reuniones:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13.5h3M8 16.5h6"/></svg>',
   aliados:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><path d="M14.6 14.6c.6-.2 1.2-.3 1.9-.3 2.2 0 3.9 1.5 4.4 4.2"/></svg>',
   os:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="3.5"/><circle cx="16.5" cy="7.5" r="1.8"/><rect x="3.5" y="13" width="17" height="7" rx="3.5"/><circle cx="7.5" cy="16.5" r="1.8"/></svg>',
+  funciones:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5V13M9.5 19.5V8M14.5 19.5v-9M19.5 19.5V4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   uso:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
   codigos:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v1.8a2.2 2.2 0 0 0 0 4.4V16a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-1.8a2.2 2.2 0 0 0 0-4.4z"/><path d="M14.5 7v1.6M14.5 11.2v1.6M14.5 15.4V17"/></svg>',
   comprobantes:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h8l3.5 3.5v13.5h-11.5z"/><path d="M14.5 3.5V7H18"/><path d="M9.5 11h6M9.5 14.5h6M9.5 18h3.5"/></svg>',
@@ -710,6 +711,7 @@ var VISTAS = [
   {id:'ventas',   n:'Ventas',            c:'Ventas',   s:'Los pagos de OBRASST: la web, la tienda online y Google Play'},
   {id:'comprobantes', n:'Boletas y facturas', c:'Boletas', s:'La boleta o la factura de cada venta: lo que pidió el cliente, lista para emitir en SUNAT, y su número y su PDF cuando ya salió'},
   {id:'uso',      n:'Uso de la app',     c:'Uso',      s:'Cuánto tiempo pasa cada persona en la app y en la web, cuántos días entra y cuántos lleva sin entrar'},
+  {id:'funciones', n:'Uso por función',  c:'Funciones', s:'Qué usan las empresas, qué nadie usa, quién dejó de usar la app y lo que piden. Con eso, las mejoras del mes'},
   {id:'empresas', n:'Empresas y planes', c:'Empresas', s:'Cada empresa, con el plan que tiene hoy, sus obras y su gente'},
   {id:'central',  n:'Contractor Hub',    c:'Contractor Hub', s:'Contractor Hub™ se activa por obra: con su código, hasta cuándo y para cuántas subcontratas. Y quién pidió una demo o un piloto'},
   {id:'aliados',  n:'Aliados',           c:'Aliados',  s:'Los proveedores que firmaron el acuerdo: su alta, su enlace de invitación, lo que les llega y las empresas que traen'},
@@ -721,7 +723,7 @@ var VISTAS = [
 ];
 var VISTA = { actual:null, recargar:null };
 function vistaDe(id){ return VISTAS.filter(function(v){ return v.id===id; })[0]; }
-function pintor(id){ return ({resumen:vistaResumen, fallas:vistaFallas, reclamos:vistaReclamos, ventas:vistaVentas, comprobantes:vistaComprobantes, empresas:vistaEmpresas, central:vistaCentral, aliados:vistaAliados, os:vistaOs, reuniones:vistaReuniones, codigos:vistaCodigos, avisos:vistaAvisos, uso:vistaUso, custodia:vistaCustodia})[id]; }
+function pintor(id){ return ({resumen:vistaResumen, fallas:vistaFallas, reclamos:vistaReclamos, ventas:vistaVentas, comprobantes:vistaComprobantes, empresas:vistaEmpresas, central:vistaCentral, aliados:vistaAliados, os:vistaOs, reuniones:vistaReuniones, codigos:vistaCodigos, avisos:vistaAvisos, uso:vistaUso, custodia:vistaCustodia, funciones:vistaFunciones})[id]; }
 function navegar(id, desdeHistoria){
   var v = vistaDe(id); if(!v) v = VISTAS[0];
   var antes = VISTA.actual;
@@ -948,6 +950,99 @@ function _usoPintar(caja){
   caja.innerHTML=h; g30Cablear('uso-g');
   var qi=$('uso-q'); qi.oninput=function(){ USO.q=qi.value; clearTimeout(USO.t); USO.t=setTimeout(function(){ var p=qi.selectionStart; _usoPintar(caja); var q2=$('uso-q'); if(q2){ q2.focus(); try{ q2.setSelectionRange(p, p); }catch(e){} } }, 250); };
   [].forEach.call(caja.querySelectorAll('[data-ord]'), function(b){ b.onclick=function(){ USO.orden=b.getAttribute('data-ord'); _usoPintar(caja); }; });
+}
+
+/* ══ USO POR FUNCIÓN (19/12/2026) ════════════════════════════════════════════════════════════════════════════════
+   Marcelo: «ver qué funciones usan más, ver qué necesitan, y de ahí sacar una estadística y mejoras». De
+   sst_admin_funciones: los registros que cada empresa ya guarda (ATS, EPP, capacitaciones…), últimos 30 días contra los
+   30 anteriores. No cuenta pantallas abiertas: solo lo que quedó guardado. Lo que piden sale de las fallas «Me falta
+   una función» y «Otra cosa». */
+var FUN = { r:null };
+var FUN_CAT = [
+  ['ats','ATS'],['epp','EPP (kardex)'],['capacitacion','Capacitaciones y constancias'],['inspeccion','Inspecciones'],['reporte','Reportes de actos y condiciones'],
+  ['equipos','Inspección de equipos'],['hht','Horas hombre (HHT)'],['informe','Informe mensual'],['documentos','Documentos'],['iperc','IPERC'],['pets','PETS'],
+  ['politica','Política de SST'],['programa','Programa anual y objetivos'],['mapas','Mapas de obra'],['emergencia','Plan de emergencia y brigadas'],['comite','Comité'],
+  ['carteles_qr','Carteles QR'],['chat','Chat de obra'],['encuesta','Encuestas de capacitación'],['amonestacion','Amonestaciones'],['accidente','Accidentes e incidentes'],
+  ['buena_practica','Buenas prácticas'],['tareo','Tareo (asistencia)'],['visitas','Visitas'],['petar','PETAR'],['bloqueo','Bloqueo y etiquetado']];
+function _funNom(k){ var x=FUN_CAT.filter(function(c){ return c[0]===k; })[0]; return x ? x[1] : k; }
+function _funDias(iso){ if(!iso) return null; var a=Date.parse(String(iso)); return a ? Math.floor((Date.now()-a)/864e5) : null; }
+function vistaFunciones(caja){
+  cargando(caja);
+  var ac=$('acciones'); if(ac) ac.innerHTML='';
+  sbRpc('sst_admin_funciones', {}).then(function(r){
+    if(!r || r.ok===false){ noAbre(caja, r, 0, '2026-12-19c-admin-funciones'); return; }
+    FUN.r=r; _funPintar(caja);
+  }, function(cod){ noAbre(caja, null, cod, '2026-12-19c-admin-funciones'); });
+  VISTA.recargar=function(){ vistaFunciones(caja); };
+}
+function _funPintar(caja){
+  var r=FUN.r, by={};
+  (r.funciones||[]).forEach(function(f){ by[f.f]=f; });
+  var F=FUN_CAT.map(function(c){ var f=by[c[0]]||{}; return { k:c[0], n:c[1], emp30:+f.emp30||0, n30:+f.n30||0, emp_ant:+f.emp_ant||0, n_ant:+f.n_ant||0, emp_total:+f.emp_total||0, n_total:+f.n_total||0, ultimo:f.ultimo||null }; });
+  Object.keys(by).forEach(function(k){ if(!FUN_CAT.some(function(c){ return c[0]===k; })){ var f=by[k]; F.push({ k:k, n:k, emp30:+f.emp30||0, n30:+f.n30||0, emp_ant:+f.emp_ant||0, n_ant:+f.n_ant||0, emp_total:+f.emp_total||0, n_total:+f.n_total||0, ultimo:f.ultimo }); } });
+  var usadas=F.filter(function(f){ return f.n30>0; }).sort(function(a, b){ return b.emp30-a.emp30 || b.n30-a.n30; });
+  var dormidas=F.filter(function(f){ return f.n30===0 && f.n_total>0; }).sort(function(a, b){ return (_funDias(a.ultimo)||0)-(_funDias(b.ultimo)||0); });
+  var nunca=F.filter(function(f){ return f.n_total===0; });
+  var caen=F.filter(function(f){ return f.n_ant>=3 && f.n30 < f.n_ant/2; }).sort(function(a, b){ return (b.n_ant-b.n30)-(a.n_ant-a.n30); });
+  var E=r.empresas||[];
+  var dejaron=E.filter(function(e){ return +e.n_ant>0 && +e.n30===0; });
+  var nuncaE=E.filter(function(e){ return +e.n_total===0; });
+  var activas=E.filter(function(e){ return +e.n30>0; });
+  var P=r.pedidos||[], falta=P.filter(function(x){ return x.tipo==='falta'; });
+  var pagoInact=(r.por_plan||[]).filter(function(p){ return p.plan!=='sin plan' && +p.empresas>0 && +p.activas30===0; });
+
+  /* las mejoras: cada una sale de un dato de arriba, y dice cuál */
+  var M=[];
+  if(dejaron.length) M.push(['Llamar a las empresas que dejaron de usar la app', dejaron.length+' '+(dejaron.length===1 ? 'empresa guardó' : 'empresas guardaron')+' registros hace 30 a 60 días y ninguno en los últimos 30: '+dejaron.slice(0, 4).map(function(e){ return e.nombre; }).join(', ')+(dejaron.length>4 ? '…' : '')+'. Preguntarles qué les falta.']);
+  if(pagoInact.length) M.push(['Acompañar a los planes pagados sin uso', pagoInact.map(function(p){ return 'plan «'+p.plan+'»: '+p.empresas+' '+(+p.empresas===1 ? 'empresa' : 'empresas')+', ninguna guardó nada en 30 días'; }).join(' · ')+'. Riesgo de no renovar: una llamada de arranque.']);
+  if(caen.length) M.push(['Revisar por qué bajó '+_funNom(caen[0].k), 'Pasó de '+caen[0].n_ant+' registros a '+caen[0].n30+' (30 días contra los 30 anteriores). ¿Se trabó algo, o la empresa que lo usaba se fue?']);
+  if(falta.length) M.push(['Leer lo que piden', falta.length+' '+(falta.length===1 ? 'pedido' : 'pedidos')+' «Me falta una función». El más reciente: «'+String(falta[0].texto||'').slice(0, 140)+'».']);
+  if(nuncaE.length) M.push(['Empujar el primer registro', nuncaE.length+' '+(nuncaE.length===1 ? 'empresa no ha guardado' : 'empresas no han guardado')+' nada nunca. Un primer paso guiado (su primer ATS o su primer EPP) al crear la empresa.']);
+  if(dormidas.length) M.push(['Hacer visible o simplificar lo dormido', dormidas.slice(0, 4).map(function(f){ return f.n; }).join(', ')+': se usaron alguna vez y nada en 30 días.']);
+  if(usadas.length) M.push(['Pulir lo que más se usa', usadas[0].n+' es lo más usado ('+usadas[0].n30+' registros, '+usadas[0].emp30+' '+(usadas[0].emp30===1 ? 'empresa' : 'empresas')+'): cada segundo que se le quite rinde.']);
+
+  var h='<div class="rej">'+cifra('Empresas activas', num(activas.length)+' de '+num(E.length), 'guardaron algo en 30 días', activas.length ? 'ok' : '')+
+    cifra('Dejaron de usar', num(dejaron.length), 'tenían uso y en 30 días nada', dejaron.length ? 'mal' : '')+
+    cifra('Funciones en uso', num(usadas.length)+' de '+num(F.length), 'con algún registro en 30 días', '')+
+    cifra('Lo que piden', num(falta.length), '«Me falta una función»', falta.length ? 'ojo' : '')+'</div>';
+
+  h+='<div class="tarj" style="margin-top:14px"><div class="tarj-cab"><b>Mejoras sugeridas del mes</b><span class="sub">las 3 primeras, cada una con su dato</span></div><div class="tarj-cuerpo">'+
+    (M.length ? '<ol style="margin:0;padding-left:20px;display:grid;gap:10px">'+M.slice(0, 3).map(function(m){ return '<li><b>'+esc(m[0])+'</b><br><span class="sub">'+esc(m[1])+'</span></li>'; }).join('')+'</ol>'
+      : '<div class="vacio"><b>Todavía no hay datos suficientes</b>Se arma sola cuando las empresas guardan registros.</div>')+
+    (M.length>3 ? '<details style="margin-top:10px"><summary class="sub">Ver '+(M.length-3)+' más</summary><ol start="4" style="padding-left:20px;display:grid;gap:8px;margin-top:8px">'+M.slice(3).map(function(m){ return '<li><b>'+esc(m[0])+'</b><br><span class="sub">'+esc(m[1])+'</span></li>'; }).join('')+'</ol></details>' : '')+
+    '</div></div>';
+
+  var maxE=Math.max(1, Math.max.apply(null, F.map(function(f){ return f.emp30; })));
+  h+='<div class="tarj" style="margin-top:14px"><div class="tarj-cab"><b>Ranking de funciones</b><span class="sub">últimos 30 días contra los 30 anteriores</span></div>'+
+    '<div class="tabla-caja"><table><thead><tr><th>Función</th><th class="num">Empresas</th><th class="num">Registros</th><th class="num">30 días antes</th><th>Cambio</th><th class="num">Empresas que la usaron alguna vez</th><th>Último uso</th></tr></thead><tbody>'+
+    F.slice().sort(function(a, b){ return b.emp30-a.emp30 || b.n30-a.n30 || b.n_total-a.n_total; }).map(function(f){
+      var d=_funDias(f.ultimo), cam;
+      if(!f.n_total) cam='<span class="pill gris">Nunca usada</span>';
+      else if(!f.n30) cam='<span class="pill mal">Dormida</span>';
+      else if(!f.n_ant) cam='<span class="pill ok">Nueva</span>';
+      else { var pc=Math.round((f.n30-f.n_ant)*100/f.n_ant); cam='<span class="pill '+(pc>=0 ? 'ok' : (pc<=-50 ? 'mal' : 'ojo'))+'">'+(pc>0 ? '+' : '')+pc+'%</span>'; }
+      return '<tr><td><b>'+esc(f.n)+'</b><div style="height:4px;border-radius:2px;margin-top:5px;background:currentColor;opacity:.35;width:'+Math.round(f.emp30*100/maxE)+'%"></div></td><td class="num">'+f.emp30+'</td><td class="num">'+num(f.n30)+'</td><td class="num">'+num(f.n_ant)+'</td><td>'+cam+'</td><td class="num">'+f.emp_total+'</td><td>'+(d==null ? '—' : (d===0 ? 'Hoy' : 'Hace '+d+' días'))+'</td></tr>'; }).join('')+
+    '</tbody></table></div></div>';
+
+  h+='<div class="tarj" style="margin-top:14px"><div class="tarj-cab"><b>Por plan</b><span class="sub">empresas con algo guardado en 30 días</span></div><div class="tabla-caja"><table><thead><tr><th>Plan</th><th class="num">Empresas</th><th class="num">Activas</th><th>Lo que usan (registros en 30 días)</th></tr></thead><tbody>'+
+    (r.por_plan||[]).map(function(p){ var fs=Object.keys(p.funciones||{}).sort(function(a, b){ return p.funciones[b]-p.funciones[a]; });
+      return '<tr><td><b>'+esc(p.plan)+'</b></td><td class="num">'+p.empresas+'</td><td class="num">'+p.activas30+'</td><td>'+(fs.length ? fs.map(function(k){ return esc(_funNom(k))+' '+p.funciones[k]; }).join(' · ') : '<span class="sub">nada en 30 días</span>')+'</td></tr>'; }).join('')+
+    '</tbody></table></div></div>';
+
+  h+='<div class="tarj" style="margin-top:14px"><div class="tarj-cab"><b>Empresas</b><span class="sub">primero las que dejaron de usar</span></div><div class="tabla-caja"><table><thead><tr><th>Empresa</th><th>Plan</th><th>Estado</th><th class="num">Registros 30 días</th><th class="num">30 días antes</th><th>Último registro</th></tr></thead><tbody>'+
+    E.slice().sort(function(a, b){ var ka=(+a.n_ant>0 && +a.n30===0) ? 0 : (+a.n_total===0 ? 1 : 2), kb=(+b.n_ant>0 && +b.n30===0) ? 0 : (+b.n_total===0 ? 1 : 2); return ka-kb || (+b.n30)-(+a.n30); }).map(function(e){
+      var st=(+e.n_ant>0 && +e.n30===0) ? ['mal', 'Dejó de usar'] : (+e.n_total===0 ? ['gris', 'Nunca guardó nada'] : (+e.n30>0 ? ['ok', 'Activa'] : ['ojo', 'Quieta']));
+      var d=_funDias(e.ultimo);
+      return '<tr><td><b>'+esc(e.nombre||'')+'</b></td><td>'+esc(e.plan||'')+'</td><td><span class="pill '+st[0]+'">'+st[1]+'</span></td><td class="num">'+num(e.n30)+'</td><td class="num">'+num(e.n_ant)+'</td><td>'+(d==null ? '—' : (d===0 ? 'Hoy' : 'Hace '+d+' días'))+'</td></tr>'; }).join('')+
+    '</tbody></table></div></div>';
+
+  h+='<div class="tarj" style="margin-top:14px"><div class="tarj-cab"><b>Lo que piden</b><span class="sub">«Me falta una función» y «Otra cosa», desde la app</span></div>'+
+    (P.length ? '<div class="tabla-caja"><table><thead><tr><th>Cuándo</th><th>Tipo</th><th>Lo que escribió</th><th>Empresa</th></tr></thead><tbody>'+
+      P.map(function(x){ var d=_funDias(x.creado); return '<tr><td>'+(d===0 ? 'Hoy' : 'Hace '+d+' días')+'</td><td><span class="pill '+(x.tipo==='falta' ? 'ojo' : 'gris')+'">'+(x.tipo==='falta' ? 'Le falta' : 'Otra cosa')+'</span></td><td>'+esc(x.texto||'')+'</td><td>'+esc(x.empresa||'')+'</td></tr>'; }).join('')+'</tbody></table></div>'
+      : '<div class="vacio"><b>Nadie ha pedido nada todavía</b>El botón «Me falta una función» está en la app.</div>')+'</div>';
+
+  h+='<p class="sub" style="margin-top:10px">Cuenta los registros guardados (ATS, entregas de EPP, constancias, inspecciones, reportes, documentos…), no las pantallas que se abren. Una función «dormida» se usó alguna vez y nada en 30 días.</p>';
+  caja.innerHTML=h;
 }
 /* ══ EL DIÁLOGO (sin los cuadros del navegador) ══════════════════════ */
 var DIALOGO = { foco:null };
@@ -1879,7 +1974,7 @@ function vistaEmpresas(caja){
               sbRpc('sst_admin_baja_borrar', {p_id:x.id, p_confirmo:c}).then(function(j){
                 if(j && j.ok){ cerrarHoja(); toast('Copia borrada.'); pinta(); return; }
                 bt.disabled=false; m.className='msg mal'; m.textContent='No se pudo. Si falta el SQL «2026-12-18c-eliminar-empresa», córrelo primero.';
-              }, function(){ bt.disabled=false; m.className='msg mal'; m.textContent='No se pudo: revisa tu conexión.'; });
+              }, function(e){ bt.disabled=false; m.className='msg mal'; m.textContent=(e===404 ? 'Falta aplicar el SQL «2026-12-18c-eliminar-empresa».' : 'No se pudo (error '+e+' del servidor).'); });
             };
             return;
           }
@@ -2484,7 +2579,7 @@ function _empCablearAcciones(x, r){
         msg.textContent=({tiene_codigos:'No se puede: tiene códigos activados (son el registro de lo que se pagó).', tiene_compras:'No se puede: tiene compras de Google Play.',
           codigo_no_coincide:'Ese no es su código.', es_una_obra:'Es una obra: se elimina la empresa madre.', falta_motivo:'Escribe por qué.', no_eres_admin:'Esta cuenta no es la del creador.'})[j&&j.motivo] ||
           'No se pudo. Si falta el SQL «2026-12-18c-eliminar-empresa», córrelo primero.';
-      }, function(){ b.disabled=false; msg.className='msg mal'; msg.textContent='No se pudo: revisa tu conexión.'; });
+      }, function(e){ b.disabled=false; msg.className='msg mal'; msg.textContent=(e===404 ? 'El servidor todavía no tiene «Eliminar empresa»: falta aplicar el SQL «2026-12-18c-eliminar-empresa».' : 'No se pudo (error '+e+' del servidor).'); });
     };
   };
   var bb=$('em-baja');
