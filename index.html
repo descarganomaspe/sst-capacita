@@ -9101,7 +9101,16 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
   <div class="barra"><span>C&oacute;digos de formato</span></div>
   <h2>&#128203; C&oacute;digos de tus formatos</h2>
   <p class="sub">Cada registro que emite la app lleva su c&oacute;digo y su revisi&oacute;n, como en el sistema de gesti&oacute;n de tu empresa. Se comparten con todo tu equipo.</p>
+  <div id="fmt-propios"></div>
   <div id="fmt-cuerpo"></div>
+</section>
+
+<!-- 23/12/2026 · APERTURA DE LABORES -->
+<section class="pantalla" id="p-apertura">
+  <div class="barra"><span>Apertura de labores</span></div>
+  <h2>📋 Abre tu día</h2>
+  <p class="sub">Tu principal ve quién trabaja hoy, en qué y dónde. Sin la apertura, su garita avisa que tu gente no debe ingresar.</p>
+  <div id="ape-cuerpo"></div>
 </section>
 
 <!-- ===== APARIENCIA ===== -->
@@ -10948,6 +10957,8 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
   <div id="emp-aplaviso"></div>
   <!-- 11/11/2026 · «⚡ Lo que toca hoy» (AUTO-PROC) -->
   <div id="emp-proc"></div>
+  <!-- 23/12/2026 · apertura de labores (la subcontrata abre su día para su principal) -->
+  <div id="emp-apertura"></div>
   <div id="emp-home-cuerpo"></div>
   <div id="emp-home-panel"></div>
   <div id="emp-fallas"></div>
@@ -10980,7 +10991,7 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
   <div class="grupo" id="aj-g2">
     <button class="grupo-cab" onclick="toggleGrupo(this)"><span class="ic">📄</span><span class="tx">Documentos<small>Con qué código salen y a dónde van</small></span><span class="fl">▾</span></button>
     <div class="grupo-cont">
-      <button class="btn sec" id="aj-formatos" onclick="ir('p-formatos')">Códigos de formato</button>
+      <button class="btn sec" id="aj-formatos" onclick="ir('p-formatos')">Formatos de la empresa y sus códigos</button>
       <button class="btn sec" id="aj-config" onclick="ir('p-config')">Envío de resultados</button>
       <button class="btn sec" id="aj-carpetas" onclick="verCarpetasGestion()">📁 Carpetas de gestión</button>
     </div>
@@ -14218,7 +14229,8 @@ var LITE  = {"SST-AL-01":[1,2,3,4],"SST-HS-01":[1,2,3,4],"SST-IP-01":[1,2,3,4],"
    sst_licencia, guardada en sha256) y se comprueba al activar. */
 /* SST = Supervisor · EQS = Equipo(SSOMA) · PRV = Prevencionista
    GES = Gestion  · PRU = prueba gratis de 30 dias · OBE = lote viejo */
-function pareceLicencia(v){ return /^(SST|EQS|OBE|PRV|GES|PRU)[A-Z0-9]{6}$/.test(_norm(v||'')); }
+/* 23/12/2026 · también los de los planes superiores: CEN (Contractor Hub), COR (Corporativo), MAN (Mandante), EST (Estado) */
+function pareceLicencia(v){ return /^(SST|EQS|OBE|PRV|GES|PRU|CEN|COR|MAN|EST)[A-Z0-9]{6}$/.test(_norm(v||'')); }
 var SECTORES = [{"id":"construccion","nombre":"Construcción","icono":"🏗️","pie":"Obra, edificación y montaje"},{"id":"mineria","nombre":"Minería","icono":"⛏️","pie":"Interior mina, tajo y planta concentradora"},{"id":"industria","nombre":"Industria","icono":"🏭","pie":"Planta de producción y manufactura"},{"id":"hidrocarburos","nombre":"Hidrocarburos","icono":"🛢️","pie":"Refinería, planta de proceso y almacenamiento"},{"id":"salud","nombre":"Salud","icono":"🏥","pie":"Clínicas, hospitales, centros médicos y laboratorios"},{"id":"educacion","nombre":"Educación","icono":"🏫","pie":"Colegios, institutos y universidades"},{"id":"oficinas","nombre":"Oficinas, comercio y servicios","icono":"🏢","pie":"Oficinas, tiendas, almacenes y servicios"},{"id":"agro","nombre":"Agroindustria","icono":"🌾","pie":"Fundos, packing y trabajo de campo"},{"id":"pesca","nombre":"Pesca","icono":"🐟","pie":"Plantas de harina, aceite, conservas y congelado, chatas y descarga"}];
 /* ══ LOS SECTORES NUEVOS Y LA PALABRA DE CADA UNO (3/11/2026 · Sectores, Paso 1) ════════════════════════════
    Salud, educación, comercio y oficinas, y agro entran como sectores de la obra. Todavía no tienen capacitaciones
@@ -17133,6 +17145,7 @@ function verificarMiEmpresa(forzar){
     /* si mientras tanto eligió otra obra, manda lo que eligió */
     if(!ahora || String(ahora.id) !== String(e.id)) return true;
     MIS_EMP = rows;
+    try{ obrasAjenasSoltar(rows); }catch(_oa){}
     if(rows.some(function(x){ return String(x.id) === String(e.id); })) return true;
     try{ cerrarSesion(); }catch(_c){}
     try{ borrar(LS_EMP); }catch(_b){}
@@ -17291,7 +17304,7 @@ var COL_OK={'p-bienvenida':1,'p-rol':1,'p-cuenta':1,'p-colab':1,'p-codigo':1,'p-
             'p-cartel':1};
 /* la empresa: su inicio ordenado, las carpetas de documentos y las herramientas
    de obra que sí se comparten en la nube (reportes, inspecciones, credenciales, MSDS…) */
-var EMP_OK={'p-ergo':1,'p-pend-area':1,'p-asistente':1,'p-mural':1,'p-doc-ver':1,'p-cartel':1,'p-insp-ajustar':1,'p-insp-propio':1,'p-bienvenida':1,'p-rol':1,'p-consentir':1,'p-cuenta':1,'p-clave-nueva':1,'p-mis-datos':1,'p-mis-empresas':1,'p-emp-entrar':1,'p-emp-crear':1,'p-proy-nuevo':1,'p-acceso':1,'p-solicitudes':1,'p-sector':1,'p-emp-home':1,'p-doc':1,
+var EMP_OK={'p-apertura':1,'p-ergo':1,'p-pend-area':1,'p-asistente':1,'p-mural':1,'p-doc-ver':1,'p-cartel':1,'p-insp-ajustar':1,'p-insp-propio':1,'p-bienvenida':1,'p-rol':1,'p-consentir':1,'p-cuenta':1,'p-clave-nueva':1,'p-mis-datos':1,'p-mis-empresas':1,'p-emp-entrar':1,'p-emp-crear':1,'p-proy-nuevo':1,'p-acceso':1,'p-solicitudes':1,'p-sector':1,'p-emp-home':1,'p-doc':1,
             'p-reporte':1,'p-reporte-nuevo':1,'p-inspec':1,'p-inspec-nueva':1,
             'p-inspec-hallaz':1,'p-inspec-levant':1,'p-inspec-hechas':1,'p-firma-insp':1,
             'p-equipos':1,'p-equipo':1,'p-equipo-nuevo':1,'p-equipo-etiq':1,'p-eq-quien':1,
@@ -17313,7 +17326,7 @@ var EMP_OK={'p-ergo':1,'p-pend-area':1,'p-asistente':1,'p-mural':1,'p-doc-ver':1
             /* lo que venía del supervisor y ahora vive dentro de la empresa */
             'p-temas':1,'p-modo':1,'p-juego':1,'p-eval':1,'p-datos':1,'p-final':1,'p-asignados':1,
             'p-firma':1,'p-encuesta':1,'p-encuestas':1,'p-listo':1,'p-generar':1,'p-registro':1,'p-talleres':1,
-            'p-taller':1,'p-taller-fin':1,'p-codigo':1,'p-sesion':1,'p-config':1,'p-apariencia':1,'p-formatos':1,
+            'p-taller':1,'p-taller-fin':1,'p-codigo':1,'p-sesion':1,'p-config':1,'p-apariencia':1,'p-formatos':1,'p-apertura':1,
             'p-trabajadores':1,'p-trab-nuevo':1,'p-trab-ficha':1,'p-trab-sit':1,'p-trab-traer':1,'p-planes':1,'p-comprobante':1,'p-estatus':1,
             'p-kardex':1,'p-kardex-nuevo':1,'p-kardex-export':1,'p-empleador':1,'p-epp-pedidos':1,'p-epp-obra':1,'p-quien-falta':1,'p-visitas':1,'p-pulso-res':1,'p-mis-carpetas':1,'p-carpetas-obra':1,'p-obs-ad':1,'p-panel-fotos':1,'p-mapas-obra':1,'p-auxilios':1,'p-auxilio':1,'p-caida':1,'p-alto':1,'p-ventila':1,'p-arh':1,'p-alarma':1,'p-tareo':1,'p-tareo-puerta':1,'p-parte':1,'p-inv':1,'p-izaje':1,'p-izaje-plan':1,'p-peligros':1,'p-peligros-editar':1,'p-peligros-quien':1,'p-peligros-jugar':1,
             'p-amonestaciones':1,'p-amon-nueva':1,'p-amon-ver':1,'p-amon-firma':1,'p-constancias':1,'p-eval-ver':1,'p-cap-grupo':1,'p-plan-cap':1,
@@ -18129,7 +18142,8 @@ function _ir(p){
   if(p==='p-credencial')pintarCredLista(); if(p==='p-cred-nueva')prepCred(); if(p==='p-record')pintarRecord();
   if(p==='p-normas'){ pintarNormas(); try{ refrescarNormasPDF(); }catch(_n){} }
   if(p==='p-bienvenida')pintarBienvenida();
-  if(p==='p-emp-home'){ pintarEmpHome(); try{ fallaAvisoAdmin(); }catch(_fa){} try{ recIntentarPendiente(); }catch(_rp){} } if(p==='p-doc')pintarDoc();
+  if(p==='p-apertura'){ try{ pintarApertura(); }catch(_ap){} }
+  if(p==='p-emp-home'){ pintarEmpHome(); try{ aperturaHomeAviso(); }catch(_ah){} try{ fallaAvisoAdmin(); }catch(_fa){} try{ recIntentarPendiente(); }catch(_rp){} } if(p==='p-doc')pintarDoc();
   if(p==='p-encuesta')pintarEncuesta(); if(p==='p-encuestas')pintarEncuestas();
   if(p==='p-almacen')pintarAlmacen();
   if(p==='p-rol'){ try{pintarRol();}catch(e){} }
@@ -20526,7 +20540,46 @@ function numerarFormatos(){
       guardarFormatos(o); _pintarFormatos();
     }, {si:'Sí, numerar', no:'Cancelar', icono:'📋'});
 }
+/* 23/12/2026 · LOS FORMATOS DE LA EMPRESA, EN EL CELULAR. Se suben en la web (Documentos → Formatos de la empresa)
+   tal cual: PDF, Word o Excel, con su código, versión y fecha. Aquí se ven en el mismo orden y se abren o se comparten
+   (WhatsApp, correo) sin que cambie nada de su estructura. Desde Gestión SST. */
+function pintarFormatosPropios(){
+  var c=$('fmt-propios'); if(!c) return;
+  var e=empActiva();
+  if(!e || !e.id || !hayCuenta()){ c.innerHTML=''; return; }
+  var plan=planActual(), gest=(plan && plan.orden>=4);
+  if(!gest){ c.innerHTML='<div class="aviso" style="margin-bottom:14px">📂 <b>Formatos de tu empresa.</b> Desde Gestión SST, tus formatos (PDF, Word o Excel) se suben en la web con su código y todo tu equipo los abre aquí, tal cual.</div>'; return; }
+  c.innerHTML='<div class="sec-tit">Formatos de tu empresa</div><p class="sub">Buscando…</p>';
+  sbGet('sst_doc?empresa=eq.'+encodeURIComponent(e.id)+'&hoja=eq.fmt-propio&select=id,nombre,url,nota,creado&order=creado.asc&limit=1000').then(function(rows){
+    var L=(rows||[]).map(function(d){ var o={}; try{ o=JSON.parse(d.nota||'{}')||{}; }catch(_j){} o.url=d.url; if(!o.n) o.n=d.nombre||'Formato'; return o; })
+      .sort(function(a,b){ return String(a.c||'~').localeCompare(String(b.c||'~'),'es',{numeric:true}) || String(a.n).localeCompare(String(b.n),'es'); });
+    if(!$('fmt-propios')) return;
+    c.innerHTML='<div class="sec-tit">Formatos de tu empresa</div>'+
+      (L.length ? '<input id="fmtp-q" placeholder="🔎 Buscar código o nombre" oninput="var t=this.value.toLowerCase();[].forEach.call(document.querySelectorAll(\'#fmtp-l .fmtp\'),function(x){x.hidden=!!t&&x.textContent.toLowerCase().indexOf(t)<0;})" style="margin-bottom:8px">'+
+        '<div id="fmtp-l">'+L.map(function(f,i){
+          return '<button type="button" class="fila-btn fmtp" style="display:flex;width:100%;text-align:left;gap:10px;align-items:center;padding:11px 12px;margin:0 0 6px;border-radius:12px;border:1px solid rgba(var(--w),.1);background:rgba(var(--w),.05);color:inherit;font:inherit" onclick="abrirFormatoPropio('+i+')">'+
+            '<span style="font-size:11px;font-weight:700;min-width:40px;text-align:center;padding:3px 5px;border-radius:6px;background:rgba(var(--w),.1)">'+esc(String(f.x||'').toUpperCase()||'DOC')+'</span>'+
+            '<span style="flex:1;min-width:0"><b style="display:block">'+esc(f.c ? f.c : f.n)+'</b><small style="color:var(--gris)">'+esc(f.c ? f.n : '')+(f.v ? ' · v'+esc(f.v) : '')+'</small></span><span aria-hidden="true">›</span></button>'; }).join('')+'</div>'
+       : '<div class="aviso">Todavía no hay formatos. Súbelos en la web: Documentos → «Formatos de la empresa».</div>')+
+      '<div class="sec-tit" style="margin-top:18px">Códigos de los registros de OBRASST</div>';
+    FMT_PROPIOS=L;
+  }, function(){ c.innerHTML=''; });
+}
+var FMT_PROPIOS=[];
+function abrirFormatoPropio(i){
+  var f=FMT_PROPIOS[i]; if(!f || !f.url) return;
+  var nom=((f.c ? f.c+' ' : '')+f.n).replace(/[\\/:*?"<>|]+/g,' ').trim()+(f.x ? '.'+f.x : '');
+  toast('Abriendo '+nom+'…');
+  fetch(f.url).then(function(r){ return r.ok ? r.blob() : Promise.reject(r.status); }).then(function(b){
+    try{
+      var file=new File([b], nom, {type:b.type||'application/octet-stream'});
+      if(navigator.canShare && navigator.canShare({files:[file]})){ return navigator.share({files:[file], title:nom}).catch(function(){}); }
+    }catch(_s){}
+    var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=nom; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  }, function(){ try{ window.open(f.url,'_blank','noopener'); }catch(_w){} });
+}
 function pintarFormatos(){
+  try{ pintarFormatosPropios(); }catch(_fp){}
   _pintarFormatos();
   try{ bajarFormatos().then(function(){ if($('fmt-cuerpo')) _pintarFormatos(); }); }catch(_e){}
 }
@@ -22526,8 +22579,12 @@ function activar(){
         var idp = PLAN_VIEJO[j.plan] || j.plan;
         var pl  = planDe(idp);
         var hasta = j.vence ? ' Vence el '+fechaLarga(String(j.vence).slice(0,10))+'.' : '';
-        if(j.prueba){
-          m.innerHTML = '🎁 <b>Prueba gratis activada.</b> Tienes SSOMA completo por '+
+        var MODN = { central:'Contractor Hub', corporativo:'Corporativo', mandante:'Mandante', fiscalizacion:'Estado' };
+        if(j.modulo){
+          m.innerHTML = 'Listo: <b>'+esc(MODN[j.modulo]||j.modulo)+'</b> activo'+(j.prueba ? ' (prueba de '+(j.dias||30)+' días)' : '')+', con Gestión SST.'+hasta+
+                        '<br><small>Sus funciones se abren en la web, en obrasstapp.com, con esta misma cuenta.</small>';
+        }else if(j.prueba){
+          m.innerHTML = '🎁 <b>Prueba gratis activada.</b> Tienes '+esc(pl.nombre||'SSOMA')+' completo por '+
                         (j.dias||30)+' días.'+hasta+
                         '<br><small>Al terminar la prueba la app no se cierra ni borra nada: '+
                         'vuelve al plan LITE (gratis) y eliges el plan que te convenga.</small>';
@@ -25385,7 +25442,12 @@ function claveDeObra(base){
   /* mudanza de lo que ya estaba guardado sin obra: se hace una sola vez
      y hacia la obra que esté abierta, que es la única que existía antes
      de que hubiera proyectos. */
-  if(!_MIGRADAS[k] && !_NO_MUDAR[base]){
+  /* 23/12/2026 · LA MUDANZA SE APAGA. Marcelo salió de una empresa, creó otra y
+     en «Personal» le aparecieron 16 trabajadores de la anterior: lo que había
+     quedado guardado «sin obra» se mudó solo a la obra NUEVA, que es justo el
+     cruce de datos que esta separación existe para evitar. La mudanza era para
+     el paso a proyectos (hace meses); ya no se muda nada a ninguna obra. */
+  if(false && !_MIGRADAS[k] && !_NO_MUDAR[base]){
     _MIGRADAS[k]=1;
     try{
       var viejo=localStorage.getItem(base);
@@ -25411,6 +25473,42 @@ Object.keys(_BASE_OBRA).forEach(function(nombre){
 var LS_LEGAL='sstc_legal';
 var LEGAL_VER='3.0';   /* si cambian los terminos, sube esto y se vuelve a preguntar */
 function trabsLocal(){ return leer(LS_TRAB,[]) || []; }
+/* 23/12/2026 · ver _sincronizarTrabajadores: los ya subidos que la nube de esta empresa no tiene */
+function trabSoltarAjenos(d, rows){
+  var e=empActiva();
+  if(!e || !e.id || String(e.id)!==String(d) || !hayCuenta()) return 0;
+  var hay={}; (rows||[]).forEach(function(r){ if(r && r.ext) hay[r.ext]=1; });
+  var a=trabsLocal(), fuera=[], quedan=a.filter(function(t){
+    if(t && (t.sync || t.enNube) && !hay[t.id]){ fuera.push(t); return false; }
+    return true; });
+  if(!fuera.length) return 0;
+  trabsSet(quedan);
+  fuera.forEach(function(t){ try{ if(typeof fotoTrabBorrar==='function') fotoTrabBorrar(t.id); }catch(_f){} });
+  var ids={}, dnis={}; fuera.forEach(function(t){ ids[t.id]=1; if(t.dni) dnis[String(t.dni)]=1; });
+  try{ var k=leer(LS_KARDEX,[])||[], k2=k.filter(function(x){ return !(x && x.sync && ids[x.trab]); }); if(k2.length!==k.length) guardar(LS_KARDEX,k2); }catch(_k){}
+  try{ var m=leer(LS_AMON,[])||[], m2=m.filter(function(x){ return !(x && x.sync && x.tDni && dnis[String(x.tDni)]); }); if(m2.length!==m.length) guardar(LS_AMON,m2); }catch(_m){}
+  return fuera.length;
+}
+/* 23/12/2026 · LO DE UNA EMPRESA DE LA QUE YA SALISTE SE VA DEL CELULAR. Marcelo: «si ya no
+   estoy en esa empresa o cualquier otra empresa, no debe de aparecer datos de la empresa pasada».
+   Cada obra guarda lo suyo en claves «sstc_…_CÓDIGO». Con la lista de obras que el servidor
+   confirma para esta cuenta (sst_mis_empresas, respuesta de verdad), las claves de los códigos
+   que ya no están se borran. Sin respuesta (sin señal, sesión vencida) no se toca nada. */
+function obrasAjenasSoltar(rows){
+  if(!Array.isArray(rows) || !hayCuenta()) return 0;
+  var mias={}; rows.forEach(function(x){ if(x && x.codigo) mias[String(x.codigo).toUpperCase()]=1; });
+  var ea=empActiva(); if(ea && ea.codigo && !rows.length) return 0;
+  var borrar=[], i, k, m;
+  try{
+    for(i=0;i<localStorage.length;i++){
+      k=localStorage.key(i);
+      m=/^sstc_.+_([A-Z0-9]{3}-[A-Z0-9]{3})$/.exec(k||'');
+      if(m && !mias[m[1]]) borrar.push(k);
+    }
+    borrar.forEach(function(x){ localStorage.removeItem(x); });
+  }catch(_o){}
+  return borrar.length;
+}
 function trabsSet(a){ guardar(LS_TRAB,a); }
 function trabPorId(id){ var a=trabsLocal(); for(var i=0;i<a.length;i++) if(a[i].id===id) return a[i]; return null; }
 
@@ -25854,6 +25952,13 @@ function _sincronizarTrabajadores(d){
        cerrojo: SINCRO_TRAB se quedaba en true y no volvia a sincronizar
        en toda la sesion. Una empresa sin nadie cargado todavia se quedaba
        sin bajar a su gente para siempre. */
+    /* 23/12/2026 · LA NUBE MANDA SOBRE LO YA SUBIDO. El que ya subió (sync) y no
+       está en la lista de ESTA empresa no es de esta empresa: lo borraron desde
+       la web, o es de la empresa de la que la persona ya salió. Se suelta del
+       celular, con sus entregas de EPP y amonestaciones ya subidas. Lo que está
+       por subir (sin sync) no se toca. Solo con cuenta y la empresa abierta: sin
+       cuenta el servidor no deja leer y respondería «nadie». */
+    try{ if(Array.isArray(rows) && rows.length <= 20000) trabSoltarAjenos(d, rows); }catch(_sa){}
     if(!rows || !rows.length){ SINCRO_TRAB=false; return trabsLocal(); }
     var a=trabsLocal(), porExt={};
     a.forEach(function(t){ porExt[t.id]=t; });
@@ -30688,7 +30793,9 @@ function _chSubir(canal, f, nombre){
     if((b.size || 0) > 20 * 1048576) return Promise.reject('muy-grande');
     var base = _chNomSeguro(nom);
     if(b !== f && /^image\//.test(tipo)){ tipo = 'image/jpeg'; base = base.replace(/\.[A-Za-z0-9]+$/, '') + '.jpg'; if(!/\.[a-z0-9]{2,5}$/i.test(nom)) nom += '.jpg'; }
-    var ruta = e.id + '/' + canal + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '-' + base;
+    /* 23/12/2026 · un grupo de coordinación vive en la empresa de la principal: el archivo va a su carpeta */
+    var _cE = ((CHN.canales || []).filter(function(x){ return x && x.id === canal; })[0] || {}).empresa;
+    var ruta = (_cE || e.id) + '/' + canal + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '-' + base;
     var ac = null; try{ ac = new AbortController(); setTimeout(function(){ try{ ac.abort(); }catch(_a){} }, 180000); }catch(_c){}
     return sbFetch(SB.url + '/storage/v1/object/chat/' + _chRutaUrl(ruta), { method:'POST', body:b, signal:ac ? ac.signal : undefined,
                    extra:{ 'Content-Type':tipo, 'x-upsert':'false' } }).then(function(r){
@@ -45589,6 +45696,16 @@ function cadNueva(enlace){
   CADA.F = { enlace:ok ? enlace : emps[0].id, titulo:'', cond:true, lugar:'', riesgo:'medio', nota:'', foto:null, ext:cadExt() };
   ir('p-cad-nueva');
 }
+/* 23/12/2026 · el staff de la empresa elegida, para mandarle la observación a una persona */
+function cadRespCargar(){
+  var sel = document.getElementById('cadn-resp'), F = CADA.F; if(!sel || !F || !F.enlace || !navigator.onLine) return;
+  var en = F.enlace;
+  sbRpc('sst_staff_de_enlace', { p_enlace:en }).then(function(r){
+    if(!r || !r.ok || !CADA.F || CADA.F.enlace !== en || !document.getElementById('cadn-resp')) return;
+    sel.innerHTML = '<option value="">' + esc(cadTx('Que la reparta su jefe')) + '</option>' + (r.staff || []).map(function(x){
+      return '<option value="' + escA(x.uid) + '"' + (CADA.F.resp === x.uid ? ' selected' : '') + ' data-sin-trad>' + esc(x.nombre + (x.cargo ? ' · ' + x.cargo : '')) + '</option>'; }).join('');
+  }, function(){});
+}
 function cadPintarNueva(){
   var c = $('cadn-cuerpo'), F = CADA.F, i = cadIni(); if(!c) return;
   if(!F || !i){ ir('p-cad'); return; }
@@ -45596,7 +45713,9 @@ function cadPintarNueva(){
   var h = '<h2>📸 <span>Observar</span></h2><p class="sub">Le aparece a esa empresa en «Por levantar». Si vence sin levantarse, sube sola al jefe y, un día después, al gerente.</p>';
   h += '<div id="cadn-foto">' + (F.foto ? '<img src="' + F.foto + '" alt="' + escA(cadTx('La foto de lo observado')) + '" class="cad-prev"><button class="btn sec" onclick="CADA.F.foto=null;cadPintarNueva()">Quitar la foto</button>'
                                       : '<button class="btn" id="cadn-tomar" onclick="cadFotoNueva()">📷 <span>Tomar la foto</span></button>') + '</div>';
-  h += '<label for="cadn-emp">Empresa</label><select id="cadn-emp" onchange="CADA.F.enlace=this.value">' + emps.map(function(l){ return '<option value="' + escA(l.id) + '"' + (l.id === F.enlace ? ' selected' : '') + ' data-sin-trad>' + esc(cadCorto(l.nombre)) + '</option>'; }).join('') + '</select>';
+  h += '<label for="cadn-emp">Empresa</label><select id="cadn-emp" onchange="CADA.F.enlace=this.value;CADA.F.resp=\'\';cadRespCargar()">' + emps.map(function(l){ return '<option value="' + escA(l.id) + '"' + (l.id === F.enlace ? ' selected' : '') + ' data-sin-trad>' + esc(cadCorto(l.nombre)) + '</option>'; }).join('') + '</select>';
+  /* 23/12/2026 · a una persona del staff de esa empresa (opcional) */
+  h += '<label for="cadn-resp">A quién de esa empresa (opcional)</label><select id="cadn-resp" onchange="CADA.F.resp=this.value"><option value="">Que la reparta su jefe</option></select>';
   h += '<label for="cadn-titulo">Qué viste</label><input id="cadn-titulo" maxlength="200" placeholder="Borde de losa sin baranda" value="' + escA(F.titulo) + '" oninput="CADA.F.titulo=this.value">';
   h += '<label>Qué es</label><div class="ke-seg" id="cadn-cond"><button type="button" class="ke-op' + (F.cond ? ' on' : '') + '" data-v="1" onclick="cadPon(\'cond\',true)">Una condición</button>' +
        '<button type="button" class="ke-op' + (!F.cond ? ' on' : '') + '" data-v="0" onclick="cadPon(\'cond\',false)">Un acto</button></div>';
@@ -45606,6 +45725,7 @@ function cadPintarNueva(){
   h += '<label for="cadn-nota">Algo más (opcional)</label><textarea id="cadn-nota" maxlength="600" placeholder="Lo que haga falta para entenderla o para levantarla." oninput="CADA.F.nota=this.value">' + esc(F.nota) + '</textarea>';
   h += '<button class="btn" id="cadn-guardar" onclick="cadGuardarObs()">Guardar la observación</button><p class="sub" id="cadn-msg" style="margin-top:8px"></p>';
   c.innerHTML = h;
+  cadRespCargar();
 }
 function cadPon(k, v){
   var F = CADA.F; if(!F) return; F[k] = v;
@@ -45622,7 +45742,7 @@ function cadGuardarObs(sinFoto){
   if(F.titulo.length < 4){ mal('Escribe qué viste (al menos unas palabras).', 'cadn-titulo'); return; }
   if(!F.foto && !sinFoto){ confirmar('¿Guardarla sin foto?', 'Con la foto, la otra empresa ve exactamente qué hay que corregir.', function(){ cadGuardarObs(true); }, { si:'Guardar sin foto', no:'Tomar la foto', icono:'📷' }); return; }
   var yo = cadYo();
-  var x = { k:'obs', ext:F.ext, emp:e.id, p:{ enlace:F.enlace, titulo:F.titulo, cond:!!F.cond, lugar:String(F.lugar || '').trim(), riesgo:F.riesgo, nota:String(F.nota || '').trim(), ext:F.ext, n:yo.n, c:yo.c }, foto:F.foto || null, ts:Date.now() };
+  var x = { k:'obs', ext:F.ext, emp:e.id, p:{ enlace:F.enlace, titulo:F.titulo, cond:!!F.cond, lugar:String(F.lugar || '').trim(), riesgo:F.riesgo, nota:String(F.nota || '').trim(), ext:F.ext, n:yo.n, c:yo.c, resp:F.resp || '' }, foto:F.foto || null, ts:Date.now() };
   var cola = cadCola().filter(function(y){ return y.ext !== x.ext; }); cola.push(x);
   if(!guardar(LS_CAD_COLA, cola)){ mal('No hay espacio en este celular para guardarla. Libera espacio y vuelve a intentar.'); return; }
   var b = $('cadn-guardar'); if(b) b.disabled = true;
@@ -63835,7 +63955,7 @@ var AJ_SINON = {
   'abrirFalla':'error problema falla soporte ayuda', 'p-legal':'privacidad datos personales terminos condiciones',
   'verMisDispositivos':'celular equipos sesiones dispositivos', 'compartirEmpCod':'codigo invitar compartir',
   'p-solicitudes':'solicitud aceptar acceso', 'abrirTraspasarMando':'mando traspaso dueno',
-  'p-formatos':'codigo formato', 'p-config':'correo envio resultados', 'verCarpetasGestion':'carpetas gestion sistema',
+  'p-formatos':'codigo formato formatos empresa propios descargar', 'p-config':'correo envio resultados', 'verCarpetasGestion':'carpetas gestion sistema',
   'p-aviso-charla':'aviso charla notificacion', 'abrirPortalWeb':'pc computadora web portal',
   'abrirInformeWeb':'informe web mes', 'pedirCodigo':'codigo licencia activar', 'salirDeSesion':'cambiar obra',
   'cargarMisEmpresas':'retirar salir empresa', 'alternarGuiasAuto':'guia ayuda tutorial'
@@ -64859,6 +64979,7 @@ function refrescarSiSoyDueno(){
   if(!e || !hayCuenta()) return Promise.resolve(null);
   return sbRpc('sst_mis_empresas',{}).then(function(rows){
     MIS_EMP = rows||MIS_EMP;
+    if(Array.isArray(rows)){ try{ obrasAjenasSoltar(rows); }catch(_oa){} }
     var mia=null;
     (rows||[]).forEach(function(x){ if(String(x.id)===String(e.id)) mia=x; });
     if(!mia) return null;
@@ -128628,6 +128749,145 @@ function pintarSaludo(){
                   '<button class="pon" onclick="ponerMiNombre()">Dime tu nombre</button>';
   }
 }
+/* ══ 23/12/2026 · APERTURA DE LABORES (la subcontrata abre su día para su principal) ═════════════════════════════
+   Marcelo (decisiones del 23/12): obligatoria —sin apertura, la garita de la principal avisa que no deben ingresar—;
+   la hora de inicio es de cada subcontrata y de cada día (6:30, 7:00, 10:00…); la principal no aprueba, la ve: por eso
+   lleva los puestos con su cantidad, la foto de la reunión de inicio de jornada y la del registro de asistencia.
+   Solo cuando la principal tiene Contractor Hub o Corporativo. Servidor: sql/2026-12-23b-apertura-labores.sql. */
+var APE = { r:null, t:0, emp:'', sel:0, f:null, yendo:null };
+var APE_RIESGOS = [['altura','Altura'],['caliente','En caliente'],['izaje','Izaje'],['excavacion','Excavación'],['electrico','Eléctrico'],['confinado','Espacio confinado']];
+var APE_MOTIVO = { falta_hora:'Pon la hora de inicio.', falta_puestos:'Pon cuántos trabajan de cada puesto.', falta_actividad:'Escribe al menos una actividad.',
+  falta_resp_sst:'Falta el responsable de seguridad.', falta_resp_prod:'Falta el responsable de producción.', falta_foto_reunion:'Falta la foto de la reunión de inicio de jornada.',
+  falta_foto_asistencia:'Falta la foto del registro de asistencia.', sin_principal:'Tu principal ya no tiene esta función activa.', muy_seguido:'Espera un momento y vuelve a intentarlo.',
+  no_eres_de_la_obra:'Tu cuenta no es de esta empresa.', sin_sesion:'Tu sesión venció: vuelve a entrar.' };
+function aperturaTraer(forzar){
+  var e = empActiva(); if(!e || !e.id || !hayCuenta()) return Promise.resolve(null);
+  if(!forzar && APE.r && APE.emp === e.id && Date.now() - APE.t < 120000) return Promise.resolve(APE.r);
+  if(APE.yendo) return APE.yendo;
+  APE.yendo = sbRpc('sst_apertura_mia', { p_emp:e.id }).then(function(r){ APE.yendo = null; if(r && r.ok){ APE.r = r; APE.emp = e.id; APE.t = Date.now(); return r; } return null; },
+                                                          function(){ APE.yendo = null; return APE.emp === e.id ? APE.r : null; });
+  return APE.yendo;
+}
+/* en el inicio: una tarjeta por principal (abre tu día / día abierto) */
+function aperturaHomeAviso(){
+  var c = $('emp-apertura'); if(!c) return;
+  aperturaTraer().then(function(r){
+    if(!$('emp-apertura')) return;
+    var L = (r && r.principales) || [];
+    if(!L.length){ c.innerHTML = ''; return; }
+    var dow = r.dow || 0;
+    c.innerHTML = L.map(function(p, i){
+      var h = p.hoy, trabaja = (p.dias || []).indexOf(dow) > -1;
+      var tx = h ? (h.sin_trabajo ? '🛌 <b>Hoy no trabajan</b> en ' + esc(p.arriba_nombre || 'tu principal') : '✅ <b>Día abierto</b> en ' + esc(p.arriba_nombre || 'tu principal') + ' · inicio ' + esc(String(h.hora_inicio || '').slice(0, 5)) + ' · ' + (h.total || 0) + ' personas')
+                 : (trabaja ? '📋 <b>Abre tu día</b> para ' + esc(p.arriba_nombre || 'tu principal') + ' · tu hora: ' + esc(p.hora) + '<br><small>Sin la apertura, su garita avisa que tu gente no debe ingresar.</small>'
+                            : '📋 Hoy no figura como día de trabajo en ' + esc(p.arriba_nombre || 'tu principal') + '. Si trabajan, abre el día.');
+      return '<button type="button" class="aviso' + (h ? '' : (trabaja ? ' ojo' : '')) + '" style="display:block;width:100%;text-align:left;margin:0 0 10px;cursor:pointer;font:inherit;color:inherit" onclick="APE.sel=' + i + ';ir(\'p-apertura\')">' + tx + '</button>';
+    }).join('');
+  });
+}
+function _apePuestosDelPersonal(){
+  var c = {};
+  try{ trabsLocal().forEach(function(t){ if((t.estatus || 'activo') !== 'activo') return; var p = String(t.puesto || '').trim() || 'Sin puesto'; c[p] = (c[p] || 0) + 1; }); }catch(_e){}
+  return Object.keys(c).sort().map(function(k){ return { puesto:k, n:0, hay:c[k] }; });
+}
+function _apeNuevo(p){
+  var u = p.ultima || {};
+  return { hora:p.hora || '07:00', actividades:(u.actividades && u.actividades.length) ? JSON.parse(JSON.stringify(u.actividades)) : [{ nombre:'', frente:'', punto:'', riesgo:[] }],
+    puestos:(u.puestos && u.puestos.length) ? u.puestos.map(function(x){ return { puesto:x.puesto, n:x.n }; }) : _apePuestosDelPersonal(),
+    resp_sst:u.resp_sst || { nombre:'', cel:'' }, resp_prod:u.resp_prod || { nombre:'', cel:'' }, foto_reunion:'', foto_asistencia:'', nota:'' };
+}
+function pintarApertura(){
+  var c = $('ape-cuerpo'); if(!c) return;
+  c.innerHTML = '<p class="sub">Buscando a tu principal…</p>';
+  aperturaTraer(true).then(function(r){
+    var L = (r && r.principales) || [];
+    if(!L.length){ c.innerHTML = '<div class="aviso">La apertura de labores es para las subcontratas de una obra con Contractor Hub o Corporativo. Tu empresa todavía no está en ninguna.</div>'; return; }
+    if(APE.sel >= L.length) APE.sel = 0;
+    var p = L[APE.sel];
+    if(!APE.f || APE.f._de !== p.arriba){ APE.f = p.hoy && !p.hoy.sin_trabajo ? JSON.parse(JSON.stringify(p.hoy)) : _apeNuevo(p); APE.f._de = p.arriba;
+      if(APE.f.hora_inicio) APE.f.hora = String(APE.f.hora_inicio).slice(0, 5); }
+    _apePintarForm(c, L, p);
+  });
+}
+function _apePintarForm(c, L, p){
+  var f = APE.f;
+  var h = (L.length > 1 ? '<label>Principal</label><select onchange="APE.sel=+this.value;APE.f=null;pintarApertura()">' + L.map(function(x, i){ return '<option value="' + i + '"' + (i === APE.sel ? ' selected' : '') + '>' + esc(x.arriba_nombre || 'Principal') + '</option>'; }).join('') + '</select>'
+                        : '<p class="sub" style="margin-top:0">Para <b>' + esc(p.arriba_nombre || 'tu principal') + '</b> · ' + esc(fechaLarga(String(APE.r.fecha))) + '</p>') +
+    (p.hoy ? '<div class="aviso" style="margin-bottom:12px">' + (p.hoy.sin_trabajo ? '🛌 Registraste que hoy no trabajan. Si cambió, ábrelo abajo.' : '✅ Ya abriste el día. Puedes corregirlo y volver a enviarlo.') + '</div>' : '') +
+    '<label>Hora de inicio de hoy</label><input type="time" id="ape-hora" value="' + escA(f.hora || p.hora || '07:00') + '" onchange="APE.f.hora=this.value">' +
+    '<div class="sec-tit" style="margin-top:16px">Actividades del día</div>' +
+    f.actividades.map(function(a, i){
+      return '<div class="caja vidrio" style="padding:12px;margin-bottom:8px"><input placeholder="Actividad (ej.: vaciado de losa)" value="' + escA(a.nombre || '') + '" oninput="APE.f.actividades[' + i + '].nombre=this.value">' +
+        '<div style="display:flex;gap:8px"><input placeholder="Frente" value="' + escA(a.frente || '') + '" oninput="APE.f.actividades[' + i + '].frente=this.value" style="flex:1">' +
+        '<input placeholder="Punto (eje, nivel…)" value="' + escA(a.punto || '') + '" oninput="APE.f.actividades[' + i + '].punto=this.value" style="flex:1"></div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">' + APE_RIESGOS.map(function(rz){ var on = (a.riesgo || []).indexOf(rz[0]) > -1;
+          return '<label style="display:flex;align-items:center;gap:5px;font-size:13px;margin:0;padding:5px 9px;border-radius:99px;border:1px solid rgba(var(--w),.18)"><input type="checkbox" style="width:auto;margin:0"' + (on ? ' checked' : '') + ' onchange="_apeRiesgo(' + i + ',\'' + rz[0] + '\',this.checked)">' + rz[1] + '</label>'; }).join('') + '</div>' +
+        (f.actividades.length > 1 ? '<button class="btn sec" style="margin:8px 0 0;padding:6px 10px;font-size:13px" onclick="APE.f.actividades.splice(' + i + ',1);_apeRepintar()">Quitar</button>' : '') + '</div>';
+    }).join('') +
+    '<button class="btn sec" style="margin:0 0 6px" onclick="APE.f.actividades.push({nombre:\'\',frente:\'\',punto:\'\',riesgo:[]});_apeRepintar()">＋ Otra actividad</button>' +
+    '<div class="sec-tit" style="margin-top:16px">Puestos y cantidad</div><p class="sub" style="margin-top:0">Cuántos trabajan hoy de cada puesto. El total sale solo.</p>' +
+    f.puestos.map(function(x, i){
+      return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input value="' + escA(x.puesto) + '" placeholder="Puesto" oninput="APE.f.puestos[' + i + '].puesto=this.value" style="flex:1;margin:0">' +
+        '<input type="number" min="0" inputmode="numeric" value="' + (x.n || '') + '" placeholder="0" oninput="APE.f.puestos[' + i + '].n=+this.value||0;_apeTotal()" style="width:80px;margin:0">' +
+        (x.hay ? '<small style="color:var(--gris);min-width:58px">de ' + x.hay + '</small>' : '') + '</div>'; }).join('') +
+    '<button class="btn sec" style="margin:4px 0 0" onclick="APE.f.puestos.push({puesto:\'\',n:0});_apeRepintar()">＋ Otro puesto</button>' +
+    '<p style="margin:8px 0 0"><b id="ape-total"></b></p>' +
+    '<div class="sec-tit" style="margin-top:16px">Responsables</div>' +
+    '<label>De seguridad</label><input placeholder="Nombre y apellido" value="' + escA((f.resp_sst || {}).nombre || '') + '" oninput="APE.f.resp_sst.nombre=this.value"><input type="tel" placeholder="Celular" value="' + escA((f.resp_sst || {}).cel || '') + '" oninput="APE.f.resp_sst.cel=this.value">' +
+    '<label>De producción</label><input placeholder="Nombre y apellido" value="' + escA((f.resp_prod || {}).nombre || '') + '" oninput="APE.f.resp_prod.nombre=this.value"><input type="tel" placeholder="Celular" value="' + escA((f.resp_prod || {}).cel || '') + '" oninput="APE.f.resp_prod.cel=this.value">' +
+    '<div class="sec-tit" style="margin-top:16px">Fotos</div>' +
+    _apeFotoBtn('foto_reunion', 'Reunión de inicio de jornada') + _apeFotoBtn('foto_asistencia', 'Registro de asistencia firmado') +
+    '<label style="margin-top:12px">Nota (opcional)</label><input value="' + escA(f.nota || '') + '" oninput="APE.f.nota=this.value" maxlength="300">' +
+    '<p id="ape-msg" class="sub" style="min-height:20px"></p>' +
+    '<button class="btn" id="ape-enviar" onclick="aperturaEnviar(false)">Enviar la apertura</button>' +
+    '<button class="btn sec" onclick="aperturaEnviar(true)">Hoy no trabajamos</button>' +
+    '<details style="margin-top:16px"><summary class="sub">Mi hora de inicio de siempre y mis días</summary>' +
+      '<p class="sub">Si pasa esa hora (y 15 minutos) sin abrir, el aviso le llega a tu responsable y a tu principal.</p>' +
+      '<input type="time" id="ape-cfg-hora" value="' + escA(p.hora || '07:00') + '">' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">' + ['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(function(d, k){ var on = (p.dias || []).indexOf(k + 1) > -1;
+        return '<label style="display:flex;align-items:center;gap:4px;margin:0;font-size:13px"><input type="checkbox" class="ape-dia" value="' + (k + 1) + '" style="width:auto;margin:0"' + (on ? ' checked' : '') + '>' + d + '</label>'; }).join('') + '</div>' +
+      '<button class="btn sec" onclick="aperturaCfgGuardar()">Guardar mi horario</button></details>';
+  c.innerHTML = h; _apeTotal();
+}
+function _apeRepintar(){ var L = (APE.r && APE.r.principales) || []; if(L[APE.sel]) _apePintarForm($('ape-cuerpo'), L, L[APE.sel]); }
+function _apeRiesgo(i, k, on){ var a = APE.f.actividades[i]; a.riesgo = (a.riesgo || []).filter(function(x){ return x !== k; }); if(on) a.riesgo.push(k); }
+function _apeTotal(){ var t = 0; (APE.f.puestos || []).forEach(function(x){ t += +x.n || 0; }); var b = $('ape-total'); if(b) b.textContent = 'Total: ' + t + (t === 1 ? ' persona' : ' personas'); }
+function _apeFotoBtn(k, t){
+  var u = APE.f[k];
+  return '<button class="btn sec" style="display:flex;align-items:center;gap:10px;text-align:left;margin:0 0 8px" onclick="aperturaFoto(\'' + k + '\')">' +
+    (u ? '<img src="' + escA(u) + '" alt="" style="width:46px;height:46px;object-fit:cover;border-radius:8px">' : '<span style="font-size:22px">📷</span>') +
+    '<span><b>' + t + '</b><br><small>' + (u ? 'Lista · toca para cambiarla' : 'Obligatoria') + '</small></span></button>';
+}
+function aperturaFoto(k){
+  tomarFoto({ max:1400, calidad:0.8, titulo:k === 'foto_reunion' ? 'Reunión de inicio de jornada' : 'Registro de asistencia' }).then(function(du){
+    if(!du) return;
+    var m = $('ape-msg'); if(m) m.textContent = 'Subiendo la foto…';
+    subirFoto('apertura', _dataURLaArchivo(du, k + '.jpg')).then(function(url){ APE.f[k] = url; if(m) m.textContent = ''; _apeRepintar(); },
+      function(){ if(m) m.textContent = 'No se pudo subir la foto. Revisa la señal e inténtalo otra vez.'; });
+  });
+}
+function aperturaEnviar(sinTrabajo){
+  var e = empActiva(), L = (APE.r && APE.r.principales) || [], p = L[APE.sel], m = $('ape-msg'), f = APE.f;
+  if(!e || !p) return;
+  var b = $('ape-enviar'); if(b) b.disabled = true; if(m) m.textContent = 'Enviando…';
+  var q = { emp:e.id, arriba:p.arriba, sin_trabajo:!!sinTrabajo };
+  if(!sinTrabajo){ q.hora = ($('ape-hora') || {}).value || f.hora; q.actividades = f.actividades; q.puestos = f.puestos.filter(function(x){ return (+x.n || 0) > 0; });
+    q.resp_sst = f.resp_sst; q.resp_prod = f.resp_prod; q.foto_reunion = f.foto_reunion; q.foto_asistencia = f.foto_asistencia; q.nota = f.nota; }
+  sbRpc('sst_apertura_guardar', { p:q }).then(function(r){
+    if(b) b.disabled = false;
+    if(!r || !r.ok){ if(m) m.textContent = APE_MOTIVO[(r && r.motivo) || ''] || 'No se pudo enviar.'; return; }
+    APE.t = 0; APE.f = null;
+    toast(sinTrabajo ? 'Listo: tu principal sabe que hoy no trabajan.' : 'Listo: día abierto · ' + r.total + ' personas. Tu principal ya lo ve.');
+    ir('p-emp-home');
+  }, function(){ if(b) b.disabled = false; if(m) m.textContent = 'No hubo conexión. Inténtalo otra vez.'; });
+}
+function aperturaCfgGuardar(){
+  var e = empActiva(), L = (APE.r && APE.r.principales) || [], p = L[APE.sel]; if(!e || !p) return;
+  var dias = [].map.call(document.querySelectorAll('.ape-dia:checked'), function(x){ return +x.value; });
+  sbRpc('sst_apertura_cfg_guardar', { p:{ emp:e.id, arriba:p.arriba, hora:($('ape-cfg-hora') || {}).value || '07:00', dias:dias } }).then(function(r){
+    if(r && r.ok){ APE.t = 0; toast('Listo: tu horario quedó guardado.'); } else toast('No se pudo guardar el horario.');
+  }, function(){ toast('No hubo conexión.'); });
+}
 function pintarEmpHome(){
   try{ pintarPlanEnAjustes(); }catch(_pa){}
   try{ if(typeof bienvenidaSiToca==='function') setTimeout(bienvenidaSiToca, 450); }catch(_bv){}   /* 11/11/2026 · INICIO-1111 */
@@ -130353,6 +130613,7 @@ function cargarMisEmpresas(irAlla){
        MIS_EMP como objeto y la pantalla reventaba con «filter is not a
        function». Se ve como la app colgada al abrir Mis proyectos. */
     MIS_EMP = Array.isArray(rows) ? rows : [];
+    if(Array.isArray(rows)){ try{ obrasAjenasSoltar(rows); }catch(_oa){} }
     /* 09/10/2026 · el nombre de la obra principal de cada empresa (aparte: sst_mis_empresas no se toca) */
     try{ obraNombresTraer().then(function(c){ if(c && (document.querySelector('.pantalla.activa')||{}).id==='p-mis-empresas') pintarMisEmpresas(); }); }catch(_on){}
     /* 03/10: ya está en una obra → no es una cuenta nueva: sin asistente */
@@ -141297,7 +141558,7 @@ window.addEventListener('load', function(){ try{ pintarInstalar(); }catch(e){} }
    18/09/2026 al publicar el arreglo de las notificaciones.
    Los dos se cambian juntos, y `armar.py` lo verifica antes de dejar
    publicar. No se toca uno solo. */
-var SELLO_APP='f268859020';
+var SELLO_APP='769a17026f';
 var ACT_CADA=6*60*1000;
 var _ACT_LISTA=false, _ACT_PEDIDO=0, _ACT_SELLO_NUEVO='';
 var LS_ACT_RECARGA='sstc_recargada';
