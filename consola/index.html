@@ -1096,6 +1096,7 @@ function fila(t, v){ return (v===undefined||v===null||v==='') ? '' : '<dt>'+esc(
 
 /* ── nombres ──────────────────────────────────────────────────────── */
 var PLAN_N = { prevencionista:'Prevencionista de Riesgo', supervisor:'Supervisor SST', ssoma:'SSOMA', gestion:'Gestión SST',
+               central:'Contractor Hub (Central)', corporativo:'Corporativo', mandante:'Mandante', fiscalizacion:'Estado',
                empresa:'Empresa (plan viejo)', equipo:'Equipo (plan viejo)', lite:'LITE' };
 function planN(p){ return PLAN_N[p] || p || '—'; }
 function productoN(slug){
@@ -2681,18 +2682,26 @@ function abrirEmpresa(x){
    Se crean cuando se van a dar, se anota para quién, se copian o se
    mandan por WhatsApp, se busca el de un cliente y se anula uno que
    nadie usó (sql/2026-10-04-codigos.sql). Y «Recomienda OBRASST». */
-var CODP = { plan:'supervisor', dias:30, lista:[], resumen:[], nuevos:null, paraPre:'' };
-var COD_PLANES = [['prevencionista','Prevencionista de Riesgo'],['supervisor','Supervisor SST'],['ssoma','SSOMA'],['gestion','Gestión SST']];
+var CODP = { plan:'supervisor', dias:30, prueba:false, lista:[], resumen:[], nuevos:null, paraPre:'' };
+function _codPerK(){ return CODP.prueba ? 'p30' : String(CODP.dias); }
+var COD_PLANES = [['prevencionista','Prevencionista de Riesgo'],['supervisor','Supervisor SST'],['ssoma','SSOMA'],['gestion','Gestión SST'],
+  /* 23/12/2026 · Marcelo: «no tengo la opción de darle a la empresa principal el código de los planes central y corporativo,
+     y también los planes más elevados». Se activan igual que los demás («Tengo un código», el dueño de la empresa principal):
+     la empresa queda en Gestión SST y el módulo encendido hasta la misma fecha (sst_admin_codigos_crear2). */
+  ['central','Contractor Hub (Central) · una obra'],['corporativo','Corporativo · la empresa y todas sus obras'],
+  ['mandante','Mandante · con su supervisora'],['fiscalizacion','Estado · entidad pública']];
+var COD_SUPERIOR = { central:1, corporativo:1, mandante:1, fiscalizacion:1 };
 var COD_ORIGEN = { mano:'Creados aquí', web:'Pago web', prueba:'Mes gratis', premio:'Premios por recomendar', otro:'Stock viejo' };
 var COD_APP = 'https://descarganomaspe.github.io/sst-capacita/';
-function _codPeriodo(d){ return +d===365 ? 'Anual · 365 días' : (+d===30 ? 'Mensual · 30 días' : d+' días'); }
+function _codPeriodo(d, prueba){ return prueba ? 'Prueba · 30 días' : (+d===365 ? 'Anual · 365 días' : (+d===30 ? 'Mensual · 30 días' : d+' días')); }
 function _codWa(t){
   var m = String(t||'').match(/(?:^|\D)(?:\+?51[\s.-]*)?(9\d{2}[\s.-]*\d{3}[\s.-]*\d{3})(?!\d)/);
   return m ? '51'+m[1].replace(/\D/g,'') : '';
 }
 function _codMensaje(c){
   return 'Hola, este es tu código de OBRASST:\n*'+c.codigo+'*\n'+
-    'Plan '+planN(c.plan)+' · '+(+c.dias===365 ? 'un año (365 días)' : 'un mes (30 días)')+'.\n\n'+
+    'Plan '+planN(c.plan)+' · '+(c.prueba ? 'prueba de 30 días' : (+c.dias===365 ? 'un año (365 días)' : 'un mes (30 días)'))+'.\n'+
+    (COD_SUPERIOR[c.plan] ? 'Se activa en la empresa principal: queda en Gestión SST con '+planN(c.plan)+' encendido hasta la misma fecha.\n' : '')+'\n'+
     'Actívalo en la app con la cuenta del dueño de la empresa: toca «Tengo un código» y escríbelo tal cual. '+
     'Sirve una sola vez; si tu plan todavía tenía días, se suman.\n'+COD_APP;
 }
@@ -3245,9 +3254,16 @@ function _codArmazon(){
       '<div class="campo"><label for="cod-plan">Plan</label><select id="cod-plan">'+
         COD_PLANES.map(function(p){ return '<option value="'+p[0]+'"'+(CODP.plan===p[0]?' selected':'')+'>'+esc(p[1])+'</option>'; }).join('')+'</select></div>'+
       '<div class="campo"><label id="cod-per-l">Periodo</label><div class="seg" id="cod-per" role="radiogroup" aria-labelledby="cod-per-l">'+
-        [[30,'Mensual · 30 días'],[365,'Anual · 365 días']].map(function(x){
-          return '<button type="button" role="radio" data-d="'+x[0]+'" aria-checked="'+(CODP.dias===x[0])+'" class="'+(CODP.dias===x[0]?'on':'')+'">'+esc(x[1])+'</button>';
+        [['30','Mensual · 30 días'],['365','Anual · 365 días'],['p30','Prueba · 30 días']].map(function(x){
+          var on = _codPerK()===x[0];
+          return '<button type="button" role="radio" data-d="'+x[0]+'" aria-checked="'+on+'" class="'+(on?'on':'')+'">'+esc(x[1])+'</button>';
         }).join('')+'</div></div>'+
+      '<div class="campo" id="cod-sup"'+(COD_SUPERIOR[CODP.plan]?'':' hidden')+'><label>Lo que trae <span class="gris-t">(opcional)</span></label>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+        '<input id="cod-tope" type="number" min="0" max="500" inputmode="numeric" placeholder="Subcontratas" style="width:130px" aria-label="Tope de subcontratas">'+
+        '<input id="cod-puestos" type="number" min="1" max="5000" inputmode="numeric" placeholder="Puestos (personas)" style="width:160px" aria-label="Puestos">'+
+        '<input id="cod-sups" type="number" min="0" max="500" inputmode="numeric" placeholder="Supervisoras" style="width:130px" aria-label="Supervisoras"'+((CODP.plan==='mandante'||CODP.plan==='fiscalizacion')?'':' hidden')+'>'+
+        '</div></div>'+
       '<div class="campo"><label for="cod-cuantos">Cuántos</label><input id="cod-cuantos" class="cod-cuantos" type="number" min="1" max="20" value="1" inputmode="numeric"></div>'+
       '<div class="campo"><label for="cod-para">Para quién <span class="gris-t">(opcional)</span></label>'+
         '<input id="cod-para" maxlength="80" autocomplete="off" placeholder="Ej.: Ing. Rosa Díaz · 987 654 321 · Yape" value="'+esc(para)+'"></div>'+
@@ -3288,12 +3304,14 @@ function _codRecomendados(){
   });
 }
 function _codCablear(){
-  $('cod-plan').onchange=function(){ CODP.plan=this.value; };
+  $('cod-plan').onchange=function(){ CODP.plan=this.value;
+    var su=$('cod-sup'); if(su) su.hidden=!COD_SUPERIOR[CODP.plan];
+    var ss=$('cod-sups'); if(ss) ss.hidden=!(CODP.plan==='mandante'||CODP.plan==='fiscalizacion'); };
   [].forEach.call(document.querySelectorAll('#cod-per button'), function(b){
     b.onclick=function(){
-      CODP.dias=+b.getAttribute('data-d');
+      var k=b.getAttribute('data-d'); CODP.prueba=(k==='p30'); CODP.dias=CODP.prueba?30:+k;
       [].forEach.call(document.querySelectorAll('#cod-per button'), function(x){
-        var on = +x.getAttribute('data-d')===CODP.dias; x.className=on?'on':''; x.setAttribute('aria-checked', String(on)); });
+        var on = x.getAttribute('data-d')===_codPerK(); x.className=on?'on':''; x.setAttribute('aria-checked', String(on)); });
     };
   });
   $('cod-crear').onclick=_codCrear;
@@ -3304,7 +3322,9 @@ function _codCrear(){
   var n=parseInt($('cod-cuantos').value, 10), para=$('cod-para').value.trim(), m=$('cod-msg'), b=$('cod-crear');
   if(!(n>=1 && n<=20)){ m.className='msg mal'; m.textContent='De 1 a 20 por vez.'; $('cod-cuantos').focus(); return; }
   b.disabled=true; m.className='msg gris'; m.textContent='Creando…';
-  sbRpc('sst_admin_crear_codigos', {p_plan:CODP.plan, p_dias:CODP.dias, p_cuantos:n, p_para:para||null}).then(function(r){
+  var _q={plan:CODP.plan, dias:CODP.dias, cuantos:n, para:para||null, prueba:!!CODP.prueba};
+  if(COD_SUPERIOR[CODP.plan]){ ['tope','puestos','sups'].forEach(function(k){ var el=$('cod-'+k); if(el && !el.hidden && el.value!=='') _q[k==='sups'?'supervisoras':k]=el.value; }); }
+  sbRpc('sst_admin_codigos_crear2', {p:_q}).then(function(r){
     b.disabled=false;
     if(!r || !r.ok){
       m.className='msg mal';
@@ -3313,7 +3333,7 @@ function _codCrear(){
       return;
     }
     m.textContent=''; $('cod-para').value=''; $('cod-cuantos').value='1';
-    CODP.nuevos={plan:r.plan, dias:r.dias, para:r.para, codigos:r.codigos||[]};
+    CODP.nuevos={plan:r.plan, dias:r.dias, prueba:!!r.prueba, para:r.para, codigos:r.codigos||[]};
     _codPintarNuevos();
     toast(CODP.nuevos.codigos.length===1 ? 'Código creado.' : CODP.nuevos.codigos.length+' códigos creados.');
     if(typeof VISTA.recargar==='function') VISTA.recargar();
@@ -3325,13 +3345,13 @@ function _codCrear(){
 function _codPintarNuevos(){
   var c=$('cod-nuevos'), N=CODP.nuevos; if(!c) return;
   if(!N || !N.codigos.length){ c.innerHTML=''; return; }
-  var nom=planN(N.plan)+' · '+(+N.dias===365?'anual':'mensual');
+  var nom=planN(N.plan)+' · '+(N.prueba?'prueba de 30 días':(+N.dias===365?'anual':'mensual'));
   c.innerHTML='<div class="cod-nuevos"><h3>'+(N.codigos.length===1?'Listo, tu código':'Listos, '+N.codigos.length+' códigos')+
     ' · '+esc(nom)+(N.para?' · para '+esc(N.para):'')+'</h3>'+
     N.codigos.map(function(k, i){
       return '<div class="cod-fila"><span class="cod-c">'+esc(k)+'</span>'+
         '<button type="button" class="bt sec chico" data-a="copiar" data-i="'+i+'">Copiar</button>'+
-        '<a class="bt chico" target="_blank" rel="noopener" href="'+esc(_codWaLink({codigo:k, plan:N.plan, dias:N.dias, para:N.para}))+'">WhatsApp</a></div>';
+        '<a class="bt chico" target="_blank" rel="noopener" href="'+esc(_codWaLink({codigo:k, plan:N.plan, dias:N.dias, prueba:N.prueba, para:N.para}))+'">WhatsApp</a></div>';
     }).join('')+
     '<div class="acciones" style="margin-top:10px">'+(N.codigos.length>1?'<button type="button" class="bt sec chico" data-a="todos">Copiar todos</button>':'')+
     '<button type="button" class="bt chico" data-a="comprobante">Hacer su boleta o factura</button>'+
@@ -3374,8 +3394,8 @@ function _codTabla(){
   var cols=[
     {k:'creado', t:'Creado', h:function(c){ return esc(fechaLima(c.creado))+'<span class="sub">'+esc(hace(c.creado))+'</span>'; }},
     {k:'codigo', t:'Código', h:function(c){ return '<span class="cod-t">'+esc(c.codigo)+'</span>'; }},
-    {k:'plan', t:'Plan', h:function(c){ return '<b>'+esc(planN(c.plan))+'</b><span class="sub">'+esc(_codPeriodo(c.dias))+'</span>'; },
-     v:function(c){ return planN(c.plan)+' · '+_codPeriodo(c.dias); }},
+    {k:'plan', t:'Plan', h:function(c){ return '<b>'+esc(planN(c.plan))+'</b><span class="sub">'+esc(_codPeriodo(c.dias, c.prueba))+'</span>'; },
+     v:function(c){ return planN(c.plan)+' · '+_codPeriodo(c.dias, c.prueba); }},
     {k:'para', t:'Para', h:function(c){ return c.para ? esc(c.para) : '<span class="gris-t">Sin anotar</span>'; }},
     {k:'usado_en', t:'Estado', h:function(c){
        return c.usado_en ? '<span class="pill ok">Activado</span><span class="sub">'+esc([c.empresa, fechaLima(c.usado_en)].filter(Boolean).join(' · '))+'</span>'
@@ -3427,7 +3447,7 @@ function abrirCodigo(c){
   var h='<p style="margin:0 0 14px"><span class="cod-c">'+esc(c.codigo)+'</span></p>'+
     '<dl class="datos">'+
       '<dt>Plan</dt><dd>'+esc(planN(c.plan))+'</dd>'+
-      '<dt>Periodo</dt><dd>'+esc(_codPeriodo(c.dias))+'</dd>'+
+      '<dt>Periodo</dt><dd>'+esc(_codPeriodo(c.dias, c.prueba))+'</dd>'+
       '<dt>Creado</dt><dd>'+esc(fechaLima(c.creado))+'</dd>'+
       '<dt>Estado</dt><dd>'+(usado ? 'Activado'+(c.empresa?' en <b>'+esc(c.empresa)+'</b>':'')+' el '+esc(fechaLima(c.usado_en)) : 'Libre: nadie lo activó todavía')+'</dd>'+
     '</dl>'+
@@ -3438,7 +3458,7 @@ function abrirCodigo(c){
     (usado ? '' : '<button type="button" class="bt mal" id="cp-anular">Anular</button>')+
     '<button type="button" class="bt sec" id="cp-copiar">Copiar</button>'+
     (usado ? '' : '<a class="bt" id="cp-wa" target="_blank" rel="noopener" href="'+esc(_codWaLink(c))+'">WhatsApp</a>');
-  abrirHoja(c.codigo, planN(c.plan)+' · '+_codPeriodo(c.dias), h, pie);
+  abrirHoja(c.codigo, planN(c.plan)+' · '+_codPeriodo(c.dias, c.prueba), h, pie);
   $('cp-cerrar').onclick=cerrarHoja;
   $('cp-copiar').onclick=function(){ copiar(c.codigo, this); };
   $('cp-guardar').onclick=function(){
