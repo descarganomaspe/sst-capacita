@@ -556,7 +556,7 @@ function arcPintar(){
   var sub=vis.length+' '+(vis.length===1 ? 'archivo' : 'archivos')+(nE ? ' · '+nE+' '+(nE===1?'escaneo':'escaneos') : '')+(nF ? ' · '+nF+' '+(nF===1?'foto':'fotos')+' de obra' : '');
   var h='<div class="arc-cab"><div><h2>'+(mEsc ? 'Escaneos y fotos de la app' : 'Archivo de la obra')+'</h2><p class="sub" id="arc-cuantos">'+esc(sub)+'</p></div>'+
         '<div class="arc-cab-acc">'+(mEsc ? '' : '<button type="button" class="bt sec chico" id="arc-orden5" title="En cuál de las 5 carpetas de seguridad va cada carpeta">🗂️ Ordenar carpetas</button>')+
-        '<button type="button" class="bt sec chico" onclick="abrirEstudioPdf()">📄 Herramientas PDF: dividir, unir, foliar…</button>'+
+        '<button type="button" class="bt sec chico" onclick="abrirPdfVentana()" title="Se abre en otra ventana: sigue abierta aunque cierres el portal">📄 Herramientas PDF: dividir, unir, foliar…</button>'+
         '<button type="button" class="bt chico" id="arc-unir" title="Une PDF y fotos en un solo PDF, en el orden que elijas">⧉ Unir en un PDF</button>'+
         (_arcJefe() ? '<button type="button" class="bt sec chico" id="arc-cfg">⚙ Qué se ve en la web</button>' : '')+'</div></div>';
   h+=_arcFranjaWeb();
@@ -875,7 +875,7 @@ function _arcPintarLista(){
         '<button type="button" class="arc-mini" data-acc="ver" tabindex="-1" aria-hidden="true">'+_arcIcono(f)+'</button>'+
         '<div class="arc-nom"><button type="button" class="arc-tit" data-acc="ver" title="'+esc(n)+'">'+esc(n)+'</button><small>'+esc(_arcSub(f))+'</small></div>'+
         '<div class="arc-acc">'+
-          (/\.pdf/i.test(f.url || f.nombre || '') ? '<button type="button" class="bt sec chico" onclick="abrirEstudioPdf({url:\''+escA(f.url||'')+'\', nombre:\''+escA(f.nombre||'')+'\', hoja:\''+escA(f.hoja||'')+'\'})">✂️ Editar / Dividir</button>' : '')+
+          (/\.pdf/i.test(f.url || f.nombre || '') ? '<button type="button" class="bt sec chico" onclick="abrirPdfVentana({url:\''+escA(f.url||'')+'\', nombre:\''+escA(f.nombre||'')+'\', hoja:\''+escA(f.hoja||'')+'\'})">✂️ Editar / Dividir</button>' : '')+
           '<button type="button" class="bt sec chico" data-acc="ver">Ver</button>'+
           '<button type="button" class="arc-mas" data-acc="menu" aria-haspopup="menu" aria-label="Más acciones para «'+esc(n)+'»">⋯</button></div></li>';
     }).join('')+'</ul>';

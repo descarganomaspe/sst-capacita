@@ -1037,6 +1037,8 @@ function cadNuevaObs(enlaceId){
   var pz = (i.central && i.central.plazos) || { alto:24, medio:72, bajo:168 }, foto = null, ext = _cadExt();
   var h = '<div class="campo"><label for="cad-n-emp">Empresa</label><select id="cad-n-emp">' + emps.map(function(l){
       return '<option value="' + esc(l.id) + '"' + (l.id === enlaceId ? ' selected' : '') + '>' + esc(cadCorto(l.nombre)) + '</option>'; }).join('') + '</select></div>' +
+    /* 23/12/2026 · a una persona de su staff (opcional): le llega a ella, en la app y aquí */
+    '<div class="campo"><label for="cad-n-resp">A quién de esa empresa <span class="tenue">(opcional)</span></label><select id="cad-n-resp"><option value="">Que la reparta su jefe</option></select></div>' +
     '<div class="campo"><label for="cad-n-titulo">Qué viste</label><input id="cad-n-titulo" maxlength="200" placeholder="Ej.: borde de losa sin baranda" autocomplete="off"></div>' +
     '<div class="campo"><label>Qué es</label><div class="cad-ops cad-ops-2"><label class="cad-op"><input type="radio" name="cad-n-cond" value="1" checked><b>Una condición</b><small>Algo del lugar, del equipo o del material.</small></label>' +
     '<label class="cad-op"><input type="radio" name="cad-n-cond" value="0"><b>Un acto</b><small>Algo que alguien hizo o dejó de hacer.</small></label></div></div>' +
@@ -1049,12 +1051,21 @@ function cadNuevaObs(enlaceId){
   abrirHoja('Nueva observación', 'La registra ' + cadYo() + (cadCargo() ? ' · ' + cadCargo() : ''), h,
     '<button type="button" class="bt sec" id="cad-n-no">Cancelar</button><button type="button" class="bt" id="cad-n-ok">Guardar la observación</button>');
   cadFotoAtar('cad-n', function(b){ foto = b; });
+  var _resp = function(){
+    var sel = $('cad-n-resp'); if(!sel) return;
+    sel.innerHTML = '<option value="">Que la reparta su jefe</option>';
+    sbRpc('sst_staff_de_enlace', { p_enlace:$('cad-n-emp').value }).then(function(r){
+      if(!r || !r.ok || !$('cad-n-resp')) return;
+      (r.staff || []).forEach(function(x){ var o = document.createElement('option'); o.value = x.uid; o.textContent = x.nombre + (x.cargo ? ' · ' + x.cargo : ''); sel.appendChild(o); });
+    }, function(){});
+  };
+  $('cad-n-emp').onchange = _resp; _resp();
   $('cad-n-no').onclick = cerrarHoja;
   $('cad-n-ok').onclick = function(){
     var m = $('cad-n-msg'), bt = $('cad-n-ok'); m.textContent = '';
     var d = { enlace:$('cad-n-emp').value, titulo:String($('cad-n-titulo').value || '').trim(), lugar:String($('cad-n-lugar').value || '').trim(), nota:String($('cad-n-nota').value || '').trim(),
               riesgo:(document.querySelector('input[name="cad-n-r"]:checked') || {}).value || 'medio', cond:((document.querySelector('input[name="cad-n-cond"]:checked') || {}).value !== '0'),
-              ext:ext, n:cadYo(), c:cadCargo() };
+              ext:ext, n:cadYo(), c:cadCargo(), resp:(($('cad-n-resp') || {}).value || '') };
     if(d.titulo.length < 4){ m.textContent = 'Escribe qué viste (al menos unas palabras).'; $('cad-n-titulo').focus(); return; }
     var sigue = foto ? Promise.resolve(true) : confirmar('¿Guardarla sin foto?', 'Con la foto, la otra empresa ve exactamente qué hay que corregir.', { si:'Guardar sin foto', no:'Poner la foto' });
     sigue.then(function(si){

@@ -743,6 +743,8 @@ function plwActivar(cod, emp, op){
     if(j && j.ok){
       if(op.pago) _plwQuitarPago(op.pago);
       var P = planWebPlan(_plwOrdenDe(j.plan)) || op.P || { n:j.plan };
+      var _MODN = { central:'Contractor Hub', corporativo:'Corporativo', mandante:'Mandante', fiscalizacion:'Estado' };
+      if(j.modulo) P = { n:(_MODN[j.modulo] || j.modulo) + ' (con Gestión SST)' };
       plwAvisar('ok', '<b>Listo: el plan ' + esc(P.n) + ' está activo' + (otra && e.nombre ? ' en ' + esc(e.nombre) : '') + '.</b>' +
         (j.vence ? ' Vale hasta el ' + esc(fechaLarga(String(j.vence).slice(0, 10))) + '.' : '') +
         (j.prueba ? ' Es tu mes gratis: al terminar, la cuenta vuelve a LITE y nada se borra.' : '') +

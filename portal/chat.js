@@ -231,7 +231,9 @@ function _chwSubir(canal, f, nombre){
     if((b.size || 0) > 20 * 1048576) return Promise.reject('muy-grande');
     var base = _chwNomSeguro(nom);
     if(b !== f && /^image\//.test(tipo)){ tipo = 'image/jpeg'; base = base.replace(/\.[A-Za-z0-9]+$/, '') + '.jpg'; if(!/\.[a-z0-9]{2,5}$/i.test(nom)) nom += '.jpg'; }
-    var ruta = o.id + '/' + canal + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '-' + base;
+    /* 23/12/2026 · un grupo de coordinación vive en la empresa de la principal: el archivo va a su carpeta */
+    var _cE = ((CHW.canales || []).filter(function(x){ return x && x.id === canal; })[0] || {}).empresa;
+    var ruta = (_cE || o.id) + '/' + canal + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '-' + base;
     var ac = null; try{ ac = new AbortController(); setTimeout(function(){ try{ ac.abort(); }catch(_a){} }, 180000); }catch(_c){}
     return sbFetch(SB.url + '/storage/v1/object/chat/' + _chwRutaUrl(ruta), { method:'POST', body:b, signal:ac ? ac.signal : undefined,
                    extra:{ 'Content-Type':tipo, 'x-upsert':'false' } }).then(function(r){
@@ -272,6 +274,8 @@ function chwVista(caja){
   _chwCss();
   CHW.caja = caja;
   _chwPrep();
+  /* 23/12/2026 · abrir un grupo pedido desde «Staff y coordinación» (el de coordinación o un directo) */
+  if(window.CHW_ABRIR){ CHW.activo = window.CHW_ABRIR; window.CHW_ABRIR = null; CHW.ts = 0; }
   var ac = $('acciones'); if(ac) ac.innerHTML = '';
   caja.innerHTML = '<div class="chw' + (CHW.activo ? ' con-chat' : '') + '" id="chw" data-sin-sector data-sin-pais>' +
     '<aside class="chw-lado" id="chw-lado" aria-label="Los grupos del chat"></aside>' +

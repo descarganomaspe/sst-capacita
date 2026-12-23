@@ -23,6 +23,8 @@
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- 23/12/2026 · la web se instala en la computadora como una app (Edge y Chrome: «Instalar OBRASST») -->
+<link rel="manifest" href="portal.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;450;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -3387,6 +3389,26 @@ function cuDiaLlenar(){
   }, function(){ var c2 = $('cu-dia'); if(c2) c2.innerHTML = '<span class="disp-nota">Sin conexión: no se pudo mirar la obra.</span>'; });
 }
 function _cuDiaAtar(c){ Array.prototype.forEach.call(c.querySelectorAll('[data-cu-ir]'), function(b){ b.onclick = function(){ var f = _dispFondo(); if(f) f.hidden = true; navegar(b.getAttribute('data-cu-ir')); }; }); }
+/* ══ 23/12/2026 · OBRASST EN LA COMPUTADORA, COMO UNA APP ══════════════════════════════════════════════════════
+   Marcelo: «en WhatsApp Web, con Edge, me sale la opción de descargarlo como aplicativo, y parece como si fuera del
+   mismo Windows; eso quiero para OBRASST web, con las mismas funciones». Es la misma web en su propia ventana, con su
+   ícono en el escritorio y en el menú Inicio: Edge y Chrome la instalan con el manifiesto (portal.webmanifest) y un
+   service worker que no guarda nada (web-sw.js). */
+var WEB_INST = { ev:null };
+function webInstalada(){ try{ return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }catch(e){ return false; } }
+try{
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); WEB_INST.ev = e; });
+  window.addEventListener('appinstalled', function(){ WEB_INST.ev = null; try{ toast('Listo: OBRASST ya está en tu computadora. Ábrelo desde el escritorio o el menú Inicio.'); }catch(_t){} });
+  if('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', function(){ navigator.serviceWorker.register('web-sw.js', { scope:'./' }).catch(function(){}); });
+}catch(_wi){}
+function webInstalar(){
+  if(webInstalada()){ toast('Ya estás en OBRASST instalado en esta computadora.'); return; }
+  if(WEB_INST.ev){ var ev = WEB_INST.ev; WEB_INST.ev = null; ev.prompt(); return; }
+  var edge = /Edg\//.test(navigator.userAgent), chrome = /Chrome\//.test(navigator.userAgent) && !edge;
+  confirmar('Instalar OBRASST en esta computadora', edge ? 'En Edge: toca el menú «⋯» (arriba a la derecha) → «Aplicaciones» → «Instalar OBRASST». Queda con su ícono en el escritorio y en el menú Inicio, en su propia ventana.'
+    : chrome ? 'En Chrome: toca el ícono de instalar en la barra de direcciones (la pantalla con la flecha), o el menú «⋮» → «Transmitir, guardar y compartir» → «Instalar página como app».'
+    : 'Ábrelo con Microsoft Edge o Google Chrome: ahí se instala como una app, con su ícono en el escritorio.', { si:'Entendido', no:'Cerrar' });
+}
 function verMiCuenta(){
   var f = _dispFondo(), d = $('disp-caja');
   function cerrar(){ f.hidden = true; document.removeEventListener('keydown', tecla); }
@@ -3404,6 +3426,7 @@ function verMiCuenta(){
         '<h3 style="margin:14px 0 6px">Tu día</h3><div class="cu-dia" id="cu-dia"><span class="disp-nota">Mirando cómo va la obra…</span></div>'+
         '<p class="cu-ir"><button type="button" class="bt sec chico" data-cu-ir="obra">Hoy en la obra</button><button type="button" class="bt sec chico" data-cu-ir="avisos">Pendientes</button>'+
         '<button type="button" class="bt sec chico" data-cu-ir="plan">Mi plan</button><button type="button" class="bt sec chico" data-cu-ir="equipo">Obras y equipo · salir</button></p>' : '')+
+      (webInstalada() ? '' : '<p class="cu-ir"><button type="button" class="bt chico" id="cu-instalar">💻 Instalar OBRASST en esta computadora</button></p>')+
       /* 08/10/2026 · nombres, apellidos y celular */
       '<h3 style="margin:0 0 4px">Tus datos</h3>'+
       '<p class="disp-nota" style="margin:0 0 6px">'+(_nom ? esc(_nom) : 'Sin nombre')+' · '+(_md.cel ? esc(celMostrar(_md.cel, _md.cel_pais)) : 'sin celular')+'</p>'+
@@ -3417,6 +3440,7 @@ function verMiCuenta(){
     $('disp-ok').onclick = cerrar;
     $('disp-datos').onclick = function(){ cerrar(); verMisDatos(); };
     Array.prototype.forEach.call(d.querySelectorAll('[data-cu-ir]'), function(b){ b.onclick = function(){ cerrar(); navegar(b.getAttribute('data-cu-ir')); }; });
+    var _ins = d.querySelector('#cu-instalar'); if(_ins) _ins.onclick = function(){ cerrar(); webInstalar(); };
     if(YO.obra) cuDiaLlenar();
     if($('disp-emo')) $('disp-emo').onclick = function(){ cerrar(); emoIr('emoClinicaHoja'); };
     Array.prototype.forEach.call(d.querySelectorAll('[data-otro]'), function(b){
@@ -4728,7 +4752,7 @@ var VISTA = { actual:null, recargar:null, ultimoCambio:null, cache:{} };
    lo del día (Inicio y Supervisión): el de SST, el de medio ambiente, el de salud ocupacional y el registro fotográfico */
 var AREAS = [
   { id:'a-inicio',   n:'Inicio',                 ic:'▦',  v:['obra', 'resumen', 'avisos', 'os', 'parte'] },
-  { id:'a-cadena',   n:'Supervisión',            ic:'🔗', v:['cad', 'cad-obs', 'cad-inf', 'cad-est', 'cad-equipo'] },
+  { id:'a-cadena',   n:'Supervisión',            ic:'🔗', v:['cad', 'hoy-obra', 'cad-staff', 'cad-obs', 'cad-inf', 'cad-est', 'cad-equipo'] },
   { id:'a-informe',  n:'Informe',                ic:'📑', v:['informe', 'inf-amb', 'inf-salud', 'fotoreg'] },
   /* 16/11/2026 · el chat de la obra en la web (portal/chat.js) y la videollamada (antes en «Empresa»), juntos y arriba (después
      del Informe, que va segundo desde el lote 23) */
@@ -4746,10 +4770,11 @@ var AREAS = [
   { id:'a-comite',   n:'Comité y emergencias',   ic:'🏛', v:['comite', 'cargos', 'quien', 'frentes', 'auxilios', 'simulacros'] },
   { id:'a-ambiente', n:'Medio ambiente',         ic:'🌱', v:['ambiente', 'huella'] },
   /* 19/12/2026 · «Escaneos y fotos está por gusto: lo veo en Documentos»; los carteles QR van a Gestión SIG; boletines y noticias, a Comunicación */
-  { id:'a-docs',     n:'Documentos',             ic:'☰',  v:['docs', 'formatos', 'senales', 'normas'] },
+  /* 23/12/2026 · «Formatos de mi empresa» (los propios, con su código) y la matriz de documentos para la auditoría */
+  { id:'a-docs',     n:'Documentos',             ic:'☰',  v:['docs', 'fprop', 'docmatriz', 'formatos', 'senales', 'normas'] },
   /* 19/12/2026 · Marcelo: «Programas e indicadores básicamente es tu gestión SIG: estadística, programas, objetivos, horas hombre;
      ahí debería ir Política, IPERC, PETS, ordenado, cada uno una pestaña, y una pestaña de resumen». Y el mapa de obra y los carteles QR */
-  { id:'a-sig',      n:'Gestión SIG',            ic:'🧭', v:['sig-res', 'politica', 'iperc-lb', 'pets', 'mapas', 'programas', 'objetivos', 'est-sst', 'hh', 'acc', 'qr'] },
+  { id:'a-sig',      n:'Gestión SIG',            ic:'🧭', v:['sig-res', 'politica', 'risst', 'iperc-lb', 'pets', 'mapas', 'programas', 'objetivos', 'est-sst', 'hh', 'acc', 'qr', 'docmatriz'] },
   /* 27/10/2026 · la carpeta de auditoría (SSOMA) y el ciclo de auditoría (Gestión SST): portal/auditoria.js */
   { id:'a-audit',    n:'Auditoría',              ic:'🗂', v:['aud', 'cert', 'aud-sala', 'aud-sim', 'aud-int', 'aud-acc', 'aud-rev'] },
   { id:'a-empresa',  n:'Empresa',                ic:'🏢', v:['empresa', 'equipo', 'cad-equipo', 'plan', 'cargar'] }
@@ -4766,9 +4791,9 @@ var PESTANAS = {
   aud:'Carpeta de auditoría', cert:'Certificaciones', 'aud-sala':'Sala con tu consultor', 'aud-sim':'Simulemos una auditoría', 'aud-int':'Auditoría interna', 'aud-acc':'Hallazgos y acciones', 'aud-rev':'Revisión por la dirección',
   comite:'Comité de SST', cargos:'Brigada y carteles', quien:'¿A quién acudo?', frentes:'Frentes de trabajo', simulacros:'Simulacros',
   docs:'Documentos', formatos:'Formatos', escaneos:'Escaneos y fotos', util:'Utilitarios', qr:'Carteles QR', senales:'Señalética', boletines:'Boletines', noticias:'Noticias', normas:'Normas',
-  informe:'SST', 'inf-amb':'Medio ambiente', 'inf-salud':'Salud ocupacional', fotoreg:'Registro fotográfico', acc:'Accidentabilidad', 'est-sst':'Estadística de SST', hh:'Horas hombre', programas:'Programas del año', objetivos:'Objetivos y metas', 'sig-res':'Resumen', politica:'Política de SST',
+  informe:'SST', 'inf-amb':'Medio ambiente', 'inf-salud':'Salud ocupacional', fotoreg:'Registro fotográfico', acc:'Accidentabilidad', 'est-sst':'Estadística de SST', hh:'Horas hombre', programas:'Programas del año', objetivos:'Objetivos y metas', 'sig-res':'Resumen', politica:'Política', risst:'RISST', fprop:'Formatos de la empresa', docmatriz:'Matriz de documentos',
   empresa:'Datos y logo', equipo:'Obras y equipo', plan:'Mi plan', cargar:'Cargar mi gestión', llamada:'Videollamada', chat:'Chat de la obra', instructivo:'Instructivo del puesto',
-  cad:'Empresas de la obra', 'cad-obs':'Observaciones', 'cad-equipo':'Rangos del equipo',
+  cad:'Empresas de la obra', 'hoy-obra':'Hoy en la obra', 'cad-staff':'Staff y coordinación', 'cad-obs':'Observaciones', 'cad-equipo':'Rangos del equipo',
   'cad-inf':'Informes', 'cad-est':'Estándares y boletines',
   /* 28/10/2026 · las herramientas de los planes de arriba, una pestaña cada una (antes iban dentro de otras pestañas) */
   'arr-ini':'Inicio',
@@ -4799,7 +4824,7 @@ var CUENTA_SUP = ['sup-emp', 'sup-prog', 'sup-campo', 'sup-actas', 'sup-insp', '
    tienen en su propia área, después del inicio; Central, en la suya, después del tablero (allí se llama «Comparativo de
    contratistas»); Corporativo, además, cada contratista en todas sus obras («Tus obras») */
 var CUENTA_CUM = ['cum-emp', 'cum-fis', 'cum-sup', 'cum-qr', 'cum-matriz', 'cum-consol'];   /* 01/12/2026 · cum-fis: lista para SUNAFIL */
-var CUENTA_CEN = ['cad', 'cum-emp', 'cum-fis', 'cum-sup', 'cum-matriz', 'cum-consol', 'est-sst', 'cum-qr', 'cad-obs', 'cad-inf', 'cad-est', 'cad-digital', 'cad-equipo'];
+var CUENTA_CEN = ['cad', 'hoy-obra', 'cad-staff', 'cum-emp', 'cum-fis', 'cum-sup', 'cum-matriz', 'cum-consol', 'est-sst', 'cum-qr', 'cad-obs', 'cad-inf', 'cad-est', 'cad-digital', 'cad-equipo'];
 var CUENTA_OBS = { s:'Con foto, riesgo y plazo: la empresa levanta con foto y tu equipo valida. Lo vencido sube solo al jefe y, un día después, al gerente' };
 var CUENTA_CENN = {
   cad:{ n:'Tablero de la obra', tab:'Tablero de la obra', s:'Cada empresa de la obra, hoy: su gente, su capacitación, su ATS y lo que tiene abierto; las invitaciones y quién te supervisa' },
@@ -11227,7 +11252,7 @@ function vistaDocs(caja, modo){
   var ac=$('acciones');
   if(ac) ac.innerHTML=(DC.modo ? '<button type="button" class="bt sec" id="dc-todo">☰ Todos los documentos</button>'
     : '<button type="button" class="bt sec" id="dc-qr">▣ Carteles QR</button><button type="button" class="bt sec" id="dc-enlace">🔗 Agregar un enlace</button>')+
-    '<button type="button" class="bt sec" onclick="abrirEstudioPdf()">📄 Herramientas PDF: dividir, unir, foliar…</button>';
+    '<button type="button" class="bt sec" onclick="abrirPdfVentana()" title="Se abre en otra ventana: sigue abierta aunque cierres el portal">📄 Herramientas PDF: dividir, unir, foliar…</button>';
   caja.innerHTML=(DC.modo ?
     '<div class="pi-zona" id="dc-zona" tabindex="0" role="button" aria-label="Arrastra aquí los PDF o las fotos escaneados, o toca para elegirlos">'+
       '<b>⬆ Arrastra aquí los PDF o las fotos de hojas escaneadas</b>'+
@@ -11303,7 +11328,7 @@ function vistaDocs(caja, modo){
 }
 /* 08/10/2026 · el archivo de la obra (archivo.js): carpetas, vista previa, cambiar el nombre, mover, descargar, quitar y
    unir en un PDF. Si no carga (sin conexión), la tabla de siempre. */
-var ARCHIVO_VER='3d55c80cec';                         /* lo pone armar.py: el hash de portal/archivo.js */
+var ARCHIVO_VER='b10038f682';                         /* lo pone armar.py: el hash de portal/archivo.js */
 var _ARC_CARGA=null;
 function cargarArchivo(){
   if(typeof arcPintar==='function') return Promise.resolve(true);
@@ -11328,7 +11353,7 @@ function _dcTabla(){
     {k:'nombre', t:'Documento', h:function(f){ return '<b>'+esc(f.nombre||'Documento')+'</b>'+(f.nota && dcEsDoc(f.hoja) && String(f.nota).length<300 ? '<span class="sub">'+esc(f.nota)+'</span>' : ''); }},
     {k:'url', t:'Archivo', v:function(f){ return /^data:/i.test(f.url||'') ? 'foto' : (f.url||''); }, h:function(f){
        if(!f.url) return '<span class="pill gris">sin archivo</span>';
-       var _bEdit = (/\.pdf/i.test(f.url||f.nombre||'')) ? ' <button type="button" class="bt sec chico" onclick="abrirEstudioPdf({url:\''+escA(f.url)+'\', nombre:\''+escA(f.nombre)+'\', hoja:\''+escA(f.hoja)+'\'})">✂️ Editar / Dividir</button>' : '';
+       var _bEdit = (/\.pdf/i.test(f.url||f.nombre||'')) ? ' <button type="button" class="bt sec chico" onclick="abrirPdfVentana({url:\''+escA(f.url)+'\', nombre:\''+escA(f.nombre)+'\', hoja:\''+escA(f.hoja)+'\'})">✂️ Editar / Dividir</button>' : '';
        if(/^data:/i.test(f.url)) return '<button type="button" class="enlace dc-abrir" data-acc="ver">abrir</button>' + _bEdit;
        return '<a href="'+esc(f.url)+'" target="_blank" rel="noopener">abrir</a>' + _bEdit; }},
     {k:'_acc', t:'', acc:true, h:function(f){ return (dcEsDoc(f.hoja) || dcCarpetaDe(f.hoja).propio) ? '<button type="button" class="bt sec chico" data-acc="quitar">Quitar</button>' : ''; }}
@@ -20133,8 +20158,15 @@ var V = {
   /* 19/12/2026 · Gestión SIG: su resumen y la política de SST (portal/politica.js), cada uno en su pestaña */
   sigRes:{id:'sig-res', g:'Gestión SIG', ic:'🧭', n:'Resumen de la gestión', s:'La política, el IPERC, los PETS, los mapas, los programas, los objetivos, la estadística y los carteles QR de la obra, de un vistazo: qué está al día y qué falta',
            pintar:function(caja){ vistaSigResumen(caja); }, tablas:['sst_doc','sst_hht','sst_accidente']},
-  politica:{id:'politica', g:'Gestión SIG', ic:'📜', n:'Política de SST', s:'La política de SST de la empresa: con los cinco principios de la Ley 29783 y el modelo que necesitas (simple, intermedia, compleja o experta para auditoría), en PDF o Word',
+  politica:{id:'politica', g:'Gestión SIG', ic:'📜', n:'Política', s:'Las políticas de la empresa —SST, alcohol y drogas, antisoborno, sistema integrado, medio ambiente, calidad, hostigamiento sexual, seguridad vial— con el modelo que necesitas (simple, intermedia, compleja o experta para auditoría), en PDF o Word',
            pintar:function(caja){ cargando(caja); polIrEn(caja); }, tablas:['sst_doc']},
+  /* 23/12/2026 · el RISST, armado como la política (portal/risst.js) */
+  risst:{id:'risst', g:'Gestión SIG', ic:'📘', n:'RISST', s:'El Reglamento Interno de SST con la estructura del art. 74 del D.S. N.° 005-2012-TR, armado con tus datos, en PDF o Word',
+           pintar:function(caja){ cargando(caja); risstIrEn(caja); }, tablas:['sst_doc']},
+  fprop:{id:'fprop', g:'Documentos', ic:'📂', n:'Formatos de la empresa', s:'Tus formatos (PDF, Word o Excel) con su código, versión y fecha: se suben tal cual y todo tu equipo los descarga igual',
+           pintar:function(caja){ fpIr('fpVista', caja); }, tablas:['sst_doc']},
+  docmatriz:{id:'docmatriz', g:'Documentos', ic:'🗂', n:'Matriz de documentos', s:'La lista maestra para la auditoría: código, nombre, versión y fecha de cada documento, armada sola con lo que hay en la obra',
+           pintar:function(caja){ fpIr('fpMatriz', caja); }, tablas:['sst_doc']},
   /* 08/10/2026 · los objetivos y metas del año, sacados del programa anual de SST (portal/programas.js) */
   objetivos:{id:'objetivos', g:'Empresa', ic:'🎯', n:'Objetivos y metas', s:'Los objetivos del año con su meta, su indicador y su avance, sacados del programa anual de SST; la hoja para firmar y su cartel QR',
            pintar:function(caja){ cargando(caja); progIr('objVista', caja); }, tablas:['sst_doc']},
@@ -20314,7 +20346,7 @@ var VISTAS_LIDER = [
   V.chat, V.llamada,
   {id:'equipo',  g:'Empresa', ic:'⚑', n:'Obras y equipo', s:'Tus obras, tus supervisores, y quién pidió entrar', pintar:vistaEquipo, tablas:[]},
   conGrupo(V.parte, 'Empresa'),
-  V.empresa, V.cargar, V.informe, V.infAmb, V.infSal, V.fotoreg, V.sigRes, V.politica, V.programas, V.objetivos,
+  V.empresa, V.cargar, V.informe, V.infAmb, V.infSal, V.fotoreg, V.sigRes, V.politica, V.risst, V.fprop, V.docmatriz, V.programas, V.objetivos,
   V.aud, V.cert, V.audSala, V.audSim, V.audInt, V.audAcc, V.audRev,
   V.estsst, V.acc, V.hh,
   {id:'epp',     g:'Indicadores', ic:'⛑', n:'Entrega de EPP', s:'El kardex con la firma de quien recibió, y cuánto sale mes a mes', pintar:vistaEPP, tablas:['sst_kardex']},
@@ -20343,7 +20375,7 @@ var VISTAS_SUP = [
   conGrupo(V.chat, 'Mi obra'), conGrupo(V.llamada, 'Mi obra'),
   V.parte,
   V.cargos, V.comite, V.quien, V.frentes, V.auxilios, V.tdm,
-  conGrupo(V.empresa, 'Mi obra'), conGrupo(V.cargar, 'Mi obra'), conGrupo(V.informe, 'Mi obra'), conGrupo(V.infAmb, 'Mi obra'), conGrupo(V.infSal, 'Mi obra'), conGrupo(V.fotoreg, 'Mi obra'), conGrupo(V.sigRes, 'Mi obra'), conGrupo(V.politica, 'Mi obra'), conGrupo(V.programas, 'Mi obra'), conGrupo(V.objetivos, 'Mi obra'),
+  conGrupo(V.empresa, 'Mi obra'), conGrupo(V.cargar, 'Mi obra'), conGrupo(V.informe, 'Mi obra'), conGrupo(V.infAmb, 'Mi obra'), conGrupo(V.infSal, 'Mi obra'), conGrupo(V.fotoreg, 'Mi obra'), conGrupo(V.sigRes, 'Mi obra'), conGrupo(V.politica, 'Mi obra'), conGrupo(V.risst, 'Mi obra'), conGrupo(V.fprop, 'Mi obra'), conGrupo(V.docmatriz, 'Mi obra'), conGrupo(V.programas, 'Mi obra'), conGrupo(V.objetivos, 'Mi obra'),
   conGrupo(V.aud, 'Mi obra'), conGrupo(V.cert, 'Mi obra'), conGrupo(V.audSala, 'Mi obra'), conGrupo(V.audSim, 'Mi obra'), conGrupo(V.audInt, 'Mi obra'), conGrupo(V.audAcc, 'Mi obra'), conGrupo(V.audRev, 'Mi obra'),
   V.matriz, V.reg, V.prog, V.caphechas, V.charlas,
   {id:'constancias', g:'Capacitación', ic:'✔', n:'Constancias', s:'Cada evaluación con su nota y su firma · una por una o todas las de una capacitación', tablas:['sst_constancia'],
@@ -21201,8 +21233,37 @@ function audIr(fn){
   return cargarAuditoria().then(function(){ return window[fn].apply(null, a); },
                                function(){ if(a[0] && a[0].nodeType===1) fallo(a[0], 0); else toast('No se pudo abrir esta parte. Revisa tu conexión e inténtalo otra vez.'); });
 }
+/* 23/12/2026 · los formatos de la empresa y la matriz de documentos (portal/formatos-propios.js) */
+var FPROP_VER='c0babb864c';   /* lo pone herr/huellas.py */
+var _FP_CARGA=null;
+function fpIr(fn, caja){
+  cargando(caja);
+  var p=(typeof fpVista==='function') ? Promise.resolve(true)
+    : (_FP_CARGA || (_FP_CARGA=_cargarJS('formatos-propios.js?v='+(FPROP_VER||'0'), function(){ return typeof fpVista==='function'; })));
+  p.then(function(){ if(caja.isConnected) window[fn](caja); }, function(){ _FP_CARGA=null; fallo(caja, 0); });
+}
+/* 23/12/2026 · el RISST (portal/risst.js), armado como la política */
+var RISST_VER='78fe078637';   /* lo pone herr/huellas.py */
+var _RI_CARGA=null;
+function risstIrEn(caja){
+  var p=(typeof abrirRisst==='function') ? Promise.resolve(true)
+    : (_RI_CARGA || (_RI_CARGA=((typeof abrirPolitica==='function') ? Promise.resolve(true) : (_POL_CARGA || (_POL_CARGA=_cargarJS('politica.js?v='+(POLITICA_VER||'0'), function(){ return typeof abrirPolitica==='function'; }))))
+        .then(function(){ return _cargarJS('risst.js?v='+(RISST_VER||'0'), function(){ return typeof abrirRisst==='function'; }); })));
+  p.then(function(){
+    if(!caja.isConnected) return;
+    caja.innerHTML='<div class="tarj" id="rst-guardados" style="padding:12px 16px"><span class="tenue">Buscando el RISST guardado…</span></div>';
+    abrirRisst(caja);
+    traer('sst_doc','&select=id,nombre,url,creado&hoja=eq.risst&order=creado.desc',20).then(function(L){
+      var g=$('rst-guardados'); if(!g) return;
+      L=(L||[]).filter(function(d){ return d.url; });
+      g.innerHTML=L.length ? '<b>Guardados en Documentos → RISST</b> · '+L.slice(0, 4).map(function(d){
+          return '<a href="'+esc(d.url)+'" target="_blank" rel="noopener">'+esc(d.nombre||'RISST')+'</a> <span class="tenue">('+esc(fechaLarga(String(d.creado||'').slice(0,10)))+')</span>'; }).join(' · ')
+        : '<b>Todavía no hay un RISST guardado.</b> <span class="tenue">Ármalo abajo y toca «Guardar en Documentos → RISST»: sale en su cartel QR.</span>';
+    }, function(){ var g=$('rst-guardados'); if(g) g.remove(); });
+  }, function(){ _RI_CARGA=null; fallo(caja, 0); });
+}
 /* 18/12/2026 · la Política de SST (portal/politica.js): se arma con sus modelos, recién cuando alguien la abre */
-var POLITICA_VER='a40b9d6eb4';   /* lo pone herr/huellas.py */
+var POLITICA_VER='76f2370b63';   /* lo pone herr/huellas.py */
 var _POL_CARGA=null;
 function polIr(){
   var p=(typeof abrirPolitica==='function') ? Promise.resolve(true)
@@ -21347,7 +21408,7 @@ function evIr(fn){
    hay, los mensajes sin leer). Se pregunta al servidor al entrar a la obra y cada 90 s mientras el portal está a la vista
    (sst_chat_canales, la misma de la app); con el chat abierto, lo lleva él. Si la cuenta no está en el chat de la obra o el
    servidor no lo tiene, no se vuelve a preguntar en esta visita. */
-var CHATW_VER='8f4d943792';      /* lo pone herr/huellas.py: el hash de chat.js */
+var CHATW_VER='165a8e9409';      /* lo pone herr/huellas.py: el hash de chat.js */
 var RPIW_VER='4d10dc7757';       /* lo pone herr/huellas.py: el hash de instructivo.js */
 var _CHW_CARGA=null, _RPIW_CARGA=null;
 function cargarChatW(){
@@ -21583,7 +21644,7 @@ function papIr(fn){
    · los pagos empezados en este navegador (LS_PAGO): al volver a entrar se miran, y el plan pagado se activa solo.
    Nada nuevo en el servidor: sst_mi_plan, sst_prueba_gratis, sst_comprobante_preparar, sst_mis_comprobantes y
    sst_activar_licencia son las mismas funciones que usa la app. */
-var PLAN_VER='66617725f0';   /* lo pone armar.py: el hash de portal/plan.js */
+var PLAN_VER='096b0f0219';   /* lo pone armar.py: el hash de portal/plan.js */
 var LS_PAGO='sstp_pago', LS_PLAN_AVISO='sstp_plan_aviso';
 var PAQUETE_APP='pe.descarganomas.obrasst';
 var PLANW={ mi:null, de:'', t:0, yendo:null, yendoDe:'', regalo:0 };
@@ -24105,7 +24166,7 @@ function cargarCentral(){
    Aquí va solo lo que hace falta desde el arranque: saber si esta obra tiene algo en la cadena (para el menú y sus
    contadores), y la invitación que llega en la dirección (…/?cad=<ficha>). Lo demás es portal/cadena.js, que se
    pide al abrir sus secciones. Sin el SQL en el servidor (sql/2026-10-25-cadena.sql), nada de esto aparece. */
-var CADENA_VER='15b6330d71';   /* lo pone armar.py: el hash de portal/cadena.js */
+var CADENA_VER='239a65112b';   /* lo pone armar.py: el hash de portal/cadena.js */
 var _CAD_CARGA=null;
 function cargarCadena(){
   if(typeof cadPintar==='function') return Promise.resolve(true);
@@ -24304,10 +24365,152 @@ function vistaDigital(caja){
 function vistaInf(cual){
   return function(caja){ cargando(caja); cargarCadena().then(cargarInfSub).then(function(){ iswPintar(cual, caja); }, function(){ fallo(caja); }); };
 }
+/* ══ 23/12/2026 · HOY EN LA OBRA: la apertura de labores de cada subcontrata (solo Central y Corporativo) ══════════
+   La principal no aprueba: ve quién trabaja hoy, en qué, dónde, cuántos por puesto, sus responsables y las dos fotos
+   (reunión de inicio de jornada y registro de asistencia). Lo que no está bien se observa (Supervisión → Observaciones).
+   Sin apertura, la garita avisa al leer el QR. Servidor: sql/2026-12-23b-apertura-labores.sql. */
+var HOYW = { fecha:'' };
+var HOY_RIESGO_N = { altura:'Altura', caliente:'En caliente', izaje:'Izaje', excavacion:'Excavación', electrico:'Eléctrico', confinado:'Espacio confinado' };
+/* ══ 23/12/2026 · STAFF Y COORDINACIÓN (Central y Corporativo) ══════════════════════════════════════════════════════
+   Marcelo (propuesta de supervisión, decisiones del 23/12): el staff de cada subcontrata con nombre y cargo; los pendientes
+   a una persona (la observación va a quien elige la principal); el chat de coordinación de la obra, los grupos a medida y el
+   chat directo (que también ve el jefe de la subcontrata). Servidor: sql/2026-12-23e-staff-coord.sql. */
+var STW = { mio:null, obra:null };
+var STW_CARGOS = ['Residente', 'Jefe de frente', 'Prevencionista', 'Supervisor de SST', 'Supervisor de producción', 'Almacenero', 'Administrador de obra', 'Otro'];
+function coordIrChat(id){ window.CHW_ABRIR = id; if(typeof CHW === 'object'){ CHW.activo = id; CHW.ts = 0; } navegar('chat'); }
+function vistaStaff(caja){
+  cargando(caja);
+  Promise.all([sbRpc('sst_staff_lista', { p_emp:YO.obra.id }), sbRpc('sst_staff_obra', { p_arr:YO.obra.id })]).then(function(r){
+    if(!caja.isConnected) return;
+    STW.mio = (r[0] && r[0].ok) ? r[0] : null; STW.obra = (r[1] && r[1].ok) ? r[1] : null;
+    _stwPintar(caja);
+  }, function(){ fallo(caja); });
+}
+function _stwFila(p, editable, sub){
+  var cargo = editable ? '<select data-stw="cargo" data-uid="' + esc(p.uid) + '"><option value="">— Cargo —</option>' + STW_CARGOS.map(function(c){ return '<option' + (p.cargo === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>'
+                       : esc(p.cargo || '—');
+  var cel = editable ? '<input type="tel" data-stw="cel" data-uid="' + esc(p.uid) + '" value="' + esc(p.cel || '') + '" placeholder="Celular" style="max-width:150px">'
+                     : (p.cel ? '<a href="tel:' + esc(p.cel) + '">' + esc(p.cel) + '</a>' : '—');
+  var co = editable ? '<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-stw="coord" data-uid="' + esc(p.uid) + '"' + (p.coord ? ' checked' : '') + '> En el chat de coordinación</label>'
+                    : (p.coord ? '<span class="pill ok">En coordinación</span>' : '<span class="pill gris">Fuera del chat</span>');
+  return '<tr><td><b>' + esc(p.nombre) + '</b>' + (p.rol === 'dueno' ? ' <span class="pill azul">Jefe</span>' : '') + (p.yo ? ' <span class="tenue">(tú)</span>' : '') + '</td><td>' + cargo + '</td><td>' + cel + '</td><td>' + co + '</td>' +
+    (sub && !p.yo ? '<td><button type="button" class="bt sec chico" data-stw="directo" data-uid="' + esc(p.uid) + '">💬 Directo</button></td>' : (sub ? '<td></td>' : '')) + '</tr>';
+}
+function _stwPintar(caja){
+  var M = STW.mio, O = STW.obra, h = '';
+  var principal = O && O.central;
+  if(principal){
+    h += '<div class="aviso">El chat de coordinación junta a tu gente con el staff de cada subcontrata. Las observaciones que hagas pueden ir directo a una persona de su staff. ' +
+         'El chat directo lo ve también el jefe de esa subcontrata.</div>' +
+         '<div class="acciones" style="margin:10px 0 16px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="bt" data-stw="coord-abrir">🤝 Abrir el chat de coordinación</button>' +
+         '<button type="button" class="bt sec" data-stw="grupo">👥 Nuevo grupo a medida</button></div>';
+    h += (O.subs || []).length ? (O.subs || []).map(function(s){
+      return '<div class="tarj" style="margin-bottom:12px"><div class="tarj-cab"><div><h2>' + esc(s.nombre || 'Subcontrata') + '</h2><p class="sub">' + (s.staff || []).length + ' en su staff</p></div></div>' +
+        ((s.staff || []).length ? '<div class="tabla-caja"><table><thead><tr><th>Persona</th><th>Cargo</th><th>Celular</th><th>Chat</th><th></th></tr></thead><tbody>' +
+          s.staff.map(function(p){ return _stwFila(p, false, true); }).join('') + '</tbody></table></div>'
+          : '<div class="tarj-cuerpo"><span class="tenue">Todavía no tiene gente con cuenta en OBRASST.</span></div>') + '</div>'; }).join('')
+      : '<div class="aviso">Todavía no tienes subcontratas activas. Invítalas en <a href="#cad" onclick="navegar(\'cad\');return false">Empresas de la obra</a>.</div>';
+  } else if(O && !O.central && (O.subs || []).length){
+    h += '<div class="aviso">El chat de coordinación y el staff de tus subcontratas son de Contractor Hub y Corporativo.</div>';
+  }
+  if(M){
+    h += '<div class="tarj" style="margin-top:16px"><div class="tarj-cab"><div><h2>' + (principal ? 'Tu equipo' : 'Tu staff') + '</h2><p class="sub">' +
+      (M.puede ? 'Pon el cargo y el celular de cada uno: tu principal los ve para coordinar y asignar pendientes.' : 'Puedes poner tu cargo y tu celular; el resto lo pone el jefe de tu empresa.') + '</p></div></div>' +
+      '<div class="tabla-caja"><table><thead><tr><th>Persona</th><th>Cargo</th><th>Celular</th><th>Chat</th></tr></thead><tbody>' +
+      (M.staff || []).map(function(p){ return _stwFila(p, M.puede || p.yo, false); }).join('') + '</tbody></table></div><div class="msg" id="stw-msg"></div></div>';
+  }
+  caja.innerHTML = h || '<div class="aviso">No se pudo leer el staff.</div>';
+  caja.onchange = function(ev){
+    var t = ev.target, k = t.getAttribute('data-stw'); if(!k || k === 'directo') return;
+    var uid = t.getAttribute('data-uid'), p = (M.staff || []).filter(function(x){ return x.uid === uid; })[0]; if(!p) return;
+    if(k === 'cargo') p.cargo = t.value; if(k === 'cel') p.cel = t.value; if(k === 'coord') p.coord = t.checked;
+    var m = $('stw-msg'); if(m){ m.className = 'msg gris'; m.textContent = 'Guardando…'; }
+    sbRpc('sst_staff_poner', { p:{ emp:YO.obra.id, uid:uid, cargo:p.cargo || '', cel:p.cel || '', coord:p.coord !== false } }).then(function(r){
+      if(m){ m.className = 'msg ' + (r && r.ok ? 'ok' : 'mal'); m.textContent = r && r.ok ? 'Guardado.' : (r && r.motivo === 'solo_el_jefe' ? 'Eso lo cambia el jefe de tu empresa.' : 'No se pudo guardar.'); }
+    }, function(){ if(m){ m.className = 'msg mal'; m.textContent = 'No hubo conexión.'; } });
+  };
+  caja.onclick = function(ev){
+    var b = ev.target.closest('[data-stw]'); if(!b || b.tagName === 'INPUT' || b.tagName === 'SELECT') return;
+    var k = b.getAttribute('data-stw');
+    if(k === 'coord-abrir'){ b.disabled = true; sbRpc('sst_coord_abrir', { p_emp:YO.obra.id }).then(function(r){ b.disabled = false; if(r && r.ok && r.canal) coordIrChat(r.canal); else toast('No se pudo abrir el chat de coordinación.'); }, function(){ b.disabled = false; toast('No hubo conexión.'); }); }
+    if(k === 'directo'){ b.disabled = true; sbRpc('sst_coord_directo', { p_emp:YO.obra.id, p_con:b.getAttribute('data-uid') }).then(function(r){ b.disabled = false; if(r && r.ok && r.canal) coordIrChat(r.canal); else toast('No se pudo abrir el chat directo.'); }, function(){ b.disabled = false; toast('No hubo conexión.'); }); }
+    if(k === 'grupo') _stwGrupo();
+  };
+}
+function _stwGrupo(){
+  var gente = [];
+  ((STW.mio || {}).staff || []).forEach(function(p){ if(!p.yo) gente.push({ uid:p.uid, n:p.nombre, de:'Tu equipo' }); });
+  ((STW.obra || {}).subs || []).forEach(function(s){ (s.staff || []).forEach(function(p){ gente.push({ uid:p.uid, n:p.nombre + (p.cargo ? ' · ' + p.cargo : ''), de:s.nombre }); }); });
+  var f = document.createElement('div');
+  f.style.cssText = 'position:fixed;inset:0;background:rgba(8,34,47,.55);z-index:9950;display:flex;align-items:center;justify-content:center;padding:14px';
+  f.innerHTML = '<div role="dialog" aria-label="Nuevo grupo" style="background:#fff;color:#0B2A3A;border-radius:14px;max-width:480px;width:100%;padding:18px;max-height:90vh;overflow:auto"><h3 style="margin-top:0">Nuevo grupo a medida</h3>' +
+    '<label>Nombre del grupo<input id="stw-gn" maxlength="60" placeholder="Ej.: Izaje del jueves · Frente 2"></label><p class="tenue" style="margin:10px 0 6px">Quiénes van</p>' +
+    (gente.length ? gente.map(function(g){ return '<label style="display:flex;gap:8px;align-items:center;margin:0 0 6px"><input type="checkbox" class="stw-gx" value="' + esc(g.uid) + '"> <span>' + esc(g.n) + ' <span class="tenue">· ' + esc(g.de) + '</span></span></label>'; }).join('') : '<p class="tenue">No hay más gente todavía.</p>') +
+    '<div class="msg" id="stw-gm"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="bt sec" data-g="no">Cancelar</button><button type="button" class="bt" data-g="si">Crear el grupo</button></div></div>';
+  document.body.appendChild(f);
+  f.onclick = function(ev){
+    if(ev.target === f) return f.remove();
+    var b = ev.target.closest('[data-g]'); if(!b) return; if(b.getAttribute('data-g') === 'no') return f.remove();
+    var n = $('stw-gn').value.trim(), sel = [].map.call(f.querySelectorAll('.stw-gx:checked'), function(x){ return x.value; }), m = $('stw-gm');
+    if(!n){ m.className = 'msg mal'; m.textContent = 'Ponle un nombre al grupo.'; return; }
+    b.disabled = true;
+    sbRpc('sst_coord_grupo', { p_emp:YO.obra.id, p_nombre:n, p_miembros:sel }).then(function(r){
+      if(r && r.ok){ f.remove(); coordIrChat(r.canal); } else { b.disabled = false; m.className = 'msg mal'; m.textContent = r && r.motivo === 'muchos' ? 'Ya hay muchos grupos: archiva los que ya no usan.' : 'No se pudo crear.'; }
+    }, function(){ b.disabled = false; m.className = 'msg mal'; m.textContent = 'No hubo conexión.'; });
+  };
+}
+function vistaHoyObra(caja){
+  cargando(caja);
+  var f = HOYW.fecha || hoyISO();
+  sbRpc('sst_apertura_hoy', { p_emp:YO.obra.id, p_fecha:f }).then(function(r){
+    if(!caja.isConnected) return;
+    if(!r || !r.ok){
+      caja.innerHTML = '<div class="aviso">' + ((r && r.motivo) === 'sin_central' ? '<b>Hoy en la obra</b> es de la principal con Contractor Hub o Corporativo: cada subcontrata abre su día desde la app y aquí la principal ve quién trabaja, en qué y dónde. Si eres subcontrata, abre tu día en la app: en el inicio sale «Abre tu día».'
+        : 'No se pudo abrir. Revisa tu conexión e inténtalo otra vez.') + '</div>'; return; }
+    var S = r.subs || [], ab = S.filter(function(s){ return s.apertura && !s.apertura.sin_trabajo; }), gente = 0, alto = 0;
+    ab.forEach(function(s){ gente += +s.apertura.total || 0; (s.apertura.actividades || []).forEach(function(a){ if((a.riesgo || []).length) alto++; }); });
+    var tarde = S.filter(function(s){ return s.atrasada; }).length;
+    var h = '<div class="hoy-cab" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><label style="margin:0">Día <input type="date" id="hoy-f" value="' + esc(r.fecha) + '" max="' + esc(hoyISO()) + '"></label>' +
+      '<button type="button" class="bt sec chico" id="hoy-act">Actualizar</button></div>' +
+      '<div class="rej" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px">' +
+      [['Abrieron', ab.length + ' de ' + S.length, ''], ['Personas', String(gente), ''], ['Actividades de alto riesgo', String(alto), alto ? 'ojo' : ''], ['No abrieron a su hora', String(tarde), tarde ? 'mal' : '']].map(function(x){
+        return '<div class="tarj" style="padding:12px 14px"><small class="tenue">' + x[0] + '</small><div style="font-size:22px;font-weight:700"' + (x[2] ? ' class="' + x[2] + '"' : '') + '>' + esc(x[1]) + '</div></div>'; }).join('') + '</div>';
+    if(!S.length) h += '<div class="aviso">Todavía no tienes subcontratas en esta obra. Invítalas en <a href="#cad" onclick="navegar(\'cad\');return false">Empresas de la obra</a>.</div>';
+    h += S.map(function(s){
+      var a = s.apertura, est;
+      if(a && a.sin_trabajo) est = '<span class="pill gris">Hoy no trabaja</span>';
+      else if(a) est = '<span class="pill ok">Abrió · inicio ' + esc(String(a.hora_inicio || '').slice(0, 5)) + '</span>';
+      else if(s.atrasada) est = '<span class="pill mal">No abrió · su hora era ' + esc(s.hora) + '</span>';
+      else if(!s.trabaja_hoy) est = '<span class="pill gris">No figura como día de trabajo</span>';
+      else est = '<span class="pill ojo">Todavía no abre · su hora: ' + esc(s.hora) + '</span>';
+      var c = '<div class="tarj" style="padding:14px 16px;margin-bottom:12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between">' +
+        '<div><b style="font-size:15px">' + esc(s.nombre || 'Subcontrata') + '</b>' + (s.ruc ? ' <span class="tenue">RUC ' + esc(s.ruc) + '</span>' : '') + '</div>' + est + '</div>';
+      if(a && !a.sin_trabajo){
+        c += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:12px">' +
+          '<div><small class="tenue">Puestos · ' + (a.total || 0) + ' personas</small><div>' + (a.puestos || []).map(function(p){ return esc(p.puesto) + ' <b>' + p.n + '</b>'; }).join(' · ') + '</div>' +
+            '<small class="tenue" style="display:block;margin-top:8px">Responsables</small><div>🦺 ' + esc((a.resp_sst || {}).nombre || '') + ((a.resp_sst || {}).cel ? ' · <a href="tel:' + esc(a.resp_sst.cel) + '">' + esc(a.resp_sst.cel) + '</a>' : '') +
+            '<br>🏗 ' + esc((a.resp_prod || {}).nombre || '') + ((a.resp_prod || {}).cel ? ' · <a href="tel:' + esc(a.resp_prod.cel) + '">' + esc(a.resp_prod.cel) + '</a>' : '') + '</div></div>' +
+          '<div><small class="tenue">Actividades</small>' + (a.actividades || []).map(function(x){
+            return '<div style="margin-top:4px"><b>' + esc(x.nombre) + '</b>' + (x.frente || x.punto ? '<br><span class="tenue">📍 ' + esc([x.frente, x.punto].filter(Boolean).join(' · ')) + '</span>' : '') +
+              ((x.riesgo || []).length ? '<br>' + x.riesgo.map(function(k){ return '<span class="pill ojo" style="margin:2px 4px 0 0">' + esc(HOY_RIESGO_N[k] || k) + '</span>'; }).join('') : '') + '</div>'; }).join('') + '</div>' +
+          '<div><small class="tenue">Fotos</small><div style="display:flex;gap:8px;margin-top:4px">' +
+            [['foto_reunion', 'Reunión de inicio'], ['foto_asistencia', 'Asistencia']].map(function(k){ return a[k[0]] ? '<a href="' + esc(a[k[0]]) + '" target="_blank" rel="noopener" title="' + k[1] + '" style="text-align:center;font-size:11.5px;color:var(--gris)"><img src="' + esc(a[k[0]]) + '" alt="' + k[1] + '" style="width:96px;height:72px;object-fit:cover;border-radius:8px;display:block;border:1px solid var(--raya)">' + k[1] + '</a>' : ''; }).join('') + '</div>' +
+            (a.nota ? '<p class="tenue" style="margin:8px 0 0">' + esc(a.nota) + '</p>' : '') + '<small class="tenue" style="display:block;margin-top:6px">Enviada por ' + esc(a.por_nombre || '—') + '</small></div></div>' +
+          '<div style="margin-top:10px"><button type="button" class="bt sec chico" onclick="navegar(\'cad-obs\')">Observar algo</button></div>';
+      }
+      return c + '</div>';
+    }).join('');
+    caja.innerHTML = h;
+    var fi = $('hoy-f'); if(fi) fi.onchange = function(){ HOYW.fecha = fi.value; vistaHoyObra(caja); };
+    var ac = $('hoy-act'); if(ac) ac.onclick = function(){ vistaHoyObra(caja); };
+  }, function(){ fallo(caja); });
+}
 function vistaCad(cual){
   return function(caja){ cargando(caja); cargarCadena().then(function(){ cadPintar(cual, caja); }, function(){ fallo(caja); }); };
 }
 var CAD_VISTAS = [
+  {id:'cad-staff', g:'Supervisión', ic:'🤝', n:'Staff y coordinación', s:'El staff de cada subcontrata con su cargo y celular, el chat de coordinación de la obra, los grupos a medida y el chat directo', pintar:vistaStaff, tablas:[]},
+  {id:'hoy-obra', g:'Supervisión', ic:'📋', n:'Hoy en la obra', s:'La apertura de labores de cada subcontrata: quién trabaja hoy, en qué y dónde, cuántos por puesto, sus responsables y las fotos de la reunión de inicio y de la asistencia', pintar:vistaHoyObra, tablas:[]},
   {id:'cad', g:'Supervisión', ic:'🔗', n:'Empresas de la obra', s:'Tus subcontratas y quienes te supervisan: las cifras de hoy de cada una, y las invitaciones', pintar:vistaCad('inicio'), tablas:[], mira:true},
   {id:'cad-obs', g:'Supervisión', ic:'📌', n:'Observaciones', s:'Con foto, riesgo y plazo: quien observa valida; quien recibe levanta. Lo vencido sube solo', pintar:vistaCad('obs'), tablas:[], mira:true},
   {id:'cad-inf', g:'Supervisión', ic:'📁', n:'Informes', s:'Lo que pides a tus subcontratas (y lo que te piden): las carpetas, lo que va en cada una, el avance de cada una, la revisión y el ZIP', pintar:vistaInf('inf'), tablas:[], mira:true},
@@ -24462,7 +24665,22 @@ function cargarDemoArriba(){
   return _DMA_CARGA;
 }
 function esDemoArribaDir(){ var m=/[?&]demo=(estado|fiscalizacion|mandante)(&|$)/.exec(location.search||''); return m ? (m[1]==='mandante' ? 'man' : 'fis') : ''; }
+/* 23/12/2026 · «?herramienta=pdf»: las Herramientas PDF en su propia ventana (portal/pdf-estudio.js). La misma cuenta de
+   este navegador, sin el resto del portal: si hay sesión, se lee la obra elegida para «Guardar en Documentos». */
+function arrancarPdf(){
+  TOK=leer(LS_TOK,null);
+  try{ var ab=$('abriendo'); if(ab) ab.hidden=true; }catch(_a){}
+  if(typeof pdfVentanaArrancar==='function') pdfVentanaArrancar();
+  if(!(TOK && TOK.access_token)) return;
+  cargarEmpresas().then(function(emps){
+    var id=leer('sstp_obra', null), o=null;
+    (emps||[]).forEach(function(e){ if(String(e.id)===String(id)) o=e; });
+    YO.obra=o || (emps||[])[0] || null;
+    if(YO.obra){ YO.rol = esLiderDe(YO.obra) ? 'lider' : 'sup'; YO.dueno = (YO.obra.rol==='dueno'); try{ obrasPlanMarcar(); }catch(_om){} }
+  }).catch(function(){});
+}
 function arrancar(){
+  if(/[?&]herramienta=pdf(&|$)/.test(location.search||'')){ arrancarPdf(); return; }
   var _da=esDemoArribaDir();
   if(_da){
     try{ $('abriendo-t').textContent='Abriendo la obra de ejemplo…'; _soloVer('abriendo'); }catch(_a){}
@@ -24551,6 +24769,11 @@ function arrancarCuenta(soloEntrada){
   try{ if(String(location.hash||'')==='#entrar' && !(TOK && TOK.access_token)) accTab('entrar', true); }catch(_e2){}
 }
 document.addEventListener('DOMContentLoaded', arrancar);
+/* 23/12/2026 · lo que se guarda desde la ventana de Herramientas PDF aparece en Documentos sin recargar la página */
+try{ if(window.BroadcastChannel) new BroadcastChannel('obrasst-docs').onmessage=function(ev){
+  var d=ev && ev.data; if(!d || !YO.obra || String(d.obra)!==String(YO.obra.id)) return;
+  if(/^(docs|archivo|esc)$/.test(String(VISTA.actual||'')) && typeof VISTA.recargar==='function') VISTA.recargar(true);
+}; }catch(_bc){}
 
 
 /* ══════════════════════════════════════════════════════════════════

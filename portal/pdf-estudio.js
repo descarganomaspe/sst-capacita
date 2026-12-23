@@ -27,6 +27,8 @@
     fuentes: [],        /* [{ id, bytes:Uint8Array, pdfjsDoc, nombre }] */
     paginas: [],        /* [{ uid, fuenteIdx, pageIdx, rot, sel, ops:[], aplanadaDataUrl:null }] */
     historial: [],      /* snapshots para Deshacer */
+    rehacer: [],        /* 23/12/2026 · lo deshecho, para Rehacer */
+    ventana: false,     /* 23/12/2026 · abierta en su propia ventana (?herramienta=pdf) */
     editIdx: -1,        /* índice en ST.paginas del editor interno de página */
     herr: 'texto',      /* 'texto' | 'tapar' | 'resaltar' | 'imagen' */
     imgPendiente: null, /* { dataUrl, mime, w, h } */
@@ -122,24 +124,47 @@
   }
 
 
-  function _guardarSnapshot(){
-    var snap = ST.paginas.map(function(p){
-      return {
-        uid: p.uid, fuenteIdx: p.fuenteIdx, pageIdx: p.pageIdx, rot: p.rot,
-        sel: p.sel, aplanadaDataUrl: p.aplanadaDataUrl,
-        ops: JSON.parse(JSON.stringify(p.ops || []))
-      };
-    });
-    ST.historial.push(snap);
-    if(ST.historial.length > 12) ST.historial.shift();
+  /* 23/12/2026 · Marcelo: «algunas funciones no funcionan, como deshacer». Deshacer ahora guarda también el nombre (así
+     se deshace abrir otro PDF o quitar el documento), tiene Rehacer, Ctrl+Z / Ctrl+Y, y está también dentro de la ventana
+     de editar una página (antes esa ventana tapaba el botón y lo que se escribía en la hoja no se podía deshacer ahí). */
+  function _foto(){
+    return { nombre: ST.nombre, paginas: ST.paginas.map(function(p){
+      return { uid: p.uid, fuenteIdx: p.fuenteIdx, pageIdx: p.pageIdx, rot: p.rot, sel: p.sel, aplanadaDataUrl: p.aplanadaDataUrl,
+               ops: JSON.parse(JSON.stringify(p.ops || [])) };
+    }) };
   }
-
+  function _guardarSnapshot(){
+    ST.historial.push(_foto());
+    if(ST.historial.length > 40) ST.historial.shift();
+    ST.rehacer = [];
+    setTimeout(_botonesDeshacer, 0);
+  }
+  function _botonesDeshacer(){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pe="deshacer"],[data-ed="deshacer"]'), function(b){ b.disabled = !ST.historial.length; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pe="rehacer"],[data-ed="rehacer"]'), function(b){ b.disabled = !ST.rehacer.length; });
+  }
+  function _restaurar(f){
+    ST.paginas = Array.isArray(f) ? f : f.paginas;
+    if(!Array.isArray(f) && f.nombre) ST.nombre = f.nombre;
+    if(typeof UTW === 'object' && UTW) UTW.fol = null;   /* el folio vuelve a leer el PDF tal como quedó */
+    var tn = document.getElementById('pdfe-tit-nom'); if(tn) tn.textContent = ST.paginas.length ? ST.nombre + ' · ' + ST.paginas.length + ' páginas' : 'Ningún archivo abierto';
+    var ov = document.getElementById('pdfe-ed-ov');
+    if(ov && !ov.hidden){
+      if(ST.paginas[ST.editIdx]){ _dibujarEditorCanvas(); _pintarListaOpsEditor(); } else { ov.hidden = true; }
+    }
+    _pintarCinta(); _pintarCuerpo(); _botonesDeshacer();
+  }
   function _deshacer(){
     if(!ST.historial.length){ _aviso('No hay cambios por deshacer.', 'info'); return; }
-    ST.paginas = ST.historial.pop();
-    var tn = document.getElementById('pdfe-tit-nom'); if(tn) tn.textContent = ST.paginas.length ? ST.nombre + ' · ' + ST.paginas.length + ' páginas' : 'Ningún archivo abierto';
-    if(typeof _pintarCinta === 'function'){ _pintarCinta(); _pintarCuerpo(); } else _pintarGrid();
-    _aviso('Último cambio revertido.', 'ok');
+    ST.rehacer.push(_foto());
+    _restaurar(ST.historial.pop());
+    _aviso('Último cambio deshecho.', 'ok');
+  }
+  function _rehacer(){
+    if(!ST.rehacer.length){ _aviso('No hay nada que rehacer.', 'info'); return; }
+    ST.historial.push(_foto());
+    _restaurar(ST.rehacer.pop());
+    _aviso('Cambio rehecho.', 'ok');
   }
 
   function _leerArchivoBytes(file){
@@ -205,9 +230,9 @@
           Array.prototype.splice.apply(ST.paginas, [pos, 0].concat(nuevas));
           _aviso('Se insertaron ' + nuevas.length + ' páginas en la posición ' + (pos + 1) + '.', 'ok');
         } else {
+          if(ST.paginas.length) _guardarSnapshot();   /* abrir otro PDF también se puede deshacer */
           ST.nombre = nombre || 'documento.pdf';
           ST.paginas = nuevas;
-          ST.historial = [];
           if(typeof UTW === 'object' && UTW) UTW.fol = null;   /* el folio se pone al PDF recién abierto */
           _aviso('PDF listo: ' + nuevas.length + ' páginas cargadas.', 'ok');
         }
@@ -454,16 +479,16 @@
   function _extraerHojas(modificarOriginal){
     var sel = _paginasMarcadas();
     if(!sel.length){ _aviso('Marca las hojas que deseas extraer.', 'mal'); return; }
-    if(modificarOriginal && sel.length >= ST.paginas.length){
-      _aviso('No puedes quitar todas las hojas del original; usa «Extraer sin modificar».', 'mal');
-      return;
-    }
+    /* 23/12/2026 · «retirar todas las hojas» ya no se bloquea: se descargan y el documento queda vacío (Deshacer lo trae) */
     if(ST.enVuelo) return;
     ST.enVuelo = true;
     _aviso('Generando PDF con ' + sel.length + ' hojas extraídas…', 'info');
     _compilarPdfDeLista(sel).then(function(bytes){
       _descargarBlob(new Blob([bytes], { type: 'application/pdf' }), _nombreBase() + '_extraido_' + sel.length + 'p.pdf');
-      if(modificarOriginal){
+      if(modificarOriginal && sel.length >= ST.paginas.length){
+        _vaciar();
+        _aviso('Se descargaron todas las hojas y el documento quedó vacío (puedes usar Deshacer).', 'ok');
+      } else if(modificarOriginal){
         _guardarSnapshot();
         ST.paginas = ST.paginas.filter(function(p){ return !p.sel; });
         _pintarGrid();
@@ -545,6 +570,8 @@
         '<div class="pdfe-cab">' +
           '<b>✏️ Editando Página ' + (idx + 1) + '</b>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            '<button type="button" class="pdfe-btn" data-ed="deshacer" title="Deshacer (Ctrl+Z)"' + (ST.historial.length ? '' : ' disabled') + '>↩ Deshacer</button>' +
+            '<button type="button" class="pdfe-btn" data-ed="rehacer" title="Rehacer (Ctrl+Y)"' + (ST.rehacer.length ? '' : ' disabled') + '>↪ Rehacer</button>' +
             '<button type="button" class="pdfe-btn" data-ed="aplanar-img">🖼️ Convertir esta hoja en imagen dentro del PDF</button>' +
             '<button type="button" class="pdfe-btn pri" data-ed="cerrar-ed">✓ Listo</button>' +
           '</div>' +
@@ -574,6 +601,8 @@
       if(!b) return;
       var a = b.getAttribute('data-ed');
       if(a === 'cerrar-ed'){ ov.hidden = true; _pintarGrid(); return; }
+      if(a === 'deshacer'){ _deshacer(); return; }
+      if(a === 'rehacer'){ _rehacer(); return; }
       if(a === 'h-texto'){ ST.herr = 'texto'; _abrirEditorPagina(ST.editIdx); return; }
       if(a === 'h-tapar'){ ST.herr = 'tapar'; _abrirEditorPagina(ST.editIdx); return; }
       if(a === 'h-resaltar'){ ST.herr = 'resaltar'; _abrirEditorPagina(ST.editIdx); return; }
@@ -591,7 +620,7 @@
         _renderizarPaginaAltaRes(ST.paginas[ST.editIdx], 2).then(function(du){
           _guardarSnapshot();
           ST.paginas[ST.editIdx].aplanadaDataUrl = du;
-          _dibujarEditorCanvas();
+          _dibujarEditorCanvas(); _botonesDeshacer();
           _aviso('Hoja convertida como imagen dentro del PDF.', 'ok');
         });
       }
@@ -831,31 +860,75 @@
     });
   }
 
+  /* 23/12/2026 · «Guardar en Documentos» de la empresa: antes buscaba la obra con funciones de la app (empActiva, sbPost)
+     que el portal no tiene, y pedía nombre y carpeta con ventanitas del navegador: no guardaba. Ahora usa la obra abierta
+     en el portal (también en la ventana propia), sube con subirArchivoP y elige la carpeta de las de Documentos. */
+  function _obraP(){ try{ if(typeof YO === 'object' && YO && YO.obra && YO.obra.id) return YO.obra; }catch(_y){} return null; }
+  function _carpetasDocs(){
+    var L = [];
+    try{ if(typeof _dcCarpetas === 'function') L = _dcCarpetas().map(function(c){ return { h: c.h, t: c.t, g: c.g || 'Mis carpetas' }; }); }catch(_c){ L = []; }
+    return L.filter(function(c){ return c && c.h && c.t; });
+  }
   function _guardarEnDocumentosObra(){
     if(!ST.paginas.length){ _aviso('No hay páginas para guardar.', 'mal'); return; }
-    var emp = _empActiva();
-    if(!emp || !emp.id){ _aviso('Selecciona primero una obra activa.', 'mal'); return; }
-    if(typeof subirFoto !== 'function' || typeof sbPost !== 'function'){
-      _aviso('Conexión de Documentos no disponible en esta pantalla. Descarga el PDF y súbelo manualmente.', 'mal');
+    var o = _obraP();
+    if(!o || typeof subirArchivoP !== 'function' || typeof sbPostP !== 'function'){
+      _aviso(ST.ventana ? 'Para guardar en Documentos, entra a tu cuenta de OBRASST en este navegador y vuelve a abrir esta ventana.' : 'Entra a tu cuenta y abre una obra para guardar en Documentos.', 'mal');
       return;
     }
-    var nom = prompt('Nombre con el que se guardará en Documentos:', _nombreBase());
-    if(!nom) return;
-    var hoja = prompt('Carpeta destino en Documentos:', ST.hojaDestino || 'General') || 'General';
-    if(ST.enVuelo) return;
-    ST.enVuelo = true;
-    _aviso('Compilando y subiendo PDF a Documentos de Obra…', 'info');
-    _compilarPdfDeLista(ST.paginas).then(function(bytes){
-      var f = new File([bytes], nom.replace(/\.pdf$/i, '') + '.pdf', { type: 'application/pdf' });
-      return (typeof subirArchivoP === 'function' ? subirArchivoP('docs', f) : subirFoto('docs', f)).then(function(url){
-        return sbPost('sst_doc', { empresa: emp.id, hoja: hoja.trim(), nombre: nom.trim(), url: url, nota: 'Editado en Estudio PDF (' + ST.paginas.length + ' págs.)' });
-      });
-    }).then(function(){
-      _aviso('Guardado en la carpeta «' + hoja + '» de Documentos.', 'ok');
-      if(typeof cargarDocs === 'function') try{ cargarDocs(); }catch(_c){}
-    }).catch(function(err){
-      _aviso('No se pudo guardar en Documentos: ' + (err && err.message ? err.message : err), 'mal');
-    }).then(function(){ ST.enVuelo = false; });
+    if(document.getElementById('pdfe-gd')) return;
+    var listo = (typeof dcMiasTraer === 'function') ? dcMiasTraer().catch(function(){ return null; }) : Promise.resolve(null);
+    var gd = document.createElement('div'); gd.id = 'pdfe-gd';
+    gd.innerHTML = '<div class="pdfe-gd-box" role="dialog" aria-label="Guardar en Documentos"><b style="font-size:16px">☁️ Guardar en Documentos</b>' +
+      '<p style="margin:0;font-size:13px;color:#5B6B76">Se guarda en <b>' + _esc(o.nombre || 'tu obra') + '</b>: lo ve tu equipo, aquí y en la app.</p>' +
+      '<label for="pdfe-gd-nom">Nombre del documento<input id="pdfe-gd-nom" class="pdfe-in" maxlength="160" value="' + _esc(_nombreBase()) + '"></label>' +
+      '<label for="pdfe-gd-hoja">Carpeta<select id="pdfe-gd-hoja" class="pdfe-in"><option value="">Cargando las carpetas…</option></select></label>' +
+      '<p id="pdfe-gd-msg" style="margin:0;font-size:13px;min-height:1.2em" role="alert"></p>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="pdfe-btn" data-gd="no">Cancelar</button>' +
+      '<button type="button" class="pdfe-btn pri" data-gd="si">Guardar</button></div></div>';
+    document.getElementById('pdfe-modal').appendChild(gd);
+    var sel = document.getElementById('pdfe-gd-hoja'), msg = document.getElementById('pdfe-gd-msg');
+    listo.then(function(){
+      var L = _carpetasDocs(), grupos = [], porG = {};
+      L.forEach(function(c){ if(!porG[c.g]){ porG[c.g] = []; grupos.push(c.g); } porG[c.g].push(c); });
+      var hay = L.some(function(c){ return c.h === ST.hojaDestino; });
+      sel.innerHTML = '<option value="">— Elige la carpeta —</option>' + grupos.map(function(g){
+        return '<optgroup label="' + _esc(g) + '">' + porG[g].map(function(c){ return '<option value="' + _esc(c.h) + '"' + (hay && c.h === ST.hojaDestino ? ' selected' : '') + '>' + _esc(c.t) + '</option>'; }).join('') + '</optgroup>'; }).join('');
+      if(!L.length){ sel.innerHTML = '<option value="">No se pudieron leer las carpetas</option>'; }
+    });
+    var cerrar = function(){ if(gd.parentNode) gd.parentNode.removeChild(gd); };
+    gd.addEventListener('keydown', function(ev){ if(ev.key === 'Escape'){ ev.stopPropagation(); cerrar(); } });
+    gd.onclick = function(ev){
+      if(ev.target === gd){ cerrar(); return; }
+      var bt = ev.target.closest('[data-gd]'); if(!bt) return;
+      if(bt.getAttribute('data-gd') === 'no'){ cerrar(); return; }
+      var nom = String(document.getElementById('pdfe-gd-nom').value || '').replace(/\.pdf$/i, '').replace(/\s+/g, ' ').trim(), hoja = sel.value;
+      if(!nom){ msg.style.color = '#B91C1C'; msg.textContent = 'Ponle un nombre.'; return; }
+      if(!hoja){ msg.style.color = '#B91C1C'; msg.textContent = 'Elige la carpeta.'; return; }
+      if(ST.enVuelo) return;
+      ST.enVuelo = true; bt.disabled = true; msg.style.color = '#0B2A3A'; msg.textContent = 'Armando el PDF y subiéndolo…';
+      _compilarPdfDeLista(ST.paginas).then(function(bytes){
+        if(bytes.length > 25 * 1024 * 1024) return Promise.reject('muy-grande');
+        var f = new File([bytes], nom.replace(/[\\/:*?"<>|]+/g, '_') + '.pdf', { type: 'application/pdf' });
+        return subirArchivoP('docs', f).then(function(url){
+          return sbPostP('sst_doc', { empresa: o.id, hoja: hoja, nombre: nom.slice(0, 160), url: url, nota: 'Editado en Herramientas PDF · ' + ST.paginas.length + ' página' + (ST.paginas.length === 1 ? '' : 's') });
+        });
+      }).then(function(rows){
+        if(Array.isArray(rows) && !rows.length) return Promise.reject('sin_permiso');
+        ST.hojaDestino = hoja; cerrar();
+        var t = (sel.options[sel.selectedIndex] || {}).text || hoja;
+        _aviso('Guardado en «' + t + '» de Documentos.', 'ok');
+        try{ if(typeof toast === 'function' && !ST.ventana) toast('Guardado en «' + t + '».'); }catch(_t){}
+        /* la pestaña del portal que tenga Documentos abierto se pone al día */
+        try{ if(window.BroadcastChannel){ var bc = new BroadcastChannel('obrasst-docs'); bc.postMessage({ hoja: hoja, obra: o.id }); bc.close(); } }catch(_b){}
+      }).catch(function(e){
+        bt.disabled = false; msg.style.color = '#B91C1C';
+        msg.textContent = e === 'muy-grande' ? 'Pesa más de 25 MB (el tope por archivo de la obra). Quita páginas o descárgalo.'
+          : e === 'sin_permiso' ? 'Esta cuenta no puede guardar en esta obra.'
+          : (e && e.portal) ? e.portal : 'No se pudo guardar. Revisa tu conexión y vuelve a intentarlo.';
+      }).then(function(){ ST.enVuelo = false; });
+    };
+    setTimeout(function(){ var n = document.getElementById('pdfe-gd-nom'); if(n){ n.focus(); n.select(); } }, 30);
   }
 
   /* ══ 18/12/2026 · LAS HERRAMIENTAS PDF, ORDENADAS «COMO NITRO» ═══════════════════════════════════════════════════
@@ -891,6 +964,12 @@
       '#pdfe-modal,#pdfe-modal *{box-sizing:border-box}' +
       '#pdfe-modal{position:fixed;inset:0;z-index:9950;background:rgba(8,34,47,.72);display:flex;align-items:center;justify-content:center;padding:10px;font-family:var(--f,system-ui,sans-serif)}' +
       '#pdfe-modal[hidden],#pdfe-ed-ov[hidden],#pdfe-img-ov[hidden]{display:none!important}' +
+      'html.pdfe-solo,html.pdfe-solo body{overflow:hidden!important}html.pdfe-solo #pdfe-modal{padding:0;background:#0B2A3A}' +
+      'html.pdfe-solo .pdfe-caja{width:100vw;height:100vh;height:100dvh;border-radius:0;box-shadow:none}' +
+      '#pdfe-gd{position:fixed;inset:0;z-index:9990;background:rgba(8,34,47,.6);display:flex;align-items:center;justify-content:center;padding:14px}' +
+      '#pdfe-gd .pdfe-gd-box{background:#fff;color:#0B2A3A;border-radius:14px;width:min(520px,96vw);max-height:90vh;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:10px}' +
+      '#pdfe-gd label{font-size:12.5px;font-weight:700;display:block}#pdfe-gd .pdfe-in{width:100%;max-width:100%;margin-top:4px}' +
+      '.pdfe-btn[disabled]{opacity:.45;cursor:not-allowed}' +
       '.pdfe-caja{background:#F4F6F8;color:#0B2A3A;width:min(1360px,99vw);height:min(94vh,960px);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.35);position:relative}' +
       '.pdfe-cab{background:#0B2A3A;color:#fff;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}' +
       '.pdfe-cab b{font-size:15px}.pdfe-cab small{display:block;color:#9FB3C0;font-size:12px;font-weight:400;max-width:52ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
@@ -963,10 +1042,12 @@
           '<div><b>📄 Herramientas PDF</b><small id="pdfe-tit-nom">Ningún archivo abierto</small></div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
             '<button type="button" class="pdfe-btn" data-pe="abrir-local">📂 Abrir PDF</button>' +
-            '<button type="button" class="pdfe-btn" data-pe="deshacer" title="Deshacer el último cambio">↩ Deshacer</button>' +
+            '<button type="button" class="pdfe-btn" data-pe="deshacer" title="Deshacer el último cambio (Ctrl+Z)" disabled>↩ Deshacer</button>' +
+            '<button type="button" class="pdfe-btn" data-pe="rehacer" title="Rehacer (Ctrl+Y)" disabled>↪ Rehacer</button>' +
             '<button type="button" class="pdfe-btn" data-pe="descargar-todo">⬇️ Descargar</button>' +
             '<button type="button" class="pdfe-btn pri" data-pe="guardar-doc">☁️ Guardar en Documentos</button>' +
-            '<button type="button" class="pdfe-btn" data-pe="cerrar" aria-label="Cerrar">✕</button>' +
+            '<button type="button" class="pdfe-btn" data-pe="ventana" id="pdfe-b-ventana" title="Abrir las herramientas en su propia ventana">⧉ Otra ventana</button>' +
+            '<button type="button" class="pdfe-btn" data-pe="cerrar" id="pdfe-b-cerrar" aria-label="Cerrar">✕</button>' +
           '</div>' +
         '</div>' +
         '<div class="pdfe-tabs" role="tablist">' + PDFE_TABS.map(function(t){
@@ -1261,7 +1342,17 @@
       }
       _recibir(ev.dataTransfer.files);
     });
-    document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape' && !dv.hidden && document.getElementById('pdfe-ed-ov').hidden && document.getElementById('pdfe-img-ov').hidden){ dv.hidden = true; ST.abierto = false; } });
+    document.addEventListener('keydown', function(ev){
+      if(dv.hidden) return;
+      /* Ctrl+Z / Ctrl+Y (y Ctrl+Mayús+Z), salvo mientras se escribe en una casilla */
+      var t = ev.target, escribe = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+      if((ev.ctrlKey || ev.metaKey) && !ev.altKey && !escribe){
+        var k = String(ev.key || '').toLowerCase();
+        if(k === 'z' && !ev.shiftKey){ ev.preventDefault(); _deshacer(); return; }
+        if(k === 'y' || (k === 'z' && ev.shiftKey)){ ev.preventDefault(); _rehacer(); return; }
+      }
+      if(ev.key === 'Escape' && !ST.ventana && document.getElementById('pdfe-ed-ov').hidden && document.getElementById('pdfe-img-ov').hidden && !document.getElementById('pdfe-gd')){ dv.hidden = true; ST.abierto = false; }
+    });
 
     dv.addEventListener('click', function(ev){
       var tb = ev.target.closest('[data-tab]'); if(tb && dv.contains(tb) && tb.classList.contains('pdfe-tab')){ _irTab(tb.getAttribute('data-tab')); return; }
@@ -1272,12 +1363,14 @@
       var idx = parseInt(b.getAttribute('data-idx'), 10), ui = parseInt(b.getAttribute('data-ui'), 10);
       var marcadas = function(){ var s = _paginasMarcadas(); if(!s.length) _aviso('Primero marca páginas (tócalas, o usa «Todas»).', 'mal'); return s; };
 
-      if(a === 'cerrar'){ dv.hidden = true; ST.abierto = false; return; }
+      if(a === 'cerrar'){ if(ST.ventana){ _cerrarVentana(); return; } dv.hidden = true; ST.abierto = false; return; }
       if(a === 'abrir-local'){ fb.click(); return; }
       if(a === 'insertar-pdf'){ if(!_hayPdf()){ fb.click(); return; } fi.click(); return; }
       if(a === 'abrir-imgs'){ _abrirModalImagenesAPdf(); return; }
       if(a === 'ir-unir'){ _irTab('unir'); return; }
       if(a === 'deshacer'){ _deshacer(); return; }
+      if(a === 'rehacer'){ _rehacer(); return; }
+      if(a === 'ventana'){ if(abrirPdfVentana({ tab: ST.tab, hoja: ST.hojaDestino }) !== false){ dv.hidden = true; ST.abierto = false; } return; }
       if(a === 'sel-todas'){ ST.paginas.forEach(function(p){ p.sel = true; }); _marcarCards(); return; }
       if(a === 'sel-ninguna'){ ST.paginas.forEach(function(p){ p.sel = false; }); _marcarCards(); return; }
       if(a === 'sel-invertir'){ ST.paginas.forEach(function(p){ p.sel = !p.sel; }); _marcarCards(); return; }
@@ -1343,7 +1436,11 @@
     var dv = _crearModalDOM();
     dv.hidden = false;
     ST.abierto = true;
-    ST.hojaDestino = opts.hoja || 'General';
+    ST.hojaDestino = opts.hoja || '';
+    if(opts.ventana){ ST.ventana = true; document.documentElement.classList.add('pdfe-solo'); }
+    var bv = document.getElementById('pdfe-b-ventana'); if(bv) bv.hidden = ST.ventana || !window.open;
+    var bc = document.getElementById('pdfe-b-cerrar'); if(bc){ bc.title = ST.ventana ? 'Cerrar esta ventana' : 'Cerrar'; }
+    setTimeout(_botonesDeshacer, 0);
     if(opts.tab) ST.tab = opts.tab;
     if(opts.url){
       if(!_urlSegura(opts.url)){ _aviso('URL de documento bloqueada por seguridad.', 'mal'); return; }
@@ -1362,6 +1459,42 @@
     }
   }
 
+  /* ══ 23/12/2026 · LAS HERRAMIENTAS PDF EN SU PROPIA VENTANA ═══════════════════════════════════════════════════════
+     Marcelo: «que se apriete el botón para abrir esa herramienta y se abra otra página completamente independiente…
+     enlazada a la cuenta del usuario: cierro la página obrasst, pero esa herramienta va a estar ahí igualmente».
+     Es el mismo portal con «?herramienta=pdf»: la misma cuenta (la sesión de este navegador), sin el resto del portal.
+     Lo que se abre desde Documentos viaja por localStorage (nada en la dirección). */
+  var PDFE_PASE = 'obrasst_pdf_pase';
+  function abrirPdfVentana(opts){
+    opts = opts || {};
+    try{ localStorage.setItem(PDFE_PASE, JSON.stringify({ url: opts.url || '', nombre: opts.nombre || '', hoja: opts.hoja || '', tab: opts.tab || '', ts: Date.now() })); }catch(_e){}
+    var w = null;
+    try{ w = window.open(location.pathname.replace(/[^\/]*$/, '') + '?herramienta=pdf', '_blank'); }catch(_w){ w = null; }
+    if(!w){
+      try{ localStorage.removeItem(PDFE_PASE); }catch(_r){}
+      abrirEstudioPdf(opts);   /* el navegador no dejó abrir otra ventana: se usa aquí mismo */
+      _aviso('Tu navegador no dejó abrir otra ventana: las herramientas se abrieron aquí.', 'info');
+      return false;
+    }
+    return true;
+  }
+  function _cerrarVentana(){
+    try{ window.close(); }catch(_c){}
+    setTimeout(function(){ _aviso('Puedes cerrar esta pestaña cuando quieras.', 'info'); }, 300);
+  }
+  /* en la ventana propia: lo que mandó la otra pestaña (si es de hace menos de un minuto) */
+  function pdfVentanaArrancar(){
+    var pase = null;
+    try{ pase = JSON.parse(localStorage.getItem(PDFE_PASE) || 'null'); localStorage.removeItem(PDFE_PASE); }catch(_e){ pase = null; }
+    if(pase && !(Date.now() - (+pase.ts || 0) < 60000)) pase = null;
+    var o = { ventana: true, tab: (pase && pase.tab) || 'inicio', hoja: (pase && pase.hoja) || '' };
+    if(pase && pase.url){ o.url = pase.url; o.nombre = pase.nombre; if(!pase.tab) o.tab = ''; }
+    document.title = 'Herramientas PDF · OBRASST';
+    abrirEstudioPdf(o);
+  }
+
+  window.abrirPdfVentana = abrirPdfVentana;
+  window.pdfVentanaArrancar = pdfVentanaArrancar;
   window.OBRASST_PDF_ESTUDIO = {
     abrir: abrirEstudioPdf,
     imagenesAPdfBytes: _construirPdfDesdeImagenes
