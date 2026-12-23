@@ -17784,7 +17784,11 @@ var SIN_CUENTA={'p-rol':1,'p-cuenta':1,'p-clave-nueva':1,'p-sector':1,'p-aparien
 /* 11/11/2026 · también la cámara con sello, el escáner y lo que abre «Leer un QR» sin cuenta (el químico y la
    credencial ya se abrían sin aceptar nada cuando llegaban por enlace) */
 var ZONA_PREVIA={'p-camara':1,'p-scan':1,'p-scan-pdf':1,'p-sello':1,'p-quimico':1,'p-verificar':1,'p-cartel':1,'p-doc-ver':1,'p-falla':1,'p-rol':1,'p-consentir':1,'p-idioma':1,'p-legal':1,'p-privacidad':1,'p-terminos':1,'p-aviso-trab':1,'p-misdatos':1,'p-clave-nueva':1};
-var SIN_EMPRESA={'p-cartel':1,'p-doc-ver':1,'p-bienvenida':1,'p-mis-empresas':1,'p-emp-entrar':1,'p-emp-crear':1,'p-acceso':1,'p-invitacion':1,'p-verificar':1,'p-quimico':1,'p-compartido':1};
+var SIN_EMPRESA={'p-cartel':1,'p-doc-ver':1,'p-bienvenida':1,'p-mis-empresas':1,'p-emp-entrar':1,'p-emp-crear':1,'p-acceso':1,'p-invitacion':1,'p-verificar':1,'p-quimico':1,'p-compartido':1,
+  /* 19/12/2026 · Marcelo: «un usuario que no tiene empresa… ¿qué funciones le podemos dar?». Lo que sirve sin obra ni
+     trabajadores (no deja registro de nadie): cámara con sello, escáner, calculadoras de alto riesgo, primeros auxilios,
+     normas, charlas para leer y señalética. Lo de obra (ATS, EPP, inspecciones, personal) pide su empresa, que es gratis. */
+  'p-camara':1,'p-scan':1,'p-scan-pdf':1,'p-sello':1,'p-alto':1,'p-caida':1,'p-auxilios':1,'p-auxilio':1,'p-normas':1,'p-norma':1,'p-charlas':1,'p-charla':1,'p-senales':1,'p-senal':1};
 /* ══ LO DESPLEGADO SE CIERRA AL VOLVER ═════════════════════════════
    Marcelo, 21/09/2026: «despliego algo en la página principal —ajustes
    o el dashboard—, me voy a un acceso rápido, vuelvo, y sigue
@@ -17881,6 +17885,8 @@ function _ir(p){
     if(_m && !_m.textContent){ _m.style.color='var(--gris)'; _m.textContent='Entra a tu cuenta para ver la información de tu empresa.'; }
   }
   else if(ROL!=='col' && !SIN_CUENTA[p] && !SIN_EMPRESA[p] && !sesionAbierta()){
+    /* 19/12/2026 · lo de obra sin empresa: en vez de un candado, el atajo a crearla (gratis) o unirse */
+    if(p!=='p-emp-home' && p!=='p-inicio') ME_POR_QUE=p;
     p='p-mis-empresas';
   }
   if(ROL==='col' && !COL_OK[p] && !(typeof HERR_LIBRES === 'object' && HERR_LIBRES[p] && sinSesion())) p='p-colab';
@@ -28068,6 +28074,8 @@ var FALLA_TIPOS = [
   { k:'traba',   ic:'🐢', t:'Se traba o se cierra' },
   { k:'guardar', ic:'☁️', t:'No se guarda o no sube' },
   { k:'error',   ic:'⚠️', t:'Me sale un error' },
+  /* 19/12/2026 · lo que piden: la consola lo cuenta en «Uso por función» */
+  { k:'falta',   ic:'🧩', t:'Me falta una función' },
   { k:'otra',    ic:'💡', t:'Otra cosa' }
 ];
 var FALLA_PISTA = {
@@ -28075,6 +28083,7 @@ var FALLA_PISTA = {
   traba:   '¿Dónde se traba? Ej.: «al abrir el kardex se queda en blanco».',
   guardar: '¿Qué no se guarda? Ej.: «el ATS de hoy no sube, dice sin señal».',
   error:   'Copia lo que dice el error, o cuéntalo con tus palabras.',
+  falta:   '¿Qué te gustaría que la app haga? Ej.: «un formato de permiso de izaje» o «que el ATS se pueda firmar con el dedo».',
   otra:    'Cuéntanos qué pasó o qué te gustaría que la app haga.'
 };
 function abrirFalla(tipo){
@@ -125562,11 +125571,11 @@ function diccionario(){
    con cualquier texto que no tiene traducción, nunca una llave ni un
    hueco. IDIOMA_PT_V e IDIOMA_FR_V los pone armar.py: cambian cuando
    cambia el archivo, y ningún cache viejo lo tapa. */
-var IDIOMA_PT_V = '48c8d28ecd';
-var IDIOMA_FR_V = 'a218579d43';
+var IDIOMA_PT_V = '418f13c38b';
+var IDIOMA_FR_V = '1efcc3f770';
 /* 08/10/2026 · el inglés, igual: pesaba 760 KB dentro del index (que tiene tope de 10 MiB para subirlo) y solo lo usa
    quien eligió el inglés. Va en idioma-en.js, al lado del index; el service worker lo guarda al instalar. */
-var IDIOMA_EN_V = '87709ae24d';
+var IDIOMA_EN_V = '9e669a3cba';
 var _IDIOMA_APARTE = {
   en: { archivo:'idioma-en.js', v:function(){ return IDIOMA_EN_V; },
         dic:function(){ return (typeof TRAD_EN === 'object') ? TRAD_EN : null; } },
@@ -128563,13 +128572,56 @@ function franjaDelDia(){
   if(h<19) return 'Buenas tardes';
   return 'Buenas noches';
 }
+/* ══ 19/12/2026 · TU PERFIL Y TU DÍA (lo mismo que en la web al tocar tu nombre) ═══════════════════════════════════════════
+   Marcelo: «cuando uno apriete su nombre, debe salir más información: su cuenta, su perfil, cómo va su día, qué le falta…
+   igualmente para la app». Quién eres en esta obra y lo que hoy te toca, de lo que ya está en el celular (sin esperar a la red). */
+function perfilDia(){
+  var v=document.getElementById('perfil-dia'); if(v) v.remove();
+  if(!document.getElementById('perfil-dia-css')){ var st=document.createElement('style'); st.id='perfil-dia-css';
+    st.textContent='.saludo-nom{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}.saludo-nom b{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}'+
+      '#perfil-dia{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}'+
+      '#perfil-dia .pd-caja{background:var(--fondo,#0d1b24);color:var(--tinta);width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}'+
+      '.pd-cab{display:flex;align-items:center;gap:12px;margin-bottom:12px}.pd-av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:20px;background:rgba(245,183,0,.18);color:var(--oro)}'+
+      '.pd-cab b{display:block;font-size:18px}.pd-cab small{color:var(--gris)}.pd-x{margin-left:auto;background:none;border:0;color:var(--gris);font-size:22px;cursor:pointer}'+
+      '.pd-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:0 0 14px}.pd-datos span{background:rgba(var(--w),.06);border-radius:12px;padding:8px 10px}.pd-datos small{display:block;font-size:11px;color:var(--gris);text-transform:uppercase;letter-spacing:.05em}'+
+      '.pd-f{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(var(--w),.05);border:0;border-radius:12px;padding:11px 12px;margin:0 0 6px;color:inherit;font:inherit;cursor:pointer}.pd-f b{font-size:20px;min-width:30px;text-align:center}.pd-f.mal b{color:#ff7b7f}.pd-f.ojo b{color:var(--oro)}.pd-f.ok b{color:var(--ok)}.pd-f span{flex:1}.pd-f span:last-child{flex:0 0 auto;color:var(--gris)}'+
+      '.pd-acc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}';
+    document.head.appendChild(st); }
+  var e=(typeof empActiva==='function') ? empActiva() : null, nom=(typeof miNombre==='function' ? miNombre() : '') || '', P=null;
+  try{ P=(typeof planActual==='function') ? planActual() : null; }catch(_p){}
+  var rol=(typeof ROL_EMP_SERVIDOR!=='undefined' && ROL_EMP_SERVIDOR==='dueno') ? 'Líder' : (ROL==='col' ? 'Trabajador' : 'Supervisor');
+  var F=[], hoy=hoyISO();
+  /* lo de hoy, de lo que ya está en el celular */
+  try{ var hl=hallazgosAbiertos(); F.push([hl ? 'mal' : 'ok', hl, hl===1 ? 'observación de inspección por levantar' : 'observaciones de inspección por levantar', "ir('p-inspec-hallaz')"]); }catch(_h){}
+  try{ var ip=inspProgDelMes(), ipf=ip.filter(function(x){ return !x.hechas; }).length; if(ip.length) F.push([ipf ? 'ojo' : 'ok', ipf, ipf===1 ? 'inspección programada del mes por hacer' : 'inspecciones programadas del mes por hacer', "ir('p-inspec')"]); }catch(_i){}
+  try{ var ih=inspecGuardadas().filter(function(r){ return r.fecha===hoy; }).length; F.push(['', ih, ih===1 ? 'inspección hecha hoy' : 'inspecciones hechas hoy', "ir('p-inspec')"]); }catch(_ih){}
+  try{ var mr=misReportes(), ra=mr.filter(function(r){ return !(r.cerrado || r.estado==='cerrado'); }).length; F.push([ra ? 'ojo' : 'ok', ra, ra===1 ? 'reporte tuyo sin cerrar' : 'reportes tuyos sin cerrar', "ir('p-reporte')"]); }catch(_r){}
+  try{ var kh=kardexLocal().filter(function(k){ return k.fecha===hoy; }).length; F.push(['', kh, kh===1 ? 'entrega de EPP hoy' : 'entregas de EPP hoy', "ir('p-kardex')"]); }catch(_k){}
+  try{ var cp=(typeof CHN==='object' && CHN) ? (CHN.misPend||0) : 0; if(cp) F.push(['ojo', cp, cp===1 ? 'pendiente del chat para ti' : 'pendientes del chat para ti', 'chatIrPendientes()']); }catch(_c){}
+  var ini=String(nom||'?').trim().split(/\s+/).map(function(x){ return x.charAt(0); }).slice(0, 2).join('').toUpperCase() || '?';
+  var h='<div class="pd-caja" role="dialog" aria-label="Tu perfil y tu día"><div class="pd-cab"><span class="pd-av">'+esc(ini)+'</span><span><b>'+esc(nom || 'Sin nombre')+'</b><small data-sin-trad>'+esc(correoCuenta()||'')+'</small></span>'+
+      '<button type="button" class="pd-x" aria-label="Cerrar" onclick="document.getElementById(\'perfil-dia\').remove()">✕</button></div>'+
+    '<div class="pd-datos">'+(e ? '<span><small>Obra</small><b>'+esc(e.nombre||'')+'</b></span>' : '')+'<span><small>Tu papel</small><b>'+esc(rol)+'</b></span>'+
+      (P && P.n ? '<span><small>Plan</small><b>'+esc(P.n)+'</b></span>' : '')+'</div>'+
+    '<div class="sec-tit" style="margin:0 0 8px">Tu día</div>'+
+    (F.length ? F.map(function(f){ return '<button type="button" class="pd-f '+f[0]+'" onclick="document.getElementById(\'perfil-dia\').remove();'+f[3]+'"><b>'+f[1]+'</b><span>'+esc(f[2])+'</span><span aria-hidden="true">›</span></button>'; }).join('') : '<p class="sub">Todavía no hay nada registrado hoy en este celular.</p>')+
+    '<div class="pd-acc"><button type="button" class="btn sec" style="margin:0" onclick="document.getElementById(\'perfil-dia\').remove();ponerMiNombre()">✏️ Mi nombre</button>'+
+      (typeof cdAbrir==='function' ? '<button type="button" class="btn sec" style="margin:0" onclick="document.getElementById(\'perfil-dia\').remove();cdAbrir()">🪪 Mis datos</button>' : '')+
+      '<button type="button" class="btn sec" style="margin:0" onclick="document.getElementById(\'perfil-dia\').remove();ir(\'p-mis-empresas\')">🏢 Mis obras · salir</button>'+
+      '<button type="button" class="btn sec" style="margin:0" onclick="document.getElementById(\'perfil-dia\').remove();ir(\'p-planes\')">💳 Mi plan</button>'+
+      '<button type="button" class="btn sec" style="margin:0" onclick="document.getElementById(\'perfil-dia\').remove();abrirFalla(\'falta\')">🧩 Me falta una función</button></div></div>';
+  var d=document.createElement('div'); d.id='perfil-dia'; d.innerHTML=h;
+  d.onclick=function(ev){ if(ev.target===d) d.remove(); };
+  document.body.appendChild(d);
+}
 function pintarSaludo(){
   var c=$('emp-saludo'); if(!c) return;
   var nom=miNombre();
   if(nom){
     /* cada frase en su span: el nombre en medio hace que la línea entera
        no calce nunca en el diccionario, y así el inglés las alcanza */
-    c.innerHTML = '<span>'+franjaDelDia()+'</span>, <b>'+esc(nom)+'</b>. <span>'+fraseDelSaludo()+'</span> '+
+    /* 19/12/2026 · tocar tu nombre abre tu perfil y cómo va tu día */
+    c.innerHTML = '<span>'+franjaDelDia()+'</span>, <button type="button" class="saludo-nom" onclick="perfilDia()" title="Tu perfil y tu día"><b>'+esc(nom)+'</b> <span aria-hidden="true">▾</span></button>. <span>'+fraseDelSaludo()+'</span> '+
                   '<button class="lapiz" aria-label="Cambiar mi nombre" onclick="ponerMiNombre()" title="Cambiar mi nombre">✏️</button>';
   }else{
     c.innerHTML = '<span>Hola</span> 👋 <span>'+fraseDelSaludo()+'</span> '+
@@ -130361,14 +130413,29 @@ function _mpObra(e, i, esProyecto){
     h+='<button class="mp-nombrar mp-sutil" type="button" data-nombrar="'+i+'">✏️ <span>Cambiar el nombre de la obra</span></button>';
   return h;
 }
+var ME_POR_QUE='';
+/* lo que se puede usar sin empresa (19/12/2026) */
+var SIN_EMP_HERR=[['p-camara','📷','Cámara con sello','Fecha, hora y lugar en la foto'],['p-scan','🖨️','Escáner a PDF','Una hoja firmada, en PDF'],
+  ['p-alto','⚠️','Calculadoras de alto riesgo','Ventilación, eslingas, taludes, líneas eléctricas'],['p-caida','🧗','Caída libre','¿Golpearía el piso?'],
+  ['p-auxilios','⛑️','Primeros auxilios','Paso a paso, con audio'],['p-normas','📚','Normas','La biblioteca, con buscador'],
+  ['p-charlas','🗣️','Charlas de 5 minutos','Para leer y dictar'],['p-senales','🔺','Señalética','Para imprimir']];
 function pintarMisEmpresas(){
   var c=$('me-lista'); if(!c) return;
   var sub=$('me-sub');
   if(!MIS_EMP.length){
     if(sub) sub.textContent='Tu cuenta todavía no está en ninguna obra.';
-    c.innerHTML='<div class="aviso">Crea tu empresa —la app genera un código— o entra con el código que te pasaron.</div>';
+    var _pq=ME_POR_QUE; ME_POR_QUE='';
+    c.innerHTML=(_pq ? '<div class="aviso ojo" style="margin-bottom:10px"><b>Eso es de tu obra.</b> ATS, EPP, inspecciones y tu personal se guardan en tu empresa: créala gratis o entra con el código de tu obra.</div>' : '')+
+      '<div class="aviso">Crea tu empresa gratis —la app genera un código para tu equipo— o entra con el código que te pasaron.</div>';
     var pn0=$('me-panel'); if(pn0) pn0.innerHTML='';
-    pintarAccionesEmpresas();
+    var _grid='<div class="sec-tit" style="margin-top:18px">Mientras tanto, sin empresa puedes usar</div>'+
+      '<div class="sin-emp-g">'+SIN_EMP_HERR.map(function(x){ return '<button type="button" class="sin-emp-h" onclick="ir(\''+x[0]+'\')"><span aria-hidden="true">'+x[1]+'</span><b>'+esc(x[2])+'</b><small>'+esc(x[3])+'</small></button>'; }).join('')+'</div>'+
+      '<button type="button" class="btn sec" style="width:100%;margin-top:4px" onclick="abrirFalla(\'falta\')">🧩 ¿Te falta algo? Pídelo</button>';
+    if(!document.getElementById('sin-emp-css')){ var st=document.createElement('style'); st.id='sin-emp-css';
+      st.textContent='.sin-emp-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}.sin-emp-h{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px;border-radius:14px;border:1px solid rgba(var(--w),.1);background:rgba(var(--w),.05);color:inherit;font:inherit;cursor:pointer}.sin-emp-h span{font-size:22px}.sin-emp-h b{font-size:14px}.sin-emp-h small{font-size:11.5px;color:var(--gris)}';
+      document.head.appendChild(st); }
+    pintarAccionesEmpresas(); var _ac=$('me-acciones'); if(_ac){ var _tc=[].filter.call(_ac.querySelectorAll('.sec-tit'),function(x){ return /tu cuenta/i.test(x.textContent); })[0];
+      if(_tc) _tc.insertAdjacentHTML('beforebegin',_grid); else _ac.insertAdjacentHTML('beforeend',_grid); }
     return;
   }
   var idx={}; MIS_EMP.forEach(function(e,i){ idx[e.id]=i; });
@@ -130434,7 +130501,7 @@ function pintarAccionesEmpresas(){
     /* la primera vez sí es lo principal: todavía no hay nada */
     h+='<div class="sec-tit">Empieza aquí</div>'+
       '<button class="mp-fila" type="button" onclick="ir(\'p-emp-crear\')"><span class="mp-ic">🏢</span>'+
-        '<span><b>Registrar mi empresa</b><small>Con su RUC. La app genera el código que le vas a pasar a tu equipo. Después, desde aquí abres cada obra.</small></span>'+
+        '<span><b>Crea tu empresa gratis</b><small>Con su RUC. La app genera el código que le vas a pasar a tu equipo. Después, desde aquí abres cada obra.</small></span>'+
         '<span class="mp-ir" aria-hidden="true">›</span></button>'+
       '<button class="mp-fila" type="button" onclick="ir(\'p-emp-entrar\')"><span class="mp-ic">🔑</span>'+
         '<span><b>Ya me pasaron un código</b><small>Entra a una empresa que otro ya registró.</small></span>'+
@@ -141230,7 +141297,7 @@ window.addEventListener('load', function(){ try{ pintarInstalar(); }catch(e){} }
    18/09/2026 al publicar el arreglo de las notificaciones.
    Los dos se cambian juntos, y `armar.py` lo verifica antes de dejar
    publicar. No se toca uno solo. */
-var SELLO_APP='d3093d4be5';
+var SELLO_APP='f268859020';
 var ACT_CADA=6*60*1000;
 var _ACT_LISTA=false, _ACT_PEDIDO=0, _ACT_SELLO_NUEVO='';
 var LS_ACT_RECARGA='sstc_recargada';
