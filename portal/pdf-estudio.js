@@ -137,7 +137,8 @@
   function _deshacer(){
     if(!ST.historial.length){ _aviso('No hay cambios por deshacer.', 'info'); return; }
     ST.paginas = ST.historial.pop();
-    _pintarGrid();
+    var tn = document.getElementById('pdfe-tit-nom'); if(tn) tn.textContent = ST.paginas.length ? ST.nombre + ' · ' + ST.paginas.length + ' páginas' : 'Ningún archivo abierto';
+    if(typeof _pintarCinta === 'function'){ _pintarCinta(); _pintarCuerpo(); } else _pintarGrid();
     _aviso('Último cambio revertido.', 'ok');
   }
 
@@ -907,7 +908,7 @@
       '.pdfe-btn{border:1px solid #C9D3DA;background:#fff;color:#0B2A3A;padding:7px 11px;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}' +
       '.pdfe-btn:hover{background:#F1F5F8}.pdfe-btn.pri{background:#F5B700;border-color:#E0A800}.pdfe-btn.osc{background:#0B2A3A;border-color:#0B2A3A;color:#fff}.pdfe-btn.pel{color:#B91C1C}' +
       '.pdfe-btn:disabled,.pdfe-big:disabled{opacity:.45;cursor:not-allowed}' +
-      '.pdfe-in{padding:6px 9px;border:1px solid #C9D3DA;border-radius:8px;font-size:13px;background:#fff;color:#0B2A3A;margin:0}' +
+      '#pdfe-modal .pdfe-in{width:auto;max-width:100%}.pdfe-in{padding:6px 9px;border:1px solid #C9D3DA;border-radius:8px;font-size:13px;background:#fff;color:#0B2A3A;margin:0}' +
       '.pdfe-body{flex:1;overflow:auto;padding:14px;position:relative}' +
       '.pdfe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}' +
       '.pdfe-card{background:#fff;border:2px solid #E2E8F0;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:5px;position:relative}' +
@@ -990,6 +991,17 @@
   /* ── la cinta de cada pestaña ── */
   function _big(a, ic, t, cl, tit){ return '<button type="button" class="pdfe-big' + (cl ? ' ' + cl : '') + '" data-pe="' + a + '"' + (tit ? ' title="' + _esc(tit) + '"' : '') + '><i>' + ic + '</i>' + t + '</button>'; }
   function _hayPdf(){ return ST.paginas.length > 0; }
+  /* 19/12/2026 · Marcelo: «quiero retirar un documento que he subido y sale "es la única página"… si lo quiero sacar, lo saco».
+     Quitar la última página (o todas) cierra el documento; «Deshacer» lo trae de vuelta */
+  function _vaciar(){
+    if(!ST.paginas.length) return;
+    _guardarSnapshot(); ST.paginas = [];
+    var tn = document.getElementById('pdfe-tit-nom'); if(tn) tn.textContent = 'Ningún archivo abierto';
+    _pintarCinta(); _pintarCuerpo();
+    _aviso('Se quitó el documento. Si fue sin querer, toca «Deshacer».', 'ok');
+  }
+  /* 19/12/2026 · «que se tenga la opción de descargar» lo que se arma: un botón grande en cada pestaña que trabaja el PDF */
+  function _bajarGr(){ return _hayPdf() ? '<div class="pdfe-gr"><span>El documento</span>' + _big('descargar-todo', '⬇️', 'Descargar PDF', 'pri', 'Descarga el PDF tal como está ahora') + _big('cerrar-doc', '✕', 'Quitar documento', '', 'Saca este documento de la mesa de trabajo') + '</div>' : ''; }
   function _pintarCinta(){
     var c = document.getElementById('pdfe-cinta'); if(!c) return;
     Array.prototype.forEach.call(document.querySelectorAll('#pdfe-modal .pdfe-tab'), function(b){ var on = b.getAttribute('data-tab') === ST.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
@@ -1000,8 +1012,8 @@
       h += '<div class="pdfe-gr"><span>Empezar</span>' + _big('abrir-local', '📂', 'Abrir PDF', 'pri') + _big('ir-unir', '🧩', 'Unir archivos') + _big('abrir-imgs', '🖼️', 'Fotos a PDF') + '</div>';
     } else if(ST.tab === 'org'){
       h += marcar + '<div class="pdfe-gr"><span>Las marcadas</span>' + _big('rotar-sel', '↻', 'Girar') + _big('dup-sel', '⧉', 'Duplicar') + _big('borrar-sel', '🗑️', 'Quitar', '', 'Quitar las páginas marcadas') + '</div>' +
-        '<div class="pdfe-gr"><span>Insertar otro PDF</span><select id="pdfe-ins-donde" class="pdfe-in"><option value="despues">después de la pág.</option><option value="antes">antes de la pág.</option><option value="fin">al final</option></select>' +
-        '<input type="number" id="pdfe-ins-pag" class="pdfe-in" style="width:64px" min="1" value="' + Math.max(1, ST.paginas.length) + '" aria-label="Página">' + _big('insertar-pdf', '➕', 'Insertar') + '</div>';
+        '<div class="pdfe-gr"><span>Insertar otro PDF</span><select id="pdfe-ins-donde" class="pdfe-in" style="width:auto"><option value="despues">después de la pág.</option><option value="antes">antes de la pág.</option><option value="fin">al final</option></select>' +
+        '<input type="number" id="pdfe-ins-pag" class="pdfe-in" style="width:64px" min="1" value="' + Math.max(1, ST.paginas.length) + '" aria-label="Página">' + _big('insertar-pdf', '➕', 'Insertar') + '</div>' + _bajarGr();
     } else if(ST.tab === 'div'){
       var D = ST.div, op = function(k, t, s, extra){ return '<label class="pdfe-op' + (D.modo === k ? ' on' : '') + '"><input type="radio" name="pdfe-dm" value="' + k + '"' + (D.modo === k ? ' checked' : '') + '><span><b>' + t + '</b><small>' + s + '</small>' + (extra || '') + '</span></label>'; };
       h += '<div class="pdfe-ops">' +
@@ -1010,16 +1022,16 @@
           '<select id="pdfe-dv-junto" class="pdfe-in"><option value="uno"' + (D.junto === 'uno' ? ' selected' : '') + '>juntas, en un PDF</option><option value="sep"' + (D.junto === 'sep' ? ' selected' : '') + '>cada una por separado</option></select></div>') +
         op('cada', 'Cada cierto número de páginas', 'Ej.: de 2 en 2 (pág. 1-2, 3-4…).', '<div style="margin-top:6px"><input type="number" id="pdfe-dv-cada" class="pdfe-in" style="width:70px" min="1" value="' + (D.cada || 2) + '"> páginas</div>') +
         op('rangos', 'Por rangos', 'Cada rango en su PDF. Ej.: 1-3; 4-10; 11-15', '<div style="margin-top:6px"><input id="pdfe-dv-rangos" class="pdfe-in" style="width:200px" placeholder="1-3; 4-10; 11-15" value="' + _esc(D.rangos) + '"></div>') +
-        '</div><div class="pdfe-gr" style="border:0">' + _big('dividir', '✂️', 'Dividir', 'pri') + (D.modo === 'extraer' ? _big('extraer-mod', '✂️', 'Extraer y quitar', '', 'Descarga las páginas y las quita del documento abierto') : '') + '</div>';
+        '</div><div class="pdfe-gr">' + _big('dividir', '✂️', 'Dividir y descargar', 'pri') + (D.modo === 'extraer' ? _big('extraer-mod', '✂️', 'Extraer y quitar', '', 'Descarga las páginas y las quita del documento abierto') : '') + '</div>' + _bajarGr();
     } else if(ST.tab === 'unir'){
       h += '<div class="pdfe-gr"><span>Archivos</span>' + _big('unir-agregar', '➕', 'Agregar PDF o fotos', 'pri') + _big('unir-vaciar', '🧹', 'Vaciar lista') + '</div>' +
         '<div class="pdfe-gr"><span>Resultado</span><input id="pdfe-unir-nom" class="pdfe-in" style="width:200px" placeholder="Nombre del PDF" value="' + _esc(ST.unirNom || 'documento_unido') + '">' +
         _big('unir-bajar', '⬇️', 'Unir y descargar', 'pri') + _big('unir-abrir', '🗂️', 'Unir y seguir editando') + '</div>';
     } else if(ST.tab === 'edit'){
-      h += '<div class="pdfe-gr"><span>Cómo</span><p style="margin:0;font-size:13px;max-width:62ch">Toca una página. En la ventana que se abre eliges <b>Texto</b>, <b>Firma / imagen</b>, <b>Tapar</b> (blanquear) o <b>Resaltar</b>, y haces clic donde va.</p></div>';
+      h += '<div class="pdfe-gr"><span>Cómo</span><p style="margin:0;font-size:13px;max-width:62ch">Toca una página. En la ventana que se abre eliges <b>Texto</b>, <b>Firma / imagen</b>, <b>Tapar</b> (blanquear) o <b>Resaltar</b>, y haces clic donde va.</p></div>' + _bajarGr();
     } else if(ST.tab === 'conv'){
       h += '<div class="pdfe-gr"><span>PDF a imágenes</span>' + _big('pdf-a-imgs', '🖼️', 'Páginas a PNG', '', 'Las marcadas, o todas si no marcaste ninguna') + '</div>' +
-        '<div class="pdfe-gr"><span>Imágenes a PDF</span>' + _big('abrir-imgs', '📄', 'Fotos a PDF') + '</div>';
+        '<div class="pdfe-gr"><span>Imágenes a PDF</span>' + _big('abrir-imgs', '📄', 'Fotos a PDF') + '</div>' + _bajarGr();
     } else if(ST.tab === 'fol' || ST.tab === 'crear'){
       if(ST.tab === 'crear') h += '<div class="pdfe-gr"><span>Qué crear</span>' + _big('crear-pan', '🖼️', 'Panel de fotos', ST.sub !== 'qr' ? 'pri' : '') + _big('crear-qr', '🔳', 'Etiquetas QR', ST.sub === 'qr' ? 'pri' : '') + '</div>';
     }
@@ -1294,12 +1306,13 @@
       if(a === 'dup-sel'){ var s2 = marcadas(); if(!s2.length) return; _guardarSnapshot(); s2.slice().reverse().forEach(function(p){ var i0 = ST.paginas.indexOf(p), cp = JSON.parse(JSON.stringify(p)); cp.uid = _uid(); cp.sel = false; ST.paginas.splice(i0 + 1, 0, cp); }); _pintarGrid(); return; }
       if(a === 'borrar-sel'){
         var s3 = marcadas(); if(!s3.length) return;
-        if(s3.length >= ST.paginas.length){ _aviso('No puedes quitar todas las páginas.', 'mal'); return; }
+        if(s3.length >= ST.paginas.length){ _vaciar(); return; }
         _guardarSnapshot(); ST.paginas = ST.paginas.filter(function(p){ return !p.sel; }); _pintarGrid(); _aviso(s3.length + ' página' + (s3.length === 1 ? '' : 's') + ' quitada' + (s3.length === 1 ? '' : 's') + ' (puedes deshacer).', 'ok'); return;
       }
       if(a === 'rotar' && ST.paginas[idx]){ _guardarSnapshot(); ST.paginas[idx].rot = (ST.paginas[idx].rot + 90) % 360; _pintarGrid(); return; }
       if(a === 'duplicar' && ST.paginas[idx]){ _guardarSnapshot(); var cp = JSON.parse(JSON.stringify(ST.paginas[idx])); cp.uid = _uid(); cp.sel = false; ST.paginas.splice(idx + 1, 0, cp); _pintarGrid(); return; }
-      if(a === 'borrar-uno' && ST.paginas[idx]){ if(ST.paginas.length < 2){ _aviso('Es la única página.', 'mal'); return; } _guardarSnapshot(); ST.paginas.splice(idx, 1); _pintarGrid(); return; }
+      if(a === 'borrar-uno' && ST.paginas[idx]){ if(ST.paginas.length < 2){ _vaciar(); return; } _guardarSnapshot(); ST.paginas.splice(idx, 1); _pintarGrid(); return; }
+      if(a === 'cerrar-doc'){ _vaciar(); return; }
       if(a === 'mover-izq' && idx > 0){ _guardarSnapshot(); var t1 = ST.paginas[idx]; ST.paginas[idx] = ST.paginas[idx - 1]; ST.paginas[idx - 1] = t1; _pintarGrid(); return; }
       if(a === 'mover-der' && idx < ST.paginas.length - 1){ _guardarSnapshot(); var t2 = ST.paginas[idx]; ST.paginas[idx] = ST.paginas[idx + 1]; ST.paginas[idx + 1] = t2; _pintarGrid(); return; }
       if(a === 'editar-pag' && ST.paginas[idx]){ _abrirEditorPagina(idx); return; }

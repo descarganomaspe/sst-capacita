@@ -231,9 +231,26 @@ function vistaMapasObra(caja){
     caja.innerHTML = '<div class="vacio mal"><b>No se pudieron abrir los mapas</b>' + (cod === 'no_eres_de_la_obra' ? 'No eres parte del equipo de esta obra.' : 'Revisa tu conexión e inténtalo otra vez. Si el problema sigue, falta activar los mapas en el servidor.') + '</div>';
   });
 }
+/* 19/12/2026 · Marcelo: «el mapa de obra… más sencillo de elaborarlo». Modo sencillo (el de entrada): 4 pasos a la vista
+   —1 el plano del nivel · 2 poner lo que va · 3 los datos de la lámina · 4 ver y publicar—, solo las herramientas de todos
+   los días (elegir, línea, rectángulo) y el panel sin capas ni opacidad. «Modo completo» muestra todo, como antes. */
+function _mpoSimple(){ try{ return localStorage.getItem('sstp_mpo_completo') !== '1'; }catch(_e){ return true; } }
+function _mpoPasos(N){
+  var d = MPO.docs[MPO.tipo] || {}, els = N ? _mpoCapa().elementos.length + ((N.elementos_fijos || []).length) : 0;
+  var de = d.datos_emergencia || {}, hayDatos = Object.keys(de).some(function(k){ return String(de[k] || '').trim(); });
+  var P = [['1', 'Sube el plano del nivel', !!(N && N.plano_url)], ['2', 'Pon lo que va: toca un ícono y luego el plano', els > 0],
+           ['3', 'Datos de la lámina', hayDatos], ['4', 'Ver la lámina y publicar', +d.revision_actual >= 0]];
+  var sig = 0; for(var i = 0; i < P.length; i++){ if(!P[i][2]){ sig = i; break; } sig = i; }
+  return '<ol class="mpo-pasos">' + P.map(function(p, i){ return '<li class="' + (p[2] ? 'ok' : (i === sig ? 'ya' : '')) + '"><b>' + (p[2] ? '✓' : p[0]) + '</b> ' + esc(p[1]) + '</li>'; }).join('') + '</ol>';
+}
 function mpoPintar(){
   var c = MPO.caja; if(!c) return;
-  var T = _mpoTipo(MPO.tipo), N = _mpoNivel();
+  var T = _mpoTipo(MPO.tipo), N = _mpoNivel(), simple = _mpoSimple();
+  if(!$('mpo-simple-css')){ var st = document.createElement('style'); st.id = 'mpo-simple-css';
+    st.textContent = '.mpo-pasos{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:0}.mpo-pasos li{display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--raya);font-size:13px;color:var(--gris)}' +
+      '.mpo-pasos li b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--raya);color:var(--tinta);font-size:12px}.mpo-pasos li.ok{color:var(--tinta)}.mpo-pasos li.ok b{background:#16A34A;color:#fff}' +
+      '.mpo-pasos li.ya{border-color:#F5B700;color:var(--tinta);font-weight:600}.mpo-pasos li.ya b{background:#F5B700;color:#0B2A3A}.mpo-modo{margin-left:auto}.mpo-sin-plano{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:360px;text-align:center;padding:24px;border:2px dashed var(--raya);border-radius:12px;background:var(--panel)}';
+    document.head.appendChild(st); }
   var h = '<div class="mpo">';
   /* los 3 mapas */
   h += '<div class="mpo-tipos" role="tablist" aria-label="Mapa">' + MPO_TIPOS.map(function(t){
@@ -246,16 +263,18 @@ function mpoPintar(){
     (N ? '<div class="mpo-niv-a"><button type="button" class="bt sec chico" data-mpo="nivel-dup" title="Copia el plano, lo fijo y lo de los 3 mapas al nivel siguiente">⧉ Duplicar nivel</button>' +
          '<button type="button" class="bt sec chico" data-mpo="nivel-ren">✏️ Nombre</button><button type="button" class="bt sec chico" data-mpo="nivel-sube" aria-label="Mover a la izquierda">◀</button><button type="button" class="bt sec chico" data-mpo="nivel-baja" aria-label="Mover a la derecha">▶</button>' +
          '<button type="button" class="bt sec chico" data-mpo="nivel-quita">Quitar</button></div>' : '') + '</div>';
+  h += '<div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap">' + (simple ? _mpoPasos(N) : '') +
+    '<button type="button" class="bt sec chico mpo-modo" data-mpo="modo">' + (simple ? '⚙ Modo completo (capas, 3D, más formas)' : '✨ Volver al modo sencillo') + '</button></div>';
   if(!N){
     h += '<div class="vacio"><b>Empieza por el primer nivel</b>Un nivel es un plano: «Exteriores / Cerco», «Sótano 1», «Piso 1» o «Pisos típicos: 2 al 14». Sobre ese mismo plano se arman los 3 mapas.<br><br>' +
       '<button type="button" class="bt" data-mpo="nivel-nuevo">＋ Agregar el primer nivel</button></div></div>';
     c.innerHTML = h; c.onclick = _mpoClic; return;
   }
   /* la barra de herramientas */
-  h += '<div class="mpo-barra">' + [['sel', '🖱️', 'Mover y elegir'], ['lin', '〰️', 'Trazar línea'], ['pol', '⬠', 'Polígono'], ['rect', '▭', 'Rectángulo'], ['circ', '◯', 'Círculo (radio)']].map(function(b){
+  h += '<div class="mpo-barra">' + [['sel', '🖱️', 'Mover y elegir'], ['lin', '〰️', 'Trazar línea'], ['pol', '⬠', 'Polígono'], ['rect', '▭', 'Rectángulo'], ['circ', '◯', 'Círculo (radio)']].filter(function(b){ return !simple || b[0] === 'sel' || b[0] === 'lin' || b[0] === 'rect'; }).map(function(b){
       return '<button type="button" class="mpo-h' + (MPO.herr === b[0] ? ' on' : '') + '" data-mpo="herr" data-v="' + b[0] + '" title="' + b[2] + '" aria-pressed="' + (MPO.herr === b[0]) + '"><span aria-hidden="true">' + b[1] + '</span> ' + b[2] + '</button>'; }).join('') +
-    '<span class="mpo-sep"></span><span class="mpo-vista" role="group" aria-label="Vista"><button type="button" class="mpo-h' + (MPO.vista === '2d' ? ' on' : '') + '" data-mpo="vista" data-v="2d" aria-pressed="' + (MPO.vista === '2d') + '">2D</button>' +
-    '<button type="button" class="mpo-h' + (MPO.vista === '3d' ? ' on' : '') + '" data-mpo="vista" data-v="3d" aria-pressed="' + (MPO.vista === '3d') + '">3D isométrico</button></span>' +
+    '<span class="mpo-sep"></span>' + (simple ? '' : '<span class="mpo-vista" role="group" aria-label="Vista"><button type="button" class="mpo-h' + (MPO.vista === '2d' ? ' on' : '') + '" data-mpo="vista" data-v="2d" aria-pressed="' + (MPO.vista === '2d') + '">2D</button>' +
+    '<button type="button" class="mpo-h' + (MPO.vista === '3d' ? ' on' : '') + '" data-mpo="vista" data-v="3d" aria-pressed="' + (MPO.vista === '3d') + '">3D isométrico</button></span>') +
     '<button type="button" class="mpo-h" data-mpo="zoom" data-v="1.25" aria-label="Acercar">＋</button><button type="button" class="mpo-h" data-mpo="zoom" data-v="0.8" aria-label="Alejar">－</button><button type="button" class="mpo-h" data-mpo="ajustar">Ver todo</button>' +
     '<span class="mpo-guarda" id="mpo-guarda" role="status"></span></div>';
   h += '<div class="mpo-cuerpo">';
@@ -269,6 +288,9 @@ function mpoPintar(){
   /* el lienzo */
   if(MPO.vista === '3d') h += '<div class="mpo-lienzo-c"><div class="mpo-3dc"><div class="mpo-torre" aria-label="Niveles">' + MPO.niveles.map(function(n){ return '<button type="button" class="' + (n.id === MPO.nivel ? 'on' : '') + '" data-mpo="nivel" data-v="' + esc(n.id) + '">' + esc(n.nombre) + '</button>'; }).join('') + '</div>' +
     '<div class="mpo-3dv" id="mpo-3d"></div></div><div class="mpo-info-c" id="mpo-info-c"></div><p class="mpo-ayuda">Vista para mirar y mostrar: se edita en 2D. Toca una figura o una señal para ver su detalle.</p></div>';
+  else if(simple && !N.plano_url && !(N.elementos_fijos || []).length && !_mpoCapa().elementos.length) h += '<div class="mpo-lienzo-c"><div class="mpo-sin-plano"><b style="font-size:16px">Paso 1 · Sube el plano de «' + esc(N.nombre) + '»</b>' +
+    '<span class="ayuda">PDF, PNG o JPG: una foto del plano también sirve. Se ve en gris suave para que lo que pongas encima resalte.</span>' +
+    '<span><button type="button" class="bt" data-mpo="plano">⬆ Subir el plano</button> <button type="button" class="bt sec" data-mpo="plantilla">▭ No tengo plano: usar una plantilla de terreno</button></span></div></div>';
   else h += '<div class="mpo-lienzo-c"><div class="mpo-lienzo" id="mpo-lienzo">' + mpoSVG({ editor:true }) + '</div>' +
     (MPO.traz ? '<div class="mpo-traz">' + (MPO.traz.pts.length) + ' puntos · <button type="button" class="bt chico" data-mpo="traz-fin">Terminar</button> <button type="button" class="bt sec chico" data-mpo="traz-no">Cancelar</button></div>' : '') + '</div>';
   /* el panel: capas, plano, lo elegido, la leyenda */
@@ -276,9 +298,9 @@ function mpoPintar(){
   h += '</div>';
   /* la lámina */
   h += '<div class="mpo-pie"><button type="button" class="bt sec" data-mpo="datos">📝 Datos de la lámina</button><button type="button" class="bt sec" data-mpo="pdf" data-v="A4">📄 Ver la lámina (A4)</button>' +
-    '<button type="button" class="bt sec" data-mpo="pdf" data-v="A3">📄 Ver la lámina (A3)</button>' +
+    (simple ? '' : '<button type="button" class="bt sec" data-mpo="pdf" data-v="A3">📄 Ver la lámina (A3)</button>') +
     '<button type="button" class="bt sec" data-mpo="firmas">✍️ Firmas de la ' + _mpoRev(MPO.tipo, true) + ' (' + _mpoFirmasN(MPO.tipo) + '/3)</button>' +
-    '<button type="button" class="bt sec" data-mpo="historial">🕘 Historial</button><button type="button" class="bt" data-mpo="publicar">✅ Publicar la ' + _mpoRev(MPO.tipo, true) + '</button>' +
+    (simple ? '' : '<button type="button" class="bt sec" data-mpo="historial">🕘 Historial</button>') + '<button type="button" class="bt" data-mpo="publicar">✅ Publicar la ' + _mpoRev(MPO.tipo, true) + '</button>' +
     '<span class="ayuda">Publicar deja la revisión aprobada con su PDF en «Documentos» (' + esc(T.n) + ') y en su cartel QR. Lo que cambies después abre la revisión siguiente.</span></div>';
   h += '</div>';
   c.innerHTML = h;
@@ -321,14 +343,15 @@ function _mpoFigSVG(f){
   return (f.cuadro ? '<rect x="4" y="4" width="92" height="92" rx="14" fill="' + f.c + '"/>' : '<circle cx="50" cy="50" r="46" fill="' + f.c + '"/>') + f.d;
 }
 function _mpoPanelHTML(N){
-  var h = '<div class="mpo-sec"><b>Capas</b>' + MPO_CAPAS.map(function(c){
+  var simple = _mpoSimple();
+  var h = simple ? '' : '<div class="mpo-sec"><b>Capas</b>' + MPO_CAPAS.map(function(c){
     return '<div class="mpo-capa"><button type="button" class="mpo-ojo" data-mpo="vis" data-v="' + c.k + '" aria-pressed="' + !!MPO.vis[c.k] + '" title="Mostrar u ocultar">' + (MPO.vis[c.k] ? '👁️' : '🚫') + '</button>' +
       '<button type="button" class="mpo-ojo" data-mpo="lock" data-v="' + c.k + '" aria-pressed="' + !!MPO.lock[c.k] + '" title="Bloquear">' + (MPO.lock[c.k] ? '🔒' : '🔓') + '</button><span>' + c.k + ' · ' + esc(c.n) + '</span></div>'; }).join('') + '</div>';
   h += '<div class="mpo-sec"><b>Plano del nivel</b>' +
     '<button type="button" class="bt sec chico" data-mpo="plano">⬆ ' + (N.plano_url ? 'Cambiar el plano' : 'Subir el plano (PDF, PNG o JPG)') + '</button><input type="file" id="mpo-plano-f" accept="application/pdf,image/png,image/jpeg,image/webp" class="pi-oculto">' +
     (N.plano_url ? '' : '<button type="button" class="bt sec chico" data-mpo="plantilla">▭ Plantilla de terreno</button>') +
-    '<label class="mpo-chk"><input type="checkbox" data-mpo-in="gris"' + (N.gris_base !== false ? ' checked' : '') + '> Atenuar el plano a gris suave</label>' +
-    '<label class="mpo-lab">Opacidad del plano <input type="range" min="10" max="100" step="5" data-mpo-in="opac" value="' + Math.round((N.opacidad_base == null ? 0.4 : +N.opacidad_base) * 100) + '"></label>' +
+    (simple ? '' : '<label class="mpo-chk"><input type="checkbox" data-mpo-in="gris"' + (N.gris_base !== false ? ' checked' : '') + '> Atenuar el plano a gris suave</label>' +
+    '<label class="mpo-lab">Opacidad del plano <input type="range" min="10" max="100" step="5" data-mpo-in="opac" value="' + Math.round((N.opacidad_base == null ? 0.4 : +N.opacidad_base) * 100) + '"></label>') +
     (MPO.tipo === 'evacuacion' ? '<label class="mpo-lab">Aforo del nivel <input type="number" min="0" data-mpo-in="aforo" value="' + (N.aforo == null ? '' : N.aforo) + '" style="width:90px"></label>' : '') + '</div>';
   var e = MPO.sel ? _mpoBuscar(MPO.sel) : null;
   if(e) h += '<div class="mpo-sec mpo-selc"><b>' + esc(_mpoNom(e)) + '</b>' +
@@ -705,6 +728,7 @@ function _mpoClic(ev){
   if(a === 'lock'){ MPO.lock[v] = !MPO.lock[v]; mpoPintar(); return; }
   if(a === 'estado'){ var e = _mpoBuscar(MPO.sel); if(e){ e.estado = v; _mpoCambio(e); mpoPintar(); } return; }
   if(a === 'borrar'){ mpoBorrar(); return; }
+  if(a === 'modo'){ try{ localStorage.setItem('sstp_mpo_completo', _mpoSimple() ? '1' : '0'); }catch(_m){} if(_mpoSimple() && MPO.vista === '3d') MPO.vista = '2d'; if(_mpoSimple() && ['pol', 'circ'].indexOf(MPO.herr) > -1) MPO.herr = 'sel'; mpoPintar(); return; }
   if(a === 'plano'){ var f = $('mpo-plano-f'); if(f){ f.onchange = function(){ var x = this.files && this.files[0]; this.value = ''; if(x) mpoPlanoSubir(x); }; f.click(); } return; }
   if(a === 'plantilla'){ mpoPlantilla(); return; }
   if(a === 'datos'){ mpoDatos(); return; }

@@ -157,6 +157,7 @@ function _polCss(){
   var st = document.createElement('style'); st.id = 'pol-css';
   st.textContent =
     '#pol-modal{position:fixed;inset:0;z-index:9940;background:rgba(8,34,47,.7);display:flex;align-items:center;justify-content:center;padding:10px}#pol-modal[hidden]{display:none!important}' +
+    '#pol-modal.pol-inline{position:static;inset:auto;z-index:auto;background:none;padding:0;display:block}#pol-modal.pol-inline .pol-caja{width:100%;height:max(640px,calc(100vh - 230px));box-shadow:0 1px 0 rgba(0,0,0,.04);border:1px solid #DCE3E8}' +
     '#pol-modal *{box-sizing:border-box}.pol-caja{background:#F4F6F8;color:#0B2A3A;width:min(1300px,99vw);height:min(95vh,980px);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}' +
     '.pol-cab{background:#0B2A3A;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.pol-cab b{font-size:15px}.pol-cab small{display:block;color:#9FB3C0;font-size:12px}' +
     '.pol-main{flex:1;display:grid;grid-template-columns:minmax(320px,430px) 1fr;overflow:hidden}@media(max-width:860px){.pol-main{grid-template-columns:1fr;overflow:auto}.pol-form,.pol-ver{overflow:visible!important}}' +
@@ -186,15 +187,18 @@ function _polCss(){
   document.head.appendChild(st);
 }
 
-function abrirPolitica(){
+function abrirPolitica(caja){
   _polCss();
+  /* 19/12/2026 · también como pestaña de «Gestión SIG» (dentro de la página, no encima) */
+  POL.caja = (caja && caja.nodeType === 1) ? caja : null;
   var guardado = _polLeer() || {};
   var o = (typeof YO === 'object' && YO && YO.obra) || {};
   POL.d = Object.assign({ nivel:'', razon:'', ruc:o.ruc || '', act:'', alcance:'', lugar:'Lima', fecha:_polHoy(), firNom:'', firCar:'Gerente General',
     trab:'', sector:(typeof sectorObraP === 'function' ? sectorObraP() : 'construccion'), areas:['produccion'], extras:null, audita:false, cod:'SST-POL-01', ver:'01', logo:null }, guardado);
   POL.d.fecha = guardado.fecha || _polHoy();
   var m = document.getElementById('pol-modal');
-  if(!m){ m = document.createElement('div'); m.id = 'pol-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Política de SST'); document.body.appendChild(m); }
+  if(POL.caja){ if(m && !POL.caja.contains(m)) m.remove(); POL.caja.insertAdjacentHTML('beforeend', '<div id="pol-modal" class="pol-inline"></div>'); m = document.getElementById('pol-modal'); }
+  else if(!m || m.classList.contains('pol-inline')){ if(m) m.remove(); m = document.createElement('div'); m.id = 'pol-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Política de SST'); document.body.appendChild(m); }
   m.hidden = false;
   _polPintar();
   /* lo que la obra ya sabe: la razón social, la actividad y el logo del empleador */
@@ -219,7 +223,7 @@ function _polPintar(){
     return '<label class="' + (on ? 'on' : '') + '"><input type="checkbox" data-g="' + grupo + '" value="' + x[0] + '"' + (on ? ' checked' : '') + '>' + _polE(x[1]) + '</label>'; }).join('') + '</div>'; };
   m.innerHTML = '<div class="pol-caja">' +
     '<div class="pol-cab"><div><b>📜 Política de Seguridad y Salud en el Trabajo</b><small>Ley N.° 29783, arts. 22 y 23 · se ve en vivo a la derecha</small></div>' +
-      '<button type="button" class="pol-b" data-pol="cerrar" aria-label="Cerrar">✕ Cerrar</button></div>' +
+      (POL.caja ? '' : '<button type="button" class="pol-b" data-pol="cerrar" aria-label="Cerrar">✕ Cerrar</button>') + '</div>' +
     '<div class="pol-main"><div class="pol-form">' +
       '<div class="pol-paso"><h3>1 · Tu empresa</h3>' + inp('razon', 'Razón social', d.razon, 'Constructora Ejemplo S.A.C.') +
         '<div class="pol-dos">' + inp('ruc', 'RUC', d.ruc, '20…') + inp('trab', 'N.° de trabajadores', d.trab, 'Ej.: 45', 'number') + '</div>' +
