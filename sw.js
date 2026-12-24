@@ -1,4 +1,4 @@
-var CACHE = 'sstc-769a17026f-a';
+var CACHE = 'sstc-832d3fb156-a';
 /* caja aparte para lo que llega por «Compartir»: NO se borra al activar
    un service worker nuevo, porque el usuario puede estar compartiendo
    justo cuando entra una actualizacion. */
@@ -15,7 +15,7 @@ var PDFJS = 'obrasst-pdfjs-1';
    entera se guarda en install, antes de activar.
    28/10/2026 · también el lector de QR (lector-qr.js, jsQR) para los celulares que no traen uno
    (iPhone): «Escanear QR» lee sin señal desde el primer día. */
-var BASE = ['./', './index.html', './temas.js?v=1a67e4b3b9', './ubigeo-pe.js?v=6d135322d0', './idioma-en.js?v=9e669a3cba', './exige.js?v=35cd514ecd', './idioma-fr.js?v=1efcc3f770', './procedimientos.js?v=fdf355c008', './idioma-pt.js?v=418f13c38b', './imagenes.js?v=0ab620822d', './iconos.js?v=69245bba1f', './figuras.js?v=5d9fdcc169', './lector-qr.js?v=7be46afe22', './riesgos.js?v=03939d6c90', './manifest.webmanifest', './icono-192.png', './icono-512.png',
+var BASE = ['./', './index.html', './temas.js?v=1a67e4b3b9', './ubigeo-pe.js?v=6d135322d0', './idioma-en.js?v=88ad1d9cf4', './exige.js?v=35cd514ecd', './idioma-fr.js?v=4ca68bcf43', './procedimientos.js?v=fdf355c008', './idioma-pt.js?v=16fdf56dde', './imagenes.js?v=0ab620822d', './iconos.js?v=69245bba1f', './figuras.js?v=5d9fdcc169', './lector-qr.js?v=7be46afe22', './riesgos.js?v=03939d6c90', './manifest.webmanifest', './icono-192.png', './icono-512.png',
             './icono-mask-192.png', './icono-mask-512.png', './apple-touch-icon.png', './fondo.jpg',
             './intro.mp4'];
 self.addEventListener('install', function(e){
@@ -169,6 +169,7 @@ self.addEventListener('notificationclick', function(e){
   e.notification.close();
   var destino = '', ruta = '';
   try{ destino = (e.notification.data && e.notification.data.ir) || ''; }catch(_d){}
+  if(e.action === 'escanear' && destino === 'p-ges-pide') destino = 'p-ges-escanear';
   try{ ruta = (e.notification.data && e.notification.data.ruta) || ''; }catch(_r){}
   /* el aviso de una falla (push) lleva a una dirección: la Consola OBRASST (consola/#fallas) */
   if(ruta){
@@ -220,6 +221,8 @@ self.addEventListener('push', function(e){
     data: { ruta: String(d.ruta || ''), ir: String(d.ir || '') }
   };
   try{ op.vibrate = [70, 50, 70]; }catch(_v){}
+  /* 24/12/2026 · la principal pide un documento: desde la misma notificación se abre el escáner */
+  if(op.data.ir === 'p-ges-pide') op.actions = [{ action:'escanear', title:'\ud83d\udcf7 Escanear y subir' }, { action:'ver', title:'Ver el pedido' }];
   /* 14/10/2026 · la alarma de simulacro (alarma.js): se queda en pantalla hasta que la toquen, vibra largo y abre la
      alarma en la app. El sonido es el del celular: con el celular en silencio no suena (eso solo lo hace la alerta del
      Estado); con la app abierta, suena la sirena en pantalla. */
