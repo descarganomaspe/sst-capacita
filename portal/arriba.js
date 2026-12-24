@@ -327,8 +327,8 @@ function arrDocs(enlace){
         return '<tr><td><b>' + esc(r.item) + '</b>' + (r.ingreso ? ' ' + arrPill('Ingreso', 'azul') : '') + (r.detalle ? '<small class="arr-sub">' + esc(r.detalle) + '</small>' : '') + (r.nota ? '<small class="arr-sub">«' + esc(r.nota) + '»</small>' : '') + '</td>' +
           '<td>' + (r.cada === 'mes' ? 'Cada mes' : (r.vig_meses ? 'Vale ' + esc(cadVigTx(r.vig_meses).toLowerCase()) : 'Una vez')) + '</td><td>' + arrPill(E[0], E[1]) + (r.cada === 'mes' && r.periodo ? '<small class="arr-sub">lo último: ' + esc(arrMesTx(r.periodo)) + '</small>' : '') + '</td>' +
           '<td>' + (r.vence ? esc(arrFecha(r.vence)) + (est !== 'vencido' && r.dias != null && +r.dias <= 30 ? ' ' + arrPill(+r.dias <= 0 ? 'Vence hoy' : 'Vence en ' + r.dias + (+r.dias === 1 ? ' día' : ' días'), 'ojo') : '') + (r.emitido ? '<small class="arr-sub">documento del ' + esc(arrFecha(r.emitido)) + '</small>' : '') : '<span class="arr-gris">' + (r.vig_meses ? 'al entregarlo' : '—') + '</span>') + '</td>' +
-          '<td>' + (r.url ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.archivo || 'Ver el archivo') + '</a>' + (r.entregado ? '<small class="arr-sub">' + esc(arrHora(r.entregado)) + '</small>' : '') : '<span class="arr-gris">—</span>') + '</td>' +
-          '<td class="arr-acc">' + (est === 'entregado' ? '<button type="button" class="bt chico" data-req-ok="' + esc(r.id) + '">Aprobar</button><button type="button" class="bt sec chico" data-req-mal="' + esc(r.id) + '">Observar</button>' : '') +
+          '<td>' + (r.nueva || r.vigente ? '<button type="button" class="bt sec chico" data-req-ver="' + esc(r.id) + '">' + (r.rev ? 'Abrir y revisar' : 'Abrir') + '</button><small class="arr-sub">' + (r.vigente ? 'vale la versión ' + r.vigente.n : 'versión ' + r.nueva.n) + (r.rev && r.vigente ? ' · la ' + r.nueva.n + ' espera tu revisión' : '') + '</small>' : r.url ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.archivo || 'Ver el archivo') + '</a>' + (r.entregado ? '<small class="arr-sub">' + esc(arrHora(r.entregado)) + '</small>' : '') : '<span class="arr-gris">—</span>') + '</td>' +
+          '<td class="arr-acc">' + (est === 'entregado' && !r.nueva ? '<button type="button" class="bt chico" data-req-ok="' + esc(r.id) + '">Aprobar</button><button type="button" class="bt sec chico" data-req-mal="' + esc(r.id) + '">Observar</button>' : '') +
           (manda && r.estado !== 'anulado' ? '<button type="button" class="bt sec chico" data-req-anular="' + esc(r.id) + '">Anular</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     } else h += arrVacio('Todavía no le pides documentos', 'Pide lo que exige tu contrato: el SCTR del mes, el plan de seguridad, las constancias…');
@@ -372,6 +372,7 @@ function arrDocs(enlace){
         toast(r.nuevos === 1 ? 'Pedido: 1 documento.' : 'Pedidos: ' + r.nuevos + ' documentos.'); otra();
       }, function(e){ $('arr-req-pedir').disabled = false; $('arr-req-msg').textContent = arrMotivo(null, e); });
     };
+    Array.prototype.forEach.call(hc.querySelectorAll('[data-req-ver]'), function(b){ b.onclick = function(){ cargarGes().then(function(){ gesVer(b.getAttribute('data-req-ver')); }, function(){ toast('No se pudo abrir. Revisa tu conexión.'); }); }; });
     Array.prototype.forEach.call(hc.querySelectorAll('[data-req-ok]'), function(b){ b.onclick = function(){
       b.disabled = true;
       sbRpc('sst_cad_req_revisar', { p:{ id:b.getAttribute('data-req-ok'), ok:true, n:cadYo() } }).then(function(r){ if(!r || !r.ok){ b.disabled = false; toast(arrMotivo(r)); return; } toast('Aprobado.'); otra(); },

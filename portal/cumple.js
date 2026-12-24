@@ -89,6 +89,8 @@ function _cumNorm(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g
 function _cumP(o){ return (o && +o.tot > 0) ? Math.round(100 * (+o.ok || 0) / (+o.tot)) : null; }
 function _cumCl(v, bien, regular){ if(v == null) return 'gris'; return v >= (bien || 90) ? 'ok' : (v >= (regular || 75) ? 'ojo' : 'mal'); }
 function _cumPill(t, cl){ return '<span class="pill ' + (cl || 'gris') + '">' + esc(t) + '</span>'; }
+/* 23/12/2026 · lo que la principal puso «No aplica» (Reglas de la obra → Digital o papel) */
+function _cumPapel(x, k){ return (x && Array.isArray(x.no_aplica) && x.no_aplica.indexOf(k) > -1) ? '<span class="cum-gris" title="En esta obra va en papel: no cuenta en la nota">en papel</span>' : ''; }
 function _cumSin(){ return '<span class="cum-gris">sin dato</span>'; }
 /* el documento del trabajador, siempre tapado (••••1234): el servidor ya lo manda así; si alguna vez llegara entero, aquí se tapa */
 function _cumDoc(d){
@@ -238,11 +240,11 @@ function cumEmpPintar(caja, j){
         (abreF ? '' : '<span class="cum-solo">Comparte solo cifras</span>') + '</td>' +
         '<td class="num">' + _cumBarra(x.nota) + '</td><td class="num">' + _cumN(x.gente) + '</td>' +
         '<td class="num">' + _cumCelda(_cumP(x.cap), x.cap ? x.cap.ok + '/' + x.cap.tot : '') + '</td>' +
-        '<td class="num">' + (x.emo ? _cumCelda(_cumP(x.emo), (x.emo.ven ? x.emo.ven + ' venc.' : '') + (x.emo.sin ? (x.emo.ven ? ' · ' : '') + x.emo.sin + ' sin EMO' : '') || (x.emo.ok + '/' + x.emo.tot)) : _cumSin()) + '</td>' +
-        '<td class="num">' + (x.ind ? _cumCelda(_cumP(x.ind), x.ind.ok + '/' + x.ind.tot) : _cumSin()) + '</td>' +
-        '<td class="num">' + (x.ats ? _cumCelda(pa, x.ats.hoy + ' ATS', habil ? _cumCl(pa) : 'gris') : _cumSin()) + '</td>' +
-        '<td class="num">' + (x.charla ? _cumCelda(pc, x.charla.asist + ' asist.', habil ? _cumCl(pc) : 'gris') : _cumSin()) + '</td>' +
-        '<td class="num">' + (x.petar ? '<b>' + (x.petar.hoy || 0) + '</b>' + (x.petar.hoy ? '<small class="cum-sub">' + _cumPl(x.petar.ok, 'autorizado', 'autorizados') + '</small>' : '') : _cumSin()) + '</td>' +
+        '<td class="num">' + (_cumPapel(x, 'emo') || (x.emo ? _cumCelda(_cumP(x.emo), (x.emo.ven ? x.emo.ven + ' venc.' : '') + (x.emo.sin ? (x.emo.ven ? ' · ' : '') + x.emo.sin + ' sin EMO' : '') || (x.emo.ok + '/' + x.emo.tot)) : _cumSin())) + '</td>' +
+        '<td class="num">' + (_cumPapel(x, 'induccion') || (x.ind ? _cumCelda(_cumP(x.ind), x.ind.ok + '/' + x.ind.tot) : _cumSin())) + '</td>' +
+        '<td class="num">' + (_cumPapel(x, 'ats') || (x.ats ? _cumCelda(pa, x.ats.hoy + ' ATS', habil ? _cumCl(pa) : 'gris') : _cumSin())) + '</td>' +
+        '<td class="num">' + (_cumPapel(x, 'charlas') || (x.charla ? _cumCelda(pc, x.charla.asist + ' asist.', habil ? _cumCl(pc) : 'gris') : _cumSin())) + '</td>' +
+        '<td class="num">' + (_cumPapel(x, 'petar') || (x.petar ? '<b>' + (x.petar.hoy || 0) + '</b>' + (x.petar.hoy ? '<small class="cum-sub">' + _cumPl(x.petar.ok, 'autorizado', 'autorizados') + '</small>' : '') : _cumSin())) + '</td>' +
         '<td class="num' + (x.amon && x.amon.d30 ? (x.amon.d30 >= 3 ? ' cum-mal' : ' cum-ojo') : '') + '">' + (x.amon ? '<b>' + (x.amon.d30 || 0) + '</b>' : _cumSin()) + '</td>' +
         '<td class="num">' + (o ? '<b>' + (o.ab || 0) + '</b> ' + ((o.ab || 0) === 1 ? 'abierta' : 'abiertas') + (o.ven ? '<small class="cum-sub cum-mal">' + o.ven + (o.ven === 1 ? ' vencida' : ' vencidas') + '</small>' : '') : '<span class="cum-gris">—</span>') + '</td>' +
         '<td class="num">' + (at == null ? '<span class="cum-gris">—</span>' : _cumCelda(at, (o.a_tiempo || 0) + '/' + o.lev, _cumCl(at, 85, 70))) + '</td>' +

@@ -35,15 +35,22 @@ var CAD_MOTIVO = {
    se le va a vencer a tal subcontratista… alertas para ver el cumplimiento de gestión de las subcontratas».
    La lista de siempre (vig: meses que vale; ing: requisito para entrar a la obra). Cada obra la ajusta y la guarda como suya. */
 var CAD_REQ_CAT = [
-  { k:'iperc', n:'IPERC de sus actividades en la obra', vig:12, ing:1 },
-  { k:'pets', n:'PETS de sus trabajos (procedimientos escritos de trabajo seguro)', vig:12, ing:1 },
-  { k:'politica', n:'Política de SST firmada por su gerencia', vig:12, ing:1 },
-  { k:'plan', n:'Plan de SST de la obra', ing:1 },
-  { k:'risst', n:'Reglamento interno de SST (RISST)' },
-  { k:'programa', n:'Programa anual de SST', vig:12 },
-  { k:'prog-cap', n:'Programa anual de capacitaciones', vig:12 },
-  { k:'mapa', n:'Mapa de riesgos', vig:12 },
-  { k:'emergencia', n:'Plan de respuesta ante emergencias', vig:12 },
+  { k:'iperc', n:'IPERC de sus actividades en la obra', vig:12, ing:1, ini:1 },
+  { k:'pets', n:'PETS de sus trabajos (procedimientos escritos de trabajo seguro)', vig:12, ing:1, ini:1 },
+  { k:'politica', n:'Política de SST firmada por su gerencia', vig:12, ing:1, ini:1 },
+  { k:'plan', n:'Plan de SST de la obra', ing:1, ini:1 },
+  { k:'risst', n:'Reglamento interno de SST (RISST)', ini:1 },
+  { k:'objetivos', n:'Objetivos y metas de SST', vig:12, ini:1 },
+  { k:'programa', n:'Programa anual de SST', vig:12, ini:1 },
+  { k:'prog-cap', n:'Programa anual de capacitaciones', vig:12, ini:1 },
+  { k:'prog-insp', n:'Programa anual de inspecciones', vig:12, ini:1 },
+  { k:'prog-sim', n:'Programa anual de simulacros', vig:12, ini:1 },
+  { k:'prog-mon', n:'Programa de monitoreos ocupacionales', vig:12, ini:1 },
+  { k:'prog-aud', n:'Programa anual de auditorías', vig:12, ini:1 },
+  { k:'prog-salud', n:'Programa de vigilancia médica', vig:12 },
+  { k:'prog-amb', n:'Programa de manejo ambiental y residuos', vig:12 },
+  { k:'mapa', n:'Mapa de riesgos', vig:12, ini:1 },
+  { k:'emergencia', n:'Plan de respuesta ante emergencias', vig:12, ini:1 },
   { k:'legal', n:'Matriz de requisitos legales', vig:12 },
   { k:'organigrama', n:'Organigrama y designación de su supervisor de SST' },
   { k:'hds', n:'Hojas de datos de seguridad (HDS) de sus productos químicos' },
@@ -124,7 +131,7 @@ function cadAlertas(abajo){
     var n = L.length + otras.filter(function(x){ return x.cl !== 'gris'; }).length;
     var h = '<div class="tarj"><div class="tarj-cab"><div><h2>Alertas de tus subcontratas' + (n ? ' <span class="pill ' + (L.some(function(a){ return a.tipo === 'vencido'; }) || otras.some(function(x){ return x.cl === 'mal'; }) ? 'mal' : 'ojo') + '">' + n + '</span>' : '') + '</h2>' +
       '<p class="sub">Lo que vence, lo que no entregan y lo que espera tu revisión, de todas juntas · avisa 30 días antes de que venza un documento</p></div>' +
-      '<div class="acciones" style="margin:0"><button type="button" class="bt sec chico" id="cad-al-mat">▦ Matriz de documentos</button><button type="button" class="bt sec chico" id="cad-al-lista">📋 La lista de lo que exiges</button></div></div><div class="tarj-cuerpo">';
+      '<div class="acciones" style="margin:0"><button type="button" class="bt sec chico" id="cad-al-mat">📑 Documentos de gestión</button><button type="button" class="bt sec chico" id="cad-al-lista">📋 La lista de lo que exiges</button></div></div><div class="tarj-cuerpo">';
     if(!j) h += '<p class="cad-gris">No se pudieron traer los documentos. Revisa tu conexión.</p>';
     if(L.length) h += '<ul class="cad-al">' + L.map(function(a){
       var T = CAD_AL_TIPO[a.tipo] || ['•', a.tipo, 'gris'];
@@ -140,7 +147,7 @@ function cadAlertas(abajo){
     q('[data-al-emp]', function(el){ cadVerEmpresa(el.getAttribute('data-al-emp')); });
     q('[data-al-obs]', function(el){ CAD.f = { lado:'arriba', est:'vencidas', enlace:el.getAttribute('data-al-obs'), riesgo:'' }; navegar('cad-obs'); });
     $('cad-al-lista').onclick = function(){ cadListaEditar(abajo); };
-    $('cad-al-mat').onclick = function(){ cadMatrizDocs(abajo); };
+    $('cad-al-mat').onclick = function(){ navegar('cad-ges'); };
   });
 }
 /* 14/12/2026 · la matriz de documentos: cada empresa (fila) × cada documento que se le exige (columna), con su estado y su
@@ -309,11 +316,12 @@ function cadListaEditar(abajo){
   });
 }
 /* la lista, a varias empresas: lo que ya tienen pedido no se repite (el servidor lo ignora) */
-function cadPedirLista(enlaces, L){
-  var items = L.map(function(x){ return { item:x.n, cat:x.k || '', cada:x.cada, vig_meses:x.cada === 'mes' ? null : (x.vig || null), ingreso:!!x.ing }; });
-  var tot = { nuevos:0, emp:0 }, cola = Promise.resolve();
-  enlaces.forEach(function(id){ cola = cola.then(function(){ return sbRpc('sst_cad_req_poner', { p:{ enlace:id, n:cadYo(), items:items.slice(0, 40) } }).then(function(r){
-    if(!r || !r.ok) return Promise.reject(r || {}); tot.emp++; tot.nuevos += r.nuevos || 0; }); }); });
+function cadPedirLista(enlaces, L, plazo, anio){
+  var ped = null; try{ ped = crypto.randomUUID(); }catch(_u){}
+  var items = L.map(function(x){ return { item:x.n, cat:x.k || '', cada:x.cada, vig_meses:x.cada === 'mes' ? null : (x.vig || null), ingreso:!!x.ing, clase:x.clase || null, carpeta:x.carpeta || null, detalle:x.detalle || null }; });
+  var tot = { nuevos:0, emp:0, plazo:0 }, cola = Promise.resolve();
+  enlaces.forEach(function(id){ cola = cola.then(function(){ return sbRpc('sst_cad_req_poner', { p:{ enlace:id, n:cadYo(), items:items.slice(0, 40), plazo:plazo || null, anio:anio || null, pedido:ped } }).then(function(r){
+    if(!r || !r.ok) return Promise.reject(r || {}); tot.emp++; tot.nuevos += r.nuevos || 0; tot.plazo += r.con_plazo || 0; }); }); });
   return cola.then(function(){ return tot; });
 }
 function cadMotivo(j, e){
@@ -441,6 +449,8 @@ function cadVistaInicio(caja){
   if(c.subio) h += '<button type="button" class="cad-subio" id="cad-subio"><span class="cad-subio-n">' + c.subio + '</span><span><b>' +
     (c.subio === 1 ? 'Subió a ti una observación vencida' : 'Subieron a ti ' + c.subio + ' observaciones vencidas') + '</b><small>' +
     (i.rango === 'gerente' ? 'Llevan más de un día vencidas sin levantarse.' : 'Vencieron sin levantarse.') + '</small></span><span class="cad-subio-ir">Ver ›</span></button>';
+  /* 23/12/2026 · lo que te toca hoy con tus contratistas (y con tu principal), junto: cada cosa con su botón (cadToca) */
+  h += '<div id="cad-toca"></div>';
   /* las cifras */
   var tot = { gente:0, cap:0, ab:0, ven:0, lev:0, at:0 };
   abajo.forEach(function(l){ var x = l.ind || {}, o = l.obs || {}; tot.gente += x.gente || 0; tot.cap += x.cap || 0; tot.ab += o.ab || 0; tot.ven += o.ven || 0; tot.lev += o.lev || 0; tot.at += o.a_tiempo || 0; });
@@ -518,6 +528,32 @@ function cadVistaInicio(caja){
   $('cad-b-pegar').onclick = cadPegarInvitacion;
   if(arriba.length) cadPide(arriba);
   if(abajo.length) cadAlertas(abajo);
+  cadToca(abajo, arriba, c);
+}
+/* 23/12/2026 · «Lo que te toca hoy»: informes por revisar, observaciones por validar, quién no abrió su día; y de tu lado, lo que te
+   piden. Solo sale lo que tiene algo; si no hay nada, lo dice en una línea. Cada parte que no llega (sin señal, sin plan) no sale. */
+function cadToca(abajo, arriba, c){
+  var emp = (YO.obra || {}).id, z = function(p){ return p.catch(function(){ return null; }); }, hoy = (typeof HOY === 'string' && HOY) || new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
+  Promise.all([z(sbRpc('sst_inf_lista', { p:{ emp:emp } })), abajo.length ? z(sbRpc('sst_apertura_hoy', { p_emp:emp, p_fecha:hoy })) : null, abajo.length || ((CADP.ini || {}).central || {}).activo ? z(sbRpc('sst_enc_lista', { p:{ emp:emp } })) : null]).then(function(R){
+    var d = $('cad-toca'); if(!d || !d.isConnected) return;
+    var I = R[0] && R[0].ok ? R[0] : {}, A = R[1] && R[1].ok ? R[1] : null, L = [], N = R[2] && R[2].ok ? R[2] : null;
+    if(N){ var ne = 0, nm = (N.mios || []).filter(function(x){ return !x.listo; }).length; (N.equipo || []).forEach(function(x){ if(x.estado !== 'cerrado') (x.gente || []).forEach(function(g){ (g.ents || []).forEach(function(y){ if(y.estado === 'entregado') ne++; }); }); });
+      if(ne) L.push([ne, ne === 1 ? 'informe de tu equipo por revisar' : 'informes de tu equipo por revisar', 'cad-enc']); if(nm) L.push([nm, nm === 1 ? 'encargo tuyo por enviar' : 'encargos tuyos por enviar', 'cad-enc']); }
+    if(abajo.length && c.docs_por_revisar) L.push([c.docs_por_revisar, c.docs_por_revisar === 1 ? 'documento de gestión por revisar' : 'documentos de gestión por revisar', 'cad-ges', 'arriba']);
+    if(arriba.length && c.docs_por_entregar) L.push([c.docs_por_entregar, c.docs_por_entregar === 1 ? 'documento de gestión por entregar' : 'documentos de gestión por entregar', 'cad-ges', 'abajo']);
+    var nr = (I.por_revisar || []).length, dias = function(f){ return Math.round((new Date(String(f).slice(0, 10) + 'T12:00:00') - new Date(hoy + 'T12:00:00')) / 864e5); };
+    if(nr) L.push([nr, nr === 1 ? 'informe por revisar' : 'informes por revisar', 'cad-inf', 'pido']);
+    if(abajo.length && c.por_validar) L.push([c.por_validar, c.por_validar === 1 ? 'observación levantada por validar' : 'observaciones levantadas por validar', 'cad-obs']);
+    var sa = A && !A.no_aplica ? (A.subs || []).filter(function(x){ return x.atrasada; }).length : 0;
+    if(sa) L.push([sa, sa === 1 ? 'empresa sin abrir su día' : 'empresas sin abrir su día', 'hoy-obra']);
+    var np = 0; (I.abajo || []).forEach(function(x){ [x].concat((x.pendientes || []).filter(function(q){ return q.entrega && dias(q.cierre) >= -10; })).forEach(function(q){ if(['abierta', 'observada'].indexOf(q.estado) > -1 && (q.estado === 'observada' || dias(q.cierre) <= 7)) np++; }); });
+    if(np) L.push([np, np === 1 ? 'informe por presentar a tu principal' : 'informes por presentar a tu principal', 'cad-inf', 'piden']);
+    if(!L.length){ d.innerHTML = ''; return; }
+    d.innerHTML = '<div class="tarj cad-toca"><h2>Lo que te toca hoy</h2><div>' + L.map(function(x, i){ return '<button type="button" data-t="' + i + '"><b>' + x[0] + '</b><span>' + esc(x[1]) + '</span><i aria-hidden="true">›</i></button>'; }).join('') + '</div></div>';
+    Array.prototype.forEach.call(d.querySelectorAll('[data-t]'), function(b){ b.onclick = function(){ var x = L[+b.getAttribute('data-t')];
+      if(x[2] === 'cad-obs') CAD.f = { lado:'arriba', est:'validar', enlace:'', riesgo:'' };
+      if(x[2] === 'cad-ges') cargarGes().then(function(){ GES.lado = x[3]; navegar('cad-ges'); }); else if(x[2] === 'cad-inf') cargarInfSub().then(function(){ ISW.tab = x[3]; ISW.cual = 'inf'; ISW.pant = 'lista'; ISW.p = {}; ISW.hist = []; navegar('cad-inf'); }); else navegar(x[2]); }; });
+  });
 }
 /* ══ 29/10/2026 · ESTADO 3.0 · LO QUE TE PIDE QUIEN TE SUPERVISA ══════════════════════════════════════════════════
    Marcelo: «una línea de arriba hacia abajo y viceversa». La empresa supervisada ve en un solo lugar todo lo que le llegó
@@ -546,8 +582,8 @@ function cadPide(arriba, forzar){
     var docs = [], espera = [];
     (R[0] || []).forEach(function(x){ if(!x) return; (x.j.lista || []).forEach(function(q){
       var h = q.hoy || q.estado;
-      if(h === 'pendiente' || h === 'observado' || h === 'vencido' || (h === 'aprobado' && q.dias != null && +q.dias <= 30)) docs.push({ q:q, l:x.l });
-      else if(h === 'entregado') espera.push({ q:q, l:x.l }); }); });
+      if(q.rev || h === 'entregado') espera.push({ q:q, l:x.l });
+      else if(h === 'pendiente' || h === 'observado' || h === 'vencido' || q.renueva || (q.nueva || {}).estado === 'observada' || (h === 'aprobado' && q.dias != null && +q.dias <= 30)) docs.push({ q:q, l:x.l }); }); });
     var coms = ((R[1] && R[1].abajo) || []).filter(function(s){ return !s.recibido; });
     var meds = ((R[2] && R[2].lista) || []).filter(function(m){ return m.estado === 'vigente'; });
     var actas = ((R[3] && R[3].lista) || []).filter(function(a){ return a.estado === 'abierta'; });
@@ -558,9 +594,9 @@ function cadPide(arriba, forzar){
       return '<li><div class="cad-pide-t"><b>' + esc(q.item) + '</b><small>' + esc(['Lo pide ' + cadCorto(x.l.nombre), q.cada === 'mes' ? 'cada mes' : '', q.vig_meses ? 'vale ' + cadVigTx(q.vig_meses).toLowerCase() : '', q.ingreso ? 'requisito para trabajar en la obra' : ''].filter(Boolean).join(' · ')) + '</small>' +
         (hq === 'observado' && q.nota ? '<small class="cad-mal">Observado: ' + esc(q.nota) + '</small>' : '') +
         (hq === 'vencido' ? '<small class="cad-mal">Venció el ' + esc(_cadFechaD(q.vence)) + ': entrega la versión actualizada</small>' : '') +
-        (hq === 'aprobado' ? '<small class="cad-ojo">Vence el ' + esc(_cadFechaD(q.vence)) + ': renuévalo antes</small>' : '') + '</div>' +
-        (q.vig_meses ? '<label class="cad-pide-f">Fecha del documento<input type="date" data-pide-emi="' + esc(q.id) + '" max="' + esc(hoyISO()) + '" value="' + esc(hoyISO()) + '"></label>' : '') +
-        '<label class="bt chico cad-pide-sube">' + (hq === 'aprobado' || hq === 'vencido' ? 'Renovar' : 'Entregar') + '<input type="file" accept=".pdf,image/*" hidden data-pide-req="' + esc(q.id) + '" data-pide-de="' + esc(cadCorto(x.l.nombre)) + '"></label></li>';
+        (q.renueva ? '<small class="cad-ojo">Te piden renovarlo: ' + esc(q.renueva.nota || '') + '</small>' : (hq === 'aprobado' && q.dias != null && +q.dias <= 30 ? '<small class="cad-ojo">Vence el ' + esc(_cadFechaD(q.vence)) + ': renuévalo antes</small>' : '')) +
+        (hq === 'aprobado' && (q.nueva || {}).estado === 'observada' ? '<small class="cad-mal">Tu versión nueva, observada: ' + esc(q.nueva.nota || '') + '</small>' : '') + (q.plazo && hq === 'pendiente' ? '<small' + (+q.plazo_dias < 0 ? ' class="cad-mal"' : '') + '>Fecha límite: ' + esc(_cadFechaD(q.plazo)) + '</small>' : '') + '</div>' +
+        '<button type="button" class="bt chico" data-pide-ges="' + docs.indexOf(x) + '">' + (hq === 'aprobado' || hq === 'vencido' ? 'Renovar' : 'Entregar') + '</button></li>';
     }).join('') + '</ul>';
     if(coms.length) h += '<h3 class="cad-h3">Comunicados y estándares por confirmar</h3><ul class="cad-pide-l">' + coms.map(function(s){
       return '<li><div class="cad-pide-t"><b>' + (s.urgente ? '⚠ ' : '') + esc((s.codigo ? s.codigo + ' · ' : '') + s.titulo) + '</b><small>' +
@@ -581,6 +617,8 @@ function cadPide(arriba, forzar){
     c.innerHTML = '<div class="tarj"><div class="tarj-cab"><div><h2>Lo que te pide quien te supervisa' + (n ? ' <span class="pill ' + (meds.length || docs.some(function(x){ return x.q.ingreso; }) ? 'mal' : 'ojo') + '">' + n + '</span>' : '') + '</h2>' +
       '<p class="sub">Todo lo que te llegó de arriba, en un solo lugar: lo resuelves desde aquí y le llega al instante</p></div></div><div class="tarj-cuerpo cad-pide">' +
       (h || '<p class="cad-gris">Nada pendiente con quien te supervisa: todo entregado y confirmado.</p>') + '</div></div>';
+    /* 23/12/2026 · se sube con su fecha de elaboración, jalando o adjuntando (portal/gesdoc.js) */
+    Array.prototype.forEach.call(c.querySelectorAll('[data-pide-ges]'), function(b){ b.onclick = function(){ var x = docs[+b.getAttribute('data-pide-ges')]; cargarGes().then(function(){ gesSubir(x.q, { enlace:x.l.id, nombre:x.l.nombre, lista:[] }, function(){ cadPide(arriba, true); }); }, function(){ toast('No se pudo abrir. Revisa tu conexión.'); }); }; });
     Array.prototype.forEach.call(c.querySelectorAll('[data-pide-req]'), function(inp){ inp.onchange = function(){
       var f = inp.files && inp.files[0]; if(!f) return;
       var lab = inp.parentNode; lab.classList.add('cargando'); toast('Subiendo «' + f.name + '»…');
@@ -765,7 +803,7 @@ function cadVerEmpresa(id){
       '<span><b>' + (o.ab || 0) + '</b> ' + (o.ab === 1 ? 'abierta' : 'abiertas') + '</span><span' + (o.ven ? ' class="cad-mal"' : '') + '><b>' + (o.ven || 0) + '</b> ' + (o.ven === 1 ? 'vencida' : 'vencidas') + '</span><span><b>' + (o.val || 0) + '</b> por validar</span>' +
       '<span><b>' + _cadPct(o.a_tiempo, o.lev) + '</b> levantadas a tiempo (30 días)</span><span><b>' + (o.total || 0) + '</b> en total</span></div>' +
       ((o.alto || o.medio || o.bajo) ? '<p class="cad-nota">Abiertas por riesgo: ' + (o.alto || 0) + ' alto · ' + (o.medio || 0) + ' medio · ' + (o.bajo || 0) + ' bajo.</p>' : '');
-    if(l.clase === 'subcontrata') h += '<h3 class="cad-h3">Tus inspecciones a esta empresa</h3><div id="cad-e-insp"><p class="cad-gris">Cargando…</p></div>';
+    if(l.clase === 'subcontrata') h += '<h3 class="cad-h3">Tus inspecciones a esta empresa</h3><div id="cad-e-insp"><p class="cad-gris">Cargando…</p></div><h3 class="cad-h3">Sus informes</h3><div id="cad-e-inf"><p class="cad-gris">Cargando…</p></div>';
     if(s){
       h += '<h3 class="cad-h3">Cómo supervisa a las suyas</h3><p class="cad-nota">' + s.abajo + (s.abajo === 1 ? ' empresa' : ' empresas') + ' con ' + _cadN(s.gente) + (s.gente === 1 ? ' persona' : ' personas') + ' · ' +
         s.ab + (s.ab === 1 ? ' observación abierta, ' : ' observaciones abiertas, ') + s.ven + (s.ven === 1 ? ' vencida' : ' vencidas') + (s.n3 ? ' (' + s.n3 + ' de más de dos días)' : '') + ' · ' + s.val + ' por validar' + (s.val24 ? ' (' + s.val24 + ' llevan más de un día esperando su validación)' : '') +
@@ -796,6 +834,7 @@ function cadVerEmpresa(id){
       { k:'cap', t:'Última capacitación', v:function(t){ return t.cap || ''; }, h:function(t){ return t.cap ? esc(_cadFechaD(t.cap)) + (t.caps > 1 ? ' <small class="cad-gris">· ' + t.caps + ' en 12 meses</small>' : '') : '<span class="pill ojo">Sin capacitación vigente</span>'; } },
       { k:'ind', t:'Inducción', v:function(t){ return t.ind ? 'sí' : 'no'; }, h:function(t){ return t.ind ? '<span class="pill ok">Hecha</span>' : '<span class="cad-gris">—</span>'; } }
     ], j.personal, { orden:'n', unidad:'personas', archivo:'personal-' + String(cadCorto(l.nombre)).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40), vacio:'Sin personal registrado', vacioSub:'Cuando esa empresa cargue su personal en OBRASST, aparece aquí.' });
+    if($('cad-e-inf')) cargarInfSub().then(function(){ var z = $('cad-e-inf'); if(z) iswDeEmpresa(id, z); }, function(){ var z = $('cad-e-inf'); if(z) z.innerHTML = '<p class="cad-gris">No se pudieron traer.</p>'; });
     if($('cad-e-obs')) $('cad-e-obs').onclick = function(){ cadNuevaObs(id); };
     if($('cad-e-docs')) $('cad-e-docs').onclick = function(){ cadDocsDe(id); };
     if($('cad-e-ms')) $('cad-e-ms').onclick = function(){ cadMatsegDe(id, l0.nombre); };
@@ -1337,6 +1376,7 @@ function _cadCss(){
     '.cad-acepta{margin:0 0 16px}.cad-acepta-de{margin:0 0 2px;color:var(--azul);font-weight:600;font-size:14px}.cad-acepta-de small{color:var(--gris);font-weight:400}',
     '.cad-acepta h2{font-size:19px;line-height:1.3;margin:0 0 6px;color:var(--tinta)}.cad-acepta-para{margin:0 0 12px;color:var(--gris);font-size:13.5px}',
     '.cad-acepta-l{margin:0;padding:0 0 0 18px;display:grid;gap:8px;font-size:14px;line-height:1.55;color:var(--texto)}.cad-acepta-l b{color:var(--tinta)}',
+    '.cad-toca{padding:14px 18px}.cad-toca h2{margin:0 0 10px;font-size:16px}.cad-toca>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}.cad-toca button{display:flex;gap:10px;align-items:center;text-align:left;font:inherit;color:inherit;background:var(--fondo);border:1px solid var(--raya);border-radius:10px;padding:10px 12px;cursor:pointer}.cad-toca button:hover,.cad-toca button:focus-visible{border-color:var(--tinta)}.cad-toca b{font-size:20px;min-width:24px}.cad-toca span{flex:1;line-height:1.3}.cad-toca i{font-style:normal;color:var(--gris)}',
     '.alta-main .cad-acepta{max-width:70ch}.alta-main .campo{max-width:70ch}.cad-a-bts{margin-top:8px}'
   ].join('\n');
   document.head.appendChild(st);

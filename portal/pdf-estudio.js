@@ -265,19 +265,22 @@
         'o haz clic para elegirlo · aparecen sus páginas al instante');
       return;
     }
-    var ayuda = { org: 'Arrastra una página para cambiarla de lugar. Tócala para marcarla.', div: 'Toca las páginas que quieres extraer: se marcan y su número aparece arriba.',
+    var ayuda = { org: 'Arrastra una página para cambiarla de lugar. Tócala para marcarla.', div: ST.div && ST.div.modo === 'extraer' ? 'Toca las hojas que quieres extraer: se marcan y su número aparece arriba. Con 🔍 la ves en grande.' : 'Toca una hoja para verla en grande.',
       edit: 'Toca la página que vas a editar.', conv: 'Marca las páginas a convertir; si no marcas ninguna, se convierten todas.' }[ST.tab] || '';
-    var h = '<p style="margin:0 2px 10px;font-size:12.5px;color:#5B6B76">' + ayuda + '</p><div class="pdfe-grid" id="pdfe-grid">';
+    var tam = _tam(), amplia = ST.tab === 'div' && !(ST.div && ST.div.modo === 'extraer');
+    var h = '<div class="pdfe-tam"><p>' + ayuda + '</p><div role="radiogroup" aria-label="Tamaño de las hojas"><span>Tamaño de las hojas</span>' + [['s', 'Chicas'], ['m', 'Medianas'], ['l', 'Grandes']].map(function(t){
+        return '<button type="button" role="radio" aria-checked="' + (tam === t[0]) + '" class="' + (tam === t[0] ? 'on' : '') + '" data-pe="tam" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div></div><div class="pdfe-grid t-' + tam + '" id="pdfe-grid">';
     ST.paginas.forEach(function(pg, i){
       var nOps = (pg.ops || []).length + (pg.aplanadaDataUrl ? 1 : 0);
       h += '<div class="pdfe-card' + (pg.sel ? ' sel' : '') + '" data-idx="' + i + '"' + (ST.tab === 'org' ? ' draggable="true"' : '') + '>' +
-        '<div class="pdfe-thumb-wrap" data-pe="toggle-sel" data-idx="' + i + '" title="' + (ST.tab === 'edit' ? 'Editar esta página' : 'Marcar o desmarcar') + '">' +
+        '<div class="pdfe-thumb-wrap" data-pe="' + (amplia ? 'ampliar' : 'toggle-sel') + '" data-idx="' + i + '" title="' + (ST.tab === 'edit' ? 'Editar esta página' : (amplia ? 'Ver en grande' : 'Marcar o desmarcar')) + '">' +
           '<span class="pdfe-badge-num">' + (i + 1) + '</span>' +
           (nOps ? '<span class="pdfe-badge-ed">✏️ ' + nOps + '</span>' : '') +
           (pg.aplanadaDataUrl
             ? '<img src="' + pg.aplanadaDataUrl + '" alt="Página ' + (i + 1) + '">'
             : '<canvas id="pdfe-cv-' + pg.uid + '" width="160" height="210"></canvas>') +
-          (ST.tab !== 'edit' ? '<span class="pdfe-chk" aria-hidden="true">' + (pg.sel ? '✓' : '') + '</span>' : '') +
+          (ST.tab !== 'edit' ? '<button type="button" class="pdfe-lupa" data-pe="ampliar" data-idx="' + i + '" aria-label="Ver en grande la página ' + (i + 1) + '" title="Ver en grande">🔍</button>' : '') +
+          (ST.tab !== 'edit' && !amplia ? '<span class="pdfe-chk" aria-hidden="true">' + (pg.sel ? '✓' : '') + '</span>' : '') +
         '</div>' +
         (ST.tab === 'org' ?
         '<div class="pdfe-card-ops">' +
@@ -301,6 +304,43 @@
     _procesarColaRender();
   }
 
+  /* 23/12/2026 · Marcelo: «en esa partecita las hojas son muy chicas… agrandar más las hojas o que se apriete la hoja y se agrande la
+     imagen». El tamaño se elige (y se recuerda); al dividir salen grandes; y cada hoja se abre en grande, con flechas y su marca. */
+  function _tam(){
+    if(!ST.tam){ var g = null; try{ g = localStorage.getItem('sstp_pdf_tam'); }catch(_g){} ST.tam = /^[sml]$/.test(g || '') ? g : ''; }
+    return ST.tam || (ST.tab === 'div' ? 'l' : 'm');
+  }
+  function _ampliar(i){
+    if(i < 0 || i >= ST.paginas.length) return;
+    var v = document.getElementById('pdfe-amp'), pg = ST.paginas[i], marca = ST.tab === 'org' || ST.tab === 'conv' || ST.tab === 'div';
+    if(!v){ v = document.createElement('div'); v.id = 'pdfe-amp'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); document.getElementById('pdfe-modal').appendChild(v); }
+    if(ST.amp == null) ST.ampFoco = document.activeElement;
+    ST.amp = i; var z = ST.ampZ || 1, id = ST.ampId = (ST.ampId || 0) + 1;
+    v.hidden = false; v.setAttribute('aria-label', 'Página ' + (i + 1) + ' de ' + ST.paginas.length);
+    v.innerHTML = '<div class="pdfe-amp-cab"><b>Página ' + (i + 1) + ' de ' + ST.paginas.length + '</b><span>' + (marca ? '<button type="button" class="pdfe-btn' + (pg.sel ? ' pri' : '') + '" data-pe="amp-marca">' + (pg.sel ? '✓ Marcada' : (ST.tab === 'div' ? 'Marcar para extraer' : 'Marcar esta hoja')) + '</button>' : '') +
+      '<button type="button" class="pdfe-btn" data-pe="amp-menos" aria-label="Alejar"' + (z <= 1 ? ' disabled' : '') + '>−</button><button type="button" class="pdfe-btn" data-pe="amp-mas" aria-label="Acercar"' + (z >= 3 ? ' disabled' : '') + '>+</button><button type="button" class="pdfe-btn" data-pe="amp-cerrar">Cerrar</button></span></div>' +
+      '<button type="button" class="pdfe-amp-ir izq" data-pe="amp-ant" aria-label="Página anterior"' + (i ? '' : ' disabled') + '>‹</button><div class="pdfe-amp-hoja" tabindex="0"><span class="pdfe-amp-esp">Abriendo la hoja…</span></div><button type="button" class="pdfe-amp-ir der" data-pe="amp-sig" aria-label="Página siguiente"' + (i < ST.paginas.length - 1 ? '' : ' disabled') + '>›</button>';
+    var c = v.querySelector('.pdfe-amp-hoja'), alto = Math.max(300, c.clientHeight - 24), ancho = Math.max(260, c.clientWidth - 24);
+    try{ c.focus({ preventScroll:true }); }catch(_f){}
+    var pon = function(el, w0, h0){ if(ST.ampId !== id) return; var e = Math.min(ancho / w0, alto / h0) * z; el.style.width = Math.round(w0 * e) + 'px'; el.style.height = Math.round(h0 * e) + 'px'; c.innerHTML = ''; c.appendChild(el); };
+    if(pg.aplanadaDataUrl){ var im = new Image(); im.alt = 'Página ' + (i + 1); im.onload = function(){ pon(im, im.naturalWidth, im.naturalHeight); }; im.src = pg.aplanadaDataUrl; return; }
+    var src = ST.fuentes[pg.fuenteIdx]; if(!src || !src.pdfjsDoc) return;
+    src.pdfjsDoc.getPage(pg.pageIdx + 1).then(function(page){
+      var rot = (page.rotate + pg.rot) % 360, v0 = page.getViewport({ scale:1, rotation:rot }), dp = Math.min(2, window.devicePixelRatio || 1), e = Math.min(ancho / v0.width, alto / v0.height) * z * dp;
+      e = Math.min(e, 5000 / Math.max(v0.width, v0.height));
+      var vp = page.getViewport({ scale:e, rotation:rot }), cv = document.createElement('canvas'); cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      return page.render({ canvasContext:cv.getContext('2d'), viewport:vp }).promise.then(function(){ pon(cv, v0.width, v0.height); });
+    }).catch(function(){ if(ST.ampId === id) c.innerHTML = '<span class="pdfe-amp-esp">No se pudo abrir esta hoja.</span>'; });
+  }
+  function _ampCerrar(){ var v = document.getElementById('pdfe-amp'); if(v){ v.hidden = true; v.innerHTML = ''; } ST.amp = null; ST.ampZ = 1; try{ if(ST.ampFoco && ST.ampFoco.isConnected) ST.ampFoco.focus(); }catch(_f){} }
+  function _ampTecla(ev){
+    if(ST.amp == null) return;
+    if(ev.key === 'Escape'){ ev.preventDefault(); ev.stopPropagation(); _ampCerrar(); }
+    else if(ev.key === 'ArrowRight'){ ev.preventDefault(); ev.stopPropagation(); if(ST.amp < ST.paginas.length - 1) _ampliar(ST.amp + 1); }
+    else if(ev.key === 'ArrowLeft'){ ev.preventDefault(); ev.stopPropagation(); if(ST.amp > 0) _ampliar(ST.amp - 1); }
+  }
+  document.addEventListener('keydown', _ampTecla, true);
+
   function _procesarColaRender(){
     if(ST.renderActivo || !ST.colaRender.length) return;
     ST.renderActivo = true;
@@ -314,7 +354,8 @@
     }
     src.pdfjsDoc.getPage(pg.pageIdx + 1).then(function(page){
       var vp0 = page.getViewport({ scale: 1, rotation: (page.rotate + pg.rot) % 360 });
-      var esc = Math.min(200 / vp0.width, 260 / vp0.height);
+      var T = { s:[200, 260], m:[300, 400], l:[440, 600] }[_tam()], dp = ST.paginas.length > 60 ? 1 : Math.min(1.5, window.devicePixelRatio || 1);   /* muchas hojas: sin el doble de puntos, para que no pese */
+      var esc = Math.min(T[0] * dp / vp0.width, T[1] * dp / vp0.height);
       var vp = page.getViewport({ scale: esc, rotation: (page.rotate + pg.rot) % 360 });
       cv.width = Math.max(1, Math.floor(vp.width));
       cv.height = Math.max(1, Math.floor(vp.height));
@@ -994,6 +1035,15 @@
       '.pdfe-card.sel{border-color:#F5B700;background:#FFFBEB}.pdfe-card.arr{opacity:.4}.pdfe-card.sobre{border-color:#2563A8;border-style:dashed}' +
       '.pdfe-thumb-wrap{background:#E9EEF2;border-radius:6px;min-height:170px;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;position:relative}' +
       '.pdfe-thumb-wrap canvas,.pdfe-thumb-wrap img{max-width:100%;max-height:200px;display:block}' +
+      '.pdfe-grid.t-m{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.pdfe-grid.t-m .pdfe-thumb-wrap{min-height:260px}.pdfe-grid.t-m canvas,.pdfe-grid.t-m img{max-height:320px}' +
+      '.pdfe-grid.t-l{grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:16px}.pdfe-grid.t-l .pdfe-thumb-wrap{min-height:380px}.pdfe-grid.t-l canvas,.pdfe-grid.t-l img{max-height:480px}' +
+      '.pdfe-op input[type=radio]{width:auto;flex:none;margin:2px 0 0}.pdfe-tam{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:0 2px 10px}.pdfe-tam p{margin:0;font-size:13px;color:#5B6B76}.pdfe-tam>div{display:flex;gap:4px;align-items:center;font-size:12.5px;color:#5B6B76}' +
+      '.pdfe-tam button{border:1px solid #C9D3DA;background:#fff;color:#0B2A3A;border-radius:8px;padding:6px 10px;font:inherit;font-weight:600;cursor:pointer}.pdfe-tam button.on{background:#0B2A3A;border-color:#0B2A3A;color:#fff}' +
+      '.pdfe-lupa{position:absolute;top:6px;right:6px;width:34px;height:34px;border-radius:9px;border:1px solid #C9D3DA;background:rgba(255,255,255,.94);font-size:16px;line-height:1;cursor:pointer}.pdfe-lupa:hover,.pdfe-lupa:focus-visible{border-color:#0B2A3A}.pdfe-lupa~.pdfe-badge-ed,.pdfe-badge-ed{right:46px}' +
+      '#pdfe-amp{position:absolute;inset:0;z-index:30;background:rgba(8,28,39,.96);display:grid;grid-template:auto minmax(0,1fr)/56px minmax(0,1fr) 56px;color:#fff}#pdfe-amp[hidden]{display:none}' +
+      '.pdfe-amp-cab{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px}.pdfe-amp-cab span{display:flex;flex-wrap:wrap;gap:6px}' +
+      '.pdfe-amp-hoja{overflow:auto;display:flex;padding:12px;outline:0}.pdfe-amp-hoja>*{margin:auto;background:#fff;flex:none}.pdfe-amp-hoja .pdfe-amp-esp{background:none;color:#C9D6DE}' +
+      '.pdfe-amp-ir{border:0;background:transparent;color:#fff;font-size:44px;cursor:pointer}.pdfe-amp-ir:hover:not(:disabled){background:rgba(255,255,255,.1)}.pdfe-amp-ir:disabled{opacity:.25;cursor:default}@media(max-width:640px){#pdfe-amp{grid-template-columns:38px minmax(0,1fr) 38px}}' +
       '.pdfe-badge-num{position:absolute;top:5px;left:5px;background:rgba(11,42,58,.86);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px}' +
       '.pdfe-badge-ed{position:absolute;top:5px;right:5px;background:#F5B700;color:#0B2A3A;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px}' +
       '.pdfe-chk{position:absolute;bottom:6px;right:6px;width:22px;height:22px;border-radius:6px;background:#fff;border:2px solid #9FB0BC;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#0B2A3A}' +
@@ -1119,7 +1169,7 @@
     c.innerHTML = h;
     c.onchange = function(ev){
       var t = ev.target;
-      if(t.name === 'pdfe-dm'){ ST.div.modo = t.value; _pintarCinta(); return; }
+      if(t.name === 'pdfe-dm'){ ST.div.modo = t.value; _pintarCinta(); if(ST.paginas.length) _pintarGrid(); return; }
       if(t.id === 'pdfe-dv-junto') ST.div.junto = t.value;
     };
     c.oninput = function(ev){
@@ -1129,6 +1179,13 @@
       if(t.id === 'pdfe-dv-rangos') ST.div.rangos = t.value;
       if(t.id === 'pdfe-unir-nom') ST.unirNom = t.value;
     };
+  }
+  /* marcar una hoja (en la rejilla o en la vista grande): al dividir, marcar es «extraer» */
+  function _marcaHoja(i){
+    ST.paginas[i].sel = !ST.paginas[i].sel; _marcarCards();
+    if(ST.tab !== 'div') return;
+    ST.div.rango = _rangoDeMarcadas();
+    if(ST.div.modo !== 'extraer'){ ST.div.modo = 'extraer'; _pintarCinta(); _pintarGrid(); } else { var ri = document.getElementById('pdfe-dv-rango'); if(ri) ri.value = ST.div.rango; }
   }
   function _marcarCards(){
     Array.prototype.forEach.call(document.querySelectorAll('#pdfe-body .pdfe-card'), function(cd){ var p = ST.paginas[+cd.getAttribute('data-idx')]; if(!p) return; cd.classList.toggle('sel', !!p.sel); var k = cd.querySelector('.pdfe-chk'); if(k) k.textContent = p.sel ? '✓' : ''; });
@@ -1371,14 +1428,21 @@
       if(a === 'deshacer'){ _deshacer(); return; }
       if(a === 'rehacer'){ _rehacer(); return; }
       if(a === 'ventana'){ if(abrirPdfVentana({ tab: ST.tab, hoja: ST.hojaDestino }) !== false){ dv.hidden = true; ST.abierto = false; } return; }
+      if(a === 'tam'){ ST.tam = b.getAttribute('data-t'); try{ localStorage.setItem('sstp_pdf_tam', ST.tam); }catch(_l){} _pintarGrid(); return; }
+      if(a === 'ampliar'){ ev.stopPropagation(); _ampliar(parseInt(b.getAttribute('data-idx'), 10)); return; }
+      if(a === 'amp-cerrar'){ _ampCerrar(); return; }
+      if(a === 'amp-ant'){ _ampliar(ST.amp - 1); return; }
+      if(a === 'amp-sig'){ _ampliar(ST.amp + 1); return; }
+      if(a === 'amp-mas'){ ST.ampZ = Math.min(3, (ST.ampZ || 1) + .5); _ampliar(ST.amp); return; }
+      if(a === 'amp-menos'){ ST.ampZ = Math.max(1, (ST.ampZ || 1) - .5); _ampliar(ST.amp); return; }
+      if(a === 'amp-marca'){ _marcaHoja(ST.amp); _ampliar(ST.amp); return; }
       if(a === 'sel-todas'){ ST.paginas.forEach(function(p){ p.sel = true; }); _marcarCards(); return; }
       if(a === 'sel-ninguna'){ ST.paginas.forEach(function(p){ p.sel = false; }); _marcarCards(); return; }
       if(a === 'sel-invertir'){ ST.paginas.forEach(function(p){ p.sel = !p.sel; }); _marcarCards(); return; }
       if(a === 'sel-rango'){ var mapa = _parsearRangos((document.getElementById('pdfe-rangos') || {}).value, ST.paginas.length); ST.paginas.forEach(function(p, i){ p.sel = !!mapa[i]; }); _marcarCards(); return; }
       if(a === 'toggle-sel' && !isNaN(idx) && ST.paginas[idx]){
         if(ST.tab === 'edit'){ _abrirEditorPagina(idx); return; }
-        ST.paginas[idx].sel = !ST.paginas[idx].sel; _marcarCards();
-        if(ST.tab === 'div'){ ST.div.rango = _rangoDeMarcadas(); if(ST.div.modo !== 'extraer'){ ST.div.modo = 'extraer'; _pintarCinta(); } else { var ri = document.getElementById('pdfe-dv-rango'); if(ri) ri.value = ST.div.rango; } }
+        _marcaHoja(idx);
         return;
       }
       if(a === 'dividir'){ _dividir(); return; }

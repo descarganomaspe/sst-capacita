@@ -3025,6 +3025,7 @@ function gesInspForm(f){
   var _wm=f ? /^wm(\d{4})(\d{2})-/.exec(String(f.ext||'')) : null;
   if(_wm && typeof menIr==='function') return menIr('menAbrir', _wm[1]+'-'+_wm[2], 'hoja');
   if(f && !gesInspEsWeb(f)) return gesInspVer(f);
+  if(nuevo && typeof INSW==='object' && INSW.cl==='no') setTimeout(function(){ var b=document.querySelector('#insf-pl [data-v="no"]'); if(b && !b.classList.contains('on')) b.click(); }, 900);
   INSF.f=f||null; INSF.guardando=false;
   var P=f ? gesInspPartes(f.observacion) : { area:'', ubica:'', planeada:'si', cargo:'', concl:'', obs:[] };
   abrirHoja(nuevo ? 'Registrar una inspección' : (f.tipo||'Inspección'), nuevo ? 'Una que ya se hizo en papel: queda con su fecha, su resultado y lo que se encontró' : 'Registrada en el portal · '+fechaLarga(f.fecha),
@@ -3038,7 +3039,7 @@ function gesInspForm(f){
         '<datalist id="insf-tipos">'+F.map(function(t){ return '<option value="'+esc(t.n)+'">'+esc(t.s+(GES_FREQ[t.f] ? ' · '+GES_FREQ[t.f] : ''))+'</option>'; }).join('')+'</datalist><p class="ayuda" id="insf-tipo-ay"></p></div>'+
       '<div class="fila-c ya-al"><div class="campo"><label for="insf-fecha">Día en que se hizo</label><input type="date" id="insf-fecha" max="'+hoy+'" value="'+esc(f ? String(f.fecha||'').slice(0, 10) : hoy)+'"></div>'+
         '<div class="campo"><label id="insf-pl-t">¿Estaba en el programa?</label><div class="chips" id="insf-pl" role="radiogroup" aria-labelledby="insf-pl-t">'+
-          [['si', 'Planeada'], ['no', 'No planeada']].map(function(x){ var on=((P.planeada||'si')===x[0]); return '<button type="button" role="radio" class="chip'+(on ? ' on' : '')+'" aria-checked="'+(on ? 'true' : 'false')+'" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div></div></div>'+
+          [['si', '📅 Programada'], ['no', '⚡ No programada']].map(function(x){ var on=((P.planeada||'si')===x[0]); return '<button type="button" role="radio" class="chip'+(on ? ' on' : '')+'" aria-checked="'+(on ? 'true' : 'false')+'" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div></div></div>'+
       '<div class="fila-c ya-al"><div class="campo"><label for="insf-area">Frente <span class="tenue">· obligatorio</span></label><input id="insf-area" list="insf-areas" maxlength="100" value="'+esc(P.area)+'"><datalist id="insf-areas">'+((typeof _FRO==='object' && _FRO.obra===(YO.obra||{}).id && _FRO.L) || ((typeof INSW==='object' && INSW.frentes && INSW.frentes[(YO.obra||{}).id]) || [])).map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist></div>'+
         '<div class="campo"><label for="insf-ubica">Ubicación exacta <span class="tenue">· opcional</span></label><input id="insf-ubica" maxlength="100" value="'+esc(P.ubica)+'"></div></div>'+
       /* 14/12/2026 · a quién se inspeccionó: la propia empresa (la contratista) o una subcontrata */
@@ -3104,6 +3105,7 @@ function _insfGuardar(){
     /* una que vino de la app trae sus puntos: esos no se tocan desde aquí */
     if(f && Array.isArray(f.items) && f.items.some(function(p){ return p && p.u!=='Fotos de evidencia'; })) delete fila.items;
     if(f) return sbPatch('sst_inspeccion?id=eq.'+encodeURIComponent(f.id), fila);
+    fila.ficha={ v:1, cl:pl==='no' ? 'no' : 'prog', pn:pl==='no' ? null : tipo, area:area, ubica:ubica, papel:true };
     fila.empresa=YO.obra.id; fila.ext='w'+Date.now().toString(36)+Math.random().toString(36).slice(2, 6);
     return sbPostP('sst_inspeccion', fila).catch(function(c){
       if(c!==400) throw c;                                   /* una base sin la columna «ext»: sin ella */
@@ -3140,19 +3142,19 @@ function _gesInspFeHtml(f){
       '<img src="'+esc(x.u)+'" alt="" loading="lazy" style="display:block;width:100%;height:110px;object-fit:cover">'+(x.n ? '<small style="display:block;padding:4px 6px;font-size:11.5px;color:var(--gris)">'+esc(x.n)+'</small>' : '')+'</a>'; }).join('')+'</div></div>';
 }
 function gesInspVer(f){
-  var P=gesInspPartes(f.observacion), R=String(f.resultado||'');
+  var P=gesInspPartes(f.observacion), R=String(f.resultado||''), Q=f.ficha||{};
   var h='<dl class="datos"><dt>Fecha</dt><dd>'+esc(fechaLarga(f.fecha))+'</dd><dt>Quién la hizo</dt><dd>'+esc(f.inspector||'—')+'</dd>'+
     (R ? '<dt>Resultado</dt><dd><span class="pill '+(/no conform|nc|observ/i.test(R) ? 'ojo' : 'ok')+'">'+esc(R)+'</span></dd>' : '')+
     (P.area ? '<dt>Área</dt><dd>'+esc(P.area)+'</dd>' : '')+(P.ubica ? '<dt>Ubicación</dt><dd>'+esc(P.ubica)+'</dd>' : '')+
-    (P.planeada ? '<dt>Tipo</dt><dd>'+(P.planeada==='no' ? 'No planeada' : 'Planeada')+'</dd>' : '')+'</dl>'+
+    (P.planeada ? '<dt>Clase</dt><dd>'+(P.planeada==='no' ? '⚡ No programada'+(typeof INSW_MOT==='object' && INSW_MOT[Q.mot] ? ' · '+INSW_MOT[Q.mot] : '') : '📅 Programada')+'</dd>' : '')+(Q.cod ? '<dt>Formato</dt><dd>'+(Q.propio ? 'Tu formato' : 'OBRASST')+' · '+esc(Q.cod)+' · v'+esc(Q.rev||'01')+'</dd>' : '')+(Q.resp ? '<dt>Responsable del área</dt><dd>'+(Q.resp.ok ? '✅ '+esc(Q.resp.n||'Firmó') : '<span class="pill ojo">Falta su firma</span>')+'</dd><dt>V°B° de SST y registro</dt><dd>'+(Q.sst && Q.sst.ok ? '✅ '+esc(Q.sst.n||'Firmó') : '<span class="pill ojo">Falta su firma</span>')+'</dd>' : '')+'</dl>'+
     (P.obs.length ? '<div class="seccion"><h3>Observaciones · '+P.obs.length+'</h3><ul class="ges-lista-chica">'+P.obs.map(function(o){ return '<li>'+esc(o.t)+'</li>'; }).join('')+'</ul></div>' : '')+
     (P.otras.length ? '<div class="seccion"><h3>Lo demás del resumen</h3><p style="margin:0;white-space:pre-line;font-size:13.5px">'+esc(P.otras.join('\n'))+'</p></div>' : '')+
     (P.concl ? '<div class="seccion"><h3>Conclusiones</h3><p style="margin:0">'+esc(P.concl)+'</p></div>' : '')+
     (f.foto_url && !_gesInspFe(f).length ? '<div class="seccion"><h3>Adjunto</h3><p style="margin:0"><a href="'+esc(f.foto_url)+'" target="_blank" rel="noopener">Abrir la foto o el archivo</a></p></div>' : '')+
     _gesInspFeHtml(f)+
-    '<div class="aviso" style="margin:18px 0 0">Esta inspección se llenó en un celular. Aquí está su resumen; el formato completo, con cada punto y las firmas, sale en PDF del teléfono que la levantó.</div>';
-  abrirHoja(f.tipo||'Inspección', 'Llenada en la app · '+fechaLarga(f.fecha), h, '<button type="button" class="bt" id="insv-ok">Cerrar</button>', {sinFoco:true});
-  $('insv-ok').onclick=cerrarHoja;
+    (Q.pdf ? '' : '<div class="aviso" style="margin:18px 0 0">Esta inspección se llenó en un celular. Aquí está su resumen; el formato completo, con cada punto y las firmas, sale en PDF del teléfono que la levantó.</div>');
+  abrirHoja(f.tipo||'Inspección', 'Llenada en la app · '+fechaLarga(f.fecha), h, (Q.pdf ? '<button type="button" class="bt" id="insv-pdf">📄 Ver el PDF</button>' : '')+'<button type="button" class="bt'+(Q.pdf ? ' sec' : '')+'" id="insv-ok">Cerrar</button>', {sinFoco:true});
+  $('insv-ok').onclick=cerrarHoja; if($('insv-pdf')) $('insv-pdf').onclick=function(){ cargarInspProg().then(function(){ ipwPdf(f); }); };
 }
 
 /* ── 4.3 · REPORTES: REGISTRAR UNO QUE YA SE TENÍA ────────────────────────────────────────────

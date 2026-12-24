@@ -197,9 +197,11 @@ function progLimpio(n){
   d.items=(Array.isArray(n.items) ? n.items : []).map(function(x){
     x=x||{};
     var o={ id:String(x.id||_pgId()), n:String(x.n||''), resp:String(x.resp||''), a:String(x.a||''), h:(x.h==null || x.h==='') ? '' : String(x.h), fr:String(x.fr||''), g:String(x.g||''), obs:String(x.obs||''), m:_pgMeses(x.m) };
-    /* 18/12/2026 (2) · las fotos que la app pide al hacer esta inspección programada (2, 4 o 6) */
-    if(n.tipo==='insp') o.fo=(['2', '4', '6'].indexOf(String(x.fo))>=0) ? String(x.fo) : '2';
+    /* 18/12/2026 (2) · las fotos que la app pide al hacer esta inspección programada (de 2 a 4) */
+    if(n.tipo==='insp') o.fo=String(Math.min(4, Math.max(2, parseInt(x.fo, 10)||2)));
     if(x.ref && progTipo(x.ref).k===x.ref && x.ref!=='sst') o.ref=x.ref;
+    /* 27/12/2026 · el mes que se dijo «no corresponde», con su motivo y quién lo dijo (se marca en la app) */
+    if(n.tipo==='insp' && x.nc && typeof x.nc==='object') o.nc=x.nc;
     return o;
   });
   d.firmas=(Array.isArray(n.firmas) ? n.firmas : []).slice(0, 6).map(function(f){ f=f||{}; return { rol:String(f.rol||''), nombre:String(f.nombre||''), cargo:String(f.cargo||'') }; });
@@ -227,7 +229,7 @@ function progHechos(anio, fresco){
   return Promise.all([
     traerTodo('sst_constancia', '&select=fecha,tema,tipo&fecha=gte.'+anio+'-01-01&fecha=lt.'+sig+'-01-01&order=fecha.desc', 20000).catch(nada),
     tieneGes ? gesActTraer(true).catch(nada) : Promise.resolve([]),
-    traerTodo('sst_inspeccion', '&select=tipo,fecha&fecha=gte.'+anio+'-01-01&fecha=lt.'+sig+'-01-01&order=fecha.desc', 20000).catch(nada),
+    traerTodo('sst_inspeccion', '&select=tipo,fecha,cl:ficha->>cl,pn:ficha->>pn&fecha=gte.'+anio+'-01-01&fecha=lt.'+sig+'-01-01&order=fecha.desc', 20000).catch(nada),
     traer('sst_doc', '&select=id,hoja,nombre,nota&hoja=eq.temas&order=creado.desc', 800).catch(nada),
     gesCat().catch(function(){ return {}; }),
     /* 17/10/2026 · lote 16 · el comité de la obra: cada reunión con su acta cuenta sola en el programa anual de SST */
@@ -266,7 +268,7 @@ function progHechos(anio, fresco){
         }
       }
     });
-    (r[2]||[]).forEach(function(i){ if(i && i.tipo) suma(H.insp, 'insp', i.tipo, mesDe(i.fecha), H.nom); });
+    (r[2]||[]).forEach(function(i){ if(i && i.tipo && i.cl!=='no') suma(H.insp, 'insp', i.pn||i.tipo, mesDe(i.fecha), H.nom); });   /* 25/12/2026 · las no programadas no cuentan en el programa */
     /* la reunión mensual del comité (la ordinaria o la de instalación, como la cuenta la app): con su nombre de siempre y el de afuera */
     var com=r[5], qt=(com && com.quitadas) || {}, visto2={};
     ((com && com.actas) || []).forEach(function(a){
@@ -570,11 +572,17 @@ function _pgPatron(fr, desde){
   for(var i=desde;i<12;i+=paso) m[i]=1;
   return m;
 }
+/* 27/12/2026 · los meses del año que viene: lo de cada dos, tres o seis meses sigue desde la última vez que tocó (la misma cuenta de la app) */
+function _pgMesesSig(it){
+  var v=it.m.map(function(x, j){ return x || (it.nc && it.nc[j]) ? 1 : 0; }), c={ mensual:1, bimestral:2, trimestral:3, cuatrimestral:4, semestral:6 }[it.fr], u=v.lastIndexOf(1), r=[], j; if(!c || u<0) return v;
+  for(j=u; j>=c; j-=c) if(!v[j-c] && v.slice(0, j).indexOf(1)>=0) return v;
+  for(j=0;j<12;j++) r.push(j>=u+c-12 && (j-(u+c-12))%c===0 ? 1 : 0); return r;
+}
 /* el programa del año anterior, como punto de partida de este (sin lo ejecutado, sin la aprobación) */
 function _pgfCopia(prev, anio, des){
   var d=progVacio(prev.tipo, anio, des);
   ['cod', 'ver', 'obj', 'alc', 'meta', 'ind', 'pres', 'rec'].forEach(function(c){ if(prev[c]) d[c]=prev[c]; });
-  d.items=(prev.items||[]).map(function(x){ var o={ id:_pgId(), n:x.n, resp:x.resp, a:x.a, h:x.h, fr:x.fr, g:x.g, obs:x.obs, fo:x.fo, m:x.m.map(function(v){ return v ? 1 : 0; }) }; if(x.ref) o.ref=x.ref; return o; });
+  d.items=(prev.items||[]).map(function(x){ var o={ id:_pgId(), n:x.n, resp:x.resp, a:x.a, h:x.h, fr:x.fr, g:x.g, obs:x.obs, fo:x.fo, m:prev.tipo==='insp' ? _pgMesesSig(x) : x.m.map(function(v){ return v ? 1 : 0; }) }; if(x.ref) o.ref=x.ref; return o; });
   if((prev.firmas||[]).length) d.firmas=prev.firmas.map(function(f){ return { rol:f.rol, nombre:f.nombre, cargo:f.cargo }; });
   d.base=prev.base!==false;
   return d;
@@ -734,7 +742,7 @@ function _pgfFilaHTML(it, i){
   else if(t==='insp' || t==='mon') h+=inp('n', t==='mon' ? 'Qué se monitorea' : 'Qué se inspecciona', ' list="pgf-dl-n"')+inp('resp', 'Responsable', ' list="pgf-dl-g"')+
     '<div class="pg-mit">'+et('Frecuencia')+'<select data-k="fr" aria-label="Frecuencia, fila '+(i+1)+'"><option value="">—</option>'+PROG_FREQ.map(function(x){ return '<option value="'+x[0]+'"'+(it.fr===x[0] ? ' selected' : '')+'>'+x[1]+'</option>'; }).join('')+'</select></div>'+
     /* 18/12/2026 (2) · la inspección programada se hace en la app con su formato, y pide estas fotos sí o sí */
-    (t==='insp' ? '<div class="pg-mit">'+et('Fotos')+'<select data-k="fo" aria-label="Fotos que pide la app, fila '+(i+1)+'" title="Las fotos que la app pide al hacer esta inspección">'+['2', '4', '6'].map(function(v){ return '<option value="'+v+'"'+(String(it.fo||'2')===v ? ' selected' : '')+'>'+v+' fotos</option>'; }).join('')+'</select></div>' : '');
+    (t==='insp' ? '<div class="pg-mit">'+et('Fotos')+'<select data-k="fo" aria-label="Fotos que pide la app, fila '+(i+1)+'" title="Las fotos que la app pide al hacer esta inspección">'+['2', '3', '4'].map(function(v){ return '<option value="'+v+'"'+(String(it.fo||'2')===v ? ' selected' : '')+'>'+v+' fotos</option>'; }).join('')+'</select></div>' : '');
   else h+=inp('n', t==='sim' ? 'Simulacro' : (t==='aud' ? 'Auditoría' : 'Campaña'), ' list="pgf-dl-n"')+inp('a', t==='sim' ? 'Escenario' : (t==='aud' ? 'Alcance' : 'Lema o mensaje'))+inp('resp', 'Responsable', ' list="pgf-dl-g"');
   h+='<div>'+et('Meses · un toque: programado · otro: ejecutado')+'<div class="pg-meses" role="group" aria-label="Los meses de la fila '+(i+1)+'">'+_pgfMesesHTML(it)+'</div></div>'+
      (it.ref ? '<span></span>' : '<button type="button" class="pg-12" data-que="todo" title="Marcar los doce meses (o limpiarlos)" aria-label="Marcar los doce meses de la fila '+(i+1)+'">12</button>')+

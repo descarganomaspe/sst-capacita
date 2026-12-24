@@ -198,7 +198,7 @@ function adPdf(cab, filas){
         var x = M + i * (bw + gap), d = (cab.firmas || {})[fi[0]] || {};
         doc.setDrawColor(148, 163, 184); doc.rect(x, y, bw, hB);
         doc.setFillColor(241, 245, 249); doc.rect(x, y, bw, 15, 'F'); doc.rect(x, y, bw, 15);
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(8); negro(); doc.text(fi[1].toUpperCase(), x + bw / 2, y + 10.5, { align:'center' });
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(8); negro(); doc.text(((cab.firT || {})[fi[0]] || fi[1]).toUpperCase(), x + bw / 2, y + 10.5, { align:'center' });
         var ls = [['Nombre', d.n], ['Cargo', d.c], ['Firma', null], ['Fecha', adFechaN(d.f) || d.f]];
         ls.forEach(function(l, j){
           var yy = y + 26 + j * 12 + (j === 3 ? 6 : 0);
@@ -220,6 +220,7 @@ function adPdf(cab, filas){
       doc.text('Generado con OBRASST · ' + adTxt(cab.empresa, 60), M, H - 12);
       doc.text('Hoja ' + p + ' de ' + np, W - M, H - 12, { align:'right' });
     }
+    if(typeof cab.alFinal === 'function') cab.alFinal(doc);   /* 25/12/2026 · el panel fotográfico de la inspección */
     return doc.output('blob');
   });
 }
@@ -296,7 +297,7 @@ function adXlsx(cab, filas){
       var cs = [];
       bloques.forEach(function(b, bi){
         var d = (cab.firmas || {})[AD_FIRMAS[bi][0]] || {};
-        var v = j === 0 ? AD_FIRMAS[bi][1].toUpperCase() : (lf[0] + ': ' + (j === 1 ? (d.n || '') : (j === 2 ? (d.c || '') : (j === 4 ? (adFechaN(d.f) || d.f || '') : ''))));
+        var v = j === 0 ? ((cab.firT || {})[AD_FIRMAS[bi][0]] || AD_FIRMAS[bi][1]).toUpperCase() : (lf[0] + ': ' + (j === 1 ? (d.n || '') : (j === 2 ? (d.c || '') : (j === 4 ? (adFechaN(d.f) || d.f || '') : ''))));
         for(var c = b[0]; c <= b[1]; c++) cs.push(celda(r, c, c === b[0] ? v : '', lf[1]));
         une(r, b[0], r, b[1]);
       });
