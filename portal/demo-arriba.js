@@ -924,6 +924,17 @@ DMA_RPC.sst_cad_verifs = function(){
   return { ok:true, lista:L.slice().sort(function(a, b){ return Date.parse(b.cuando) - Date.parse(a.cuando); }) };
 };
 DMA_RPC.sst_cad_matriz = function(a){ return _dmaMatriz((a.p || {}).enlace || null); };
+/* 28/12/2026 · la matriz según el programa de cada contratista del ejemplo: sus temas, con el mes en que tocan */
+DMA_RPC.sst_cad_matriz_prog = function(a){
+  var p = a.p || {}, C = dmaCum(), an = +C.hoy.slice(0, 4), mh = +C.hoy.slice(5, 7), ks = Object.keys(DMA_TEMAS), mes = function(i){ return Math.max(1, i === 0 ? mh : mh - (i % 4)); };
+  var PRG = ks.map(function(k, i){ var m = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; if(k === 'ind') m = m.map(function(){ return 1; }); else m[mes(i) - 1] = 1; return { n:DMA_TEMAS[k], a:k === 'ind' ? 'Personal nuevo' : 'Todo el personal', m:m }; });
+  if(p.lista) return { ok:true, anio:an, empresas:C.L.map(function(x){ return { enlace:x.enl, nombre:x.n, detalle:x.detalle !== false, filas:x.detalle === false ? null : PRG.length, archivo:false }; }) };
+  var x = C.L.filter(function(z){ return z.enl === p.enlace; })[0]; if(!x || x.detalle === false) return { ok:false, motivo:'enlace' };
+  var usados = {}; x.trabs.forEach(function(t){ Object.keys(t.temas).forEach(function(k){ usados[k] = 1; }); }); var cons = [], id = function(t){ return 't-' + x.id + '-' + t.p.d.slice(-5); };
+  x.trabs.forEach(function(t){ Object.keys(t.temas).forEach(function(k){ cons.push({ p:id(t), t:DMA_TEMAS[k], f:t.temas[k], ok:true }); }); });
+  return { ok:true, hoy:C.hoy, empresa:x.n, anio:an, prog:PRG.filter(function(q, i){ return ks[i] === 'ind' || usados[ks[i]]; }).map(function(q){ var f = cons.filter(function(c){ return c.t === q.n && c.f.slice(0, 4) === String(an); }).map(function(c){ return +c.f.slice(5, 7); }).sort(function(u, v){ return u - v; }); if(q.a !== 'Personal nuevo' && f.length){ q.m = q.m.map(function(){ return 0; }); q.m[f[Math.floor(f.length * 0.2)] - 1] = 1; } return q; }),
+    gente:x.trabs.map(function(t){ return { id:id(t), nombre:t.p.n, doc:_dmaTapa(t.p.d), puesto:t.p.p, ing:null, ind:t.ind ? (t.p.cap || _dmaDia(C.hoy, -90)) : null, gr:[] }; }), cons:cons };
+};
 DMA_RPC.sst_cad_matriz_poner = function(a){ var p = a.p || {}; return dmaHacer({ op:'matriz_poner', puestos:p.puestos || {}, comun:p.comun || [], vigencia:p.vigencia || 12 }); };
 DMA_RPC.sst_cad_consolidado = function(a){ return _dmaConsol(a.p || {}); };
 

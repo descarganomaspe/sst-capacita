@@ -27,7 +27,7 @@
      · la vista previa de la nomenclatura (el nombre de verdad lo pone el servidor, en orden: nadie renombra a mano);
      · el ZIP con las carpetas tal cual (sin comprimir: las fotos y los PDF ya vienen comprimidos).
    Servidor: sql/2026-11-26-informe.sql (funciones sst_inf_* y sst_est_*). */
-var ISB_TIPO = { fotos:'Fotos', archivos:'Archivos', app:'De la app', dato:'Un dato' };
+var ISB_TIPO = { fotos:'Fotos', archivos:'Documento', app:'Registro de OBRASST', dato:'Un dato' };
 var ISB_FUENTES = [
   ['ats', 'ATS'], ['asis:charla', 'Charlas de inicio de jornada'], ['asis:difusion', 'Difusiones'], ['asis:capacitacion', 'Capacitaciones'],
   ['asis:induccion', 'Inducciones'], ['asis:simulacro', 'Simulacros de emergencia'], ['asis:reunion', 'Reuniones semanales'],
@@ -55,6 +55,7 @@ var ISB_MOTIVO = {
   titulo:'Ponle un título.', fechas:'Revisa las fechas.', no_va:'Un boletín se ve en su mural: no se difunde como lectura.', sin_induccion:'Para difundirlo falta la inducción en el servidor.',
   datos:'No se entendió lo que se mandó.', sin_red:'Sin señal: inténtalo cuando tengas datos o wifi.', muy_grande:'El archivo pesa más de 25 MB.',
   corta:'Eso no se pide en una estancia corta.', dias:'Revisa los días: desde 1 y menos que el mes entero.', solo_mes:'La estancia corta va en el informe mensual.',
+  vence:'Revisa hasta cuándo se pide: desde hoy en adelante.',
   nota_sin:'Escribe por qué no hubo (unas palabras).', hay:'Ya hay registros o archivos en ese pedido: no se puede marcar «No hubo».'
 };
 function isbMotivo(j, e){
@@ -62,7 +63,7 @@ function isbMotivo(j, e){
   if(e === 'muy-grande') return ISB_MOTIVO.muy_grande;
   return (e === 0 || e === 'red' || e === 'sin_red' || (e && /fetch|network/i.test(String(e)))) ? ISB_MOTIVO.sin_red : 'No se pudo. Inténtalo otra vez.';
 }
-function isbFuenteN(f){ for(var i = 0; i < ISB_FUENTES.length; i++) if(ISB_FUENTES[i][0] === f) return ISB_FUENTES[i][1]; return 'De la app'; }
+function isbFuenteN(f){ for(var i = 0; i < ISB_FUENTES.length; i++) if(ISB_FUENTES[i][0] === f) return ISB_FUENTES[i][1]; return 'Registro de OBRASST'; }
 function isbDatoN(d){ for(var i = 0; i < ISB_DATOS.length; i++) if(ISB_DATOS[i][0] === d) return ISB_DATOS[i][1]; return 'Un dato'; }
 function isbDos(n){ return (n < 10 ? '0' : '') + n; }
 function isbIso(d){ return d.getUTCFullYear() + '-' + isbDos(d.getUTCMonth() + 1) + '-' + isbDos(d.getUTCDate()); }
@@ -232,7 +233,7 @@ function isbItemTx(it){
   if(it.tipo === 'archivos') return (m ? m + (m === 1 ? ' archivo' : ' archivos') + ' como mínimo' : 'Archivos') +
     (it.formatos && it.formatos.length ? ' (' + it.formatos.map(function(f){ return { pdf:'PDF', excel:'Excel', word:'Word', foto:'foto' }[f] || f; }).join(', ') + ')' : '');
   if(it.tipo === 'app') return isbFuenteN(it.fuente) + (it.fuente === 'herramientas' && !m ? ': todos sus equipos' : (it.fuente === 'programa' && !m ? ': todo lo programado' : (m ? ': ' + m + ' como mínimo' : ''))) +
-    (it.papel && it.fuente !== 'programa' ? ' · también en papel' : '');
+    (it.fuente === 'programa' ? '' : (it.papel === false ? ' · solo lo hecho en OBRASST' : ' · lo de OBRASST entra solo; lo de papel, escaneado'));
   return isbDatoN(it.dato);
 }
 /* ══ EL ZIP ══ (método «guardado»: sin comprimir. Cada archivo con su CRC-32 y su nombre en UTF-8) */
@@ -451,6 +452,9 @@ function _iswCss(){
     '.isw-hh td,.isw-hh th{text-align:right;font-variant-numeric:tabular-nums}.isw-hh td:first-child,.isw-hh th:first-child{text-align:left}.isw-curva{display:block;width:100%;max-width:640px;height:auto}' +
     '.isw-hist{list-style:none;padding:0;margin:0;font-size:13px}.isw-hist li{padding:6px 0;border-top:1px solid var(--raya)}.isw-hist li:first-child{border-top:0}' +
     '.isw-emp-l{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 0 24px}.isw-emp-l label{font-size:13.5px;display:flex;gap:6px;align-items:center}' +
+    '.isw-segm{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.isw-segm button{font:inherit;font-size:13.5px;border:1px solid var(--raya2);background:var(--panel);color:inherit;border-radius:9px;padding:8px 12px;cursor:pointer}.isw-segm button[aria-pressed="true"]{background:#0B2A3A;border-color:#0B2A3A;color:#fff;font-weight:600}.isw-segm input[type=date]{width:auto}.isw-segm.chico{margin-top:8px}.isw-segm.chico button{font-size:12.5px;padding:5px 10px}' +
+    '.isw-paso-n{display:flex;gap:12px;align-items:center;font-size:15px}.isw-paso-n .bt{width:40px;padding:6px 0;font-size:18px;line-height:1}.isw-paso-n span{min-width:120px;text-align:center}.isw-llega{margin:8px 0 0;padding:7px 10px;background:var(--fondo);border-radius:8px;font-size:12.5px;line-height:1.4;color:var(--gris)}.isw-llega b{color:var(--texto)}.isw-llega.isw-sug{background:var(--ojo-f);color:var(--texto)}' +
+    '.isw-it-op select[data-f="fuente"]{max-width:min(420px,70vw)}.isw-cam{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;font-size:13.5px}.isw-cam b.ok{color:var(--ok)}.isw-cam b.ojo{color:var(--ojo)}.isw-cam b.mal{color:var(--mal)}.isw-cam small{color:var(--gris)}' +
     '.isw-sello{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--gris)}.isw-cifras{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}' +
     /* 10/11/2026 · las fotos por subir y las descripciones (PANEL-SUB) */
     '.isw-pend{margin:10px 0 0;padding:12px 14px;border:1px dashed var(--raya2);border-radius:10px;background:var(--fondo)}.isw-pend>b{font-size:13.5px}' +
@@ -692,7 +696,7 @@ function iswNorm(t){ return String(t || '').toLowerCase().normalize('NFD').repla
 function iswTusInformes(L, m, quien){
   return '<div class="tarj"><div class="tarj-cab"><div><h2>Lo que pides</h2><p class="sub">Cada informe con sus carpetas. Lo que cambies les llega a las entregas que siguen abiertas.</p></div></div><ul class="isw-tus">' + L.map(function(x){
     var pub = x.estado === 'publicado';
-    return '<li><div><b>' + esc(x.nombre) + '</b> ' + (pub ? iswPill('Publicado', 'ok') : iswPill('Borrador: nadie lo ve', 'ojo')) + '<small>' + esc(ISB_CADA[x.cada] || '') + (x.cada === 'una' && x.limite ? ' · hasta el ' + esc(isbFecha(x.limite)) : '') +
+    return '<li><div><b>' + esc(x.nombre) + '</b> ' + (pub ? iswPill('Publicado', 'ok') : iswPill('Borrador: nadie lo ve', 'ojo')) + '<small>' + esc(ISB_CADA[x.cada] || '') + (x.cada === 'una' && x.limite ? ' · hasta el ' + esc(isbFecha(x.limite)) : '') + (x.cada !== 'una' ? (x.vence ? (x.vence < iswHoy() ? ' · <b>terminó el ' + esc(isbFecha(x.vence)) + '</b>: alárgalo en «Cambiar»' : ' · se pide hasta el ' + esc(isbFecha(x.vence))) : ' · todo el proyecto') : '') + (x.antes ? ' · ' + x.antes + (x.antes === 1 ? ' día' : ' días') + ' antes del cierre' + (x.cada === 'mes' ? ' de mes' : ' de semana') : '') +
       (pub ? ' · ' + ((x.presentadas || 0) + (x.aprobadas || 0)) + ' de ' + (x.empresas || 0) + ' presentaron' : '') + ((x.tarde || 0) ? ' · ' + x.tarde + ' fuera de plazo' : '') + (pub ? (x.recuerda === false ? ' · sin recordatorio automático' : '') : '') + (x.version > 1 ? ' · versión ' + x.version : '') + '</small></div>' +
       '<div class="isw-acc">' + (pub ? '<button type="button" class="bt sec chico" data-tab="' + esc(x.id) + '">Mes a mes</button>' : '') + (m ? '<button type="button" class="bt ' + (pub ? 'sec ' : '') + 'chico" data-ed="' + esc(x.id) + '">' + (pub ? 'Cambiar' : 'Terminar y publicar') + '</button>' : '') + '</div></li>'; }).join('') + '</ul></div>';
 }
@@ -733,7 +737,7 @@ function iswPiden(c, j){
 /* ══ 2 · ARMAR: con una plantilla o desde otra obra; las carpetas y lo que va en cada una ══════════════════════════ */
 function iswNuevo(k, desde){
   var t = isbPlantilla(k);
-  ISW.ed = { id:null, nombre:t.nombre, cada:t.cada, modo:t.modo, cierre:t.cierre, suma:t.suma, limite:t.cada === 'una' ? '' : null, para:'todas', enlaces:[],
+  ISW.ed = { id:null, nombre:t.nombre, cada:t.cada, modo:t.modo, cierre:t.cierre, antes:0, vence:'', suma:t.suma, limite:t.cada === 'una' ? '' : null, para:'todas', enlaces:[],
              carpetas:desde ? JSON.parse(JSON.stringify(desde.carpetas || [])) : t.carpetas, estado:'borrador', version:1, empresas:null, cambio:false };
   if(desde){ ISW.ed.nombre = desde.nombre || t.nombre; ISW.ed.cada = desde.cada || t.cada; if(ISW.ed.cada === 'una') ISW.ed.limite = ''; }
   iswIr('editor', {});
@@ -744,7 +748,7 @@ function iswEditar(id){
   sbRpc('sst_inf_uno', { p:{ id:id } }).then(function(j){
     if(!j || !j.ok){ toast(iswMotivo(j)); iswRender(); return; }
     var i = j.inf;
-    ISW.ed = { id:i.id, nombre:i.nombre, cada:i.cada, modo:i.modo, cierre:i.cierre, suma:i.suma, recuerda:i.recuerda !== false, limite:i.limite || '', para:i.para, enlaces:(i.enlaces || []).slice(),
+    ISW.ed = { id:i.id, nombre:i.nombre, cada:i.cada, modo:i.modo, cierre:i.cierre, antes:+i.antes || 0, vence:i.vence || '', orig:JSON.parse(JSON.stringify((i.estructura || {}).carpetas || [])), suma:i.suma, recuerda:i.recuerda !== false, limite:i.limite || '', para:i.para, enlaces:(i.enlaces || []).slice(),
                carpetas:JSON.parse(JSON.stringify((i.estructura || {}).carpetas || [])), estado:i.estado, version:i.version, empresas:j.empresas || [], cambio:false, manda:j.manda };
     iswIr('editor', {});
   }, function(e){ toast(iswMotivo(null, e)); iswRender(); });
@@ -768,20 +772,61 @@ function iswCopiar(){
     }; });
   }, function(e){ toast(iswMotivo(null, e)); });
 }
+/* 28/12/2026 · Marcelo: «configuro qué va y cómo va en cada carpeta, pero eso no lo voy a hacer cada mes: la opción de cuánto tiempo estará este
+   método, todo el proyecto, 6 meses, 12 meses… y si hubiera una modificación, se actualizaría únicamente». Se guarda la fecha hasta la que se pide. */
+function iswFinDe(cada, n){   /* la fecha en que termina: n meses contando este */
+  var h = iswHoy().split('-'), d = new Date(Date.UTC(+h[0], +h[1] - 1 + n, cada === 'mes' ? 0 : +h[2])); return isbIso(d);
+}
+function iswVigTx(E){
+  var sem = E.cada === 'semana';
+  if(!E.vence) return 'Se pide ' + (sem ? 'todas las semanas' : 'todos los meses') + ' mientras dure la obra. Lo dejas cuando quieras con «Archivar».';
+  if(sem) return 'Se pide todas las semanas hasta el ' + isbFecha(E.vence) + '. Al terminar te queda aquí: lo alargas sin volver a armarlo.';
+  var a = iswHoy().slice(0, 7), b = E.vence.slice(0, 7), n = (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5) - +a.slice(5)) + 1;
+  if(n < 1) return 'Ya terminó: elige hasta cuándo se sigue pidiendo.';
+  return (n === 1 ? '1 informe: ' + isbPeriodoTx(a) : n + ' informes: de ' + isbPeriodoTx(a) + ' a ' + isbPeriodoTx(b)) + '. Al terminar te queda aquí: lo alargas sin volver a armarlo.';
+}
+function iswVigHtml(E){
+  var k = E.vig || (E.vence ? 'fecha' : 'todo'), O = [['todo', 'Todo el proyecto'], ['3', '3 meses'], ['6', '6 meses'], ['12', '12 meses'], ['fecha', 'Hasta una fecha']];
+  return '<div class="isw-op"><b id="isw-vig-t">¿Hasta cuándo se pide así?</b><div class="isw-segm" role="group" aria-labelledby="isw-vig-t">' + O.map(function(o){ return '<button type="button" data-vig="' + o[0] + '" aria-pressed="' + (k === o[0]) + '">' + o[1] + '</button>'; }).join('') +
+    (k === 'fecha' ? '<input type="date" id="isw-vence" aria-label="Hasta qué fecha" min="' + iswHoy() + '" value="' + esc(E.vence || '') + '">' : '') + '</div><p class="isw-ayuda" style="margin:0">' + esc(iswVigTx(E)) + '</p></div>';
+}
+/* «algunos jefes lo desean antes, 3, 4 o 5 días antes»: tres botones y un número, sin una lista larga; debajo, la fecha de verdad */
+function iswCieTx(E){
+  var per = E.cada === 'mes' ? iswHoy().slice(0, 7) : isbSemanaDe(iswHoy()), r = isbRango(per), mas = function(f, n){ return isbIso(new Date(Date.parse(f + 'T00:00:00Z') + n * 864e5)); };
+  var a = +E.antes || 0, d = +E.cierre || 0, fin = a ? mas(r.d1, -a) : mas(r.d1, d), dia = ISW_DIAS[(new Date(fin + 'T00:00:00Z').getUTCDay() + 6) % 7];
+  return 'El de ' + (E.cada === 'mes' ? isbPeriodoTx(per) : 'esta semana') + ' lo presentan hasta el ' + dia + ' ' + isbFecha(fin).slice(0, 5) + (a ? ' y trae lo hecho del ' + isbFecha(mas(r.d0, -a)).slice(0, 5) + ' al ' + isbFecha(fin).slice(0, 5) + '. Lo de los últimos días entra en el siguiente: no se pierde nada.' : '.');
+}
+function iswCieHtml(E){
+  var mes = E.cada === 'mes', a = +E.antes || 0, d = +E.cierre || 0, k = E.cie || (a ? 'antes' : (d ? 'despues' : 'fin'));
+  var O = mes ? [['antes', 'Antes de fin de mes'], ['fin', 'El último día del mes'], ['despues', 'Después, el mes siguiente']] : [['antes', 'Antes del domingo'], ['fin', 'El domingo'], ['despues', 'La semana siguiente']];
+  var h = '<div class="isw-op"><b id="isw-cie-t">¿Cuándo te lo presentan?</b><div class="isw-segm" role="group" aria-labelledby="isw-cie-t">' + O.map(function(o){ return '<button type="button" data-cie="' + o[0] + '" aria-pressed="' + (k === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
+  if(k !== 'fin' && mes) h += '<div class="isw-paso-n"><button type="button" class="bt sec" data-cien="-1" aria-label="Un día menos">−</button><span>' + (k === 'antes' ? '<b>' + a + '</b> ' + (a === 1 ? 'día antes' : 'días antes') : 'Hasta el día <b>' + d + '</b>') + '</span><button type="button" class="bt sec" data-cien="1" aria-label="Un día más">+</button></div>';
+  if(k !== 'fin' && !mes) h += '<div class="isw-segm">' + (k === 'antes' ? [[3, 'Jueves'], [2, 'Viernes'], [1, 'Sábado']] : [[1, 'Lunes'], [2, 'Martes'], [3, 'Miércoles']]).concat((k === 'antes' ? a : d) > 3 ? [[k === 'antes' ? a : d, ISW_DIAS[k === 'antes' ? 6 - a : d - 1]]] : []).map(function(o){
+    return '<button type="button" data-ciev="' + o[0] + '" aria-pressed="' + ((k === 'antes' ? a : d) === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
+  return h + '<p class="isw-ayuda" style="margin:0">' + esc(iswCieTx(E)) + '</p></div>';
+}
+/* lo que cambió entre lo publicado y lo que se va a guardar, para enseñarlo antes de guardar y a la subcontrata después */
+function iswCambios(A, B){
+  var L = function(C){ var o = {}; (C || []).forEach(function(cp){ (cp.items || []).forEach(function(it){ o[it.k] = { n:it.n, c:cp.n, j:JSON.stringify(iswEstructura({ cada:'mes', carpetas:[{ k:'x', n:cp.n, items:[it] }] })) }; }); }); return o; }, a = L(A), b = L(B), r = { mas:[], menos:[], cam:[] };
+  Object.keys(b).forEach(function(k){ if(!a[k]) r.mas.push(b[k]); else if(a[k].j !== b[k].j) r.cam.push(b[k]); });
+  Object.keys(a).forEach(function(k){ if(!b[k]) r.menos.push(a[k]); });
+  return r;
+}
+function iswCambiosHtml(x){
+  var F = function(t, L, cl){ return (L || []).length ? '<li><b class="' + cl + '">' + t + '</b> ' + L.map(function(o){ return esc(o.n) + ' <small>(' + esc(o.c) + ')</small>'; }).join(' · ') + '</li>' : ''; };
+  return '<ul class="isw-cam">' + F('Nuevo:', x.mas, 'ok') + F('Cambió:', x.cam, 'ojo') + F('Ya no va:', x.menos, 'mal') + '</ul>';
+}
 var ISW_DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 function iswEditor(c){
   var E = ISW.ed; if(!E){ iswVolver(); return; }
   if(!E.empresas) iswEmpresas();
   var ruc = null;   /* la vista previa dice «RUC»: va el de cada subcontrata */
   var h = iswVolverBt() + '<div class="tarj"><div class="tarj-cab"><div><h2>' + (E.id ? 'Editar el informe' : 'Nuevo: ' + esc(ISB_CADA[E.cada] || '').toLowerCase()) + '</h2>' +
-    '<p class="sub">' + (E.estado === 'publicado' ? 'Publicado (versión ' + E.version + '): lo que cambies les llega a las entregas que siguen abiertas; lo ya presentado queda como se entregó.' : 'Borrador: nadie lo ve hasta que lo publiques.') + '</p></div>' +
+    '<p class="sub">' + (E.estado === 'publicado' ? 'Se arma una sola vez y se repite solo. Cambia solo lo que haga falta: tus subcontratas ven qué es nuevo, y lo ya presentado queda como se entregó.' : 'Borrador: nadie lo ve hasta que lo publiques.' + (E.cada === 'una' ? '' : ' Se arma una sola vez: después se repite solo.')) + '</p></div>' +
     (E.estado === 'publicado' ? iswPill('Publicado', 'ok') : iswPill('Borrador', 'gris')) + '</div><div class="tarj-cuerpo isw-cuerpo">' +
     '<div class="isw-fila"><div class="campo"><label for="isw-nom">Nombre</label><input id="isw-nom" maxlength="100" value="' + esc(E.nombre || '') + '" placeholder="Informe mensual de SST"></div>' +
     (E.cada === 'una' ? '<div class="campo" style="max-width:200px"><label for="isw-lim">Fecha límite</label><input id="isw-lim" type="date" value="' + esc(E.limite || '') + '" min="' + iswHoy() + '"></div>' : '') +
-    (E.cada === 'mes' ? '<div class="campo" style="max-width:320px"><label for="isw-cie">Cierre</label><select id="isw-cie"><option value="0">El último día del mes</option>' +
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function(n){ return '<option value="' + n + '"' + (+E.cierre === n ? ' selected' : '') + '>Hasta el día ' + n + ' del mes siguiente</option>'; }).join('') + '</select></div>' : '') +
-    (E.cada === 'semana' ? '<div class="campo" style="max-width:320px"><label for="isw-cie">Cierre</label><select id="isw-cie"><option value="0">El domingo</option>' +
-      ISW_DIAS.map(function(d, k){ return '<option value="' + (k + 1) + '"' + (+E.cierre === k + 1 ? ' selected' : '') + '>Hasta el ' + d + ' siguiente</option>'; }).join('') + '</select></div>' : '') + '</div>' +
+    '</div>' + (E.cada === 'una' ? '' : iswVigHtml(E) + iswCieHtml(E)) +
     '<div class="isw-op" role="radiogroup" aria-label="Cómo se entrega"><b>Cómo se entrega</b>' +
     '<label><input type="radio" name="isw-modo" value="cierre"' + (E.modo !== 'auto' ? ' checked' : '') + '> <span><b>Me lo presentan</b> hasta el cierre. Mientras, ves su avance; presentado, todo el contenido.</span></label>' +
     '<label><input type="radio" name="isw-modo" value="auto"' + (E.modo === 'auto' ? ' checked' : '') + '> <span><b>Automático</b>: lo ves en vivo y, al cierre, se presenta solo con lo que haya.</span></label></div>' +
@@ -795,7 +840,7 @@ function iswEditor(c){
       return '<label><input type="checkbox" data-enl="' + esc(x.enlace) + '"' + (E.enlaces.indexOf(x.enlace) > -1 ? ' checked' : '') + '> ' + esc(x.nombre) + (x.estado !== 'activa' ? ' <small>(sin aceptar)</small>' : '') + '</label>'; }).join('')
       : '<small>Todavía no tienes subcontratas: invítalas desde «Empresas de la obra».</small>') + '</div></div>' +
     '</div></div>';
-  h += '<div class="tarj"><div class="tarj-cab"><div><h2>Qué va en cada carpeta</h2><p class="sub">Toca ▸ para ver o cambiar lo que pides. Así le llegan, en este orden; cada pedido cuenta igual en el porcentaje.</p></div><span class="isw-nuevos"><button type="button" class="bt sec chico" id="isw-previa">👁 Cómo lo verá la subcontrata</button><button type="button" class="bt sec chico" id="isw-mas-c">+ Carpeta</button></span></div><div class="isw-cuerpo">' +
+  h += '<div class="tarj"><div class="tarj-cab"><div><h2>Qué va en cada carpeta</h2><p class="sub">Toca ▸ para ver o cambiar lo que pides. En cada pedido eliges qué es: un documento o registro, fotos o un dato. Debajo te dice cómo te llega.</p></div><span class="isw-nuevos"><button type="button" class="bt sec chico" id="isw-previa">👁 Cómo lo verá la subcontrata</button><button type="button" class="bt sec chico" id="isw-mas-c">+ Carpeta</button></span></div><div class="isw-cuerpo">' +
     E.carpetas.map(function(cp, ci){ return iswCarpEd(cp, ci, ruc); }).join('') + '</div></div>';
   h += '<div class="tarj isw-pie-ed"><div class="tarj-cuerpo isw-cuerpo"><div class="isw-fila" style="align-items:center"><button type="button" class="bt" id="isw-pub">' + (E.estado === 'publicado' ? 'Guardar los cambios' : 'Publicar') + '</button>' +
     (E.estado !== 'publicado' ? '<button type="button" class="bt sec" id="isw-bor">Guardar como borrador</button>' : '') +
@@ -814,36 +859,56 @@ function iswCarpEd(cp, ci, ruc){
     '<div class="isw-it"><button type="button" class="bt sec chico" data-mas-i="' + ci + '">+ Algo que pedir</button></div></div></div>';
 }
 /* 23/12/2026 · lo que casi nunca se toca (el nombre de los archivos, la ayuda, la estancia corta), plegado */
-function iswMasIni(it){ var ab = !!((ISW.ed || {}).mas || {})[it.k], tiene = [it.nom ? 'nomenclatura' : '', it.ayuda ? 'ayuda' : ''].filter(Boolean).join(' y ');
+function iswMasIni(it){ var ab = !!((ISW.ed || {}).mas || {})[it.k], tiene = [(it.formatos || []).length ? 'formatos' : '', it.plantilla ? 'tu formato' : '', it.nom ? 'nombre de archivo' : '', it.ayuda ? 'indicación' : ''].filter(Boolean).join(', ');
   return '<details class="isw-mas" data-mas-k="' + esc(it.k) + '"' + (ab ? ' open' : '') + '><summary>Más opciones' + (tiene ? ' <small>· tiene ' + tiene + '</small>' : '') + '</summary>'; }
+/* 28/12/2026 · Marcelo: «archivos y de la app… muy ambiguo: la subcontrata igual usará la app, e igualmente se guarda tipo PDF».
+   Ya no se elige entre «archivos» y «de la app»: se dice QUÉ es (un documento o registro, fotos, un dato) y, si es un registro que
+   OBRASST junta solo, se elige de la lista. Debajo, en palabras, cómo te llega. Por dentro siguen los mismos cuatro tipos. */
+var ISW_CLASES = [['doc', '📄 Documento o registro'], ['fotos', '📷 Fotos'], ['dato', '🔢 Un dato']];
+var ISW_FTE_GRUPOS = [['Capacitación y charlas', /^asis:|^evaluaciones$/], ['Trabajo diario e inspecciones', /^(ats|herramientas|equipos|inspecciones|epp|reportes|incidentes)$/], ['Programa y documentos', /^(programa|objetivos|est)$/]];
+/* si el nombre del pedido ya dice de qué registro se trata, se ofrece (nadie tiene que conocer la lista) */
+function iswSugiere(n){
+  n = ' ' + iswNorm(n) + ' ';
+  var T = [['ats', /\bats\b|analisis de trabajo/], ['asis:charla', /charla|inicio de jornada|\brij\b/], ['asis:induccion', /induccion/], ['asis:simulacro', /asistencia.*simulacro/], ['asis:capacitacion', /capacitacion/], ['asis:difusion', /difusion/], ['asis:sensibilizacion', /sensibiliza/],
+    ['asis:taller', /\btaller/], ['asis:entrenamiento', /entrenamiento/], ['asis:parada', /parada de seguridad/], ['epp', /entrega.*\bepp|\bepp.*entrega/], ['herramientas', /inspeccion mensual de (herramientas|equipos)/], ['inspecciones', /inspeccion/], ['incidentes', /incidente|accidente/], ['reportes', /actos y condiciones|reporte.*(acto|condicion)/], ['objetivos', /objetivos y metas/]];
+  for(var i = 0; i < T.length; i++) if(T[i][1].test(n)) return T[i][0];
+  return '';
+}
+function iswLlega(it){
+  if(it.tipo === 'fotos') return 'Las suben desde el celular o la computadora' + (it.desc !== false ? ', cada una con su descripción' : '') + '. Salen también en su panel fotográfico en PDF.';
+  if(it.tipo === 'dato') return /^(hht|trab|acc)$/.test(it.dato || '') ? 'Sale solo de lo que llevan en OBRASST. Si no lo llevan ahí, lo escriben.' : 'Lo escriben ellos.';
+  if(it.tipo === 'archivos') return 'Lo suben ellos, venga de donde venga: escaneado, hecho en Excel o descargado de OBRASST.';
+  if(it.fuente === 'programa') return 'Sale solo de su programa anual: lo cumplido y lo que falta. Si hicieron algo sin registrarlo, suben su evidencia.';
+  if(it.papel === false) return 'Entra solo lo que registran en OBRASST. ⚠ Si alguno lo lleva en papel, no lo podrá entregar: marca la casilla para aceptarlo.';
+  return 'Lo que registran en OBRASST entra solo, con su PDF. Lo que llevan en papel lo suben escaneado. Las dos formas cuentan juntas.';
+}
 function iswItemEd(it, ci, ii, ruc){
-  var nom = it.nom || null, t = it.tipo;
+  var nom = it.nom || null, t = it.tipo, doc = t === 'archivos' || t === 'app', cl = doc ? 'doc' : t, sug = t === 'archivos' && !it.plantilla ? iswSugiere(it.n) : '';
   var h = '<div class="isw-it" data-ci="' + ci + '" data-ii="' + ii + '"><div class="isw-it-cab"><input data-f="n" maxlength="120" value="' + esc(it.n || '') + '" aria-label="Qué se pide" placeholder="Qué se pide">' +
-    '<select data-f="tipo" aria-label="Tipo">' + Object.keys(ISB_TIPO).map(function(k){ return '<option value="' + k + '"' + (k === t ? ' selected' : '') + '>' + esc(ISB_TIPO[k]) + '</option>'; }).join('') + '</select>' +
-    '<button type="button" class="bt sec isw-mini" data-im="-1" aria-label="Subir">↑</button><button type="button" class="bt sec isw-mini" data-im="1" aria-label="Bajar">↓</button><button type="button" class="bt sec isw-mini" data-iq aria-label="Quitar">×</button></div><div class="isw-it-op">';
+    '<button type="button" class="bt sec isw-mini" data-im="-1" aria-label="Subir">↑</button><button type="button" class="bt sec isw-mini" data-im="1" aria-label="Bajar">↓</button><button type="button" class="bt sec isw-mini" data-iq aria-label="Quitar">×</button></div>' +
+    '<div class="isw-segm chico" role="group" aria-label="Qué es">' + ISW_CLASES.map(function(k){ return '<button type="button" data-cl="' + k[0] + '" aria-pressed="' + (k[0] === cl) + '">' + k[1] + '</button>'; }).join('') + '</div><div class="isw-it-op">';
+  if(doc) h += '<label>¿Cuál? <select data-f="fuente"><option value="">Otro documento: lo suben ellos</option>' + ISW_FTE_GRUPOS.map(function(g){ return '<optgroup label="' + g[0] + ' · OBRASST lo junta solo">' + ISB_FUENTES.filter(function(f){ return g[1].test(f[0]); }).map(function(f){
+      return '<option value="' + f[0] + '"' + (t === 'app' && f[0] === it.fuente ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select></label>';
+  if(t === 'dato') h += '<label>¿Cuál? <select data-f="dato">' + ISB_DATOS.map(function(d){ return '<option value="' + d[0] + '"' + (d[0] === it.dato ? ' selected' : '') + '>' + esc(d[1]) + '</option>'; }).join('') + '</select></label>';
+  else h += '<label>Como mínimo <input type="number" min="0" max="500" data-f="min" value="' + (it.min == null ? 1 : it.min) + '"></label>' + (it.fuente === 'herramientas' ? '<small>0 = todos sus equipos</small>' : (it.fuente === 'programa' ? '<small>0 = todo lo programado del mes</small>' : ''));
+  if(t === 'fotos') h += '<label class="chk"><input type="checkbox" data-f="desc"' + (it.desc !== false ? ' checked' : '') + '> Cada una con su descripción</label>';
+  if(t === 'app' && it.fuente !== 'programa') h += '<label class="chk"><input type="checkbox" data-f="papel"' + (it.papel !== false ? ' checked' : '') + '> Acepto también lo de papel, escaneado</label>';
+  h += '</div><p class="isw-llega"><b>Así te llega:</b> ' + esc(iswLlega(it)) + '</p>' +
+    (sug ? '<p class="isw-llega isw-sug">💡 OBRASST ya junta solo «' + esc(isbFuenteN(sug)) + '». <button type="button" class="bt sec isw-mini" data-sug="' + sug + '">Usar eso</button></p>' : '') + iswMasIni(it);
+  if(t === 'archivos') h += '<div class="isw-it-op"><span>Solo en:</span>' + ISB_FORMATOS.map(function(f){ return '<label class="chk"><input type="checkbox" data-fmt="' + f[0] + '"' + ((it.formatos || []).indexOf(f[0]) > -1 ? ' checked' : '') + '> ' + f[1] + '</label>'; }).join('') + '<small>Sin marcar = cualquiera</small></div><div class="isw-it-op">' +
+      (it.plantilla ? '<span>Tu formato para llenar: <a href="' + esc(it.plantilla.url) + '" target="_blank" rel="noopener">' + esc(it.plantilla.archivo || 'formato') + '</a> <button type="button" class="bt sec isw-mini" data-plq>Quitar</button></span>'
+        : '<label class="bt sec isw-mini" style="cursor:pointer">Subir tu formato para que lo llenen<input type="file" data-pl hidden></label>') + '</div>';
   if(t === 'fotos' || t === 'archivos'){
-    h += '<label>Como mínimo <input type="number" min="0" max="500" data-f="min" value="' + (it.min == null ? 1 : it.min) + '"></label>';
-    if(t === 'fotos') h += '<label class="chk"><input type="checkbox" data-f="desc"' + (it.desc !== false ? ' checked' : '') + '> Cada una con su descripción</label>';
-    if(t === 'archivos') h += '<span>Formatos:</span>' + ISB_FORMATOS.map(function(f){ return '<label class="chk"><input type="checkbox" data-fmt="' + f[0] + '"' + ((it.formatos || []).indexOf(f[0]) > -1 ? ' checked' : '') + '> ' + f[1] + '</label>'; }).join('') +
-      (it.plantilla ? '<span>Formato: <a href="' + esc(it.plantilla.url) + '" target="_blank" rel="noopener">' + esc(it.plantilla.archivo || 'formato') + '</a> <button type="button" class="bt sec isw-mini" data-plq>Quitar</button></span>'
-        : '<label class="bt sec isw-mini" style="cursor:pointer">Subir tu formato<input type="file" data-pl hidden></label>');
-    h += '</div>' + iswMasIni(it) + '<div class="isw-it-op"><label class="chk"><input type="checkbox" data-f="connom"' + (nom ? ' checked' : '') + '> Con nomenclatura</label>';
+    h += '<div class="isw-it-op"><label class="chk"><input type="checkbox" data-f="connom"' + (nom ? ' checked' : '') + '> Que los archivos se llamen de una forma</label>';
     if(nom){
       h += '<label>Prefijo <input data-n="p" maxlength="12" value="' + esc(nom.p || '') + '" style="width:80px"></label>' +
         [['r', 'RUC'], ['a', 'Año'], ['m', 'Mes'], ['d', 'Día']].map(function(x){ return '<label class="chk"><input type="checkbox" data-n="' + x[0] + '"' + (nom[x[0]] ? ' checked' : '') + '> ' + x[1] + '</label>'; }).join('') +
         '<label>Separador <select data-n="s"><option value="_"' + (nom.s === '_' ? ' selected' : '') + '>_</option><option value="-"' + (nom.s !== '_' ? ' selected' : '') + '>-</option></select></label>' +
-        '<span class="isw-prev" title="Así se llamará la primera">' + esc(isbNomPrev(nom, ruc, iswHoy().slice(0, 7), 1, t === 'fotos' ? 'jpg' : 'pdf')) + '</span>';
+        '<span class="isw-prev" title="Así se llamará el primero">' + esc(isbNomPrev(nom, ruc, iswHoy().slice(0, 7), 1, t === 'fotos' ? 'jpg' : 'pdf')) + '</span>';
     }
-  } else if(t === 'app'){
-    h += '<label>De <select data-f="fuente">' + ISB_FUENTES.map(function(f){ return '<option value="' + f[0] + '"' + (f[0] === it.fuente ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</select></label>' +
-      '<label>Como mínimo <input type="number" min="0" max="500" data-f="min" value="' + (it.min == null ? 1 : it.min) + '"></label>' +
-      (it.fuente === 'herramientas' ? '<small>0 = todos sus equipos</small>' : (it.fuente === 'programa' ? '<small>0 = todo lo programado del mes</small>' : '')) +
-      '<label class="chk"><input type="checkbox" data-f="papel"' + (it.papel !== false ? ' checked' : '') + '> También vale en papel (escaneado)</label>';
-  } else {
-    h += '<label>Qué dato <select data-f="dato">' + ISB_DATOS.map(function(d){ return '<option value="' + d[0] + '"' + (d[0] === it.dato ? ' selected' : '') + '>' + esc(d[1]) + '</option>'; }).join('') + '</select></label>' +
-      (/^(hht|trab|acc)$/.test(it.dato || '') ? '<small>Sale solo de lo que llevan en OBRASST; si no, lo escriben.</small>' : '');
+    h += '</div>';
   }
-  h += '</div>' + (t === 'fotos' || t === 'archivos' ? '' : iswMasIni(it)) + '<div class="isw-it-op"><label style="flex:1">Ayuda <input data-f="ayuda" maxlength="240" value="' + esc(it.ayuda || '') + '" placeholder="Opcional: cómo lo quieres" style="width:100%"></label>' +
+  h += '<div class="isw-it-op"><label style="flex:1">Indicación <input data-f="ayuda" maxlength="240" value="' + esc(it.ayuda || '') + '" placeholder="Opcional: cómo lo quieres" style="width:100%"></label>' +
     (ISW.ed && ISW.ed.cada === 'mes' ? '<label class="chk" title="Si la subcontrata estuvo menos de un mes (7 o 15 días), ¿también se le pide esto? Los mínimos bajan en proporción a sus días."><input type="checkbox" data-f="corta"' + (it.corta === false ? '' : ' checked') + '> También en una estancia corta</label>' : '') + '</div></details></div>';
   return h;
 }
@@ -851,7 +916,7 @@ function iswEdLeer(){
   var E = ISW.ed, c = ISW.caja; if(!E || !c) return;
   var n = $('isw-nom'); if(n) E.nombre = n.value;
   var l = $('isw-lim'); if(l) E.limite = l.value;
-  var ci = $('isw-cie'); if(ci) E.cierre = +ci.value;
+  var ve = $('isw-vence'); if(ve) E.vence = ve.value;
   var md = c.querySelector('input[name="isw-modo"]:checked'); if(md) E.modo = md.value;
   var su = $('isw-suma'); if(su) E.suma = su.checked;
   var rc = $('isw-recu'); if(rc) E.recuerda = rc.checked;
@@ -868,7 +933,7 @@ function iswEdLeer(){
     if(v('min') !== undefined) it.min = Math.max(0, Math.min(500, parseInt(v('min'), 10) || 0));
     if(v('desc') !== undefined) it.desc = v('desc');
     if(v('papel') !== undefined) it.papel = v('papel');
-    if(v('fuente') !== undefined) it.fuente = v('fuente');
+    if(v('fuente')) it.fuente = v('fuente');
     if(v('dato') !== undefined) it.dato = v('dato');
     it.ayuda = v('ayuda') || '';
     if(v('corta') !== undefined){ if(v('corta')) delete it.corta; else it.corta = false; }
@@ -886,6 +951,12 @@ function iswEdAtar(c){
   c.oninput = function(){ if(ISW.ed) ISW.ed.cambio = true; };
   Array.prototype.forEach.call(c.querySelectorAll('[data-cab]'), function(b){ b.onclick = function(){ var ab = b.getAttribute('aria-expanded') !== 'true', cam = E.cambio; E.ab = E.ab || {}; E.ab[b.getAttribute('data-cab')] = ab; repinta(); E.cambio = cam; }; });
   Array.prototype.forEach.call(c.querySelectorAll('.isw-mas'), function(d){ d.ontoggle = function(){ E.mas = E.mas || {}; E.mas[d.getAttribute('data-mas-k')] = d.open; }; });
+  /* cuánto tiempo y cuándo */
+  Array.prototype.forEach.call(c.querySelectorAll('[data-vig]'), function(b){ b.onclick = function(){ iswEdLeer(); var k = b.getAttribute('data-vig'); E.vig = k; E.vence = k === 'todo' ? '' : (k === 'fecha' ? (E.vence || iswFinDe(E.cada, 6)) : iswFinDe(E.cada, +k)); repinta(); }; });
+  var ve = $('isw-vence'); if(ve) ve.onchange = repinta;
+  Array.prototype.forEach.call(c.querySelectorAll('[data-cie]'), function(b){ b.onclick = function(){ var k = b.getAttribute('data-cie'), s = E.cada === 'semana'; E.cie = k; E.antes = k === 'antes' ? (+E.antes || (s ? 2 : 5)) : 0; E.cierre = k === 'despues' ? (+E.cierre || (s ? 1 : 3)) : 0; repinta(); }; });
+  Array.prototype.forEach.call(c.querySelectorAll('[data-cien]'), function(b){ b.onclick = function(){ var q = +E.antes ? 'antes' : 'cierre'; E[q] = Math.max(1, Math.min(10, (+E[q] || 1) + (+b.getAttribute('data-cien')))); repinta(); var o = c.querySelector('[data-cien="' + b.getAttribute('data-cien') + '"]'); if(o) o.focus(); }; });
+  Array.prototype.forEach.call(c.querySelectorAll('[data-ciev]'), function(b){ b.onclick = function(){ E[+E.antes ? 'antes' : 'cierre'] = +b.getAttribute('data-ciev'); repinta(); }; });
   var pv = $('isw-previa'); if(pv) pv.onclick = function(){ iswEdLeer(); iswPrevia(E); };
   Array.prototype.forEach.call(c.querySelectorAll('input[name="isw-para"]'), function(r){ r.onchange = function(){ var l = $('isw-emps'); if(l) l.hidden = r.value !== 'algunas' || !r.checked; E.cambio = true; }; });
   $('isw-mas-c').onclick = function(){ iswEdLeer(); var _k = isbLlave('c'); E.ab = E.ab || {}; E.ab[_k] = true; E.carpetas.push({ k:_k, n:'', items:[{ k:isbLlave('i'), n:'', tipo:'fotos', min:1, desc:true }] }); repinta(); };
@@ -900,13 +971,16 @@ function iswEdAtar(c){
   });
   Array.prototype.forEach.call(c.querySelectorAll('.isw-it[data-ii]'), function(d){
     var ci = +d.getAttribute('data-ci'), ii = +d.getAttribute('data-ii'), L = E.carpetas[ci].items;
-    var tp = d.querySelector('[data-f="tipo"]'); if(tp) tp.onchange = function(){
-      iswEdLeer(); var it = L[ii]; it.tipo = tp.value;
-      delete it.fuente; delete it.dato; delete it.nom; delete it.formatos; delete it.plantilla; delete it.desc; delete it.papel;
-      if(it.tipo === 'app'){ it.fuente = 'ats'; it.papel = true; it.min = 1; } else if(it.tipo === 'dato'){ it.dato = 'numero'; delete it.min; } else if(it.tipo === 'fotos'){ it.desc = true; it.min = it.min == null ? 1 : it.min; }
-      repinta();
-    };
-    ['fuente', 'dato'].forEach(function(f){ var s = d.querySelector('[data-f="' + f + '"]'); if(s) s.onchange = repinta; });
+    var pon = function(it, tipo, fte){   /* al cambiar qué es, se va lo que ya no le toca y se queda el nombre y el mínimo */
+      ['fuente', 'dato', 'formatos', 'plantilla', 'desc', 'papel'].forEach(function(k){ delete it[k]; }); if(tipo === 'app' || tipo === 'dato') delete it.nom; it.tipo = tipo;
+      if(tipo === 'app'){ it.fuente = fte; it.papel = true; it.min = /^(programa|herramientas)$/.test(fte) ? 0 : (it.min == null ? 1 : it.min); } else if(tipo === 'dato'){ it.dato = 'numero'; delete it.min; } else { if(tipo === 'fotos') it.desc = true; it.min = it.min == null ? 1 : it.min; } };
+    Array.prototype.forEach.call(d.querySelectorAll('[data-cl]'), function(b){ b.onclick = function(){ iswEdLeer(); var it = L[ii], k = b.getAttribute('data-cl'); if(b.getAttribute('aria-pressed') === 'true') return;
+      var sg = k === 'doc' ? iswSugiere(it.n) : ''; pon(it, k === 'doc' ? (sg ? 'app' : 'archivos') : k, sg); repinta(); }; });
+    var fu = d.querySelector('[data-f="fuente"]'); if(fu) fu.onchange = function(){ var x = fu.value; iswEdLeer(); if(!x) pon(L[ii], 'archivos'); else if(L[ii].tipo !== 'app') pon(L[ii], 'app', x); else L[ii].fuente = x; if(x && !String(L[ii].n || '').trim()) L[ii].n = isbFuenteN(x); repinta(); };
+    var sg2 = d.querySelector('[data-sug]'); if(sg2) sg2.onclick = function(){ iswEdLeer(); pon(L[ii], 'app', sg2.getAttribute('data-sug')); repinta(); };
+    var nn = d.querySelector('[data-f="n"]'); if(nn) nn.onchange = function(){ if(L[ii].tipo === 'archivos' && iswSugiere(nn.value) !== iswSugiere(L[ii].n)) repinta(); };
+    ['desc', 'papel'].forEach(function(f){ var s = d.querySelector('[data-f="' + f + '"]'); if(s) s.onchange = repinta; });
+    var dt = d.querySelector('[data-f="dato"]'); if(dt) dt.onchange = repinta;
     var cn = d.querySelector('[data-f="connom"]'); if(cn) cn.onchange = function(){ iswEdLeer(); L[ii].nom = cn.checked ? { p:'', r:true, a:true, m:true, d:false, s:'_' } : null; if(!L[ii].nom) delete L[ii].nom; repinta(); };
     Array.prototype.forEach.call(d.querySelectorAll('[data-n]'), function(x){ x.onchange = repinta; });
     Array.prototype.forEach.call(d.querySelectorAll('[data-im]'), function(b){ b.onclick = function(){ iswEdLeer(); var k = ii + (+b.getAttribute('data-im')); if(k < 0 || k >= L.length) return; var x = L.splice(ii, 1)[0]; L.splice(k, 0, x); repinta(); }; });
@@ -932,7 +1006,7 @@ function iswEdAtar(c){
 function iswPrevia(E){
   var T = E.carpetas || [], n = T.reduce(function(a, cp){ return a + (cp.items || []).length; }, 0), ap = T.reduce(function(a, cp){ return a + (cp.items || []).filter(function(it){ return it.tipo === 'app'; }).length; }, 0);
   abrirHoja('Cómo lo verá la subcontrata', (E.nombre || 'Tu informe') + ' · ' + (ISB_CADA[E.cada] || ''), '<p style="margin-top:0"><b>' + n + (n === 1 ? ' pedido' : ' pedidos') + '</b> en ' + T.length + (T.length === 1 ? ' carpeta' : ' carpetas') + '. ' + (ap ? '<b>' + ap + '</b> ' + (ap === 1 ? 'entra solo' : 'entran solos') + ' de lo que ya registra en OBRASST; lo demás lo sube.' : 'Todo lo sube la subcontrata.') + '</p>' +
-    T.map(function(cp){ return '<div class="isw-pv"><b>📁 ' + esc(cp.n || 'Sin nombre') + '</b><ul>' + (cp.items || []).map(function(it){ return '<li>' + esc(it.n || 'Sin nombre') + ' <small>' + esc(isbItemTx(it)) + (it.tipo === 'app' ? ' · entra solo' : '') + '</small>' + (it.ayuda ? '<small class="ay">' + esc(it.ayuda) + '</small>' : '') + '</li>'; }).join('') + '</ul></div>'; }).join(''));
+    T.map(function(cp){ return '<div class="isw-pv"><b>📁 ' + esc(cp.n || 'Sin nombre') + '</b><ul>' + (cp.items || []).map(function(it){ return '<li>' + esc(it.n || 'Sin nombre') + ' <small>' + esc(isbItemTx(it)) + '' + '</small>' + (it.ayuda ? '<small class="ay">' + esc(it.ayuda) + '</small>' : '') + '</li>'; }).join('') + '</ul></div>'; }).join(''));
 }
 function iswEstructura(E){
   return { carpetas:E.carpetas.map(function(cp){
@@ -943,7 +1017,7 @@ function iswEstructura(E){
       if(it.tipo === 'app'){ o.fuente = it.fuente; o.papel = it.papel !== false; }
       if(it.tipo === 'dato') o.dato = it.dato || 'numero';
       if(it.tipo === 'archivos'){ if(it.formatos && it.formatos.length) o.formatos = it.formatos; if(it.plantilla) o.plantilla = it.plantilla; }
-      if((it.tipo === 'fotos' || it.tipo === 'archivos') && it.nom) o.nom = it.nom;
+      if((it.tipo === 'fotos' || it.tipo === 'archivos') && it.nom) o.nom = { p:String(it.nom.p || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 12), r:!!it.nom.r, a:!!it.nom.a, m:!!it.nom.m, d:!!it.nom.d, s:it.nom.s === '_' ? '_' : '-' };
       if(it.ayuda) o.ayuda = String(it.ayuda).trim();
       if(it.corta === false && E.cada === 'mes') o.corta = false;
       return o;
@@ -963,16 +1037,28 @@ function iswGuardar(publicar){
     var _v = Array.prototype.filter.call(ISW.caja.querySelectorAll('.isw-carp input[data-cf="n"], .isw-carp input[data-f="n"]'), function(x){ return !x.value.trim() && x.offsetParent; })[0]; if(_v) _v.focus();
     return;
   }
-  var p = { emp:iswEmp(), nombre:E.nombre.trim(), cada:E.cada, modo:E.modo, cierre:E.cierre || 0, suma:E.suma !== false, recuerda:E.recuerda !== false, para:E.para, enlaces:E.enlaces, estructura:iswEstructura(E) };
+  if(E.cada !== 'una' && E.vig === 'fecha' && !E.vence){ iswMsg('isw-msg', ISB_MOTIVO.vence, true); return; }
+  var p = { emp:iswEmp(), nombre:E.nombre.trim(), cada:E.cada, modo:E.modo, cierre:E.cierre || 0, antes:E.antes || 0, vence:E.vence || null, suma:E.suma !== false, recuerda:E.recuerda !== false, para:E.para, enlaces:E.enlaces, estructura:iswEstructura(E) };
   if(E.id) p.id = E.id;
   if(E.cada === 'una') p.limite = E.limite;
+  /* ya publicado y cambió lo que se pide: se enseña qué verán las subcontratas, y se les avisa si se quiere */
+  var X = E.estado === 'publicado' && E.orig ? iswCambios(E.orig, E.carpetas) : null;
+  if(X && X.mas.length + X.menos.length + X.cam.length){
+    abrirHoja('Esto verán tus subcontratas', 'Solo cambia lo que tocaste; lo demás sigue igual y lo ya subido no se pierde.', iswCambiosHtml(X) + '<label class="chk" style="display:flex;gap:8px;align-items:center;margin:14px 0 0"><input type="checkbox" id="isw-avisa" checked style="width:17px;height:17px"> Avisarles ahora en su celular y en la web</label>',
+      '<button type="button" class="bt sec" id="isw-cam-no">Seguir editando</button><button type="button" class="bt" id="isw-cam-si">Guardar los cambios</button>');
+    $('isw-cam-no').onclick = cerrarHoja; $('isw-cam-si').onclick = function(){ p.avisa = !!($('isw-avisa') || {}).checked; cerrarHoja(); iswGuardarYa(E, p, publicar); };
+    return;
+  }
+  iswGuardarYa(E, p, publicar);
+}
+function iswGuardarYa(E, p, publicar){
   var b = $('isw-pub'); if(b) b.disabled = true;
   iswMsg('isw-msg', 'Guardando…');
-  sbRpc('sst_inf_guardar', { p:p }).then(function(j){
+  sbRpc('sst_inf_guardar2', { p:p }).then(function(j){
     if(!j || !j.ok){ if(b) b.disabled = false; iswMsg('isw-msg', iswMotivo(j), true); return; }
     E.id = j.inf.id; E.version = j.inf.version; E.cambio = false;
     if(!publicar || j.inf.estado === 'publicado'){
-      toast(j.inf.estado === 'publicado' ? 'Cambios guardados: les llegan a las entregas abiertas' : 'Borrador guardado');
+      toast(j.inf.estado === 'publicado' ? 'Cambios guardados' + (j.avisadas ? ': ya les avisamos' : ': les llegan a las entregas abiertas') : 'Borrador guardado');
       ISW.ed = null; ISW.hist = []; ISW.pant = 'lista'; iswRender(); return;
     }
     return sbRpc('sst_inf_publicar', { p:{ id:j.inf.id } }).then(function(k){
@@ -1107,7 +1193,7 @@ function iswPintarEnt(c, e){
     '<p class="sub" style="margin:4px 0 0">' + esc(e.abajo_nombre || '') + (e.ruc ? ' · RUC ' + esc(e.ruc) : '') + ' · para ' + esc(e.arriba_nombre || 'la principal') + '</p>' +
     '<p style="margin:8px 0 0">' + iswEst(e.estado) + (e.tarde ? ' ' + iswPill('Fuera de plazo', 'ojo') : '') + (e.solo ? ' ' + iswPill('Se presentó sola al cierre', 'gris') : '') +
     (e.dias ? ' ' + iswPill('Estancia corta: ' + e.dias + (e.dias === 1 ? ' día' : ' días'), 'azul') : '') +
-    ' <span class="isw-sub" style="display:inline">' + (e.vencido && (e.estado === 'abierta' || e.estado === 'observada') ? 'Venció el ' : 'Cierra el ') + esc(isbFecha(e.cierre)) + '</span></p></div>' +
+    ' <span class="isw-sub" style="display:inline">' + (e.vencido && (e.estado === 'abierta' || e.estado === 'observada') ? 'Venció el ' : 'Cierra el ') + esc(isbFecha(e.cierre)) + (e.corte ? ' · trae lo hecho del ' + esc(isbFecha(e.corte[0]).slice(0, 5)) + ' al ' + esc(isbFecha(e.corte[1]).slice(0, 5)) : '') + '</span></p></div>' +
     '<div><span class="isw-big">' + esc(isbPct(cu.total)) + '</span><span class="isw-sub">' + ((cu.faltan || 0) ? cu.faltan + (cu.faltan === 1 ? ' pedido por completar' : ' pedidos por completar') : 'todo completo') + '</span></div>' +
     '<div class="isw-ent-acc">' + (e.puede ? '<button type="button" class="bt" id="isw-presentar">' + (e.estado === 'observada' ? 'Presentar lo corregido' : 'Presentar') + '</button>' : '') +
     (e.revisa ? '<button type="button" class="bt" id="isw-aprobar">Todo conforme (aprobar)</button>' : '') +
@@ -1121,6 +1207,7 @@ function iswPintarEnt(c, e){
     '<button type="button" class="bt sec chico" id="isw-dias-g">Guardar los días</button>' + (e.dias ? '<button type="button" class="bt sec chico" id="isw-dias-x">Fue el mes entero</button>' : '') +
     '</div><p class="isw-ayuda">En una estancia corta se pide lo que la principal marcó para eso, con los mínimos en proporción a sus días.</p></div>';
   h += '<div class="isw-cuerpo" style="padding-top:0">' + iswPasoHtml(e) + '<span class="msg" id="isw-emsg" role="status"></span></div></div>';
+  if(e.cambios && e.lado === 'abajo') h += '<div class="aviso isw-camb" style="margin:0 0 14px"><b>' + esc(e.arriba_nombre || 'La principal') + ' actualizó este informe el ' + esc(isbFecha(e.cambios.f).slice(0, 5)) + '.</b> Lo que ya subiste sigue aquí.' + iswCambiosHtml(e.cambios) + '</div>';
   h += iswColaHtml(e) + iswFaltanHtml(e);
   if(e.revisa){ var _cs = ((e.estructura || {}).carpetas || []).filter(function(cp){ return !(e.dias && carp[cp.k] == null); }), _rv = _cs.filter(function(cp){ return ((e.carpetas || {})[cp.k] || {}).e; }).length;
     h += '<div class="aviso" style="margin:0 0 14px"><b>Revisaste ' + _rv + ' de ' + _cs.length + ' carpetas.</b> Marca cada una «Conforme» u «Observar». Si todo está bien, usa «Todo conforme (aprobar)»: queda sellado.' + ((e.cuenta || {}).sin ? '<br>Declara <b>' + e.cuenta.sin + '</b> como «No hubo este periodo»: mira su motivo en la carpeta.' : '') + '</div>'; }
@@ -1161,10 +1248,11 @@ function iswPintarEnt(c, e){
   iswEntAtar(c, e);
 }
 function iswEsImg(a){ return /^image\//.test(a.tipo || '') || /\.(jpe?g|png|webp|gif)$/i.test(a.nombre || ''); }
+function iswNuevoP(e, it){ var x = e.lado === 'abajo' && e.cambios; return !x ? '' : ((x.mas || []).some(function(o){ return o.k === it.k; }) ? iswPill('Nuevo', 'azul') : ((x.cam || []).some(function(o){ return o.k === it.k; }) ? iswPill('Cambió', 'ojo') : '')); }
 function iswItemVer(e, cp, it, x, A, bloqueada){
   var abre = e.puede && !bloqueada, auto = (e.auto || {})[it.k], txt = isbItemTx(it);
   if(x.no_va) return '<div class="isw-item" data-item="' + esc(it.k) + '"><div class="isw-item-cab"><b style="color:var(--gris)">' + esc(it.n) + '</b><span class="isw-n">' + iswPill('No va en una estancia corta', 'gris') + '</span></div></div>';
-  var h = '<div class="isw-item" data-item="' + esc(it.k) + '"><div class="isw-item-cab"><b>' + esc(it.n) + '</b><span class="isw-sub" style="display:inline">' + esc(txt) + '</span>' +
+  var h = '<div class="isw-item" data-item="' + esc(it.k) + '"><div class="isw-item-cab"><b>' + esc(it.n) + '</b>' + iswNuevoP(e, it) + '<span class="isw-sub"style="display:inline">' + esc(txt) + '</span>' +
     '<span class="isw-n">' + (it.tipo === 'dato' ? '' : (x.n || 0) + (x.req ? ' de ' + x.req : '')) + ' ' + iswBarra(x.pct) + '</span></div>' + (it.ayuda ? '<p class="isw-ayuda">' + esc(it.ayuda) + '</p>' : '') + (iswPapel(e, it) ? '<p class="isw-ayuda">📄 <b>En esta obra va en papel:</b> ' + (abre ? 'súbelo escaneado.' : 'se sube escaneado.') + '</p>' : '');
   if(it.tipo === 'app' && it.fuente === 'programa'){
     var LP = (auto && auto.l) || [];
@@ -1186,7 +1274,7 @@ function iswItemVer(e, cp, it, x, A, bloqueada){
       : '<p class="isw-ayuda">Todavía no tiene sus objetivos y metas del año en OBRASST: los arma en «Objetivos y metas», o sube su documento.</p>';
   } else if(it.tipo === 'app'){
     var L = (auto && auto.l) || [];
-    h += '<p class="isw-ayuda">Entró solo de la app: <b>' + ((auto && auto.n) || 0) + '</b>' + (auto && auto.de != null ? ' de ' + auto.de + ' equipos' : '') + '</p>';
+    h += '<p class="isw-ayuda">Ya entró solo desde OBRASST: <b>' + ((auto && auto.n) || 0) + '</b>' + (auto && auto.de != null ? ' de ' + auto.de + ' equipos' : '') + (abre && it.papel !== false && !iswPapel(e, it) ? '. ¿Llevas algo en papel? Súbelo escaneado (PDF o foto) y cuenta igual.' : '') + '</p>';
     if(L.length) h += '<ul class="isw-auto">' + L.slice(0, 8).map(function(r){ return '<li>' + esc(isbFecha(r.f)) + ' · ' + esc(r.t || '') + (r.g != null ? ' <small>· ' + r.g + (r.g === 1 ? ' persona' : ' personas') + '</small>' : '') +
       (r.p ? ' <small>· en papel</small>' : '') + (r.u ? ' <a href="' + esc(r.u) + '" target="_blank" rel="noopener">ver</a>' : '') + '</li>'; }).join('') + (L.length > 8 ? '<li><small>y ' + (L.length - 8) + ' más</small></li>' : '') + '</ul>';
   }

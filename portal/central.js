@@ -373,10 +373,10 @@ var CEN_V = {
   uso:      { id:'cen-uso', ic:'↗', n:'Uso del mes', s:'La gente de cada día de la obra: se cobra el día de más gente' },
   estandar: { id:'cen-estandar', ic:'⚙', n:'El estándar de la obra', s:'Plazos por riesgo, escalamiento y la capacitación que exige cada puesto' },
   /* 28/10/2026 · el cumplimiento: las mismas pantallas de la cuenta de verdad (portal/cumple.js), con los datos de esta obra (cenCumRpc) */
-  cumemp:   { id:'cum-emp', ic:'✅', n:'Comparativo de contratistas', tab:'Comparativo de contratistas', s:'Cada empresa de tu obra, lado a lado: lo que cumple hoy de sus propios registros (capacitación, EMO, inducción, ATS, charla, PETAR, papeletas y observaciones) y su nota' },
+  cumemp:   { id:'cum-emp', ic:'✅', n:'Comparativo de contratistas', tab:'Comparativo de contratistas', s:'Cada empresa de tu obra, lado a lado, con su nota. Sale de sus propios registros, y tú eliges qué se mide' },
   cummatriz:{ id:'cum-matriz', ic:'▦', n:'Matriz de capacitación', s:'Cada trabajador, tema por tema: lo que pide su puesto, lo que tiene al día, lo que vence y lo que falta' },
   digital:  { id:'cad-digital', ic:'📲', n:'Digital o papel', tab:'Digital o papel', s:'Qué se lleva en la app y qué va en papel en la obra, para tu empresa y tus subcontratas' },
-  cumsup:   { id:'cum-sup', ic:'🦺', n:'Supervisores de contratistas', tab:'Supervisores', s:'El historial de cada supervisor SST de tus contratistas y subcontratas: cuánto duró, sus frentes, sus observaciones y su evaluación. Solo el jefe de SST' },
+  cumsup:   { id:'cum-sup', ic:'🦺', n:'Supervisores de contratistas', tab:'Supervisores', s:'Quiénes son, cómo van y su evaluación: la hace tu equipo de SST en un par de minutos; el jefe y el gerente ven a todos, con su historial' },
   cumfis:   { id:'cum-fis', ic:'⚖', n:'Lista para SUNAFIL', tab:'Lista para SUNAFIL', s:'El % de cada empresa para una fiscalización y lo que le falta, punto por punto: documentos, registros y su gente' },
   cumconsol:{ id:'cum-consol', ic:'📈', n:'Informe consolidado', s:'Todas las empresas juntas, mes a mes: la tendencia, cada empresa, el IF y el IG, y su PDF' },
   cumqr:    { id:'cum-qr', ic:'🪪', n:'Verificar a un trabajador', s:'Por el QR de su casco o de su carné, o por su documento: su EMO, su SCTR, su capacitación, el alto riesgo, la charla y el ATS de hoy y sus papeletas' },
@@ -1590,7 +1590,7 @@ function _cenCumConsol(p){
 /* las funciones del servidor, aquí (cumple.js las pide con cumRpc) */
 function cenCumRpc(fn, p){
   /* 01/12/2026 · la lista para SUNAFIL del ejemplo la contesta portal/demo-obra.js */
-  if(/^sst_cad_(fiscaliza|supervisores)/.test(fn) && window.OBRASST_DEMO && window.OBRASST_DEMO.rpc) return window.OBRASST_DEMO.rpc(fn, p);
+  if(/^sst_cad_(fiscaliza|supervisores|sup_)/.test(fn) && window.OBRASST_DEMO && window.OBRASST_DEMO.rpc) return window.OBRASST_DEMO.rpc(fn, p);
   var d = CEN.d, C = cenCum(); d.ahora = Date.now(); p = p || {};
   var hora = new Date(d.ahora), dos = function(n){ return (n < 10 ? '0' : '') + n; };
   if(fn === 'sst_cad_cumple'){
@@ -1627,6 +1627,19 @@ function cenCumRpc(fn, p){
     return { ok:true, lista:V.slice().sort(function(a, b){ return Date.parse(b.cuando) - Date.parse(a.cuando); }) };
   }
   if(fn === 'sst_cad_matriz') return _cenCumMatriz(p.enlace || null);
+  if(fn === 'sst_cad_matriz_prog'){ /* 28/12/2026 · el programa de capacitación de cada empresa del ejemplo */
+    var an = +C.hoy.slice(0, 4), mh = +C.hoy.slice(5, 7), M12 = function(L){ var o = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; L.forEach(function(x){ o[((x - 1) % 12 + 12) % 12] = 1; }); return o; };
+    var PRG = [['Inducción de seguridad y salud en el trabajo', 'Personal nuevo', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]], ['Uso y cuidado del EPP', 'Todo el personal', [Math.max(1, mh - 2)]], ['Respuesta ante emergencias', 'Todo el personal', [Math.max(1, mh - 1)]], ['Primeros auxilios y uso de extintores', 'Brigadistas', [Math.max(1, mh - 1)]],
+      ['Trabajos en altura y uso del arnés', 'Encofrador, Andamiero, Operario', [mh]], ['Izaje de cargas y señalización', 'Rigger, Operador de grúa', [Math.min(12, mh + 1)]], ['Funciones del comité y subcomité', 'Subcomité de SST', [mh]], ['Liderazgo en seguridad', 'Supervisores y jefes, Capataces y maestros', [Math.max(1, mh - 1)]]].map(function(x){ return { n:x[0], a:x[1], m:M12(x[2]) }; });
+    var VE = CEN_EMPRESAS.map(function(e, n){ return { e:e, enl:e.principal ? 'propia' : 'L-' + e.id, n:n, sin:e.id === 'chavin' }; });
+    if(p.lista) return { ok:true, anio:an, empresas:VE.map(function(v){ return { enlace:v.enl, nombre:v.e.nombre, detalle:true, filas:v.sin ? 0 : PRG.length, archivo:v.sin }; }) };
+    var ve = VE.filter(function(v){ return v.enl === String(p.enlace || 'propia'); })[0]; if(!ve) return { ok:false, motivo:'enlace' };
+    var GP = d.personal.filter(function(x){ return x.emp === ve.e.id; }), cons = [];
+    var gente = GP.map(function(x, i){ var az = _cenAzar(_cenSemilla('mzp' + x.id)), gr = []; if(i % 12 === 3) gr.push('brigada'); if(i % 25 === 7) gr.push('subcomite');
+      if(x.caps.ind && x.caps.ind.ok === false) az(); PRG.slice(1).forEach(function(t, q){ if(az() < 0.9 - ve.n * 0.04) cons.push({ p:'t-' + x.id, t:t.n, f:an + '-' + dos(Math.min(mh, t.m.indexOf(1) + 1)) + '-' + dos(1 + Math.floor(az() * Math.min(26, +C.hoy.slice(8, 10)))), ok:az() > 0.03 }); });
+      return { id:'t-' + x.id, nombre:x.nombre, doc:_cenTapa(x.dni), puesto:x.puesto, ing:i % 9 === 4 ? _cenDia(C.hoy, -20) : (an - 1) + '-05-10', ind:x.caps.ind && x.caps.ind.ok ? x.caps.ind.f : null, gr:gr }; });
+    return { ok:true, hoy:C.hoy, empresa:ve.e.nombre, anio:an, prog:ve.sin ? null : PRG, gente:gente, cons:cons, archivo:ve.sin };
+  }
   if(fn === 'sst_cad_matriz_poner'){
     if(!/^(jefe|gerente|corp)$/.test(CEN.rol)) return { ok:false, motivo:'rango' };
     var limpia = function(L2){ return (Array.isArray(L2) ? L2 : []).map(function(t){ return String(t || '').replace(/\s+/g, ' ').trim(); }).filter(function(t, i, l){ return t.length >= 3 && t.length <= 80 && l.indexOf(t) === i; }).slice(0, 20); };
@@ -1657,8 +1670,8 @@ function cenCumPintar(cual, caja){
    Lo que en la cuenta de verdad hacen «Informes de las subcontratas» y «Estándares y boletines» (portal/informe-sub.js): la
    principal arma las carpetas del informe y se lo publica a sus subcontratas, ve el avance de cada una y lo revisa; publica
    sus estándares (cada subcontrata confirma y los difunde a su gente con su firma) y sus boletines. Aquí, para mirar. */
-var CEN_INF_CARPETAS = [['Charlas y capacitaciones', 'De la app'], ['ATS del mes', 'De la app'], ['Entregas de EPP', 'De la app'], ['Inspecciones de obra', 'De la app'],
-  ['Horas hombre trabajadas', 'Un dato'], ['Panel fotográfico', 'Fotos · mínimo 10'], ['Lo programado del mes', 'De la app']];
+var CEN_INF_CARPETAS = [['Charlas y capacitaciones', 'Registro de OBRASST'], ['ATS del mes', 'Registro de OBRASST'], ['Entregas de EPP', 'Registro de OBRASST'], ['Inspecciones de obra', 'Registro de OBRASST'],
+  ['Horas hombre trabajadas', 'Un dato'], ['Panel fotográfico', 'Fotos · mínimo 10'], ['Lo programado del mes', 'Registro de OBRASST']];
 var CEN_INF_AVANCE = { rimac:[7, 'presentada'], sur:[6, 'abierta'], pacif:[7, 'aprobada'], chavin:[4, 'observada'] };
 var CEN_ESTS = [
   { t:'Estándar de trabajos en altura', tipo:'estandar', hace:9, acuse:{ rimac:1, sur:1, pacif:1, chavin:0 }, dif:{ rimac:[118, 140], sur:[60, 95], pacif:[71, 90], chavin:[0, 65] } },

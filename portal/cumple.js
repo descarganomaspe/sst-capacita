@@ -27,6 +27,7 @@ var CUM_MOTIVO = {
   rango:'Eso lo pone el jefe o el gerente de tu equipo.',
   solo_cifras:'Esta empresa comparte contigo solo sus cifras: su gente no se abre. Sus números sí cuentan en el cumplimiento por empresa y en el informe consolidado.',
   muy_seguido:'Demasiadas consultas seguidas; espera unos minutos.',
+  solo_jefe:'Eso lo hace el jefe o el gerente de tu equipo.', foto:'La foto no subió bien: vuelve a intentarlo.', pocas:'Responde al menos 3 preguntas.',
   solo_jefe_sst:'El historial y la evaluación de los supervisores solo los ve el jefe de SST de la obra.'
 };
 var CUM_MOTIVO_TIT = { solo_jefe_sst:'Solo lo ve el jefe de SST de la obra', solo_cifras:'Comparte solo sus cifras', muy_seguido:'Espera unos minutos' };
@@ -153,28 +154,109 @@ window.addEventListener('popstate', function(ev){
 function cumEmp(caja){
   if(CUM.emp.trab){ cumTrab(caja, CUM.emp.trab); return; }
   _cumTitulo();
-  _cumAcc('<button type="button" class="bt sec" id="cum-e-qr">Verificar a un trabajador</button><button type="button" class="bt sec" id="cum-e-xls" disabled>Excel</button>');
+  _cumAcc((cumManda() ? '<button type="button" class="bt sec" id="cum-e-col" disabled>⚙ Qué mide esta tabla</button>' : '') + '<button type="button" class="bt sec" id="cum-e-qr">Verificar a un trabajador</button><button type="button" class="bt sec" id="cum-e-xls" disabled>Excel</button>');
   $('cum-e-qr').onclick = function(){ navegar('cum-qr'); };
-  cumPedir('emp', caja, 'sst_cad_cumple', { emp:YO.obra.id }, function(j){ CUM.ult.emp = j; cumEmpPintar(caja, j); });
+  cumPedir('emp', caja, 'sst_cad_cumple', { emp:YO.obra.id }, function(j){ if(_cumDemo()) _cumDemoNotas(j); CUM.ult.emp = j; cumEmpPintar(caja, j);
+    /* la lista SUNAFIL se pide aparte y solo si se eligió: es otra consulta */
+    if(_cumCols(j).hay('fis')) cumRpc('sst_cad_fiscaliza', { emp:YO.obra.id }).then(function(f){ var M = {}; ((f && f.empresas) || []).forEach(function(e){ M[String(e.emp)] = M[_cumNorm(e.nombre)] = e; }); CUM.fisPor = M; if(CUM.ult.emp === j && CUM.cual === 'emp' && !CUM.emp.trab && caja.isConnected) cumEmpPintar(caja, j); }, function(){}); });
 }
-var CUM_EMP_COLS = [
-  ['nombre', 'Empresa'], ['nota', 'Nota'], ['gente', 'Gente'], ['cap', 'Capacitación vigente'], ['emo', 'EMO vigente'], ['ind', 'Inducción'],
-  ['ats', 'ATS de hoy'], ['charla', 'Charla de hoy'], ['petar', 'PETAR de hoy'], ['amon', 'Papeletas 30 días'], ['obs', 'Observa\u00ADciones'], ['a_tiempo', 'A tiempo']
+/* 28/12/2026 · Marcelo: «ya puse que el ATS digital no aplicaba, pero en la tabla me colocas ATS de hoy… el supervisor no me va a subir 20 al día…
+   creo que puede ser editable dependiendo de los gustos y necesidades de la jefa o gerente… y colocarle más opciones de acuerdo a lo que aplica».
+   Cada columna dice qué mide, de dónde sale (pk: su llave en «Digital o papel») y si cuenta en la nota (nk: su llave en la nota; w: su peso).
+   Lo que en toda la obra va en papel no sale. Lo elige un jefe o un gerente (sst_cad_cfg_poner, «cum_cols») y lo ven todos los de su equipo. */
+var CUM_COLS = [
+  { k:'nota', g:'Resumen', n:'Nota', d:'De 0 a 100, con lo que elijas abajo.', def:1 },
+  { k:'gente', g:'Resumen', n:'Gente', d:'Trabajadores activos en sus registros.', def:1 },
+  { k:'cap', g:'Su gente', n:'Capacitación vigente', d:'Con una capacitación aprobada en los últimos 12 meses.', def:1, nk:'cap', pt:'capacitacion', w:20 },
+  { k:'ind', g:'Su gente', n:'Inducción', d:'Con su inducción hecha.', def:1, pk:'induccion', nk:'induccion', pt:'induccion', w:10 },
+  { k:'emo', g:'Su gente', n:'EMO vigente', d:'Con su examen médico ocupacional al día.', pk:'emo', nk:'emo', pt:'emo', w:15 },
+  { k:'sctr', g:'Su gente', n:'SCTR vigente', d:'Con su SCTR al día.', pk:'sctr' },
+  { k:'charla', g:'Trabajo diario', n:'Registro de asistencia de hoy', d:'Cuántos firmaron hoy la charla de inicio de jornada (en la app o escaneada).', def:1, pk:'charlas', nk:'charlas', pt:'charla', w:10 },
+  { k:'ats', g:'Trabajo diario', n:'ATS de hoy', d:'Solo si llevan el ATS en la app: en papel se queda en el frente y no se sube a diario.', pk:'ats', nk:'ats', pt:'ats', w:15 },
+  { k:'petar', g:'Trabajo diario', n:'PETAR de hoy', d:'Solo si llevan el PETAR en la app.', pk:'petar' },
+  { k:'insp', g:'Control en obra', n:'Inspecciones del mes', d:'Las que registraron este mes.', def:1, pk:'inspecciones' },
+  { k:'obs', g:'Control en obra', n:'Observaciones', d:'Abiertas y vencidas, de las que les dejaste.', def:1 },
+  { k:'a_tiempo', g:'Control en obra', n:'Levantadas a tiempo', d:'De las observaciones de los últimos 30 días. En la nota también resta tener una de riesgo alto vencida.', def:1, nk:'a_tiempo', pt:'a_tiempo', w:30 },
+  { k:'rep', g:'Control en obra', n:'Reportes abiertos', d:'Actos y condiciones que todavía no cierran.', pk:'reportes' },
+  { k:'amon', g:'Control en obra', n:'Papeletas', d:'En los últimos 30 días.', def:1, pk:'papeletas' },
+  { k:'acc', g:'Control en obra', n:'Accidentes del año', d:'Incapacitantes y mortales.' },
+  { k:'fis', g:'Documentos', n:'Lista SUNAFIL', d:'Qué parte de sus documentos y registros está en orden.' },
+  { k:'ult', g:'Documentos', n:'Último registro', d:'Cuándo registró algo por última vez.' }
 ];
+function _cumDemo(){ return !!((YO && YO.central) || window.OBRASST_DEMO); }
+/* las columnas que se ven: las elegidas (o las recomendadas), menos lo que en toda la obra va en papel */
+function _cumCols(j){
+  var c = (j && j.cfg && Array.isArray(j.cfg.cols) && j.cfg.cols.length) ? j.cfg.cols : null, E = (j && j.empresas) || [];
+  var pap = function(o){ return !!o.pk && E.length > 0 && E.every(function(x){ return Array.isArray(x.no_aplica) && x.no_aplica.indexOf(o.pk) > -1; }); };
+  var q = CUM_COLS.filter(function(o){ return c ? c.indexOf(o.k) > -1 : o.def; });
+  return { ver:q.filter(function(o){ return !pap(o); }), papel:q.filter(pap), pap:pap, hay:function(k){ return this.ver.some(function(o){ return o.k === k; }); } };
+}
+function _cumComo(V){
+  var P = V.ver.filter(function(o){ return o.w; }), t = P.reduce(function(a, o){ return a + o.w; }, 0);
+  if(!V.hay('nota')) return '';
+  return P.length ? 'La nota, de 0 a 100: ' + P.map(function(o){ return o.n.toLowerCase().replace(/\bemo\b/, 'EMO').replace(/\bats\b/, 'ATS') + ' ' + Math.round(100 * o.w / t) + ' %'; }).join(', ') + '. Lo que una empresa no registra o lleva en papel no cuenta.' : 'La nota necesita al menos una columna que se mida: capacitación, inducción, asistencia u observaciones.';
+}
+/* el servidor ya manda la nota con lo elegido; en las obras de ejemplo se saca aquí */
+function _cumDemoNotas(j){
+  j.cfg = CUM.demoCfg || null; var V = _cumCols(j);
+  (j.empresas || []).forEach(function(x){ var p = 0, w = 0; V.ver.forEach(function(o){ if(!o.w || !x.partes) return; var L = o.k === 'a_tiempo' ? [['a_tiempo', 20], ['sin_alto_vencido', 10]] : [[o.pt, o.w]]; L.forEach(function(z){ if(x.partes[z[0]] != null){ p += z[1] * x.partes[z[0]]; w += z[1]; } }); }); x.nota = w ? Math.round(p / w) : null; });
+  j.empresas.sort(function(a, b){ return (a.nota == null ? 999 : a.nota) - (b.nota == null ? 999 : b.nota); });
+}
+function _cumFisDe(x){ var F = (CUM.fisPor || {}); return F[String(x.emp)] || F[_cumNorm(x.nombre)]; }
 function _cumEmpVal(x, k){
   switch(k){
     case 'nombre': return _cumNom(x.nombre).toLowerCase();
     case 'nota': return x.nota == null ? -1 : x.nota;
     case 'gente': return +x.gente || 0;
-    case 'cap': return _cumP(x.cap); case 'emo': return _cumP(x.emo); case 'ind': return _cumP(x.ind);
+    case 'cap': return _cumP(x.cap); case 'emo': return _cumP(x.emo); case 'ind': return _cumP(x.ind); case 'sctr': return _cumP(x.sctr);
     case 'ats': return x.ats && x.gente ? Math.round(100 * (x.ats.firmaron || 0) / x.gente) : null;
     case 'charla': return x.charla && x.gente ? Math.round(100 * (x.charla.asist || 0) / x.gente) : null;
     case 'petar': return x.petar ? +x.petar.hoy || 0 : null;
     case 'amon': return x.amon ? +x.amon.d30 || 0 : null;
+    case 'insp': return x.insp_mes == null ? null : +x.insp_mes; case 'acc': return x.acc_anio == null ? null : +x.acc_anio; case 'rep': return x.rep_ab == null ? null : +x.rep_ab;
+    case 'fis': var f = _cumFisDe(x); return f ? f.pct : null; case 'ult': return x.ult ? Date.parse(x.ult) : null;
     case 'obs': return x.obs ? (+x.obs.ven || 0) * 1000 + (+x.obs.ab || 0) : null;
     case 'a_tiempo': return x.obs && x.obs.lev ? Math.round(100 * (x.obs.a_tiempo || 0) / x.obs.lev) : null;
   }
   return null;
+}
+/* una celda de la tabla */
+function _cumEmpCel(o, x, habil){
+  var k = o.k, v = _cumEmpVal(x, k), b = x.obs, nd = '<span class="cum-gris">—</span>', pp = o.pk ? _cumPapel(x, o.pk) : '';
+  if(k === 'nota') return _cumBarra(x.nota); if(k === 'gente') return _cumN(x.gente); if(pp) return pp;
+  if(k === 'cap') return _cumCelda(v, x.cap ? x.cap.ok + '/' + x.cap.tot : '');
+  if(k === 'emo') return x.emo ? _cumCelda(v, (x.emo.ven ? x.emo.ven + ' venc.' : '') + (x.emo.sin ? (x.emo.ven ? ' · ' : '') + x.emo.sin + ' sin EMO' : '') || (x.emo.ok + '/' + x.emo.tot)) : _cumSin();
+  if(k === 'ind' || k === 'sctr') return x[k] ? _cumCelda(v, x[k].ok + '/' + x[k].tot) : _cumSin();
+  if(k === 'ats') return x.ats ? _cumCelda(v, x.ats.hoy + ' ATS', habil ? _cumCl(v) : 'gris') : _cumSin();
+  if(k === 'charla') return x.charla ? _cumCelda(v, x.charla.asist + ' firmaron', habil ? _cumCl(v) : 'gris') : _cumSin();
+  if(k === 'petar') return x.petar ? '<b>' + (x.petar.hoy || 0) + '</b>' + (x.petar.hoy ? '<small class="cum-sub">' + _cumPl(x.petar.ok, 'autorizado', 'autorizados') + '</small>' : '') : _cumSin();
+  if(k === 'amon') return x.amon ? '<b class="' + (v >= 3 ? 'cum-mal' : (v ? 'cum-ojo' : '')) + '">' + v + '</b>' : _cumSin();
+  if(k === 'insp') return v == null ? _cumSin() : '<b class="' + (v ? '' : 'cum-ojo') + '">' + v + '</b>';
+  if(k === 'rep') return v == null ? _cumSin() : '<b>' + v + '</b>'; if(k === 'acc') return v == null ? _cumSin() : '<b class="' + (v ? 'cum-mal' : '') + '">' + v + '</b>';
+  if(k === 'obs') return b ? '<b>' + (b.ab || 0) + '</b> ' + ((b.ab || 0) === 1 ? 'abierta' : 'abiertas') + (b.ven ? '<small class="cum-sub cum-mal">' + b.ven + (b.ven === 1 ? ' vencida' : ' vencidas') + '</small>' : '') : nd;
+  if(k === 'a_tiempo') return v == null ? nd : _cumCelda(v, (b.a_tiempo || 0) + '/' + b.lev, _cumCl(v, 85, 70));
+  if(k === 'fis') return CUM.fisPor ? (v == null ? nd : _cumCelda(v, (_cumFisDe(x).ok || 0) + '/' + (_cumFisDe(x).tot || 0))) : '<span class="cum-gris">…</span>';
+  if(k === 'ult') return x.ult ? _cumF(x.ult) : nd;
+  return nd;
+}
+/* «Qué mide esta tabla»: por grupos, cada una con lo que mide; lo que va en papel lo dice y no se deja marcar */
+function cumElegir(j){
+  var V = _cumCols(j), G = []; CUM_COLS.forEach(function(o){ if(G.indexOf(o.g) < 0) G.push(o.g); });
+  abrirHoja('Qué mide esta tabla', 'Marca lo que te sirve. Lo ve igual todo tu equipo; tus contratistas no lo ven.',
+    G.map(function(g){ return '<fieldset class="cum-el"><legend>' + esc(g) + '</legend>' + CUM_COLS.filter(function(o){ return o.g === g; }).map(function(o){
+      var pp = V.pap(o); return '<label' + (pp ? ' class="no"' : '') + '><input type="checkbox" data-col="' + o.k + '"' + (V.ver.concat(V.papel).indexOf(o) > -1 && !pp ? ' checked' : '') + (pp || o.k === 'gente' ? ' disabled' : '') + (o.k === 'gente' ? ' checked' : '') + '><span><b>' + esc(o.n) + '</b>' + (o.w ? ' <small class="cum-cta">cuenta en la nota</small>' : '') +
+        '<small>' + esc(pp ? 'En toda tu obra va en papel: aquí no hay qué medir. Se cambia en «Reglas de la obra».' : o.d) + '</small></span></label>'; }).join('') + '</fieldset>'; }).join('') + '<p class="cum-pie" id="cum-el-n"></p>',
+    '<button type="button" class="bt sec" id="cum-el-def">Lo recomendado</button><button type="button" class="bt" id="cum-el-ok">Guardar</button>');
+  var L = document.querySelectorAll('.cum-el [data-col]'), lee = function(){ return Array.prototype.filter.call(L, function(x){ return x.checked; }).map(function(x){ return x.getAttribute('data-col'); }); };
+  var pinta = function(){ $('cum-el-n').textContent = _cumComo(_cumCols({ cfg:{ cols:lee() }, empresas:j.empresas })) || 'Sin nota: se ven solo las columnas.'; };
+  Array.prototype.forEach.call(L, function(x){ x.onchange = pinta; }); pinta();
+  $('cum-el-def').onclick = function(){ Array.prototype.forEach.call(L, function(x){ if(!x.disabled) x.checked = CUM_COLS.some(function(o){ return o.k === x.getAttribute('data-col') && o.def; }); }); pinta(); };
+  $('cum-el-ok').onclick = function(){
+    var c = lee(), v = { cols:c, sin:CUM_COLS.filter(function(o){ return o.nk && c.indexOf(o.k) < 0; }).map(function(o){ return o.nk; }) }; this.disabled = true;
+    (_cumDemo() ? Promise.resolve((CUM.demoCfg = v, { ok:true })) : cumRpc('sst_cad_cfg_poner', { emp:YO.obra.id, k:'cum_cols', v:v })).then(function(r){
+      if(!r || !r.ok){ toast(cumMotivo(r)); $('cum-el-ok').disabled = false; return; } cerrarHoja(); toast('Listo: la tabla y la nota ya usan eso'); CUM.emp.ord = ''; cumEmp(CUM.caja);
+    }, function(e){ toast(cumMotivo(null, e)); $('cum-el-ok').disabled = false; });
+  };
 }
 function _cumEmpFiltradas(j){
   var f = CUM.emp, q = _cumNorm(f.q);
@@ -196,7 +278,7 @@ function _cumEmpFiltradas(j){
   return L;
 }
 function cumEmpPintar(caja, j){
-  var E = j.empresas || [], cen = cumEsCentral(), f = CUM.emp;
+  var E = j.empresas || [], cen = cumEsCentral(), f = CUM.emp, V = _cumCols(j), bc = $('cum-e-col'); if(bc){ bc.disabled = false; bc.onclick = function(){ cumElegir(j); }; }
   var bt = $('cum-e-xls'); if(bt){ bt.disabled = !E.length; bt.onclick = function(){ cumEmpXls(j); }; }
   if(!E.length){
     caja.innerHTML = cumVacio(cen ? 'Todavía no hay subcontratas en tu obra' : 'Todavía no hay empresas que mirar',
@@ -215,12 +297,13 @@ function cumEmpPintar(caja, j){
   var h = '<div class="rej cum-cifras">' +
     cifra(cen ? 'Empresas de la obra' : 'Empresas', String(S.n), S.bajas ? S.bajas + (S.bajas === 1 ? ' con nota baja' : ' con nota baja') : 'ninguna con nota baja', S.bajas ? 'ojo' : '') +
     cifra('Gente hoy', _cumN(S.gente), 'activos en sus registros', '') +
-    cifra('Capacitación vigente', pCap == null ? '—' : pCap + ' %', S.cap.tot ? _cumN(S.cap.tot - S.cap.ok) + ' sin capacitación vigente' : 'sin dato', pCap == null ? '' : _cumCl(pCap)) +
-    cifra('EMO vigente', pEmo == null ? '—' : pEmo + ' %', S.hayEmo ? _cumPl(S.emo.ven, 'vencido', 'vencidos') + ' · ' + _cumN(S.emo.sin) + ' sin EMO' : 'sin dato', pEmo == null ? '' : _cumCl(pEmo)) +
-    cifra('ATS de hoy', pAts == null ? '—' : pAts + ' %', habil ? _cumN(S.ats.firmaron) + ' firmaron · ' + _cumN(S.ats.hoy) + ' ATS' : 'hoy es domingo: no cuenta', habil && pAts != null ? _cumCl(pAts) : '') +
-    cifra('Charla de hoy', pCh == null ? '—' : pCh + ' %', habil ? _cumN(S.charla.asist) + ' asistieron' : 'hoy es domingo: no cuenta', habil && pCh != null ? _cumCl(pCh) : '') +
-    cifra('Papeletas', String(S.amon), 'en los últimos 30 días', S.amon ? 'ojo' : '') +
-    cifra('Observaciones vencidas', String(S.ven), _cumPl(S.ab, 'abierta', 'abiertas'), S.ven ? 'mal' : '') + '</div>';
+    (!V.hay('cap') ? '' : cifra('Capacitación vigente', pCap == null ? '—' : pCap + ' %', S.cap.tot ? _cumN(S.cap.tot - S.cap.ok) + ' sin capacitación vigente' : 'sin dato', pCap == null ? '' : _cumCl(pCap))) +
+    (!V.hay('emo') ? '' : cifra('EMO vigente', pEmo == null ? '—' : pEmo + ' %', S.hayEmo ? _cumPl(S.emo.ven, 'vencido', 'vencidos') + ' · ' + _cumN(S.emo.sin) + ' sin EMO' : 'sin dato', pEmo == null ? '' : _cumCl(pEmo))) +
+    (!V.hay('ats') ? '' : cifra('ATS de hoy', pAts == null ? '—' : pAts + ' %', habil ? _cumN(S.ats.firmaron) + ' firmaron · ' + _cumN(S.ats.hoy) + ' ATS' : 'hoy es domingo: no cuenta', habil && pAts != null ? _cumCl(pAts) : '')) +
+    (!V.hay('charla') ? '' : cifra('Registro de asistencia de hoy', pCh == null ? '—' : pCh + ' %', habil ? _cumN(S.charla.asist) + ' firmaron la charla' : 'hoy es domingo: no cuenta', habil && pCh != null ? _cumCl(pCh) : '')) +
+    (!V.hay('insp') ? '' : (function(n, c){ return cifra('Inspecciones del mes', _cumN(n), c ? _cumPl(c, 'empresa sin ninguna', 'empresas sin ninguna') : 'todas registraron', c ? 'ojo' : ''); })(L.reduce(function(a, x){ return a + (+x.insp_mes || 0); }, 0), L.filter(function(x){ return !(+x.insp_mes); }).length)) +
+    (!V.hay('amon') ? '' : cifra('Papeletas', String(S.amon), 'en los últimos 30 días', S.amon ? 'ojo' : '')) +
+    (!V.hay('obs') ? '' : cifra('Observaciones vencidas', String(S.ven), _cumPl(S.ab, 'abierta', 'abiertas'), S.ven ? 'mal' : '')) + '</div>';
   h += '<div class="tarj"><div class="tarj-cab"><div><h2>' + esc(cen ? 'Cada empresa de tu obra, hoy' : 'Cada empresa, hoy') + '</h2><p class="sub">' +
     esc('Lo que más preocupa, primero · sale de los registros de cada empresa en OBRASST · toca una para ver a su gente') + '</p></div></div>' +
     '<div class="cum-filtros"><input type="search" id="cum-e-q" placeholder="Buscar empresa o RUC…" aria-label="Buscar empresa" value="' + esc(f.q) + '">' +
@@ -230,29 +313,21 @@ function cumEmpPintar(caja, j){
     '<span class="cum-cuenta">' + (L.length !== E.length ? L.length + ' de ' + E.length + ' empresas' : _cumPl(E.length, 'empresa', 'empresas')) + '</span></div>';
   if(!L.length) h += '<div class="vacio"><b>Ninguna empresa con ese filtro</b>Cambia el filtro o borra lo que buscas.</div>';
   else {
-    h += '<div class="tabla-caja"><table class="cum-t cum-emps cum-fija"><thead><tr>' + CUM_EMP_COLS.map(function(c){
+    h += '<div class="tabla-caja"><table class="cum-t cum-emps cum-fija"><thead><tr>' + [['nombre', 'Empresa']].concat(V.ver.map(function(o){ return [o.k, o.n]; })).map(function(c){
       var on = f.ord === c[0];
       return '<th' + (c[0] === 'nombre' ? '' : ' class="num"') + ' data-cum-ord="' + c[0] + '" aria-sort="' + (on ? (f.asc ? 'ascending' : 'descending') : 'none') + '"><button type="button" class="cum-th">' + esc(c[1]) + (on ? (f.asc ? ' ↑' : ' ↓') : '') + '</button></th>';
     }).join('') + '<th aria-label="Ver su gente"></th></tr></thead><tbody>' + L.map(function(x){
-      var pa = _cumEmpVal(x, 'ats'), pc = _cumEmpVal(x, 'charla'), at = _cumEmpVal(x, 'a_tiempo'), o = x.obs, abreF = x.detalle !== false;
+      var abreF = x.detalle !== false;
       /* la que comparte solo cifras (sst_enlace.ve): su fila cuenta, pero su gente no se abre */
       return '<tr' + (abreF ? ' class="clic" tabindex="0" data-cum-abre="1"' : ' class="cum-e-solo"') + ' data-cum-enl="' + esc(_cumEnlKey(x)) + '"><td><b class="cum-en">' + esc(_cumNom(x.nombre)) + '</b><small class="cum-sub">' + esc([proys.length > 1 ? x.proyecto : '', _cumViaTx(x), x.ruc ? 'RUC ' + x.ruc : ''].filter(Boolean).join(' · ')) + '</small>' +
         (abreF ? '' : '<span class="cum-solo">Comparte solo cifras</span>') + '</td>' +
-        '<td class="num">' + _cumBarra(x.nota) + '</td><td class="num">' + _cumN(x.gente) + '</td>' +
-        '<td class="num">' + _cumCelda(_cumP(x.cap), x.cap ? x.cap.ok + '/' + x.cap.tot : '') + '</td>' +
-        '<td class="num">' + (_cumPapel(x, 'emo') || (x.emo ? _cumCelda(_cumP(x.emo), (x.emo.ven ? x.emo.ven + ' venc.' : '') + (x.emo.sin ? (x.emo.ven ? ' · ' : '') + x.emo.sin + ' sin EMO' : '') || (x.emo.ok + '/' + x.emo.tot)) : _cumSin())) + '</td>' +
-        '<td class="num">' + (_cumPapel(x, 'induccion') || (x.ind ? _cumCelda(_cumP(x.ind), x.ind.ok + '/' + x.ind.tot) : _cumSin())) + '</td>' +
-        '<td class="num">' + (_cumPapel(x, 'ats') || (x.ats ? _cumCelda(pa, x.ats.hoy + ' ATS', habil ? _cumCl(pa) : 'gris') : _cumSin())) + '</td>' +
-        '<td class="num">' + (_cumPapel(x, 'charlas') || (x.charla ? _cumCelda(pc, x.charla.asist + ' asist.', habil ? _cumCl(pc) : 'gris') : _cumSin())) + '</td>' +
-        '<td class="num">' + (_cumPapel(x, 'petar') || (x.petar ? '<b>' + (x.petar.hoy || 0) + '</b>' + (x.petar.hoy ? '<small class="cum-sub">' + _cumPl(x.petar.ok, 'autorizado', 'autorizados') + '</small>' : '') : _cumSin())) + '</td>' +
-        '<td class="num' + (x.amon && x.amon.d30 ? (x.amon.d30 >= 3 ? ' cum-mal' : ' cum-ojo') : '') + '">' + (x.amon ? '<b>' + (x.amon.d30 || 0) + '</b>' : _cumSin()) + '</td>' +
-        '<td class="num">' + (o ? '<b>' + (o.ab || 0) + '</b> ' + ((o.ab || 0) === 1 ? 'abierta' : 'abiertas') + (o.ven ? '<small class="cum-sub cum-mal">' + o.ven + (o.ven === 1 ? ' vencida' : ' vencidas') + '</small>' : '') : '<span class="cum-gris">—</span>') + '</td>' +
-        '<td class="num">' + (at == null ? '<span class="cum-gris">—</span>' : _cumCelda(at, (o.a_tiempo || 0) + '/' + o.lev, _cumCl(at, 85, 70))) + '</td>' +
+        V.ver.map(function(o){ return '<td class="num">' + _cumEmpCel(o, x, habil) + '</td>'; }).join('') +
         (abreF ? '<td class="cum-ir" aria-hidden="true">›</td>' : '<td class="cum-ir" title="Comparte contigo solo sus cifras: su gente no se abre"></td>') + '</tr>';
     }).join('') + '</tbody></table></div>';
   }
-  h += '</div><p class="cum-pie">' + esc(j.como || 'La nota de 0 a 100 sale de lo que cada empresa registra en OBRASST; lo que no tiene datos no cuenta.') + (habil ? '' : ' Hoy es domingo: el ATS y la charla no cuentan en la nota.') + '</p>';
+  h += '</div><p class="cum-pie">' + esc(_cumComo(V)) + (V.papel.length ? ' ' + esc('No sale' + (V.papel.length > 1 ? 'n' : '') + ' porque en tu obra va' + (V.papel.length > 1 ? 'n' : '') + ' en papel: ' + V.papel.map(function(o){ return o.n; }).join(', ') + '.') : '') + (habil || !(V.hay('ats') || V.hay('charla')) ? '' : ' Hoy es domingo: lo del día no cuenta en la nota.') + (cumManda() ? ' <button type="button" class="cum-lk" id="cum-e-col2">Cambiar lo que mide</button>' : ' Lo que se mide lo elige la jefatura.') + '</p>';
   caja.innerHTML = h;
+  if($('cum-e-col2')) $('cum-e-col2').onclick = function(){ cumElegir(j); };
   var q = $('cum-e-q');
   if(q) q.oninput = function(){ var pos = q.selectionStart; f.q = q.value; cumEmpPintar(caja, j); var q2 = $('cum-e-q'); if(q2){ q2.focus(); try{ q2.setSelectionRange(pos, pos); }catch(e){} } };
   if($('cum-e-proy')) $('cum-e-proy').onchange = function(){ f.proy = this.value; cumEmpPintar(caja, j); };
@@ -300,9 +375,9 @@ function cumTrabPintar(caja, j){
     cifra('Con pendientes', _cumN(c.ojo), 'capacitación, inducción, por vencer o papeletas', c.ojo ? 'ojo' : '') +
     cifra('No cumple', _cumN(c.mal), 'EMO o SCTR vencido, o le falta algo para el alto riesgo de hoy', c.mal ? 'mal' : '') +
     cifra('EMO vencido o sin EMO', hayEmo ? _cumN(emoMal) : '—', hayEmo ? 'no deberían entrar a trabajar' : 'sin dato', emoMal ? 'mal' : '') +
-    cifra('Sin ATS hoy', _cumN(sinAts), j.dia_habil === false ? 'hoy es domingo' : 'no firmaron un ATS de hoy', sinAts && j.dia_habil !== false ? 'ojo' : '') +
+    (_cumTrabVe('ats') ? cifra('Sin ATS hoy', _cumN(sinAts), j.dia_habil === false ? 'hoy es domingo' : 'no firmaron un ATS de hoy', sinAts && j.dia_habil !== false ? 'ojo' : '') : '') +
     cifra('Papeletas', _cumN(pap), 'en los últimos 30 días', pap ? 'ojo' : '') +
-    cifra('PETAR de hoy', _cumN(T.filter(function(t){ return t.petar && t.petar.hoy; }).length), 'en un trabajo de alto riesgo', '') + '</div>';
+    (_cumTrabVe('petar') ? cifra('PETAR de hoy', _cumN(T.filter(function(t){ return t.petar && t.petar.hoy; }).length), 'en un trabajo de alto riesgo', '') : '') + '</div>';
   h += '<div class="tarj"><div class="cum-filtros"><input type="search" id="cum-t-q" placeholder="Buscar por nombre, documento o puesto…" aria-label="Buscar trabajador" value="' + esc(f.tq) + '">' +
     '<span class="cum-chips" role="group" aria-label="Qué trabajadores">' + [['', 'Todos', T.length], ['mal', 'No cumple', c.mal], ['ojo', 'Con pendientes', c.ojo], ['ok', 'Al día', c.ok]].map(function(x){
       return '<button type="button" class="cum-chip' + (x[0] === f.tf ? ' on' : '') + '" data-cum-tf="' + x[0] + '">' + esc(x[1]) + ' <b>' + (x[2] || 0) + '</b></button>'; }).join('') + '</span>' +
@@ -311,7 +386,7 @@ function cumTrabPintar(caja, j){
   else if(!L.length) h += '<div class="vacio"><b>Nadie con ese filtro</b>Cambia el filtro o borra lo que buscas.</div>';
   else {
     var MAX = 600;
-    h += '<div class="tabla-caja"><table class="cum-t cum-trabs cum-fija"><thead><tr><th>Trabajador</th><th>Estado</th><th>Capacitación</th><th>Induc&shy;ción</th><th>EMO</th><th>SCTR</th><th class="num">ATS hoy</th><th class="num">Charla hoy</th><th>PETAR hoy</th><th class="num">Pape&shy;letas</th><th>Alto riesgo</th></tr></thead><tbody>' +
+    h += '<div class="tabla-caja"><table class="cum-t cum-trabs cum-fija"><thead><tr><th>Trabajador</th><th>Estado</th><th>Capacitación</th><th>Induc&shy;ción</th><th>EMO</th><th>SCTR</th>' + (_cumTrabVe('ats') ? '<th class="num">ATS hoy</th>' : '') + '<th class="num">Asistencia hoy</th>' + (_cumTrabVe('petar') ? '<th>PETAR hoy</th>' : '') + '<th class="num">Pape&shy;letas</th><th>Alto riesgo</th></tr></thead><tbody>' +
       L.slice(0, MAX).map(cumTrabFila).join('') + '</tbody></table></div>' +
       (L.length > MAX ? '<p class="cum-pie">Se ven los primeros ' + MAX + ' de ' + _cumN(L.length) + ': usa el buscador o los filtros, o baja el Excel con todos.</p>' : '');
   }
@@ -325,6 +400,8 @@ var CUM_CAP_E = { ok:['Vigente', 'ok'], vence:['Por vencer', 'ojo'], falta:['Sin
 var CUM_EMO_E = { ok:['Vigente', 'ok'], vence:['Por vencer', 'ojo'], ven:['Vencido', 'mal'], sin:['Sin EMO', 'mal'] };
 var CUM_SCTR_E = { ok:['Vigente', 'ok'], ven:['Vencido', 'mal'], sin:['Sin SCTR', 'mal'] };
 function _cumSi(v, sub){ return v ? '<span class="cum-si" title="Sí">✓</span>' + (sub ? '<small class="cum-sub">' + esc(sub) + '</small>' : '') : '<span class="cum-no" title="No">✕</span>'; }
+/* el ATS y el PETAR de cada persona salen solo si la obra los mira en su tabla (en papel, no hay qué decir) */
+function _cumTrabVe(k){ return !CUM.ult.emp || _cumCols(CUM.ult.emp).hay(k); }
 function cumTrabFila(t){
   var E = CUM_EST[t.estado] || ['—', 'gris'], cap = t.cap || null, emo = t.emo, sc = t.sctr;
   var capT = cap ? [cap.n ? _cumPl(cap.n, 'tema vigente', 'temas vigentes') : '', (cap.temas || []).join(', ')].filter(Boolean).join(': ') : '';
@@ -337,9 +414,9 @@ function cumTrabFila(t){
     '<td>' + _cumPill(E[0], E[1]) + ((t.faltan || []).length ? '<small class="cum-sub">' + esc(t.faltan.join(' · ')) + '</small>' : '') + '</td>' +
     '<td>' + capH + '</td><td>' + (t.ind ? (t.ind.e === 'ok' ? _cumPill('Hecha', 'ok') : _cumPill('Falta', 'ojo')) : _cumSin()) + '</td>' +
     '<td>' + emoH + '</td><td>' + scH + '</td>' +
-    '<td class="num">' + (t.ats ? _cumSi(!!t.ats.hoy) : _cumSin()) + '</td>' +
+    (_cumTrabVe('ats') ? '<td class="num">' + (t.ats ? _cumSi(!!t.ats.hoy) : _cumSin()) + '</td>' : '') +
     '<td class="num">' + (t.charla ? _cumSi(!!t.charla.hoy, t.charla.hoy && t.charla.hora ? t.charla.hora : '') : _cumSin()) + '</td>' +
-    '<td>' + (t.petar ? (t.petar.hoy ? '<b>' + esc(t.petar.tipo || 'Sí') + '</b>' + (t.petar.aut === false ? '<small class="cum-sub cum-mal">sin autorizar</small>' : '') : '<span class="cum-gris">—</span>') : _cumSin()) + '</td>' +
+    (!_cumTrabVe('petar') ? '' : '<td>' + (t.petar ? (t.petar.hoy ? '<b>' + esc(t.petar.tipo || 'Sí') + '</b>' + (t.petar.aut === false ? '<small class="cum-sub cum-mal">sin autorizar</small>' : '') : '<span class="cum-gris">—</span>') : _cumSin()) + '</td>') +
     '<td class="num' + (t.amon && t.amon.d30 ? ' cum-ojo' : '') + '">' + (t.amon ? '<b>' + (t.amon.d30 || 0) + '</b>' + (t.amon.d30 && t.amon.ult ? '<small class="cum-sub">la última ' + _cumF(t.amon.ult) + '</small>' : '') : _cumSin()) + '</td>' +
     '<td>' + (alto || '<span class="cum-gris">—</span>') + '</td></tr>';
 }
@@ -467,7 +544,41 @@ function cumCamaraCerrar(){
 
 /* ══ LA MATRIZ DE CAPACITACIÓN ════════════════════════════════════════════════════════════════════════════════════ */
 var CUM_MZ = { ok:['✓', 'Al día'], vence:['◷', 'Por vencer'], falta:['✕', 'Falta'], na:['·', 'No lo pide su puesto'] };
+/* 28/12/2026 · la matriz de cada empresa sale de SU programa de capacitación (matProgCalc, en index.html); el estándar por puesto de la obra sigue como
+   la otra forma de mirarla. Primero, todas las empresas en una tabla; al tocar una, su matriz. */
 function cumMatriz(caja){
+  var m = CUM.mat.modo || 'prog', S = '<div class="seg" role="tablist" aria-label="Cómo se mide" style="margin:0 0 14px">' + [['prog', 'Según el programa de cada empresa'], ['puesto', 'Según el estándar por puesto']].map(function(x){ return '<button type="button" role="tab" data-mm="' + x[0] + '" class="' + (m === x[0] ? 'on' : '') + '" aria-selected="' + (m === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><div id="cum-mz-c"></div>';
+  caja.innerHTML = S; Array.prototype.forEach.call(caja.querySelectorAll('[data-mm]'), function(b){ b.onclick = function(){ CUM.mat.modo = b.getAttribute('data-mm'); CUM.mat.emp = ''; cumMatriz(caja); }; });
+  if(m === 'puesto') cumMatPuesto($('cum-mz-c')); else cumMatProg($('cum-mz-c'));
+}
+function cumMatProg(c){
+  _cumTitulo(); _cumAcc(''); _mzpCss();
+  if(CUM.mat.emp){ cumMatEmp(c, CUM.mat.emp, CUM.mat.empN); return; }
+  cumPedir('mat', c, 'sst_cad_matriz_prog', { emp:YO.obra.id, lista:true }, function(j){
+    var L = (j.empresas || []).filter(function(x){ return x.detalle; }), no = (j.empresas || []).filter(function(x){ return !x.detalle; }), D = CUM.mzD = {};
+    if(!L.length){ c.innerHTML = cumVacio('Todavía no hay empresas que mirar', 'Cuando tus contratistas acepten la invitación y compartan su gente, su matriz sale aquí.'); return; }
+    c.innerHTML = '<div class="tarj"><div class="tarj-cab"><div><h2>¿Cada empresa cumple su programa de capacitación ' + esc(String(j.anio)) + '?</h2><p class="sub">Lo que manda es su programa: qué tema, a quién va dirigido y en qué mes. Toca una para ver persona por persona.</p></div></div><div class="tabla-caja"><table class="cum-fis-t"><thead><tr><th>Empresa</th><th>Al día</th><th class="num">Faltan</th><th class="num">Tocan este mes</th><th class="num">Programadas</th><th></th></tr></thead><tbody>' +
+      L.map(function(x){ return '<tr class="' + (x.filas ? 'clic' : '') + '" data-mzr="' + esc(x.enlace) + '"><td><b>' + esc(_cumNom(x.nombre)) + '</b>' + (x.enlace === 'propia' ? '<small>Tu empresa</small>' : '') + '</td>' + (x.filas ? '<td data-c><span class="cum-gris">…</span></td><td class="num" data-c></td><td class="num" data-c></td><td class="num" data-c></td><td class="num"><button type="button" class="bt sec chico">Ver</button></td>' : '<td colspan="5"><span class="cum-gris">' + (x.archivo ? 'Lo subió como archivo: para medirlo falta que pegue sus filas en «Programas del año».' : 'Todavía no tiene su programa del año en OBRASST.') + '</span></td>') + '</tr>'; }).join('') + '</tbody></table></div>' +
+      '<p class="cum-fis-nota">«Al día» se cuenta sobre lo que ya tocaba: lo de este mes y lo de los que vienen no resta.' + (no.length ? ' No salen porque comparten solo sus cifras: ' + esc(no.map(function(x){ return _cumNom(x.nombre); }).join(', ')) + '.' : '') + '</p></div>';
+    Array.prototype.forEach.call(c.querySelectorAll('tr.clic'), function(tr){ tr.onclick = function(){ var k = tr.getAttribute('data-mzr'); CUM.mat.emp = k; CUM.mat.empN = L.filter(function(x){ return x.enlace === k; })[0].nombre; MZPF = { q:'', t:'', solo:false }; cumMatEmp(c, k, CUM.mat.empN); }; });
+    /* de a tres, para no pedir todo de golpe */
+    var cola = L.filter(function(x){ return x.filas; }), n = CUM.n.mat, sigue = function(){ var x = cola.shift(); if(!x || CUM.n.mat !== n || !c.isConnected) return;
+      cumRpc('sst_cad_matriz_prog', { emp:YO.obra.id, enlace:x.enlace }).then(function(r){ var tr = c.querySelector('[data-mzr="' + x.enlace + '"]'); if(tr && r && r.ok){ D[x.enlace] = r; var R = matProgCalc(r), T = tr.querySelectorAll('[data-c]'); T[0].innerHTML = R.pct == null ? '<span class="cum-gris">todavía nada tocaba</span>' : '<span class="cum-fis-barra ' + _fisCl(R.pct) + '"><i style="width:' + R.pct + '%"></i></span><b class="cum-fis-pct">' + R.pct + ' %</b>'; T[1].innerHTML = '<b class="' + (R.res.falta ? 'cum-mal' : '') + '">' + R.res.falta + '</b>'; T[2].textContent = R.res.mes; T[3].textContent = R.res.prog; } sigue(); }, sigue); };
+    sigue(); sigue(); sigue();
+  });
+}
+function cumMatEmp(c, k, nom){
+  _cumTitulo('Matriz de ' + _cumNom(nom || 'la empresa'), 'Persona por persona, contra el programa de capacitación de su empresa');
+  _cumAcc('<button type="button" class="bt sec" id="cum-m-volver">← Todas las empresas</button><button type="button" class="bt sec" id="cum-m-xls" disabled>Excel</button>');
+  $('cum-m-volver').onclick = function(){ CUM.mat.emp = ''; cumMatriz(CUM.caja); };
+  var va = function(j){ (CUM.mzD = CUM.mzD || {})[k] = j; if(!j.prog || !j.prog.length){ matProgSin(c, j, k === 'propia', _cumNom(nom)); return; }
+    matProgPinta(c, matProgCalc(j), { pie:'Sale del programa de capacitación ' + esc(String(j.anio)) + ' de ' + esc(_cumNom(nom)) + ' y de sus constancias en OBRASST. El documento va tapado.', xls:function(R, L){ var b = $('cum-m-xls'); if(!b) return; b.disabled = false; b.onclick = function(){ _cumConXls(function(){
+      var X = matProgFilasX(R, L), st = { ok:'ok', mes:'ojo', falta:'mal', prog:'gris', na:'gris' }, tit = 'Matriz de capacitación según el programa · ' + _cumNom(nom);
+      bajarBlob(_cumXls([{ n:'Matriz', tit:tit, sub:'Al ' + _cumF(j.hoy) + ' · programa ' + j.anio + ' · «Programada»: toca en los meses que vienen y no resta', cols:X.cols.map(function(t, i){ return { t:t, w:i ? 14 : 32, al:i > 2 ? 'center' : '' }; }), filas:L.map(function(x, i){ return X.filas[i].map(function(v, q){ return q < 3 ? (q ? v : { v:v, b:1 }) : { v:v, st:st[x.c[q - 3].e] }; }); }), fijas:1 },
+        { n:'Programa', tit:'El programa ' + j.anio, sub:_cumNom(nom), cols:[{ t:'Tema', w:44 }, { t:'Dirigido a', w:30 }, { t:'Meses', w:40 }], filas:R.temas.map(function(t){ return [{ v:t.n, b:1 }, t.a, t.m.map(progMesP).join(', ')]; }), fijas:0 }], tit), _cumArchivo(tit) + '.xlsx'); }); }; } }); };
+  if((CUM.mzD || {})[k]) va(CUM.mzD[k]); else cumPedir('mat', c, 'sst_cad_matriz_prog', { emp:YO.obra.id, enlace:k }, va);
+}
+function cumMatPuesto(caja){
   _cumTitulo();
   _cumAcc('<button type="button" class="bt sec" id="cum-m-est">El estándar por puesto</button><button type="button" class="bt sec" id="cum-m-xls" disabled>Excel</button>');
   $('cum-m-est').disabled = true;
@@ -688,7 +799,7 @@ function cumComp(caja){
   if(!obras.length){ caja.innerHTML = cumVacio('Todavía no hay obras', ''); return; }
   caja.innerHTML = '<div class="vacio">Juntando tus ' + obras.length + (obras.length === 1 ? ' obra' : ' obras') + '…</div>';
   var n = CUM.n.comp = (CUM.n.comp || 0) + 1, v = VISTA.actual;
-  Promise.all(obras.map(function(o){ return cumRpc('sst_cad_cumple', { emp:o.id }).then(function(j){ return j && j.ok ? j : null; }, function(){ return null; }); })).then(function(R){
+  Promise.all(obras.map(function(o){ return cumRpc('sst_cad_cumple', { emp:o.id }).then(function(j){ if(j && j.ok && _cumDemo()) _cumDemoNotas(j); return j && j.ok ? j : null; }, function(){ return null; }); })).then(function(R){
     if(CUM.n.comp !== n || VISTA.actual !== v || !caja.isConnected) return;
     var K = { obras:obras, R:R }; CUM.comp = K; cumCompPintar(caja, K);
   });
@@ -717,18 +828,18 @@ function _cumCompArmar(K){
   }).sort(function(a, b){ return (a.nota == null ? 999 : a.nota) - (b.nota == null ? 999 : b.nota) || b.gente - a.gente; });
 }
 function cumCompPintar(caja, K){
-  var C = _cumCompArmar(K), O = K.obras;
+  var C = _cumCompArmar(K), O = K.obras, vAts = K.R.some(function(j){ return j && _cumCols(j).hay('ats'); });
   var bx = $('cum-k-xls'); if(bx){ bx.disabled = !C.length; bx.onclick = function(){ cumCompXls(K, C); }; }
   var corto = function(n){ return String(n || '').replace(/^(Centro Comercial|Residencial|Nave Industrial|Pabellón Universitario|Obra) /, ''); };
   /* las obras, lado a lado */
-  var h = '<div class="tarj"><div class="tarj-cab"><div><h2>Tus obras, lado a lado</h2><p class="sub">Lo que cumplen hoy las empresas de cada obra, de sus propios registros</p></div></div><div class="tabla-caja"><table class="cum-t cum-obras cum-fija"><thead><tr><th>Obra</th><th class="num">Empresas</th><th class="num">Gente</th><th class="num">Nota</th><th class="num">Capacitación vigente</th><th class="num">EMO vigente</th><th class="num">ATS de hoy</th><th class="num">Charla de hoy</th><th class="num">Obs. vencidas</th></tr></thead><tbody>' +
+  var h = '<div class="tarj"><div class="tarj-cab"><div><h2>Tus obras, lado a lado</h2><p class="sub">Lo que cumplen hoy las empresas de cada obra, de sus propios registros</p></div></div><div class="tabla-caja"><table class="cum-t cum-obras cum-fija"><thead><tr><th>Obra</th><th class="num">Empresas</th><th class="num">Gente</th><th class="num">Nota</th><th class="num">Capacitación vigente</th><th class="num">EMO vigente</th>' + (vAts ? '<th class="num">ATS de hoy</th>' : '') + '<th class="num">Asistencia de hoy</th><th class="num">Obs. vencidas</th></tr></thead><tbody>' +
     O.map(function(o, i){
-      var j = K.R[i]; if(!j) return '<tr><td><b class="cum-en">' + esc(o.nombre) + '</b><small class="cum-sub">No se pudo traer: sin el Control de contratistas o sin conexión</small></td><td colspan="8" class="cum-gris">—</td></tr>';
+      var j = K.R[i]; if(!j) return '<tr><td><b class="cum-en">' + esc(o.nombre) + '</b><small class="cum-sub">No se pudo traer: sin el Control de contratistas o sin conexión</small></td><td colspan="' + (vAts ? 8 : 7) + '" class="cum-gris">—</td></tr>';
       var E = (j.empresas || []), S = _cumSuma(E), nG = 0, nN = 0;
       E.forEach(function(x){ if(x.nota != null){ var w = Math.max(1, +x.gente || 0); nG += x.nota * w; nN += w; } });
       var pa = S.gente ? Math.round(100 * S.ats.firmaron / S.gente) : null, pc = S.gente ? Math.round(100 * S.charla.asist / S.gente) : null;
       return '<tr><td><b class="cum-en">' + esc(o.nombre) + '</b></td><td class="num">' + E.length + '</td><td class="num">' + _cumN(S.gente) + '</td><td class="num">' + _cumBarra(nN ? Math.round(nG / nN) : null) + '</td>' +
-        '<td class="num">' + _cumCelda(_cumP(S.cap), '') + '</td><td class="num">' + (S.hayEmo ? _cumCelda(_cumP(S.emo), '') : _cumSin()) + '</td><td class="num">' + _cumCelda(pa, '') + '</td><td class="num">' + _cumCelda(pc, '') + '</td>' +
+        '<td class="num">' + _cumCelda(_cumP(S.cap), '') + '</td><td class="num">' + (S.hayEmo ? _cumCelda(_cumP(S.emo), '') : _cumSin()) + '</td>' + (vAts ? '<td class="num">' + _cumCelda(pa, '') + '</td>' : '') + '<td class="num">' + _cumCelda(pc, '') + '</td>' +
         '<td class="num' + (S.ven ? ' cum-mal' : '') + '">' + S.ven + '</td></tr>';
     }).join('') + '</tbody></table></div></div>';
   h += '<div class="tarj"><div class="tarj-cab"><div><h2>Cada contratista en todas tus obras</h2><p class="sub">Junta por su RUC lo que cumple en cada obra (la nota, ponderada por su gente) · lo que más preocupa, primero</p></div></div>';
@@ -783,20 +894,21 @@ function _cumArchivo(t){ return (typeof nombreArchivo === 'function') ? nombreAr
 function _cumObraN(){ return (typeof nombreObraP === 'function' ? nombreObraP() : '') || (YO.obra || {}).nombre || 'obra'; }
 function cumEmpXls(j){
   _cumConXls(function(){
-    var L = _cumEmpFiltradas(j);
-    var cols = [{ t:'Empresa', w:34 }, { t:'RUC', w:13, al:'center' }, { t:'Proyecto', w:24 }, { t:'Cómo llega', w:22 }, { t:'Comparte', w:14, al:'center' }, { t:'Nota (0 a 100)', w:10, num:true }, { t:'Gente', w:9, num:true },
-      { t:'Capacitación vigente (%)', w:12, num:true }, { t:'EMO vigente (%)', w:11, num:true }, { t:'EMO vencidos', w:10, num:true }, { t:'Sin EMO', w:9, num:true }, { t:'Inducción (%)', w:11, num:true },
-      { t:'ATS de hoy', w:9, num:true }, { t:'Firmaron un ATS hoy', w:12, num:true }, { t:'Asistieron a la charla de hoy', w:13, num:true }, { t:'PETAR de hoy', w:9, num:true },
-      { t:'Papeletas (30 días)', w:11, num:true }, { t:'Observaciones abiertas', w:12, num:true }, { t:'Vencidas', w:9, num:true }, { t:'Levantadas a tiempo (%)', w:12, num:true }];
-    var filas = L.map(function(x){
-      var at = _cumEmpVal(x, 'a_tiempo');
-      return [{ v:_cumNom(x.nombre), b:1 }, x.ruc || '', x.proyecto || '', _cumViaTx(x), x.detalle === false ? { v:'Solo cifras', st:'gris' } : 'Cifras y su gente', x.nota == null ? { v:'sin datos', st:'gris' } : { v:x.nota, st:_cumCl(x.nota, 80, 60) }, +x.gente || 0,
-        _cumP(x.cap) == null ? '' : _cumP(x.cap), x.emo ? _cumP(x.emo) : 'sin dato', x.emo ? x.emo.ven || 0 : '', x.emo ? x.emo.sin || 0 : '', x.ind ? _cumP(x.ind) : 'sin dato',
-        x.ats ? x.ats.hoy || 0 : '', x.ats ? x.ats.firmaron || 0 : '', x.charla ? x.charla.asist || 0 : '', x.petar ? x.petar.hoy || 0 : 'sin dato',
-        x.amon ? x.amon.d30 || 0 : '', x.obs ? x.obs.ab || 0 : '', x.obs ? x.obs.ven || 0 : '', at == null ? '' : at];
-    });
+    var L = _cumEmpFiltradas(j), V = _cumCols(j);
+    /* las mismas columnas de la pantalla; lo que son dos cosas (EMO vencidos y sin EMO, abiertas y vencidas) va en dos */
+    var D = [], pct = { cap:1, ind:1, emo:1, sctr:1, a_tiempo:1, fis:1 };
+    V.ver.forEach(function(o){ var pp = function(x){ return o.pk && _cumPapel(x, o.pk); }, add = function(t, w, f){ D.push({ t:t, w:w, f:function(x){ return pp(x) ? 'en papel' : f(x); } }); };
+      if(o.k === 'nota') add('Nota (0 a 100)', 10, function(x){ return x.nota == null ? { v:'sin datos', st:'gris' } : { v:x.nota, st:_cumCl(x.nota, 80, 60) }; });
+      else if(o.k === 'obs'){ add('Observaciones abiertas', 12, function(x){ return x.obs ? x.obs.ab || 0 : ''; }); add('Observaciones vencidas', 12, function(x){ return x.obs ? x.obs.ven || 0 : ''; }); }
+      else if(o.k === 'charla'){ add('Firmaron la charla de hoy', 13, function(x){ return x.charla ? x.charla.asist || 0 : 'sin dato'; }); add('Asistencia de hoy (%)', 12, function(x){ var v = _cumEmpVal(x, 'charla'); return v == null ? '' : v; }); }
+      else if(o.k === 'ats'){ add('ATS de hoy', 9, function(x){ return x.ats ? x.ats.hoy || 0 : ''; }); add('Firmaron un ATS hoy', 12, function(x){ return x.ats ? x.ats.firmaron || 0 : ''; }); }
+      else if(o.k === 'ult') add('Último registro', 13, function(x){ return x.ult ? _cumF(x.ult) : ''; });
+      else { add(o.n + (pct[o.k] ? ' (%)' : ''), 12, function(x){ var v = _cumEmpVal(x, o.k); return v == null ? (o.k === 'a_tiempo' ? '' : 'sin dato') : v; });
+        if(o.k === 'emo'){ add('EMO vencidos', 10, function(x){ return x.emo ? x.emo.ven || 0 : ''; }); add('Sin EMO', 9, function(x){ return x.emo ? x.emo.sin || 0 : ''; }); } } });
+    var cols = [{ t:'Empresa', w:34 }, { t:'RUC', w:13, al:'center' }, { t:'Proyecto', w:24 }, { t:'Cómo llega', w:22 }, { t:'Comparte', w:14, al:'center' }].concat(D.map(function(d){ return { t:d.t, w:d.w, num:true }; }));
+    var filas = L.map(function(x){ return [{ v:_cumNom(x.nombre), b:1 }, x.ruc || '', x.proyecto || '', _cumViaTx(x), x.detalle === false ? { v:'Solo cifras', st:'gris' } : 'Cifras y su gente'].concat(D.map(function(d){ return d.f(x); })); });
     var tit = (cumEsCentral() ? 'Comparativo de contratistas' : 'Cumplimiento por empresa') + ' · ' + _cumObraN();
-    bajarBlob(_cumXls([{ n:'Empresas', tit:tit, sub:'Hoy, ' + _cumF((j.hoy || '')) + ' ' + (j.hora || '') + ' · sale de los registros de cada empresa en OBRASST · ' + (j.como || ''), cols:cols, filas:filas }], tit),
+    bajarBlob(_cumXls([{ n:'Empresas', tit:tit, sub:'Hoy, ' + _cumF((j.hoy || '')) + ' ' + (j.hora || '') + ' · sale de los registros de cada empresa en OBRASST · ' + _cumComo(V), cols:cols, filas:filas }], tit),
       _cumArchivo(tit + ' ' + (j.hoy || '')) + '.xlsx');
   });
 }
@@ -1007,66 +1119,221 @@ function cumFisPintar(caja, j){
   caja.innerHTML = h;
   Array.prototype.forEach.call(caja.querySelectorAll('[data-fis]'), function(tr){ tr.onclick = function(){ var e = L[+tr.getAttribute('data-fis')]; if(e && e.detalle) cumFisHoja(e, j.manda); else toast('Esta empresa comparte solo sus cifras.'); }; });
 }
-function cumFisHoja(e, manda){
-  var it = e.items || [], h = '<div class="cum-fis-cab"><span class="cum-fis-barra ' + _fisCl(e.pct) + '"><i style="width:' + (e.pct || 0) + '%"></i></span><b class="cum-fis-pct">' + (e.pct == null ? '—' : e.pct + ' %') + '</b><small>' + (e.ok || 0) + ' de ' + (e.tot || 0) + ' puntos en orden</small></div>';
+/* 28/12/2026 · Marcelo: «falta la opción de ver: ¿cómo voy a observar si no lo veo? Y en observar, explicar el porqué, dejar tu comentario y quizás
+   una foto o captura rápida». Cada punto se abre ahí mismo con sus archivos o sus registros; se observa con comentario y foto (se pega con
+   Ctrl+V) y, si se quiere, le llega a la empresa como observación con plazo. */
+function cumFisHoja(e, manda, abierto){
+  var it = e.items || [], h = '<div class="cum-fis-cab"><span class="cum-fis-barra ' + _fisCl(e.pct) + '"><i style="width:' + (e.pct || 0) + '%"></i></span><b class="cum-fis-pct">' + (e.pct == null ? '—' : e.pct + ' %') + '</b><small>' + (e.ok || 0) + ' de ' + (e.tot || 0) + ' puntos en orden</small></div>' +
+    '<p class="cum-fis-como">Toca <b>Ver</b> para abrir lo que hay. ' + (manda ? 'Después marca <b>Conforme</b> u <b>Observa</b> con tu comentario.' : 'Lo observa un jefe o un gerente.') + '</p>';
   ['doc', 'reg', 'per'].forEach(function(g){
     var G = it.filter(function(x){ return x.g === g; }); if(!G.length) return;
     h += '<h3 class="cum-fis-g">' + esc(CUM_FIS_G[g]) + '</h3><ul class="cum-fis-l">' + G.map(function(x){
-      var E = CUM_FIS_E[x.e] || CUM_FIS_E.falta, rv = x.rev;
-      return '<li><div><b>' + esc(x.n) + '</b>' + (x.d ? '<small>' + esc(x.d) + '</small>' : '') + (rv && rv.estado === 'obs' ? '<small class="cum-fis-obs">Observado: ' + esc(rv.motivo || '') + (rv.por ? ' · ' + esc(rv.por) : '') + '</small>' : '') +
+      var E = CUM_FIS_E[x.e] || CUM_FIS_E.falta, rv = x.rev, hay = x.e !== 'na' && (x.e !== 'falta' || (x.d && !/^(ningun|sin )/i.test(x.d)));
+      return '<li data-fl="' + esc(x.k) + '"><div><b>' + esc(x.n) + '</b>' + (x.d ? '<small>' + esc(x.d) + '</small>' : '') +
+        (rv && rv.estado === 'obs' ? '<small class="cum-fis-obs">Observado: ' + esc(rv.motivo || '') + (rv.nota && rv.nota !== rv.motivo ? '. ' + esc(rv.nota) : '') + (rv.por ? ' · ' + esc(rv.por) : '') + '</small>' + (rv.foto ? '<a class="cum-fis-fo" href="' + esc(rv.foto) + '" target="_blank" rel="noopener"><img src="' + esc(rv.foto) + '" alt="La foto de la observación"></a>' : '') : '') +
         (rv && rv.estado === 'ok' ? '<small>Revisado conforme' + (rv.por ? ' · ' + esc(rv.por) : '') + '</small>' : '') + (x.base ? '<small class="cum-fis-base">' + esc(x.base) + '</small>' : '') + '</div>' +
-        '<div class="cum-fis-acc"><span class="pill ' + E[1] + '">' + E[0] + '</span>' +
-        (manda && x.e !== 'na' && x.g !== 'per' ? (rv ? '<button type="button" class="bt sec chico" data-fq="' + esc(x.k) + '">Quitar la revisión</button>' :
-          '<button type="button" class="bt sec chico" data-fo="' + esc(x.k) + '">Observar</button>' + (x.e === 'ok' ? '<button type="button" class="bt sec chico" data-fc="' + esc(x.k) + '">Conforme</button>' : '')) : '') + '</div></li>';
+        '<div class="cum-fis-acc"><span class="pill ' + E[1] + '">' + E[0] + '</span>' + (hay ? '<button type="button" class="bt sec chico" data-fv="' + esc(x.k) + '" aria-expanded="false">👁 Ver</button>' : '') +
+        (manda && x.e !== 'na' && x.g !== 'per' ? (x.e === 'ok' && !(rv && rv.estado === 'ok') ? '<button type="button" class="bt sec chico" data-fc="' + esc(x.k) + '">Conforme</button>' : '') +
+          '<button type="button" class="bt sec chico" data-fo="' + esc(x.k) + '">' + (rv && rv.estado === 'obs' ? 'Cambiar' : 'Observar') + '</button>' + (rv ? '<button type="button" class="bt sec chico" data-fq="' + esc(x.k) + '">Quitar la revisión</button>' : '') : '') + '</div></li>';
     }).join('') + '</ul>';
   });
-  abrirHoja(e.nombre || 'Empresa', 'Lista para fiscalización de SUNAFIL · lo que falta, punto por punto', h);
-  function rev(k, est, mot){
-    cumRpc('sst_cad_fiscaliza_rev', { emp:YO.obra.id, de:e.emp, item:k, estado:est, motivo:mot || '' }).then(function(j){
-      if(!j || !j.ok){ toast(cumMotivo(j)); return; }
-      toast(est === 'obs' ? 'Observado: le sale a la empresa como punto por resolver' : (est === 'ok' ? 'Marcado conforme' : 'Revisión quitada'));
-      cumRpc('sst_cad_fiscaliza', { emp:YO.obra.id }).then(function(k2){ if(!k2 || !k2.ok) return; CUM.ult.fis = k2;
+  abrirHoja(e.nombre || 'Empresa', 'Lista para fiscalización de SUNAFIL · lo que hay y lo que falta, punto por punto', h);
+  var li = function(k){ return document.querySelector('.cum-fis-l [data-fl="' + k + '"]'); }, uno = function(k){ return it.filter(function(y){ return y.k === k; })[0] || {}; };
+  function rev(p, dice){
+    return cumRpc('sst_cad_fiscaliza_rev2', Object.assign({ emp:YO.obra.id, de:e.emp }, p)).then(function(j){
+      if(!j || !j.ok){ toast(cumMotivo(j)); return false; }
+      toast(dice);
+      return cumRpc('sst_cad_fiscaliza', { emp:YO.obra.id }).then(function(k2){ if(!k2 || !k2.ok) return true; CUM.ult.fis = k2; CUM.fisPor = null;
         var e2 = (k2.empresas || []).filter(function(x){ return String(x.emp) === String(e.emp); })[0];
         if(CUM.caja && CUM.caja.isConnected && CUM.cual === 'fis') cumFisPintar(CUM.caja, k2);
-        if(e2) cumFisHoja(e2, manda); });
-    }, function(er){ toast(cumMotivo(null, er)); });
+        if(e2) cumFisHoja(e2, manda, p.item); return true; });
+    }, function(er){ toast(cumMotivo(null, er)); return false; });
   }
-  Array.prototype.forEach.call(document.querySelectorAll('[data-fo]'), function(b){ b.onclick = function(){
-    var k = b.getAttribute('data-fo'), x = it.filter(function(y){ return y.k === k; })[0];
-    var li = b.closest('li'), box = document.createElement('div'); box.className = 'cum-fis-mot';
-    box.innerHTML = '<label for="cum-fis-m">¿Qué le falta a «' + esc(x ? x.n : '') + '»?</label><select id="cum-fis-m">' + CUM_FIS_MOT.map(function(m){ return '<option>' + esc(m) + '</option>'; }).join('') + '<option value="">Otro…</option></select>' +
-      '<input id="cum-fis-otro" maxlength="300" placeholder="Escribe el motivo" hidden><button type="button" class="bt chico" id="cum-fis-ok">Observar</button>';
+  function ver(k, b){
+    var L = li(k), v = L && L.querySelector('.cum-fis-ver'); if(!L) return;
+    if(v){ v.remove(); if(b) b.setAttribute('aria-expanded', 'false'); return; }
+    if(b) b.setAttribute('aria-expanded', 'true');
+    v = document.createElement('div'); v.className = 'cum-fis-ver'; L.appendChild(v);
+    if(/^p-/.test(k)){
+      v.innerHTML = '<p>Persona por persona, con lo que le falta a cada una.</p><button type="button" class="bt sec chico">Ver a su gente ›</button>';
+      v.querySelector('button').onclick = function(){ cerrarHoja(); CUM.emp.trab = e.enlace ? String(e.enlace) : 'propia'; CUM.emp.tf = ''; CUM.emp.tq = ''; navegar('cum-emp'); }; return;
+    }
+    v.innerHTML = '<p>Buscando…</p>';
+    cumRpc('sst_cad_fiscaliza_ver', { emp:YO.obra.id, de:e.emp, item:k }).then(function(j){
+      if(!j || !j.ok){ v.innerHTML = '<p>' + esc(cumMotivo(j)) + '</p>'; return; }
+      var R = j.l || [];
+      v.innerHTML = R.length ? '<ul>' + R.map(function(x, i){ return '<li' + (i > 7 ? ' hidden' : '') + '><span><b>' + esc(x.n || '') + '</b><small>' + esc([x.f ? _cumF(x.f) : '', x.d || ''].filter(Boolean).join(' · ')) + '</small></span>' +
+          (x.u ? '<a class="bt sec chico" href="' + esc(x.u) + '" target="_blank" rel="noopener">Abrir ↗</a>' : (x.pdf ? '<button type="button" class="bt sec chico" data-pdf="' + esc(x.pdf) + '">Abrir ↗</button>' : (/^doc-/.test(k) ? '<small>Sin archivo para abrir</small>' : ''))) + '</li>'; }).join('') + '</ul>' +
+          (R.length > 8 ? '<button type="button" class="bt sec chico" data-mas>Ver los ' + R.length + '</button>' : '') : '<p>Todavía no hay nada subido en OBRASST.</p>';
+      var m = v.querySelector('[data-mas]'); if(m) m.onclick = function(){ Array.prototype.forEach.call(v.querySelectorAll('li[hidden]'), function(x){ x.hidden = false; }); m.remove(); };
+      Array.prototype.forEach.call(v.querySelectorAll('[data-pdf]'), function(q){ q.onclick = function(){
+        var w = window.open('', '_blank'); q.disabled = true;
+        sbFetch(SB.url + '/storage/v1/object/authenticated/gestion/' + q.getAttribute('data-pdf').split('/').map(encodeURIComponent).join('/'), { method:'GET' }).then(function(r){ return r.ok ? r.blob() : Promise.reject(r.status); }).then(function(bl){
+          q.disabled = false; var u = URL.createObjectURL(bl); if(w) w.location = u; else window.open(u, '_blank'); }, function(){ q.disabled = false; if(w) w.close(); toast('No se pudo abrir ese PDF.'); }); }; });
+    }, function(er){ v.innerHTML = '<p>' + esc(cumMotivo(null, er)) + '</p>'; });
+  }
+  function observa(k){
+    var x = uno(k), L = li(k), foto = null, url = (x.rev && x.rev.estado === 'obs' && x.rev.foto) || null, mot = (x.rev && x.rev.motivo) || '', puede = !!e.enlace && e.via !== 'supervisora' && typeof CADP !== 'undefined' && !_cumDemo() && (((CADP.ini || {}).abajo) || []).some(function(l){ return String(l.id) === String(e.enlace) && l.estado === 'activa' && l.modo === 'observa'; });
     var prev = document.querySelector('.cum-fis-mot'); if(prev) prev.remove();
-    li.appendChild(box);
-    $('cum-fis-m').onchange = function(){ $('cum-fis-otro').hidden = !!this.value; if(!this.value) $('cum-fis-otro').focus(); };
-    $('cum-fis-ok').onclick = function(){ var m = $('cum-fis-m').value || $('cum-fis-otro').value.trim(); if(!m){ $('cum-fis-otro').focus(); return; } rev(k, 'obs', m); };
-  }; });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-fc]'), function(b){ b.onclick = function(){ rev(b.getAttribute('data-fc'), 'ok'); }; });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-fq]'), function(b){ b.onclick = function(){ rev(b.getAttribute('data-fq'), 'quitar'); }; });
+    if(!L.querySelector('.cum-fis-ver') && L.querySelector('[data-fv]')) ver(k, L.querySelector('[data-fv]'));   /* para observar, primero se ve */
+    var box = document.createElement('div'); box.className = 'cum-fis-mot';
+    box.innerHTML = '<b>¿Qué le falta a «' + esc(x.n || '') + '»?</b><div class="cum-fis-qk">' + CUM_FIS_MOT.map(function(m){ return '<button type="button" data-m="' + esc(m) + '" aria-pressed="' + (m === mot) + '">' + esc(m) + '</button>'; }).join('') + '</div>' +
+      '<label for="cum-fis-n">Explícalo <small>(opcional si elegiste arriba)</small></label><textarea id="cum-fis-n" maxlength="500" rows="3" placeholder="Ej.: la página 4 no tiene la firma del gerente y la fecha es de 2025">' + esc((x.rev && x.rev.estado === 'obs' && x.rev.nota) || '') + '</textarea>' +
+      '<div class="cum-fis-foto"><label class="bt sec chico" style="cursor:pointer">📷 Foto o captura<input type="file" id="cum-fis-f" accept="image/*" hidden></label><small>o pégala aquí con Ctrl+V</small><span id="cum-fis-p">' + (url ? '<img src="' + esc(url) + '" alt="">' : '') + '</span></div>' +
+      (puede ? '<label class="chk"><input type="checkbox" id="cum-fis-env" checked> Mandársela a la empresa como observación, con plazo para levantarla</label>' : '') +
+      '<div class="cum-fis-bt"><button type="button" class="bt chico" id="cum-fis-ok">Guardar la observación</button><button type="button" class="bt sec chico" id="cum-fis-no">Cancelar</button></div>';
+    L.appendChild(box); $('cum-fis-n').focus();
+    var pon = function(f){ if(!f || !/^image\//.test(f.type || '')) return; achicarFoto(f, 1600, 0.82).then(function(b){ foto = b; $('cum-fis-p').innerHTML = '<img src="' + URL.createObjectURL(b) + '" alt=""><button type="button" class="bt sec chico" aria-label="Quitar la foto">×</button>'; $('cum-fis-p').querySelector('button').onclick = function(){ foto = null; url = null; $('cum-fis-p').innerHTML = ''; }; }, function(){ toast('Esa foto no se pudo leer. Elige otra.'); }); };
+    $('cum-fis-f').onchange = function(){ pon(this.files && this.files[0]); };
+    box.onpaste = function(ev){ var I = (ev.clipboardData || {}).items || []; for(var i = 0; i < I.length; i++) if(/^image\//.test(I[i].type)){ ev.preventDefault(); pon(I[i].getAsFile()); return; } };
+    Array.prototype.forEach.call(box.querySelectorAll('[data-m]'), function(b){ b.onclick = function(){ mot = b.getAttribute('aria-pressed') === 'true' ? '' : b.getAttribute('data-m'); Array.prototype.forEach.call(box.querySelectorAll('[data-m]'), function(z){ z.setAttribute('aria-pressed', String(z.getAttribute('data-m') === mot)); }); }; });
+    $('cum-fis-no').onclick = function(){ box.remove(); };
+    $('cum-fis-ok').onclick = function(){
+      var n = $('cum-fis-n').value.trim(), bt = this, env = !!($('cum-fis-env') || {}).checked; if(!mot && !n){ toast('Elige un motivo o escribe qué le falta.'); $('cum-fis-n').focus(); return; }
+      bt.disabled = true; bt.textContent = 'Guardando…';
+      (foto ? (_cumDemo() ? Promise.resolve(URL.createObjectURL(foto)) : subirFoto('cadena', foto, 'sunafil.jpg')) : Promise.resolve(url)).then(function(u){
+        return (env ? sbRpc('sst_cad_observar', { p:{ enlace:e.enlace, titulo:(x.n + ': ' + (mot || n)).slice(0, 200), nota:n.slice(0, 600), lugar:'Lista para SUNAFIL', riesgo:'bajo', cond:true, foto:u, n:cadYo(), c:cadCargo(), ext:_cadExt() } }).then(function(r){ return !!(r && r.ok); }, function(){ return false; }) : Promise.resolve(null)).then(function(ok){
+          return rev({ item:k, estado:'obs', motivo:mot, nota:n, foto:u }, ok ? 'Observado: ya le llegó a la empresa, con su plazo' : (ok === false ? 'Observado aquí, pero no se pudo mandar a la empresa' : 'Observado: cuenta como punto por resolver')); });
+      }).then(function(ok){ if(ok === false && bt.isConnected){ bt.disabled = false; bt.textContent = 'Guardar la observación'; } }, function(er){ if(bt.isConnected){ bt.disabled = false; bt.textContent = 'Guardar la observación'; } toast(cumMotivo(null, er)); });
+    };
+    try{ box.scrollIntoView({ block:'nearest' }); }catch(_e){}
+  }
+  var T = function(a, f){ Array.prototype.forEach.call(document.querySelectorAll('.cum-fis-l [' + a + ']'), function(b){ b.onclick = function(){ f(b.getAttribute(a), b); }; }); };
+  T('data-fv', ver); T('data-fo', observa); T('data-fc', function(k){ rev({ item:k, estado:'ok' }, 'Marcado conforme'); }); T('data-fq', function(k){ rev({ item:k, estado:'quitar' }, 'Revisión quitada'); });
+  if(abierto && li(abierto)) try{ li(abierto).scrollIntoView({ block:'center' }); }catch(_e2){}
 }
 /* ══ 01/12/2026 · LOS SUPERVISORES SST DE LAS CONTRATISTAS Y SUBCONTRATAS ══════════════════════════════════════════
-   Marcelo: «historial de supervisores… cuánto duró, en qué frente estuvo, cuántas observaciones, tipo una evaluación del
-   supervisor SST… solo tendrá acceso el jefe de SST». Servidor: sst_cad_supervisores (solo el rango jefe). */
+   28/12/2026 · Marcelo: «solo lo ve la jefa, pero ¿cómo lo evalúa el supervisor? ¿cómo ve el gerente al equipo completo?… los pilares de SST de la
+   ley 29783, y cómo previene y cómo reacciona en campo, en operación y gestión. Corta, de 10 o 15 preguntas, depende de la jefa cuántas y cuáles…
+   y un seguimiento e historial». Todo el equipo de SST de la principal evalúa; el jefe y el gerente ven a todos y todas las evaluaciones;
+   cada supervisor ve las suyas; el evaluado no las ve. Servidor: sst_cad_supervisores, sst_cad_sup_evaluar, sst_cad_sup_ver, sst_cad_cfg_poner. */
+var SUP_G = [['pol', 'Política y liderazgo', 'Ley 29783, Título IV, cap. II'], ['org', 'Organización', 'Ley 29783, Título IV, cap. III'], ['pla', 'Planificación y aplicación', 'Ley 29783, Título IV, cap. IV'], ['eva', 'Evaluación', 'Ley 29783, Título IV, cap. V'],
+  ['mej', 'Mejora continua', 'Ley 29783, Título IV, cap. VI'], ['pre', 'En campo: cómo previene', 'Operación'], ['rea', 'En campo: cómo reacciona', 'Operación']];
+/* [llave, grupo, pregunta, orden]: las primeras 10 y 15 del orden son las que se proponen */
+var SUP_Q = [
+  ['pol1', 'pol', 'Da el ejemplo: usa su EPP completo y cumple las mismas reglas que exige', 3], ['pol2', 'pol', 'Su gente conoce la política de SST y sabe qué le toca a cada uno', 17], ['pol3', 'pol', 'Pone la seguridad por delante cuando la producción apura', 9],
+  ['org1', 'org', 'Tiene completos y a la mano los documentos y registros de su empresa', 6], ['org2', 'org', 'Confirma que cada trabajador tenga su inducción y su capacitación antes de entrar', 7], ['org3', 'org', 'Participa en las reuniones de SST y cumple lo que se acuerda', 16], ['org4', 'org', 'Escucha a los trabajadores y a su comité, subcomité o supervisor de SST', 20],
+  ['pla1', 'pla', 'Revisa el ATS y el IPERC con la cuadrilla antes de empezar, y los corrige si cambia el trabajo', 1], ['pla2', 'pla', 'Cumple su programa del mes: inspecciones, capacitaciones y simulacros', 8], ['pla3', 'pla', 'Verifica permisos, equipos y controles antes de un trabajo de alto riesgo', 4], ['pla4', 'pla', 'Prepara la charla de inicio según el trabajo del día', 15], ['pla5', 'pla', 'Difunde los procedimientos y comprueba que se entendieron', 19],
+  ['eva1', 'eva', 'Sus inspecciones encuentran lo que de verdad hay en campo', 11], ['eva2', 'eva', 'Entrega su informe y sus indicadores completos y a tiempo', 12], ['eva3', 'eva', 'Investiga los incidentes hasta llegar a la causa', 18],
+  ['mej1', 'mej', 'Levanta las observaciones dentro del plazo', 5], ['mej2', 'mej', 'Lo que se corrige no se vuelve a repetir', 13], ['mej3', 'mej', 'Propone mejoras y comparte lo que aprendieron', 21],
+  ['pre1', 'pre', 'Está presente en el frente durante el trabajo, no solo en la oficina', 2], ['pre2', 'pre', 'Se adelanta: ve el peligro y lo controla antes de que alguien se exponga', 10], ['pre3', 'pre', 'Mantiene su zona ordenada, señalizada y con los accesos libres', 22], ['pre4', 'pre', 'Corrige a su gente con respeto y explica el porqué', 23],
+  ['rea1', 'rea', 'Detiene el trabajo cuando hay un riesgo grave, sin esperar que se lo pidan', 0], ['rea2', 'rea', 'Ante una emergencia sabe qué hacer y a quién llamar', 14], ['rea3', 'rea', 'Avisa de inmediato los incidentes, también los que no dejaron daño', 24], ['rea4', 'rea', 'Responde rápido cuando se le reporta una condición insegura', 25]
+];
+var SUP_V = [['2', 'Siempre', 'ok'], ['1', 'A veces', 'ojo'], ['0', 'No', 'mal'], ['na', 'No lo vi', 'gris']];
+function _supBase(n){ return SUP_Q.slice().sort(function(a, b){ return a[3] - b[3]; }).slice(0, n).map(function(q){ return q[0]; }); }
+/* las preguntas de esta obra, en el orden de los pilares */
+function _supQs(cfg){
+  var ids = (cfg && Array.isArray(cfg.q) && cfg.q.length >= 3) ? cfg.q : _supBase(15), own = (cfg && Array.isArray(cfg.own)) ? cfg.own : [];
+  var L = SUP_Q.map(function(q){ return { id:q[0], g:q[1], t:q[2] }; }).concat(own.map(function(o){ return { id:o.id, g:o.g, t:o.t, own:true }; })).filter(function(q){ return ids.indexOf(q.id) > -1; });
+  return SUP_G.reduce(function(a, g){ return a.concat(L.filter(function(q){ return q.g === g[0]; })); }, []);
+}
+function _supGn(k){ return (SUP_G.filter(function(g){ return g[0] === k; })[0] || [0, k])[1]; }
+function _supNota(v){ return v == null ? '<span class="cum-gris">sin evaluar</span>' : '<span class="cum-fis-barra ' + _fisCl2(v) + '"><i style="width:' + v + '%"></i></span><b class="cum-fis-pct">' + v + '</b>'; }
+function _fisCl2(v){ return v == null ? 'gris' : (v >= 80 ? 'ok' : (v >= 60 ? 'ojo' : 'mal')); }
+function _supVa(a, b){ return a == null || b == null || a === b ? '' : (a > b ? ' <span class="cum-si" title="Antes: ' + b + '">▲ ' + (a - b) + '</span>' : ' <span class="cum-no" title="Antes: ' + b + '">▼ ' + (b - a) + '</span>'); }
+function _supBarras(G){ return '<ul class="cum-sup-b">' + SUP_G.filter(function(g){ return G && G[g[0]] != null; }).map(function(g){ var v = Math.round(G[g[0]]); return '<li><span>' + esc(g[1]) + '</span>' + _supNota(v) + '</li>'; }).join('') + '</ul>'; }
+function _supTiempo(x){ return (x.dias || 0) >= 45 ? _cumPl(Math.round(x.dias / 30), 'mes', 'meses') : _cumPl(x.dias || 0, 'día', 'días'); }
 function cumSup(caja){
-  cumPedir('sup', caja, 'sst_cad_supervisores', { emp:YO.obra.id }, function(j){
-    var L = (j.supervisores || []).slice().sort(function(a, b){ return (b.activo - a.activo) || (a.nota - b.nota); });
-    var act = L.filter(function(x){ return x.activo; }), prom = act.length ? Math.round(act.reduce(function(s, x){ return s + (x.nota || 0); }, 0) / act.length) : null;
-    var h = '<div class="tarj"><div class="tarj-cab"><div><h2>Supervisores SST de tus contratistas y subcontratas</h2><p class="sub">Cuánto estuvo cada uno, en qué frentes, sus observaciones (recibidas, levantadas, a tiempo, vencidas) y lo que registró. Solo lo ve el jefe de SST de la obra.</p></div></div>' +
-      '<div class="tarj-cuerpo"><div class="cum-fis-cifras"><div><span>Supervisores en la obra hoy</span><b>' + act.length + '</b></div><div><span>Promedio de su evaluación</span><b class="' + _fisCl(prom) + '">' + (prom == null ? '—' : prom + ' / 100') + '</b></div>' +
-      '<div><span>Ya no están</span><b>' + (L.length - act.length) + '</b></div></div></div>';
-    if(!L.length) h += '<div class="vacio"><b>Todavía no hay supervisores</b>Salen cuando tus contratistas suman a su equipo de SST en OBRASST.</div>';
-    else h += '<div class="tabla-caja"><table class="cum-fis-t"><thead><tr><th>Supervisor</th><th>Empresa</th><th>Tiempo en la obra</th><th>Frentes</th><th>Observaciones</th><th>Registró</th><th>Evaluación</th></tr></thead><tbody>' + L.map(function(x){
-      var o = x.obs || {};
-      return '<tr><td><b>' + esc(x.nombre || '') + '</b>' + (x.activo ? '' : '<small>Ya no está</small>') + '</td><td>' + esc(x.empresa || '') + '<small>' + esc(x.via === 'subcontrata' ? 'Subcontrata' : 'Contratista') + '</small></td>' +
-        '<td>' + ((x.dias || 0) >= 45 ? _cumPl(Math.round(x.dias / 30), 'mes', 'meses') : _cumPl(x.dias || 0, 'día', 'días')) +
-          '<small>' + esc(fechaLarga(x.desde)) + ' – ' + (x.hasta ? esc(fechaLarga(x.hasta)) : 'hoy') + '</small></td>' +
-        '<td>' + ((x.frentes || []).length ? x.frentes.map(function(f){ return '<span class="pill gris">' + esc(f) + '</span>'; }).join(' ') : '<small>—</small>') + '</td>' +
-        '<td>' + (o.recibidas || 0) + ' recibidas<small>' + (o.levantadas || 0) + ' levantadas · ' + (o.a_tiempo || 0) + ' a tiempo' + (o.vencidas ? ' · <b style="color:var(--mal)">' + o.vencidas + ' vencidas</b>' : '') + '</small></td>' +
-        '<td>' + (x.reportes || 0) + ' reportes<small>' + (x.inspecciones || 0) + ' inspecciones</small></td>' +
-        '<td><span class="cum-fis-barra ' + _fisCl(x.nota) + '"><i style="width:' + (x.nota || 0) + '%"></i></span><b class="cum-fis-pct">' + (x.nota == null ? '—' : x.nota) + '</b><small>' + (x.a_tiempo_pct != null ? x.a_tiempo_pct + ' % a tiempo · ' : '') + 'actividad ' + (x.actividad || 0) + '</small></td></tr>';
-    }).join('') + '</tbody></table></div>';
-    h += '<p class="cum-fis-nota">La evaluación: 60 % lo que levantó a tiempo de lo que le tocó y 40 % lo que registra al mes (reportes e inspecciones); cada observación vencida que tiene abierta resta 10. Sale de lo que hay en OBRASST.</p></div>';
-    caja.innerHTML = h;
+  _cumTitulo();
+  _cumAcc((cumManda() ? '<button type="button" class="bt sec" id="cum-u-cfg" disabled>⚙ Preguntas de la evaluación</button>' : '') + '<button type="button" class="bt sec" id="cum-u-xls" disabled>Excel</button>');
+  cumPedir('sup', caja, 'sst_cad_supervisores', { emp:YO.obra.id }, function(j){ if(_cumDemo() && CUM.demoSup) j.cfg = CUM.demoSup; CUM.ult.sup = j; cumSupPintar(caja, j); });
+}
+function cumSupPintar(caja, j){
+  var T = !!j.todo, f = CUM.supF || (CUM.supF = { e:'', q:'', x:'' }), ev = function(x){ return x.ev || {}; };
+  var A = (j.supervisores || []).slice().sort(function(a, b){ return (b.activo - a.activo) || ((ev(a).nota == null ? 101 : ev(a).nota) - (ev(b).nota == null ? 101 : ev(b).nota)) || String(a.nombre).localeCompare(String(b.nombre)); });
+  var act = A.filter(function(x){ return x.activo; }), con = act.filter(function(x){ return ev(x).nota != null; }), mes = act.filter(function(x){ return ev(x).mes > 0; }).length, prom = con.length ? Math.round(con.reduce(function(s, x){ return s + ev(x).nota; }, 0) / con.length) : null, bajas = con.filter(function(x){ return ev(x).nota < 60; }).length;
+  var bc = $('cum-u-cfg'), bx = $('cum-u-xls'); if(bc){ bc.disabled = false; bc.onclick = function(){ cumSupCfg(j); }; } if(bx){ bx.disabled = !A.length; bx.onclick = function(){ cumSupXls(j, A); }; }
+  var emps = A.map(function(x){ return x.empresa || ''; }).filter(function(x, i, l){ return x && l.indexOf(x) === i; }).sort();
+  var L = A.filter(function(x){ return (!f.e || x.empresa === f.e) && (!f.q || _cumNorm(x.nombre + ' ' + x.empresa).indexOf(_cumNorm(f.q)) > -1) && (!f.x || (f.x === 'falta' ? x.activo && !(ev(x).mes > 0) : (f.x === 'baja' ? ev(x).nota != null && ev(x).nota < 60 : !x.activo))); });
+  var h = '<div class="aviso" style="margin:0 0 14px">' + (T ? '<b>Cómo va el equipo completo.</b> Tu equipo de SST evalúa a cada supervisor; tú y el gerente ven todas las evaluaciones. El supervisor evaluado y su empresa no las ven.' : '<b>Evalúa a los supervisores con los que trabajas en campo.</b> Son ' + _supQs(j.cfg).length + ' preguntas de un toque. Aquí ves solo tus evaluaciones; tu jefe y el gerente ven las de todos.') + '</div>';
+  h += '<div class="rej cum-cifras">' + cifra('Supervisores en la obra', String(act.length), (A.length - act.length) + ' ya no están', '') + cifra(T ? 'Evaluados este mes' : 'Los que evaluaste este mes', mes + ' de ' + act.length, mes < act.length ? 'faltan ' + (act.length - mes) : 'todos', mes < act.length ? 'ojo' : 'ok') +
+    cifra('Promedio', prom == null ? '—' : String(prom), prom == null ? 'todavía sin evaluaciones' : 'de 100, la última de cada uno', prom == null ? '' : _fisCl2(prom)) + cifra('Por reforzar', String(bajas), 'con menos de 60', bajas ? 'mal' : '') + '</div>';
+  /* en qué anda más flojo el equipo: el promedio de cada pilar */
+  if(T && con.length > 1){ var S = {}, N = {}; con.forEach(function(x){ var g = ev(x).g || {}; Object.keys(g).forEach(function(k){ S[k] = (S[k] || 0) + (+g[k]); N[k] = (N[k] || 0) + 1; }); }); Object.keys(S).forEach(function(k){ S[k] = S[k] / N[k]; });
+    var flo = Object.keys(S).sort(function(a, b){ return S[a] - S[b]; })[0]; if(flo) h += '<div class="tarj"><div class="tarj-cab"><div><h2>El equipo, pilar por pilar</h2><p class="sub">Lo más flojo hoy: <b>' + esc(_supGn(flo)) + '</b>. Sirve para elegir la próxima capacitación o reunión con tus subcontratas.</p></div></div><div class="tarj-cuerpo">' + _supBarras(S) + '</div></div>'; }
+  h += '<div class="tarj"><div class="cum-filtros"><input type="search" id="cum-u-q" placeholder="Buscar supervisor…" aria-label="Buscar supervisor" value="' + esc(f.q) + '">' + (emps.length > 1 ? '<select id="cum-u-e" aria-label="Empresa"><option value="">Todas las empresas</option>' + emps.map(function(e){ return '<option' + (e === f.e ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('') + '</select>' : '') +
+    '<span class="cum-chips" role="group" aria-label="Cuáles">' + [['', 'Todos'], ['falta', 'Sin evaluar este mes'], ['baja', 'Por reforzar'], ['fue', 'Ya no están']].map(function(c){ return '<button type="button" class="cum-chip' + (f.x === c[0] ? ' on' : '') + '" data-ux="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</span></div>';
+  if(!A.length) h += '<div class="vacio"><b>Todavía no hay supervisores</b>Salen solos cuando tus contratistas suman a su equipo de SST en OBRASST.</div>';
+  else if(!L.length) h += '<div class="vacio"><b>Nadie con ese filtro</b>Cambia el filtro o borra lo que buscas.</div>';
+  else h += '<div class="tabla-caja"><table class="cum-fis-t cum-sup-t"><thead><tr><th>Supervisor</th><th>Empresa</th>' + (T ? '<th>Observaciones</th><th>Registró</th>' : '') + '<th>Evaluación</th><th></th></tr></thead><tbody>' + L.map(function(x){
+    var o = x.obs || {}, v = ev(x), i = A.indexOf(x);
+    return '<tr class="clic" tabindex="0" data-uf="' + i + '"><td><b>' + esc(x.nombre || '') + '</b><small>' + (x.activo ? _supTiempo(x) + ' en la obra' : 'Ya no está') + '</small></td><td>' + esc(_cumNom(x.empresa || '')) + (x.sin_area ? '<small>su empresa no puso su área</small>' : '') + '</td>' +
+      (T ? '<td>' + (o.recibidas ? (o.a_tiempo || 0) + ' de ' + o.recibidas + ' a tiempo' : '<span class="cum-gris">ninguna</span>') + (o.vencidas ? '<small class="cum-mal">' + o.vencidas + (o.vencidas === 1 ? ' vencida' : ' vencidas') + '</small>' : '') + '</td><td>' + _cumPl(x.inspecciones || 0, 'inspección', 'inspecciones') + '<small>' + _cumPl(x.reportes || 0, 'reporte', 'reportes') + '</small></td>' : '') +
+      '<td>' + _supNota(v.nota) + _supVa(v.nota, v.antes) + (v.ult ? '<small>' + _cumF(v.ult) + ' · ' + _cumPl(v.n, 'evaluación', 'evaluaciones') + '</small>' : '') + '</td>' +
+      '<td class="num" style="white-space:nowrap"><button type="button" class="bt sec chico" data-uv="' + i + '">Ver</button>' + (x.activo ? ' <button type="button" class="bt chico" data-ue="' + i + '">Evaluar</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  h += '</div><p class="cum-pie">La evaluación va de 0 a 100: «Siempre» vale todo, «A veces» la mitad y «No» nada; «No lo vi» no cuenta.' + (T ? ' Las observaciones y lo que registró salen solos de OBRASST: sirven para comparar con lo que marcó tu equipo.' : '') + '</p>';
+  caja.innerHTML = h;
+  var q = $('cum-u-q'); if(q) q.oninput = function(){ var pos = q.selectionStart; f.q = q.value; cumSupPintar(caja, j); var q2 = $('cum-u-q'); if(q2){ q2.focus(); try{ q2.setSelectionRange(pos, pos); }catch(e){} } };
+  if($('cum-u-e')) $('cum-u-e').onchange = function(){ f.e = this.value; cumSupPintar(caja, j); };
+  Array.prototype.forEach.call(caja.querySelectorAll('[data-ux]'), function(b){ b.onclick = function(){ f.x = b.getAttribute('data-ux'); cumSupPintar(caja, j); }; });
+  Array.prototype.forEach.call(caja.querySelectorAll('[data-ue]'), function(b){ b.onclick = function(ev2){ ev2.stopPropagation(); cumSupEvaluar(j, A[+b.getAttribute('data-ue')]); }; });
+  Array.prototype.forEach.call(caja.querySelectorAll('tr[data-uf]'), function(tr){ tr.onclick = function(){ cumSupFicha(j, A[+tr.getAttribute('data-uf')]); }; tr.onkeydown = function(e){ if(e.key === 'Enter' && e.target === tr) tr.onclick(); }; });
+}
+/* la ficha: sus datos, sus cifras, pilar por pilar y todas sus evaluaciones */
+function cumSupFicha(j, x){
+  var T = !!j.todo, o = x.obs || {}, h = '<div class="cum-sup-d"><div><small>Empresa</small><b>' + esc(x.empresa || '') + '</b></div><div><small>En la obra</small><b>' + _supTiempo(x) + '</b><small>' + esc(fechaLarga(x.desde)) + ' – ' + (x.hasta ? esc(fechaLarga(x.hasta)) : 'hoy') + '</small></div>' +
+    ((x.frentes || []).length ? '<div><small>Frentes</small><b>' + esc(x.frentes.join(', ')) + '</b></div>' : '') +
+    (T ? '<div><small>Observaciones que le tocaron</small><b>' + (o.recibidas || 0) + '</b><small>' + (o.levantadas || 0) + ' levantadas · ' + (o.a_tiempo || 0) + ' a tiempo' + (o.vencidas ? ' · <span class="cum-mal">' + o.vencidas + ' vencidas</span>' : '') + '</small></div><div><small>Registró en OBRASST</small><b>' + _cumPl(x.inspecciones || 0, 'inspección', 'inspecciones') + '</b><small>' + _cumPl(x.reportes || 0, 'reporte', 'reportes') + '</small></div>' : '') + '</div><div id="cum-sup-h"><p class="cum-gris">Trayendo sus evaluaciones…</p></div>';
+  abrirHoja(x.nombre || 'Supervisor', 'Supervisor SST · ' + _cumNom(x.empresa || ''), h, x.activo ? '<button type="button" class="bt" id="cum-sup-ev">Evaluar ahora</button>' : '');
+  if($('cum-sup-ev')) $('cum-sup-ev').onclick = function(){ cumSupEvaluar(j, x); };
+  cumRpc('sst_cad_sup_ver', { emp:YO.obra.id, de:x.emp, uid:x.uid }).then(function(r){
+    var c = $('cum-sup-h'); if(!c) return; if(!r || !r.ok){ c.innerHTML = '<p>' + esc(cumMotivo(r)) + '</p>'; return; }
+    var E = r.l || []; if(!E.length){ c.innerHTML = '<div class="vacio"><b>Todavía no tiene evaluaciones</b>' + (x.activo ? 'La primera toma un par de minutos.' : '') + '</div>'; return; }
+    var U = E[0], baj = (U.resp || []).filter(function(q){ return q.v === '0'; });
+    c.innerHTML = '<h3 class="cum-h3">La última, pilar por pilar <small>' + _cumF(U.f) + '</small></h3>' + _supBarras(U.g) + (baj.length ? '<p class="cum-sup-f"><b>Por reforzar:</b> ' + baj.map(function(q){ return esc(q.t); }).join(' · ') + '</p>' : '') +
+      '<h3 class="cum-h3">Su historial <small>' + _cumPl(E.length, 'evaluación', 'evaluaciones') + '</small></h3>' + E.map(function(q, i){
+        return '<details class="cum-sup-e"' + (i ? '' : ' open') + '><summary><b class="' + ({ ok:'cum-si', ojo:'cum-ojo', mal:'cum-no' }[_fisCl2(q.nota)]) + '">' + q.nota + '</b><span>' + _cumF(q.f) + '<small>' + esc(q.por || '') + ({ jefe:' · jefe', gerente:' · gerente', supervisor:' · supervisor' }[q.rango] || '') + '</small></span>' + _supVa(q.nota, (E[i + 1] || {}).nota) + '</summary>' + (q.coment ? '<p>«' + esc(q.coment) + '»</p>' : '') +
+          '<ul>' + (q.resp || []).map(function(y){ var v = SUP_V.filter(function(z){ return z[0] === y.v; })[0] || SUP_V[3]; return '<li><span>' + esc(y.t) + '</span>' + _cumPill(v[1], v[2]) + '</li>'; }).join('') + '</ul></details>'; }).join('');
+  }, function(e){ var c = $('cum-sup-h'); if(c) c.innerHTML = '<p>' + esc(cumMotivo(null, e)) + '</p>'; });
+}
+/* evaluar: un toque por pregunta, la nota se ve mientras se responde */
+function cumSupEvaluar(j, x){
+  var Q = _supQs(j.cfg), R = {};
+  abrirHoja('Evaluar a ' + (x.nombre || ''), _cumNom(x.empresa || '') + ' · ' + Q.length + ' preguntas · lo que viste en este tiempo',
+    SUP_G.map(function(g){ var L = Q.filter(function(q){ return q.g === g[0]; }); return !L.length ? '' : '<h3 class="cum-fis-g">' + esc(g[1]) + ' <small style="text-transform:none;letter-spacing:0">' + esc(g[2]) + '</small></h3>' + L.map(function(q){
+      return '<div class="cum-sup-q" data-q="' + esc(q.id) + '" role="radiogroup" aria-label="' + esc(q.t) + '"><p>' + esc(q.t) + '</p><div>' + SUP_V.map(function(v){ return '<button type="button" role="radio" aria-checked="false" class="' + v[2] + '" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div></div>'; }).join(''); }).join('') +
+      '<label for="cum-sup-c" style="margin-top:16px">Tu comentario <small>(opcional)</small></label><textarea id="cum-sup-c" maxlength="600" rows="3" placeholder="Qué hizo bien, qué debe mejorar y para cuándo"></textarea>',
+    '<span class="cum-sup-n" id="cum-sup-n" role="status"></span><button type="button" class="bt" id="cum-sup-ok" disabled>Guardar</button>');
+  var pinta = function(){ var K = Object.keys(R), n = K.filter(function(k){ return R[k] !== 'na'; }), s = n.reduce(function(a, k){ return a + (+R[k]); }, 0); $('cum-sup-n').innerHTML = K.length + ' de ' + Q.length + (n.length >= 3 ? ' · nota <b>' + Math.round(100 * s / (2 * n.length)) + '</b>' : ''); $('cum-sup-ok').disabled = K.length < Q.length || n.length < 3; };
+  Array.prototype.forEach.call(document.querySelectorAll('.cum-sup-q'), function(d){ Array.prototype.forEach.call(d.querySelectorAll('[data-v]'), function(b){ b.onclick = function(){ R[d.getAttribute('data-q')] = b.getAttribute('data-v'); Array.prototype.forEach.call(d.querySelectorAll('[data-v]'), function(z){ z.setAttribute('aria-checked', String(z === b)); }); pinta(); }; }); }); pinta();
+  $('cum-sup-ok').onclick = function(){
+    var b = this; b.disabled = true; b.textContent = 'Guardando…';
+    cumRpc('sst_cad_sup_evaluar', { emp:YO.obra.id, de:x.emp, uid:x.uid, coment:$('cum-sup-c').value.trim(), resp:Q.map(function(q){ return { g:q.g, t:q.t, v:R[q.id] }; }) }).then(function(r){
+      if(!r || !r.ok){ b.disabled = false; b.textContent = 'Guardar'; toast(cumMotivo(r)); return; }
+      toast('Guardado: ' + r.nota + ' de 100'); if(CUM.cual === 'sup' && CUM.caja) cumRpc('sst_cad_supervisores', { emp:YO.obra.id }).then(function(k){ if(!k || !k.ok) return; if(_cumDemo() && CUM.demoSup) k.cfg = CUM.demoSup; CUM.ult.sup = k; if(CUM.caja.isConnected && CUM.cual === 'sup') cumSupPintar(CUM.caja, k); var y = (k.supervisores || []).filter(function(z){ return z.uid === x.uid && z.emp === x.emp; })[0]; cumSupFicha(k, y || x); });
+    }, function(e){ b.disabled = false; b.textContent = 'Guardar'; toast(cumMotivo(null, e)); });
+  };
+}
+/* las preguntas: cuántas, cuáles y las propias. Las elige el jefe o el gerente; las evaluaciones ya hechas no cambian */
+function cumSupCfg(j){
+  var own = ((j.cfg || {}).own || []).slice(), ids = _supQs(j.cfg).map(function(q){ return q.id; });
+  var pinta = function(){
+    var b = document.querySelector('#cum-sup-l'); if(!b) return;
+    b.innerHTML = SUP_G.map(function(g){ var L = SUP_Q.filter(function(q){ return q[1] === g[0]; }).map(function(q){ return { id:q[0], t:q[2] }; }).concat(own.filter(function(o){ return o.g === g[0]; }).map(function(o){ return { id:o.id, t:o.t, own:1 }; }));
+      return '<fieldset class="cum-el"><legend>' + esc(g[1]) + '</legend>' + L.map(function(q){ return '<label><input type="checkbox" data-qid="' + esc(q.id) + '"' + (ids.indexOf(q.id) > -1 ? ' checked' : '') + '><span>' + esc(q.t) + (q.own ? ' <small class="cum-cta">tuya</small> <button type="button" class="cum-lk" data-qx="' + esc(q.id) + '">quitar</button>' : '') + '</span></label>'; }).join('') + '</fieldset>'; }).join('');
+    $('cum-sup-cn').innerHTML = '<b>' + ids.length + '</b> ' + (ids.length === 1 ? 'pregunta elegida' : 'preguntas elegidas'); $('cum-sup-cg').disabled = ids.length < 5 || ids.length > 30;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sn]'), function(z){ var B = _supBase(+z.getAttribute('data-sn')); z.setAttribute('aria-pressed', String(B.length === ids.length && B.every(function(k){ return ids.indexOf(k) > -1; }))); });
+    Array.prototype.forEach.call(b.querySelectorAll('[data-qid]'), function(z){ z.onchange = function(){ var k = z.getAttribute('data-qid'); ids = ids.filter(function(i){ return i !== k; }); if(z.checked) ids.push(k); var y = b.scrollTop; pinta(); b.scrollTop = y; }; });
+    Array.prototype.forEach.call(b.querySelectorAll('[data-qx]'), function(z){ z.onclick = function(ev){ ev.preventDefault(); var k = z.getAttribute('data-qx'); own = own.filter(function(o){ return o.id !== k; }); ids = ids.filter(function(i){ return i !== k; }); pinta(); }; });
+  };
+  abrirHoja('Preguntas de la evaluación', 'Las que responde tu equipo al evaluar a cada supervisor. Lo ya evaluado no cambia.',
+    '<div class="cum-fis-qk" role="group" aria-label="Cuántas">' + [[10, '10 preguntas'], [15, '15 preguntas'], [20, '20 preguntas']].map(function(n){ return '<button type="button" data-sn="' + n[0] + '" aria-pressed="false">' + n[1] + '</button>'; }).join('') + '</div><p class="cum-gris" style="margin:6px 0 14px">Empieza con una de estas y marca o desmarca abajo las que quieras.</p>' +
+    '<div class="cum-sup-own"><b>Agregar una pregunta tuya</b><select id="cum-sup-og" aria-label="En qué grupo">' + SUP_G.map(function(g){ return '<option value="' + g[0] + '">' + esc(g[1]) + '</option>'; }).join('') + '</select><input id="cum-sup-ot" maxlength="200" placeholder="Ej.: entrega el check list de su grúa cada mañana"><button type="button" class="bt sec chico" id="cum-sup-oa">Agregar</button></div><div id="cum-sup-l"></div>',
+    '<span class="cum-sup-n" id="cum-sup-cn"></span><button type="button" class="bt" id="cum-sup-cg">Guardar</button>');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sn]'), function(b){ b.onclick = function(){ ids = _supBase(+b.getAttribute('data-sn')); pinta(); }; });
+  $('cum-sup-oa').onclick = function(){ var t = $('cum-sup-ot').value.trim(); if(t.length < 5){ $('cum-sup-ot').focus(); return; } if(own.length >= 15){ toast('Hasta 15 preguntas tuyas.'); return; } var o = { id:'o' + Date.now().toString(36), g:$('cum-sup-og').value, t:t }; own.push(o); ids.push(o.id); $('cum-sup-ot').value = ''; pinta(); };
+  $('cum-sup-cg').onclick = function(){ var v = { q:ids, own:own }, b = this; b.disabled = true;
+    (_cumDemo() ? Promise.resolve((CUM.demoSup = v, { ok:true })) : cumRpc('sst_cad_cfg_poner', { emp:YO.obra.id, k:'sup_eval', v:v })).then(function(r){ if(!r || !r.ok){ b.disabled = false; toast(cumMotivo(r)); return; } j.cfg = v; cerrarHoja(); toast('Listo: tu equipo evalúa con ' + ids.length + ' preguntas'); if(CUM.cual === 'sup') cumSupPintar(CUM.caja, j); }, function(e){ b.disabled = false; toast(cumMotivo(null, e)); }); };
+  pinta();
+}
+function cumSupXls(j, A){
+  _cumConXls(function(){
+    var T = !!j.todo, cols = [{ t:'Supervisor', w:30 }, { t:'Empresa', w:30 }, { t:'Desde', w:12, al:'center' }, { t:'Hasta', w:12, al:'center' }].concat(T ? [{ t:'Frentes', w:22 }, { t:'Observaciones', w:12, num:true }, { t:'A tiempo', w:10, num:true }, { t:'Vencidas', w:10, num:true }, { t:'Inspecciones', w:11, num:true }, { t:'Reportes', w:10, num:true }] : [],
+      [{ t:'Última evaluación', w:12, al:'center' }, { t:'Nota (0 a 100)', w:10, num:true }, { t:'La anterior', w:10, num:true }, { t:'Evaluaciones', w:11, num:true }], SUP_G.map(function(g){ return { t:g[1], w:13, num:true }; }));
+    var filas = A.map(function(x){ var o = x.obs || {}, v = x.ev || {}; return [{ v:x.nombre || '', b:1 }, x.empresa || '', _cumF(x.desde), x.hasta ? _cumF(x.hasta) : 'sigue'].concat(T ? [(x.frentes || []).join(', '), o.recibidas || 0, o.a_tiempo || 0, o.vencidas || 0, x.inspecciones || 0, x.reportes || 0] : [],
+      [v.ult ? _cumF(v.ult) : '', v.nota == null ? { v:'sin evaluar', st:'gris' } : { v:v.nota, st:_fisCl2(v.nota) }, v.antes == null ? '' : v.antes, v.n || 0], SUP_G.map(function(g){ return v.g && v.g[g[0]] != null ? Math.round(v.g[g[0]]) : ''; })); });
+    var tit = 'Supervisores de contratistas · ' + _cumObraN();
+    bajarBlob(_cumXls([{ n:'Supervisores', tit:tit, sub:'Al ' + _cumF(j.hoy || '') + ' · documento interno: no se comparte con las contratistas', cols:cols, filas:filas }], tit), _cumArchivo(tit + ' ' + (j.hoy || '')) + '.xlsx');
   });
 }
 function _cumCss(){
@@ -1084,8 +1351,16 @@ function _cumCss(){
     '.cum-fis-g{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--gris);margin:18px 0 6px}.cum-fis-l{list-style:none;margin:0;padding:0;display:grid}',
     '.cum-fis-l li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 0;border-bottom:1px solid var(--raya)}.cum-fis-l li>div:first-child{display:grid;gap:2px;flex:1 1 240px}',
     '.cum-fis-l small{color:var(--gris);font-size:12.5px}.cum-fis-l .cum-fis-obs{color:var(--mal)}.cum-fis-l .cum-fis-base{font-size:11.5px}.cum-fis-acc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
-    '.cum-fis-mot{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0}.cum-fis-mot label{flex-basis:100%;font-size:13px}.cum-fis-mot select,.cum-fis-mot input{width:auto;flex:1 1 200px}',
+    '.cum-fis-como{font-size:13.5px;margin:8px 0 0;color:var(--gris)}.cum-fis-mot{flex-basis:100%;display:grid;gap:8px;padding:12px;margin:6px 0 4px;background:var(--fondo);border-radius:10px}.cum-fis-mot label{font-size:13px;margin:0}.cum-fis-mot textarea{width:100%;font:inherit;font-size:14px}.cum-fis-mot label.chk{display:flex;gap:8px;align-items:center}.cum-fis-mot label.chk input{width:17px;height:17px;margin:0}.cum-fis-bt{display:flex;gap:8px}',
+    '.cum-fis-qk{display:flex;flex-wrap:wrap;gap:6px}.cum-fis-qk button{font:inherit;font-size:13px;border:1px solid var(--raya2);background:var(--panel);color:inherit;border-radius:99px;padding:6px 12px;cursor:pointer}.cum-fis-qk button[aria-pressed="true"]{background:#0B2A3A;border-color:#0B2A3A;color:#fff}.cum-fis-foto{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cum-fis-foto img,.cum-fis-fo img{max-width:150px;max-height:110px;border-radius:8px;border:1px solid var(--raya);display:block}.cum-fis-foto span{display:flex;gap:6px;align-items:flex-start}',
+    '.cum-fis-ver{flex-basis:100%;background:var(--fondo);border-radius:10px;padding:4px 12px 8px;font-size:13.5px}.cum-fis-ver p{margin:8px 0}.cum-fis-ver ul{list-style:none;margin:0;padding:0}.cum-fis-ver li{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--raya)}.cum-fis-ver li[hidden]{display:none}.cum-fis-ver li:last-child{border-bottom:0}.cum-fis-ver li small{display:block}',
+    '.cum-sup-t tr.clic{cursor:pointer}.cum-sup-b{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px 28px;font-size:14px}.cum-sup-b li{display:flex;align-items:center}.cum-sup-b li>span:first-child{flex:1}.cum-sup-b .cum-fis-pct{min-width:28px;text-align:right}.cum-sup-d{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.cum-sup-d>div{border:1px solid var(--raya);border-radius:10px;padding:10px 12px;display:grid;gap:2px;align-content:start}.cum-sup-d small{color:var(--gris);font-size:12.5px}.cum-sup-f{font-size:13.5px;background:var(--mal-f);border-radius:8px;padding:9px 12px;margin:12px 0 0}',
+    '.cum-sup-e{border-top:1px solid var(--raya);padding:10px 0}.cum-sup-e summary{display:flex;gap:14px;align-items:center;cursor:pointer}.cum-sup-e summary>b{font-size:20px;min-width:38px}.cum-sup-e summary>span:nth-child(2){flex:1}.cum-sup-e summary small{display:block;color:var(--gris)}.cum-sup-e ul{list-style:none;margin:6px 0 0;padding:0}.cum-sup-e li{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:6px 0;font-size:13.5px}.cum-sup-e .pill{flex:none}',
+    '.cum-sup-q{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--raya)}.cum-sup-q p{margin:0;font-size:14.5px;line-height:1.4}.cum-sup-q div{display:flex;gap:4px}.cum-sup-q button{font:inherit;font-size:13px;border:1px solid var(--raya2);background:var(--panel);color:inherit;border-radius:8px;padding:8px 10px;cursor:pointer;white-space:nowrap}.cum-sup-q button[aria-checked="true"]{color:#fff;font-weight:600;background:#5B6770;border-color:#5B6770}.cum-sup-q button.ok[aria-checked="true"]{background:var(--ok);border-color:var(--ok)}.cum-sup-q button.ojo[aria-checked="true"]{background:#9A6700;border-color:#9A6700}.cum-sup-q button.mal[aria-checked="true"]{background:var(--mal);border-color:var(--mal)}',
+    '.cum-sup-n{margin-right:auto;color:var(--gris);font-size:14px;align-self:center}.cum-sup-n b{color:var(--tinta);font-size:17px}.cum-sup-own{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px;padding:12px;background:var(--fondo);border-radius:10px}.cum-sup-own b{flex-basis:100%;font-size:13.5px}.cum-sup-own select{width:auto}.cum-sup-own input{flex:1 1 200px;width:auto}@media(max-width:640px){.cum-sup-q{grid-template-columns:1fr}.cum-sup-q button{flex:1}}',
     '.rej.cum-cifras{grid-template-columns:repeat(4,minmax(0,1fr))}@media (max-width:1000px){.rej.cum-cifras{grid-template-columns:repeat(2,minmax(0,1fr))}}',
+    '.cum-el{border:0;margin:0 0 16px;padding:0;display:grid;gap:2px}.cum-el legend{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--gris);padding:0;margin:0 0 4px;font-weight:600}.cum-el label{display:grid;grid-template-columns:18px 1fr;gap:10px;align-items:start;padding:8px 6px;border-radius:8px;cursor:pointer;margin:0;font-size:14px}.cum-el label:hover{background:var(--fondo)}.cum-el label.no{opacity:.6;cursor:default}',
+    '.cum-el input{width:17px;height:17px;margin:2px 0 0;padding:0}.cum-el span>small{display:block;color:var(--gris);font-size:12.5px;font-weight:400;line-height:1.4;margin-top:1px}.cum-el span>small.cum-cta{display:inline;color:var(--ok);font-weight:600;margin-left:4px}.cum-lk{border:0;background:none;padding:0;font:inherit;color:var(--azul);text-decoration:underline;cursor:pointer}',
     '.cum-filtros{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--raya)}',
     '.cum-filtros input[type=search]{flex:1 1 220px;min-width:0;max-width:340px}.cum-filtros select{width:auto;min-width:160px;max-width:100%}',
     '.cum-cuenta{margin-left:auto;color:var(--gris);font-size:13px;white-space:nowrap}',

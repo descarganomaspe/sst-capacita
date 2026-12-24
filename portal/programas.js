@@ -737,7 +737,7 @@ function _pgfFilaHTML(it, i){
     } else h+=inp('n', 'Actividad', ' list="pgf-dl-n"');
     h+='<div class="pg-mit">'+et('Línea')+'<input data-k="g" maxlength="60" list="pgf-dl-l" autocomplete="off" aria-label="Línea, fila '+(i+1)+'" value="'+esc(it.g||'')+'"></div>'+inp('resp', 'Responsable', ' list="pgf-dl-g"');
   }
-  else if(t==='cap') h+=inp('n', 'Tema', ' list="pgf-dl-n"')+inp('resp', 'Responsable', ' list="pgf-dl-g"')+inp('a', 'Dirigido a', ' placeholder="Todo el personal"')+
+  else if(t==='cap') h+=inp('n', 'Tema', ' list="pgf-dl-n"')+inp('resp', 'Responsable', ' list="pgf-dl-g"')+'<div class="pg-mit dir-c">'+et('Dirigido a')+'<span class="dir-w"><input data-k="a" maxlength="100" autocomplete="off" aria-label="Dirigido a, fila '+(i+1)+'" value="'+esc(it.a||'')+'" placeholder="Todo el personal" style="padding-right:62px"><button type="button" class="dir-b" data-que="dir" aria-haspopup="true" aria-label="Elegir a quién va dirigido, fila '+(i+1)+'">Elegir</button></span><span class="dir-n" data-dirn></span></div>'+
     '<div class="pg-mit">'+et('Horas')+'<input data-k="h" inputmode="decimal" maxlength="5" autocomplete="off" aria-label="Horas, fila '+(i+1)+'" value="'+esc(it.h||'')+'"></div>';
   else if(t==='insp' || t==='mon') h+=inp('n', t==='mon' ? 'Qué se monitorea' : 'Qué se inspecciona', ' list="pgf-dl-n"')+inp('resp', 'Responsable', ' list="pgf-dl-g"')+
     '<div class="pg-mit">'+et('Frecuencia')+'<select data-k="fr" aria-label="Frecuencia, fila '+(i+1)+'"><option value="">—</option>'+PROG_FREQ.map(function(x){ return '<option value="'+x[0]+'"'+(it.fr===x[0] ? ' selected' : '')+'>'+x[1]+'</option>'; }).join('')+'</select></div>'+
@@ -909,13 +909,13 @@ function progPegarFilas(texto){
   var sep=L.some(function(l){ return l.indexOf('\t')>-1; }) ? '\t' : ';';
   var C=L.map(function(l){ return l.split(sep).map(function(c){ return String(c).replace(/^"|"$/g, '').replace(/\s+/g, ' ').trim(); }); });
   /* la fila de los títulos (seis meses o más): en qué columna va cada mes, el nombre y el responsable */
-  var col=null, hi=-1, cN=-1, cR=-1;
+  var col=null, hi=-1, cN=-1, cR=-1, cA=-1, cH=-1;
   C.some(function(c, i){
     var pos={}, n=0;
     c.forEach(function(x, j){ var m=/^(ene|feb|mar|abr|may|jun|jul|ago|set|sep|oct|nov|dic)[a-z.]*$/.exec(sinT(x)); if(m){ var q=PG_MESES_K.indexOf(m[1]==='sep' ? 'set' : m[1]); if(q>-1 && pos[q]==null){ pos[q]=j; n++; } } });
     if(n<6) return false;
     col=pos; hi=i;
-    c.forEach(function(x, j){ var t=sinT(x); if(cN<0 && /^(actividad|tema|descripcion|que se|simulacro|campana|monitoreo|auditoria|inspeccion|capacitacion|curso|objetivo)/.test(t)) cN=j; if(cR<0 && /^responsable/.test(t)) cR=j; });
+    c.forEach(function(x, j){ var t=sinT(x); if(cN<0 && /^(actividad|tema|descripcion|que se|simulacro|campana|monitoreo|auditoria|inspeccion|capacitacion|curso|objetivo)/.test(t)) cN=j; if(cR<0 && /^responsable/.test(t)) cR=j; if(cA<0 && /^(dirigid|participante|publico|asistente|a quien|alcance|personal)/.test(t)) cA=j; if(cH<0 && /^(horas|hrs|h\.?$|duracion)/.test(t)) cH=j; });
     return true;
   });
   var marca=function(t){ return /^(p|prog\.?|programad[oa]s?)$/.test(t) ? 'P' : (/^(e|ej\.?|ejec\.?|ejecutad[oa]s?|r|real|realizad[oa]s?)$/.test(t) ? 'E' : ''); };
@@ -944,7 +944,7 @@ function progPegarFilas(texto){
       else salto++;
       return;
     }
-    var it={ n:nom.slice(0, 160), resp:String(resp).slice(0, 100), m:meses };
+    var it={ n:nom.slice(0, 160), resp:String(resp).slice(0, 100), a:cA>-1 ? String(c[cA]||'').slice(0, 100) : '', h:cH>-1 ? ((String(c[cH]||'').match(/\d+([.,]\d+)?/)||[''])[0]).replace(',', '.') : '', m:meses };
     out.push(it); ult=it;
   });
   return { filas:out.slice(0, 150), meses:conMeses, saltadas:salto };
@@ -952,7 +952,7 @@ function progPegarFilas(texto){
 function progPegar(){
   if(!PGF) return;
   var T=progTipo(PGF.tipo), yo=PGF;
-  dialogo({ titulo:'Pegar de mi Excel', texto:'Copia de tu Excel las filas de '+(T.masc ? 'los ' : 'las ')+T.varias+' con sus doce meses —con la fila de los títulos (Ene, Feb…) si la tienes— y pégalas aquí. En cada mes, una P, X o 1 es programado; una E, ✓ o «PE», ejecutado. Si tu programa lleva dos filas por '+T.una+' (una P y otra E), también sirve.',
+  dialogo({ titulo:'Pegar de mi Excel', texto:'Copia de tu Excel las filas de '+(T.masc ? 'los ' : 'las ')+T.varias+' con sus doce meses —con la fila de los títulos (Ene, Feb…) si la tienes— y pégalas aquí. '+(PGF.tipo==='cap' ? 'Si tienes la columna «Dirigido a», también se lee: con ella la matriz sabe a quién pedirle cada tema. ' : '')+'En cada mes, una P, X o 1 es programado; una E, ✓ o «PE», ejecutado. Si tu programa lleva dos filas por '+T.una+' (una P y otra E), también sirve.',
     si:'Agregar al programa', campo:{ etiqueta:'Las filas de tu Excel', placeholder:'Inspección de andamios\tCapataz\tX\t\tX\t\tX\t…', maximo:60000, minimo:3, corto:'Pega al menos una fila.', crudo:true } }).then(function(t){
     if(t==null || PGF!==yo) return;
     var R=progPegarFilas(t);
@@ -961,8 +961,8 @@ function progPegar(){
     d.items.forEach(function(x){ if(!x.ref && gesTxt(x.n)) por[_pgLlave(x.n)]=x; });
     R.filas.forEach(function(f){
       var k=_pgLlave(f.n), it=por[k];
-      if(!it){ it={ id:_pgId(), n:gesTxt(f.n), resp:gesTxt(f.resp), a:'', h:'', fr:'', g:'', obs:'', m:[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }; d.items.push(it); por[k]=it; nuevasK[k]=1; nuevas++; }
-      else { if(!nuevasK[k]) juntas++; if(!gesTxt(it.resp) && f.resp) it.resp=gesTxt(f.resp); }
+      if(!it){ it={ id:_pgId(), n:gesTxt(f.n), resp:gesTxt(f.resp), a:gesTxt(f.a), h:gesTxt(f.h), fr:'', g:'', obs:'', m:[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }; d.items.push(it); por[k]=it; nuevasK[k]=1; nuevas++; }
+      else { if(!nuevasK[k]) juntas++; if(!gesTxt(it.resp) && f.resp) it.resp=gesTxt(f.resp); if(!gesTxt(it.a) && f.a) it.a=gesTxt(f.a); }
       for(var i=0;i<12;i++) if((f.m[i]||0)>(it.m[i]||0)) it.m[i]=f.m[i];
     });
     _pgfCambio(); _pgfIr('acts');
@@ -973,6 +973,7 @@ function progPegar(){
 /* los números de cada fila y del pie, sin volver a dibujar la tabla */
 function _pgfCuenta(){
   if(!PGF || !$('pgf-filas')) return;
+  _pgfDirCuenta();
   var d=PGF.d, cerr=progCerrados(PGF.anio), P=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], E=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   Array.prototype.forEach.call($('pgf-filas').querySelectorAll('.pg-fila'), function(f){
     var it=d.items[+f.getAttribute('data-i')]; if(!it) return;
@@ -1008,12 +1009,45 @@ function _pgfAlEscribir(ev){
     it[k]=e.value;
     if(k==='fr' && ev.type==='change'){ var pat=_pgPatron(it.fr, _pgDesde(PGF.anio)); it.m=it.m.map(function(v, m){ return v===2 ? 2 : pat[m]; }); _pgfRefresca(i); }
     else if(k==='n' && ev.type==='change') _pgfRefresca(i);
+    if(k==='a') _pgfDirCuenta();
     _pgfCambio(); return;
   }
   var c=e.getAttribute('data-c'); if(c){ d[c]=e.value; _pgfCambio(); return; }
   var fi=e.closest('.pg-firma');
   if(fi){ var q=d.firmas[+fi.getAttribute('data-f')], kk=e.getAttribute('data-k'); if(q && kk){ q[kk]=e.value; _pgfCambio(); } return; }
   if(e.id==='pgf-base'){ d.base=!!e.checked; _pgfCambio(); }
+}
+/* 28/12/2026 · a quién va dirigido cada tema: con eso la matriz de capacitación sabe a quién pedírselo. Se elige de la lista (o se escribe):
+   «Todo el personal», brigadistas, comité, subcomité, supervisores, personal nuevo o los puestos de la obra. Debajo dice a cuántos les toca. */
+function _pgfGrupos(){
+  if(PGF._gr) return PGF._gr;
+  PGF._gr=[]; var yo=PGF;
+  if(typeof matProgMios==='function') matProgMios().then(function(D){ if(PGF!==yo) return; PGF._gr=matProgCalc({ hoy:D.hoy, anio:PGF.anio, prog:[], gente:D.gente, cons:[] }).filas; _pgfDirCuenta(); }, function(){});
+  return PGF._gr;
+}
+function _pgfDirCuenta(){
+  if(!PGF || PGF.tipo!=='cap' || typeof dirigidoLee!=='function') return; _mzpCss(); var G=_pgfGrupos(); if(!G.length) return;
+  Array.prototype.forEach.call(document.querySelectorAll('#pgf-filas .pg-fila'), function(f){ var it=PGF.d.items[+f.getAttribute('data-i')], s=f.querySelector('[data-dirn]'); if(!it || !s) return;
+    var q=dirigidoLee(it.a), n=G.filter(function(x){ return dirigidoToca(q, x); }).length, no=n ? '' : dirigidoFalta(q, G); s.className='dir-n'+(no ? ' mal' : ''); s.textContent=no || (n===1 ? '1 persona' : n+' personas'); });
+}
+function _pgfDirigido(fila, it){
+  var c=fila.querySelector('.dir-c'), v=c.querySelector('.dir-m'); Array.prototype.forEach.call(document.querySelectorAll('.dir-m'), function(x){ x.remove(); }); if(v) return;
+  _mzpCss(); var G=_pgfGrupos(), sel=dirigidoLee(it.a), P={}, inp=c.querySelector('input');
+  (G.length ? G : (PGF.gente||[])).forEach(function(g){ var p=String(g.puesto||'').trim(); if(p) P[p]=(P[p]||0)+1; });
+  var n=function(k){ return G.length ? G.filter(function(x){ return dirigidoToca({ tipos:[k], puestos:[] }, x); }).length : null; };
+  var m=document.createElement('div'); m.className='dir-m';
+  m.innerHTML=DIR_OPC.map(function(o){ var q=n(o[0]); return '<label><input type="checkbox" data-dk="'+o[0]+'"'+(sel.tipos.indexOf(o[0])>-1 ? ' checked' : '')+'>'+esc(o[1])+(q==null ? '' : '<small>'+q+'</small>')+'</label>'; }).join('')+
+    (Object.keys(P).length ? '<div class="dir-p">'+Object.keys(P).sort().map(function(p){ return '<label><input type="checkbox" data-dp="'+esc(p)+'"'+(sel.tipos.indexOf('todos')<0 && sel.puestos.some(function(q){ return _dirPuesto(q, p); }) ? ' checked' : '')+'>'+esc(p)+'<small>'+P[p]+'</small></label>'; }).join('')+'</div>' : '')+'<button type="button" class="bt chico" style="margin-top:8px" data-dok>Listo</button>';
+  c.appendChild(m);
+  m.onclick=function(ev){ ev.stopPropagation(); if(ev.target.closest('[data-dok]')){ m.remove(); } };
+  m.onchange=function(ev){
+    ev.stopPropagation(); var x=ev.target, all=m.querySelector('[data-dk="todos"]');
+    if(x===all && all.checked) Array.prototype.forEach.call(m.querySelectorAll('input'), function(z){ if(z!==all) z.checked=false; }); else if(x.checked) all.checked=false;
+    var L=[]; Array.prototype.forEach.call(m.querySelectorAll('input:checked'), function(z){ var k=z.getAttribute('data-dk'); L.push(k ? DIR_OPC.filter(function(o){ return o[0]===k; })[0][1] : z.getAttribute('data-dp')); });
+    if(!L.length){ all.checked=true; L=['Todo el personal']; }
+    it.a=L.join(', ').slice(0, 100); inp.value=it.a; _pgfCambio(); _pgfDirCuenta();
+  };
+  var fuera=function(ev){ if(!m.isConnected){ document.removeEventListener('click', fuera, true); return; } if(!c.contains(ev.target)){ m.remove(); document.removeEventListener('click', fuera, true); } }; setTimeout(function(){ document.addEventListener('click', fuera, true); }, 0);
 }
 function _pgfAlTocar(ev){
   if(!PGF) return;
@@ -1028,6 +1062,7 @@ function _pgfAlTocar(ev){
     _pgfCambio(); _pgfCuenta(); return;
   }
   var que=b.getAttribute('data-que'); if(!que) return;
+  if(que==='dir' && it){ _pgfDirigido(fila, it); return; }
   if(que==='mas'){ d.items.push({ id:_pgId(), n:'', resp:'', a:'', h:'', fr:'', g:'', obs:'', m:[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }); _pgfCambio(); _pgfPinta(); var ins=document.querySelectorAll('#pgf-filas .pg-fila:last-child input'); try{ ins[0].focus(); }catch(e){} return; }
   if(que==='quita' && it){
     var fuera=function(){ d.items.splice(i, 1); _pgfCambio(); _pgfPinta(); };

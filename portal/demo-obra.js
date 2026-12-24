@@ -225,8 +225,8 @@
   T.sst_buena = [0, 1, 2].map(function(i){ var f = dia(ent(2, 50)); return { id:id(), empresa:OID, ext:'B' + i, fecha:f, titulo:['Orden ejemplar en el almacén', 'Cuadrilla con 30 días sin observaciones', 'Señalización hecha por la propia cuadrilla'][i], descripcion:'Reconocida en la charla de los lunes', lugar:uno(FRENTES), actividad:'', autor:YO_N, foto_url:FOTO(['orden-despues', 'baranda-despues', 'zanja-despues'][i]), destacada:i === 0, creado:iso(f) }; });
 
   /* equipos con su QR y su inspección del mes */
-  T.sst_equipo_qr = [['EXT-001', 'extintor', 'Extintor PQS 6 kg'], ['EXT-002', 'extintor', 'Extintor PQS 6 kg'], ['AND-01', 'andamio', 'Andamio multidireccional Torre A'], ['ARN-07', 'arnes', 'Arnés de cuerpo entero'],
-    ['AMO-02', 'amoladora', 'Amoladora 7"'], ['GRU-01', 'grua', 'Grúa torre'], ['TAB-03', 'tablero', 'Tablero eléctrico de distribución']].map(function(e, i){
+  T.sst_equipo_qr = [['EXT-001', 'Extintor', 'Extintor PQS 6 kg'], ['EXT-002', 'Extintor', 'Extintor PQS 6 kg'], ['AND-01', 'Andamio', 'Andamio multidireccional Torre A'], ['ARN-07', 'Arnés', 'Arnés de cuerpo entero'],
+    ['AMO-02', 'Amoladora', 'Amoladora 7"'], ['GRU-01', 'Grúa torre', 'Alcance 50 m'], ['TAB-03', 'Tablero eléctrico', 'Tablero eléctrico de distribución']].map(function(e, i){
     var ok = i !== 4; return { id:id(), empresa:OID, codigo:e[0], tipo:e[1], detalle:e[2], etiqueta:e[0], contenido:{}, responsable:YO_N, estado:'activo', token:'demo' + i, ult_fecha:dia(ent(1, 25)), ult_resultado:ok ? 'conforme' : 'observado', ult_color:ok ? 'verde' : 'amarillo',
       ult_obs:ok ? '' : 'Guarda floja', historial:[], escaneos:ent(3, 40), creado:iso(dia(150)), marca:'', modelo:'', serie:'Ejemplo-' + (400 + i), ubicacion:uno(FRENTES), certificados:[] }; });
 
@@ -278,7 +278,7 @@
   function resumen(i){
     var F = i.estado === 'publicado' ? filas(i) : [], cs = F.map(function(f){ return f.cumple; });
     var per = i.cada === 'semana' ? (window.isbSemanaDe ? window.isbSemanaDe(dia(0)) : dia(0)) : dia(0).slice(0, 7);
-    return { id:i.id, nombre:i.nombre, cada:i.cada, version:i.version, estado:i.estado, limite:i.limite || null, periodo:per, cierre:i.cada === 'una' ? i.limite : null,
+    return { id:i.id, nombre:i.nombre, cada:i.cada, version:i.version, estado:i.estado, limite:i.limite || null, vence:i.vence || null, antes:i.antes || null, periodo:per, cierre:i.cada === 'una' ? i.limite : null,
       presentadas:F.filter(function(f){ return f.estado === 'presentada'; }).length, aprobadas:F.filter(function(f){ return f.estado === 'aprobada'; }).length,
       observadas:F.filter(function(f){ return f.estado === 'observada'; }).length, tarde:F.filter(function(f){ return f.tarde; }).length, empresas:F.length,
       promedio:cs.length ? cs.reduce(function(a, b){ return a + b; }, 0) / cs.length : null };
@@ -288,8 +288,9 @@
     return { ok:true, manda:true, inf:JSON.parse(JSON.stringify(i)), empresas:subs().map(function(e){ return { enlace:e.enl, nombre:e.corto || e.nombre, estado:'activa' }; }) }; };
   R.sst_inf_guardar = function(b){ var p = (b && b.p) || {}, i = p.id ? infDe(p.id) : null;
     if(!i){ i = { id:'inf-' + Date.now(), estado:'borrador', version:1, desde:dia(0) }; infSeed().push(i); } else if(i.estado === 'publicado') i.version++;
-    ['nombre', 'cada', 'modo', 'cierre', 'suma', 'para', 'enlaces', 'estructura', 'limite'].forEach(function(k){ if(p[k] !== undefined) i[k] = p[k]; });
+    ['nombre', 'cada', 'modo', 'cierre', 'antes', 'vence', 'suma', 'para', 'enlaces', 'estructura', 'limite'].forEach(function(k){ if(p[k] !== undefined) i[k] = p[k]; });
     guardar(); return { ok:true, inf:{ id:i.id, version:i.version, estado:i.estado } }; };
+  R.sst_inf_guardar2 = R.sst_inf_guardar;
   R.sst_inf_publicar = function(b){ var i = infDe(((b && b.p) || {}).id); if(!i) return { ok:false, motivo:'no_existe' }; i.estado = 'publicado'; guardar();
     return { ok:true, empresas:filas(i).length, inf:{ id:i.id } }; };
   R.sst_inf_archivar = function(b){ var i = infDe(((b && b.p) || {}).id); if(i){ i.estado = 'archivado'; guardar(); } return { ok:true }; };
@@ -348,10 +349,16 @@
   R.sst_cad_fiscaliza_rev = function(b){
     var p = (b && b.p) || {}, RV = fisRev(), k = p.de + '|' + p.item;
     if(p.estado === 'quitar') RV[k] = null;
-    else if(p.estado === 'obs' && !String(p.motivo || '').trim()) return { ok:false, motivo:'sin_motivo' };
-    else RV[k] = { estado:p.estado, motivo:p.motivo || null, por:'Tú (ejemplo)', cuando:new Date().toISOString() };
+    else if(p.estado === 'obs' && !String(p.motivo || p.nota || '').trim()) return { ok:false, motivo:'sin_motivo' };
+    else RV[k] = { estado:p.estado, motivo:p.motivo || p.nota || null, nota:p.nota || null, foto:p.foto || null, por:'Tú (ejemplo)', cuando:new Date().toISOString() };
     guardar(); return { ok:true };
   };
+  R.sst_cad_fiscaliza_rev2 = R.sst_cad_fiscaliza_rev;
+  R.sst_cad_fiscaliza_ver = function(b){
+    var k = ((b && b.p) || {}).item || '', x = FIS_IT.filter(function(z){ return z[0] === k; })[0] || [k, '', k];
+    if(/^doc-/.test(k)) return { ok:true, l:(k === 'doc-pets' ? ['PETS Trabajos en altura', 'PETS Encofrado y desencofrado', 'PETS Izaje de cargas'] : [x[2]]).map(function(n, i){ return { n:n + ' (ejemplo)', f:dia(40 + i * 9), u:PDF }; }) };
+    var N = { 'reg-insp':[['Inspección de extintores', 'con sus firmas'], ['Herramientas eléctricas', 'con sus firmas'], ['Andamios', 'falta una firma']], 'reg-cap':[['Trabajos en altura', '18 personas'], ['Uso y cuidado del EPP', '24 personas']], 'reg-epp':[['Guantes anticorte', '12 entregas · 12 firmadas'], ['Arnés', '6 entregas · 6 firmadas']], 'reg-est':[['Horas hombre del mes', '24 días registrados']] }[k] || [];
+    return { ok:true, l:N.map(function(n, i){ return { n:n[0] + ' (ejemplo)', f:dia(2 + i * 4), d:n[1] }; }) }; };
   /* lo digital en la obra (sst_obra_digital_*): en el ejemplo, el PETAR va en papel */
   R.sst_obra_digital_leer = function(){ var D = T.__digital = T.__digital || { petar:{ aplica:false, nota:'El cliente pide el PETAR físico firmado', por:'Jefe de SSOMA (ejemplo)', cuando:iso(dia(20), 9) } };
     return { ok:true, puede:true, de_arriba:[], no_aplica:Object.keys(D).filter(function(k){ return !D[k].aplica; }), propias:Object.keys(D).map(function(k){ return Object.assign({ clave:k }, D[k]); }) }; };
@@ -424,8 +431,21 @@
           reportes:rep, inspecciones:ins, a_tiempo_pct:pct, actividad:act, nota:Math.max(0, Math.min(100, Math.round(0.6 * pct + 0.4 * act) - 10 * ven)) });
       });
     });
-    return { ok:true, hoy:dia(0), supervisores:L };
+    /* las evaluaciones del ejemplo: dos por persona, menos en uno que todavía no tiene; lo que se evalúe aquí se suma */
+    var V = supEv(L), rol = window.CEN && window.CEN.rol, todo = !(rol && !/^(jefe|gerente|corp)$/.test(rol));
+    L.forEach(function(x){ var E = (V[x.uid] || []).filter(function(e){ return todo || e.mia; }); x.ev = { n:E.length, prom:E.length ? Math.round(E.reduce(function(a, e){ return a + e.nota; }, 0) / E.length) : null, mes:E.filter(function(e){ return e.f.slice(0, 7) === dia(0).slice(0, 7); }).length, ult:E[0] ? E[0].f : null, nota:E[0] ? E[0].nota : null, g:E[0] ? E[0].g : null, antes:E[1] ? E[1].nota : null }; if(!todo) ['obs', 'reportes', 'inspecciones', 'nota', 'frentes'].forEach(function(k){ delete x[k]; }); });
+    return { ok:true, hoy:dia(0), todo:todo, cfg:null, supervisores:L };
   };
+  function supCalc(R2){ var G = {}, s = 0, n = 0; R2.forEach(function(q){ if(q.v === 'na') return; s += +q.v; n++; var g = G[q.g] = G[q.g] || [0, 0]; g[0] += +q.v; g[1]++; }); var o = {}; Object.keys(G).forEach(function(k){ o[k] = Math.round(100 * G[k][0] / (2 * G[k][1])); }); return { nota:n ? Math.round(100 * s / (2 * n)) : 0, g:o }; }
+  function supEv(L){
+    if(T.__supev) return T.__supev; var V = T.__supev = {}, Q = typeof window._supQs === 'function' ? window._supQs(null) : [];
+    L.forEach(function(x, n){ if(n === 2 || !Q.length) return; V[x.uid] = [0, 1].map(function(z){
+      var R2 = Q.map(function(q, i){ var m = (i * 7 + n * 5 + z * 3) % 10; return { g:q.g, t:q.t, v:m < (x.nota >= 80 ? 1 : 3) ? (n === 4 ? '0' : '1') : (m === 9 && n > 2 ? '0' : '2') }; }), c = supCalc(R2);
+      return { id:'ev' + n + z, f:dia((x.activo ? 3 : 125) + n * 2 + z * 31), por:z ? 'Jefe de SSOMA (ejemplo)' : 'Supervisor de la principal (ejemplo)', rango:z ? 'jefe' : 'supervisor', mia:false, nota:c.nota, g:c.g, resp:R2, coment:z ? '' : ['Buen control en el frente. Falta que entregue sus registros a tiempo.', 'Ordenado con sus documentos; debe estar más en campo.', '', 'Tiene observaciones vencidas: se quedó en levantarlas esta semana.'][n % 4] }; }); });
+    return V;
+  }
+  R.sst_cad_sup_ver = function(b){ var p = (b && b.p) || {}, rol = window.CEN && window.CEN.rol, todo = !(rol && !/^(jefe|gerente|corp)$/.test(rol)); R.sst_cad_supervisores(); return { ok:true, todo:todo, l:((T.__supev || {})[p.uid] || []).filter(function(e){ return todo || e.mia; }) }; };
+  R.sst_cad_sup_evaluar = function(b){ var p = (b && b.p) || {}, c = supCalc(p.resp || []); R.sst_cad_supervisores(); var V = T.__supev || (T.__supev = {}); V[p.uid] = [{ id:'ev' + Date.now(), f:dia(0), por:'Tú (ejemplo)', rango:'jefe', mia:true, nota:c.nota, g:c.g, resp:p.resp, coment:p.coment || '' }].concat((V[p.uid] || []).filter(function(e){ return !(e.mia && e.f === dia(0)); })); guardar(); return { ok:true, nota:c.nota, grupos:c.g }; };
   window.OBRASST_DEMO.rpc = function(fn, p){ var f = R[fn]; return typeof f === 'function' ? f({ p:p || {} }) : f; };
 
   /* ── 6 · el servidor de mentira ── */
