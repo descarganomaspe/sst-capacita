@@ -178,6 +178,19 @@ textarea{line-height:1.5; resize:vertical; min-height:84px}
 .cab{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin:0 0 20px}
 .cab .sub{color:var(--gris); margin:4px 0 0; font-size:14px}
 .acciones{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.nav-hijas{margin:2px 0 8px 20px; padding-left:9px; border-left:2px solid var(--raya); display:grid; gap:1px}
+.nav-h{-webkit-appearance:none; appearance:none; cursor:pointer; border:0; background:none; font:inherit; font-size:13.5px; color:var(--gris); text-align:left; padding:7px 10px; border-radius:7px; display:flex; align-items:center; gap:8px}
+.nav-h:hover{background:var(--fondo); color:var(--tinta)} .nav-h.on{color:var(--tinta); font-weight:600; background:var(--fondo)}
+.nav-h .n,.parte .n,.menu-f .n{margin-left:auto; font-size:11.5px; font-weight:600; font-variant-numeric:tabular-nums; color:#fff; background:var(--mal); border-radius:999px; padding:1px 7px; flex:0 0 auto}
+.partes{display:none}
+.menu section{margin:0 0 18px} .menu h3{display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; color:var(--gris); margin:0 0 4px}
+.menu h3 svg{width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+.menu-f{-webkit-appearance:none; appearance:none; cursor:pointer; width:100%; border:0; border-top:1px solid var(--raya); background:none; font:inherit; color:inherit; text-align:left; display:flex; align-items:center; gap:12px; padding:12px 6px; min-height:48px}
+.menu-f:hover,.menu-f.on{background:var(--fila-hover)}
+.menu-f .tx{flex:1; min-width:0} .menu-f b{display:block; font-size:15px; font-weight:600; color:var(--tinta)} .menu-f small{display:block; font-size:13px; line-height:1.4; color:var(--gris); margin-top:1px}
+.menu-f i{font-style:normal; font-size:20px; line-height:1; color:var(--gris2)}
+.por-hacer .menu-f{padding:12px 16px} .por-hacer .menu-f:first-child{border-top:0} .por-hacer .menu-f .n{margin:0; min-width:30px; text-align:center; font-size:14px; padding:3px 8px} .por-hacer .menu-f b{font-weight:500}
+.orden-m{display:none} .cab .acciones:empty{display:none} #vista > p.sub{font-size:13px; line-height:1.5; color:var(--gris); margin:10px 0 0} #vista > .rej + .tarj{margin-top:16px}
 .tabs{display:none}
 
 /* ── tarjetas, cifras, bloques ── */
@@ -397,13 +410,9 @@ table.cen-ped td{vertical-align:top}
   .main{padding:18px 16px calc(92px + env(safe-area-inset-bottom, 0px))}
   .tabs{display:flex; position:fixed; left:0; right:0; bottom:0; z-index:6; background:var(--panel); border-top:1px solid var(--raya);
     padding:4px 4px calc(4px + env(safe-area-inset-bottom, 0px))}
-  /* 05/10/2026 · con «Central» son 9 pestañas: en un celular de 390 px ya no entraban con el ancho repartido por
-     igual («Reclamos» pisaba a «Ventas», «Empresas» salía cortada). Ahora cada una ocupa lo que pide su nombre y la
-     letra se achica con la pantalla (10,5 px desde 412 px; 9,7 en 390; 8,9 en 360).
-     15/10/2026 · lote 12 · con «Citas» (el asistente de plan) son 10: la letra, un poco más (9,7 px desde 430 px; 8,8 en 390; 8,0 en 360). */
-  .tab{-webkit-appearance:none; appearance:none; flex:1 1 auto; min-width:0; border:0; background:none; color:var(--gris); cursor:pointer;
+  .tab{-webkit-appearance:none; appearance:none; flex:1 1 0; min-width:0; border:0; background:none; color:var(--gris); cursor:pointer;
     display:flex; flex-direction:column; align-items:center; gap:2px; padding:7px 1px 6px; border-radius:10px;
-    font-size:clamp(7.8px, calc((100vw - 30px) / 41), 10.5px); font-weight:500; position:relative; white-space:nowrap}
+    font-size:12px; font-weight:500; position:relative; white-space:nowrap}
   .tab svg{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
   .tab.on{color:var(--nav-on-fg); background:var(--nav-on-bg)}
   .tab .n{position:absolute; top:3px; left:calc(50% + 6px); font-size:10px; font-weight:700; color:#fff; background:var(--mal); border-radius:999px; padding:0 5px; line-height:16px}
@@ -413,12 +422,50 @@ table.cen-ped td{vertical-align:top}
   .cod-form{grid-template-columns:1fr}
   .cod-c{font-size:16px}
   .toast{left:16px; right:16px; bottom:calc(84px + env(safe-area-inset-bottom, 0px)); max-width:none}
+  .partes{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px}
+  .parte{-webkit-appearance:none; appearance:none; cursor:pointer; font:inherit; font-size:14px; font-weight:500; color:var(--texto); background:var(--panel); border:1px solid var(--raya2); border-radius:999px; padding:9px 14px; min-height:40px; display:inline-flex; align-items:center; gap:7px}
+  .parte.on{background:var(--bt-bg); border-color:var(--bt-bg); color:var(--bt-fg)}
+  .cab h1{font-size:22px} .cab .acciones{width:100%}
   .planes .f{grid-template-columns:minmax(0,110px) minmax(0,1fr) 36px}
+}
+@media (max-width:700px){
+  .tabla-caja{overflow:visible} thead{display:none}
+  table,tbody,tr,td{display:block; width:auto}
+  .orden-m{display:block; width:auto; flex:1 1 150px; padding:8px 10px; font-size:13.5px}
+  tbody tr{padding:12px 16px; border-bottom:1px solid var(--raya); position:relative} tbody tr:last-child{border-bottom:0}
+  table td, table td.num, table.mini td{border:0; padding:4px 0 4px 118px; max-width:none; min-width:0; min-height:22px; text-align:left; white-space:normal; position:relative; font-size:14px}
+  td::before{content:attr(data-l); position:absolute; left:0; top:5px; width:108px; font-size:12.5px; line-height:1.35; color:var(--gris)}
+  table td:first-child, #t-central td:first-child, table.sin-cab td{padding-left:0; padding-right:14px; font-size:15px} td:first-child::before,.sin-cab td::before,td[data-l=""]::before{content:none}
+  td.nada, td.no-m{display:none !important}
+  table td.fila-acc, table td[data-l=""]{padding:8px 0 2px; text-align:left; white-space:normal}
+  tr.clic{padding-right:34px} tr.clic::after{content:'›'; position:absolute; right:15px; top:11px; font-size:22px; line-height:1; color:var(--gris2)}
+  .herr{width:100%} .herr input{width:100%; flex:1 1 100%}
 }
 @media (max-width:420px){ .rej{grid-template-columns:repeat(2, minmax(0,1fr))} .cifra{padding:12px 12px 11px} }
 @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important} }
 @media print{ .rail,.barra,.tabs,.acciones,.herr{display:none !important} #consola.on{display:block} .main{padding:0} }
 
+/* ══ 25/12/2026 · dar un plan, qué usa cada empresa, proveedores ══ */
+.paso{display:flex; align-items:center; gap:10px; font-size:16px; margin:22px 0 10px} .paso:first-child{margin-top:4px}
+.paso i{font-style:normal; font-size:13px; font-weight:600; width:24px; height:24px; border-radius:50%; background:var(--casco); color:#1B2230; display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto}
+.dar-ps{display:grid; gap:8px; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr))}
+.dar-ps h3{grid-column:1 / -1; font-size:13px; font-weight:500; color:var(--gris); margin:4px 0 0}
+.dar-p,.dar-v{-webkit-appearance:none; appearance:none; cursor:pointer; font:inherit; text-align:left; color:inherit; background:var(--panel); border:1px solid var(--raya2); border-radius:10px; padding:11px 14px; min-height:48px}
+.dar-p b,.dar-v b{display:block; font-size:15px; color:var(--tinta)} .dar-p small,.dar-v small{display:block; font-size:13px; line-height:1.4; color:var(--gris); margin-top:1px}
+.dar-p.on,.dar-v.on{border-color:var(--casco); box-shadow:0 0 0 1px var(--casco); background:var(--nav-on-bg)} .dar-p.on b,.dar-v.on b,.dar-p.on small,.dar-v.on small{color:var(--nav-on-fg)}
+.bt.grande{padding:12px 20px; font-size:15px; margin-top:6px}
+.mas{margin:2px 0 14px} .mas > summary,.mas-t > summary,.fun-mej > summary{cursor:pointer; color:var(--gris); font-weight:500; font-size:13.5px; padding:8px 0} .mas[open] > summary{margin-bottom:8px}
+.mas-t > summary,.fun-mej > summary{padding:13px 16px; font-size:15px; color:var(--tinta); font-weight:600} .mas-t > summary .sub{display:block; font-size:13px; font-weight:400; color:var(--gris)}
+.fun-mej ol{margin:0; padding:0 16px 14px 34px; display:grid; gap:9px} .fun-mej .sub,.fun-of .sub{display:block; font-size:13px; color:var(--gris)}
+.fun-f{-webkit-appearance:none; appearance:none; width:100%; border:0; border-top:1px solid var(--raya); background:none; font:inherit; font-size:14px; color:inherit; text-align:left; display:grid; gap:4px; padding:12px 16px} button.fun-f{cursor:pointer} button.fun-f:hover{background:var(--fila-hover)} .tarj > .fun-f:first-child{border-top:0}
+.fun-f .sub{font-size:13px; color:var(--gris)} .fun-t{display:flex; align-items:flex-start; justify-content:space-between; gap:10px} .fun-t b{font-size:15px; color:var(--tinta); min-width:0; overflow-wrap:anywhere}
+.fun-l{display:grid; grid-template-columns:72px minmax(0,1fr); font-size:13.5px} .fun-l i{font-style:normal; color:var(--gris)}
+.fun-b{display:block; height:6px; border-radius:3px; background:var(--fondo); overflow:hidden} .fun-b i{display:block; height:100%; border-radius:3px; background:var(--serie)}
+.fun-u{display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto; align-items:center; gap:10px; padding:5px 0; font-size:14px} .fun-u b{font-variant-numeric:tabular-nums}
+.fun-of{margin:0; padding-left:18px; display:grid; gap:8px}
+.flujo{list-style:none; counter-reset:f; margin:0 0 16px; padding:0; display:grid; gap:8px; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr))}
+.flujo li{counter-increment:f; position:relative; padding:4px 8px 4px 36px; min-height:32px} .flujo li::before{content:counter(f); position:absolute; left:0; top:4px; width:26px; height:26px; border-radius:50%; background:var(--casco); color:#1B2230; font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:center}
+.flujo b{display:block; font-size:14px; color:var(--tinta)} .flujo small{display:block; font-size:13px; line-height:1.4; color:var(--gris)}
 /* ══ 27/10/2026 · Aliados ══ */
 .lbl{display:block; font-size:13px; font-weight:500; margin:0 0 6px}
 .campo-dos{display:grid; gap:0 12px}
@@ -464,7 +511,7 @@ table.cen-ped td{vertical-align:top}
       <span><b>OBRASST</b><small>Consola del creador</small></span></div>
     <h1>Esta consola es solo del creador</h1>
     <p class="candado">La cuenta <b id="cerrado-correo"></b> no tiene acceso. No depende del plan: aquí entran únicamente las cuentas del creador de OBRASST.</p>
-    <p class="ayuda" id="cerrado-vinc" style="margin:-8px 0 18px">¿Es una de tus cuentas? Entra con la que ya tiene acceso y, en «Resumen», baja hasta «Cuentas con acceso»: ahí se vincula.</p>
+    <p class="ayuda" id="cerrado-vinc" style="margin:-8px 0 18px">¿Es una de tus cuentas? Entra con la que ya tiene acceso y, abre «Ajustes» ▸ «Accesos»: ahí se vincula.</p>
     <div class="puerta-bts"><button class="bt" type="button" id="cerrado-salir">Entrar con otra cuenta</button>
       <a class="bt sec" href="../" data-a="app">Abrir la app</a></div>
   </div>
@@ -554,7 +601,7 @@ function fechaLima(iso){
 }
 function fechaHora(iso){ var h=horaLima(iso); return fechaLima(iso)+(h?' '+h:''); }
 /* 29/09/2026 · «1 inspección», no «1 inspecciones» */
-var UNIDAD_1 = {'códigos':'código', 'dadas de baja':'dada de baja', 'empresas':'empresa', 'fallas':'falla', 'pagos':'pago', 'capacitaciones':'capacitación',
+var UNIDAD_1 = {'pedidos':'pedido', 'proveedores':'proveedor', 'comprobantes':'comprobante', 'códigos':'código', 'dadas de baja':'dada de baja', 'empresas':'empresa', 'fallas':'falla', 'pagos':'pago', 'capacitaciones':'capacitación',
   'constancias':'constancia', 'denuncias':'denuncia', 'difusiones':'difusión', 'documentos':'documento', 'encuestas':'encuesta', 'entregas':'entrega',
   'eventos':'evento', 'inspecciones':'inspección', 'papeles':'papel', 'personas':'persona', 'programadas':'programada', 'reportes':'reporte', 'filas':'fila',
   'comprobantes':'comprobante'};
@@ -687,6 +734,7 @@ function salir(){
 
 /* ══ LAS SECCIONES ═══════════════════════════════════════════════ */
 var IC = {
+  menu:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   custodia:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.8v5.200c0 4.300-2.900 7.600-7 9-4.100-1.400-7-4.700-7-9V6.300z"/><path d="M9 12l2.200 2.200L15.500 10"/></svg>',
   resumen:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4.5" rx="1.5"/><rect x="13.5" y="11" width="7" height="9.5" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg>',
   fallas:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5a3 3 0 0 1 6 0V9H9z"/><rect x="7" y="9" width="10" height="11" rx="5"/><path d="M12 12v8M3.5 13h3.5M17 13h3.5M4.5 8l2.5 1.7M19.5 8L17 9.7M4.5 19l2.5-1.7M19.5 19L17 17.3"/></svg>',
@@ -704,36 +752,60 @@ var IC = {
   avisos:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5v-5a6 6 0 1 1 12 0v5l1.8 2H4.2z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
   reclamos:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6c3-1.200 5.500-1.200 8.500.7 3-1.900 5.500-1.900 8.500-.7v12.500c-3-1.200-5.500-1.200-8.500.7-3-1.900-5.500-1.900-8.500-.7z"/><path d="M12 6.7v12.500"/></svg>'
 };
-var VISTAS = [
-  {id:'resumen',  n:'Resumen',           c:'Resumen',  s:'Hoy y el mes, de un vistazo'},
-  {id:'fallas',   n:'Fallas',            c:'Fallas',   s:'Lo que la gente reporta desde la app. «No puede entrar» con el plan vencido no es una falla: se contesta con el plan.'},
-  {id:'reclamos', n:'Reclamos',          c:'Reclamos', s:'El Libro de Reclamaciones: cada hoja con su plazo de quince días hábiles, tu respuesta y la copia que se le manda al consumidor'},
-  {id:'ventas',   n:'Ventas',            c:'Ventas',   s:'Los pagos de OBRASST: la web, la tienda online y Google Play'},
-  {id:'comprobantes', n:'Boletas y facturas', c:'Boletas', s:'La boleta o la factura de cada venta: lo que pidió el cliente, lista para emitir en SUNAT, y su número y su PDF cuando ya salió'},
-  {id:'uso',      n:'Uso de la app',     c:'Uso',      s:'Cuánto tiempo pasa cada persona en la app y en la web, cuántos días entra y cuántos lleva sin entrar'},
-  {id:'funciones', n:'Uso por función',  c:'Funciones', s:'Qué usan las empresas, qué nadie usa, quién dejó de usar la app y lo que piden. Con eso, las mejoras del mes'},
-  {id:'empresas', n:'Empresas y planes', c:'Empresas', s:'Cada empresa, con el plan que tiene hoy, sus obras y su gente'},
-  {id:'central',  n:'Contractor Hub',    c:'Contractor Hub', s:'Contractor Hub™ se activa por obra: con su código, hasta cuándo y para cuántas subcontratas. Y quién pidió una demo o un piloto'},
-  {id:'aliados',  n:'Aliados',           c:'Aliados',  s:'Los proveedores que firmaron el acuerdo: su alta, su enlace de invitación, lo que les llega y las empresas que traen'},
-  {id:'os',       n:'OBRASST OS',        c:'OS',       s:'Los interruptores de cada módulo (lo que no está construido no se enciende), los pedidos del Marketplace SST y el RNP que declara cada aliado'},
-  {id:'reuniones', n:'Asistente de plan', c:'Citas', s:'Quién respondió «¿Qué plan te conviene?», qué le salió, y las reuniones de 15 minutos por Google Meet que pidieron'},
-  {id:'codigos',  n:'Códigos',           c:'Códigos',  s:'Créalos cuando los vas a dar, anota para quién y busca el de un cliente'},
-  {id:'custodia', n:'Custodia',          c:'Custodia', s:'Empresas cuyo último responsable de SST salió sin dejar a nadie. Quien quiere tomar la posta deja sus datos: lo confirmas con la empresa y le das el acceso como líder'},
-  {id:'avisos',   n:'Avisos',            c:'Avisos',   s:'Que cada falla te llegue al celular y a la PC, al instante'}
+/* 25/12/2026 · Marcelo: «la parte inferior de consola… es totalmente desordenado e imposible de manejar… una forma que se
+   pueda ver todo desde el celular, ordenado». Eran 15 pestañas en fila. Ahora son siete grupos: cuatro abajo (Hoy,
+   Atender, Empresas, Planes) y «Menú», que abre todo con una línea que dice para qué sirve cada cosa. Dentro de un grupo,
+   sus partes van arriba, en botones. Los nombres de antes en la dirección (#central, #os, #aliados…) siguen valiendo. */
+var GRUPOS = [
+  {id:'hoy',         n:'Hoy',         ic:'resumen'},
+  {id:'atender',     n:'Atender',     ic:'avisos'},
+  {id:'empresas',    n:'Empresas',    ic:'empresas'},
+  {id:'planes',      n:'Planes',      ic:'codigos'},
+  {id:'ventas',      n:'Ventas',      ic:'ventas'},
+  {id:'proveedores', n:'Proveedores', ic:'aliados'},
+  {id:'ajustes',     n:'Ajustes',     ic:'os'}
 ];
+var GRUPOS_ABAJO = ['hoy', 'atender', 'empresas', 'planes'];
+var VISTAS = [
+  {id:'resumen',   g:'hoy',         n:'Hoy',                 c:'Hoy',             s:'Lo que te toca hacer y cómo va el mes'},
+  {id:'fallas',    g:'atender',     n:'Fallas',              c:'Fallas',          s:'Lo que la gente reporta desde la app'},
+  {id:'reclamos',  g:'atender',     n:'Reclamos',            c:'Reclamos',        s:'El Libro de Reclamaciones: se responde en quince días hábiles'},
+  {id:'reuniones', g:'atender',     n:'Citas',               c:'Citas',           s:'Quién pidió una reunión de 15 minutos y qué plan le convenía'},
+  {id:'demos',     g:'atender',     n:'Piden una demo',      c:'Piden demo',      s:'Empresas grandes que llenaron el formulario de la web'},
+  {id:'custodia',  g:'atender',     n:'Empresas sin responsable', c:'Sin responsable', s:'Su encargado de SST se fue y no dejó a nadie: aquí confirmas quién lo reemplaza'},
+  {id:'empresas',  g:'empresas',    n:'Empresas',            c:'Lista',           s:'Cada empresa con su plan de hoy, sus obras y su gente'},
+  {id:'funciones', g:'empresas',    n:'Qué usa cada empresa', c:'Qué usan',       s:'Qué funciones usa cada una, cuáles no, y qué ofrecerle'},
+  {id:'uso',       g:'empresas',    n:'Quién entra',         c:'Quién entra',     s:'Cuánto tiempo usa la app cada persona y cuántos días lleva sin entrar'},
+  {id:'codigos',   g:'planes',      n:'Dar un plan',         c:'Dar un plan',     s:'Eliges el plan, eliges cómo se lo das, y listo'},
+  {id:'dados',     g:'planes',      n:'Códigos que di',      c:'Códigos que di',  s:'Cuáles se usaron, cuáles siguen libres, y buscar el de un cliente'},
+  {id:'central',   g:'planes',      n:'Planes grandes activos', c:'Planes grandes', s:'Las obras y empresas que hoy tienen Central, Corporativo, Mandante o Estado'},
+  {id:'ventas',    g:'ventas',      n:'Pagos',               c:'Pagos',           s:'Lo que entró por la web, la tienda online y Google Play'},
+  {id:'comprobantes', g:'ventas',   n:'Boletas y facturas',  c:'Boletas y facturas', s:'La de cada venta: lista para emitir en SUNAT, y su PDF cuando ya salió'},
+  {id:'aliados',   g:'proveedores', n:'Proveedores',         c:'Mis proveedores', s:'Negocios con acuerdo contigo (EPP, exámenes médicos, SCTR, alquiler…)'},
+  {id:'pedidos',   g:'proveedores', n:'Lo que piden las empresas', c:'Lo que piden', s:'Una empresa necesita algo: tú eliges a qué proveedor se lo pasas'},
+  {id:'avisos',    g:'ajustes',     n:'Avisos a tu celular', c:'Avisos',          s:'Que cada falla te llegue al celular y a la PC'},
+  {id:'accesos',   g:'ajustes',     n:'Quién entra a esta consola', c:'Accesos',  s:'Las únicas cuentas que la abren'},
+  {id:'os',        g:'ajustes',     n:'Encender y apagar funciones', c:'Funciones', s:'Si algo falla, lo apagas aquí y deja de verse en el portal. Todo encendido es lo normal'}
+];
+function grupoDe(id){ return GRUPOS.filter(function(g){ return g.id===id; })[0] || GRUPOS[0]; }
+function vistasDe(g){ return VISTAS.filter(function(v){ return v.g===g; }); }
 var VISTA = { actual:null, recargar:null };
 function vistaDe(id){ return VISTAS.filter(function(v){ return v.id===id; })[0]; }
-function pintor(id){ return ({resumen:vistaResumen, fallas:vistaFallas, reclamos:vistaReclamos, ventas:vistaVentas, comprobantes:vistaComprobantes, empresas:vistaEmpresas, central:vistaCentral, aliados:vistaAliados, os:vistaOs, reuniones:vistaReuniones, codigos:vistaCodigos, avisos:vistaAvisos, uso:vistaUso, custodia:vistaCustodia, funciones:vistaFunciones})[id]; }
+function pintor(id){ return ({resumen:vistaResumen, fallas:vistaFallas, reclamos:vistaReclamos, ventas:vistaVentas, comprobantes:vistaComprobantes, empresas:vistaEmpresas, central:vistaCentral, demos:vistaDemos, aliados:vistaAliados, pedidos:vistaPedidos, os:vistaOs, reuniones:vistaReuniones, codigos:vistaCodigos, dados:vistaDados, avisos:vistaAvisos, accesos:vistaAccesos, uso:vistaUso, custodia:vistaCustodia, funciones:vistaFunciones})[id]; }
 function navegar(id, desdeHistoria){
   var v = vistaDe(id); if(!v) v = VISTAS[0];
   var antes = VISTA.actual;
+  if(antes==='codigos' && v.id!=='codigos') CENP.cambia='';
   VISTA.actual = v.id; VISTA.recargar = null;
   try{
     if(desdeHistoria || !antes) history.replaceState({v:v.id}, '', '#'+v.id);
     else if(antes!==v.id) history.pushState({v:v.id}, '', '#'+v.id);
   }catch(e){}
   pintarNav();
-  $('main').innerHTML = '<div class="cab"><div><h1>'+esc(v.n)+'</h1><p class="sub">'+esc(v.s)+'</p></div><div class="acciones" id="acciones"></div></div><div id="vista"></div>';
+  var hs = vistasDe(v.g);
+  $('main').innerHTML = (hs.length>1 ? '<nav class="partes" id="partes" aria-label="'+esc(grupoDe(v.g).n)+'"></nav>' : '')+
+    '<div class="cab"><div><h1>'+esc(v.n)+'</h1><p class="sub">'+esc(v.s)+'</p></div><div class="acciones" id="acciones"></div></div><div id="vista"></div>';
+  pintarPartes();
   try{ window.scrollTo(0, 0); }catch(e){}
   pintor(v.id)($('vista'));
 }
@@ -742,23 +814,50 @@ window.addEventListener('popstate', function(){
   var id=(location.hash||'').slice(1);
   if(id && id!==VISTA.actual && vistaDe(id)){ cerrarHoja(); navegar(id, true); }
 });
+/* lo que está por hacer en cada parte (se cuenta solo, ver contarPendientes) */
+function pendDe(id){
+  if(id==='fallas') return +CONS.fallasNuevas||0;
+  if(id==='reclamos') return +CONS.reclamosPend||0;
+  return +((CONS.pend||{})[id])||0;
+}
+function pendGrupo(g){ return vistasDe(g).reduce(function(t, v){ return t+pendDe(v.id); }, 0); }
+function _insignia(n){ return n ? '<span class="n" aria-label="'+n+' por atender">'+(n>99?'99+':n)+'</span>' : ''; }
+function pintarPartes(){
+  var c=$('partes'), v=vistaDe(VISTA.actual); if(!c || !v) return;
+  c.innerHTML = vistasDe(v.g).map(function(x){
+    return '<button type="button" class="parte'+(x.id===v.id?' on':'')+'" data-v="'+x.id+'"'+(x.id===v.id?' aria-current="page"':'')+'>'+esc(x.c)+_insignia(pendDe(x.id))+'</button>'; }).join('');
+  [].forEach.call(c.querySelectorAll('[data-v]'), function(b){ b.onclick=function(){ cerrarHoja(); navegar(b.getAttribute('data-v')); }; });
+}
+function _pieRail(){ return 'No es parte de ningún plan: solo la ve la cuenta del creador.<br><a href="'+esc(urlPortal())+'">Portal</a> · <a href="'+esc(urlApp())+'">App</a>'; }
 function pintarNav(){
-  var n = CONS.fallasNuevas;
-  var rp = CONS.reclamosPend;
-  var insignia = function(v){
-    if(v.id==='reclamos' && rp) return '<span class="n" aria-label="'+rp+' por responder">'+(rp>99?'99+':rp)+'</span>';
-    return (v.id==='fallas' && n) ? '<span class="n" aria-label="'+n+' nuevas">'+(n>99?'99+':n)+'</span>' : ''; };
-  $('rail').innerHTML = '<div class="grupo">Solo tú</div>' + VISTAS.map(function(v){
-    return '<button type="button" class="nav'+(VISTA.actual===v.id?' on':'')+'" data-v="'+v.id+'"'+(VISTA.actual===v.id?' aria-current="page"':'')+'>'+
-      IC[v.id]+'<span>'+esc(v.n)+'</span>'+insignia(v)+'</button>';
-  }).join('') + '<div class="pie-rail">No es parte de ningún plan: solo la ve la cuenta del creador.<br><a href="'+esc(urlPortal())+'">Portal</a> · <a href="'+esc(urlApp())+'">App</a></div>';
-  $('tabs').innerHTML = VISTAS.map(function(v){
-    return '<button type="button" class="tab'+(VISTA.actual===v.id?' on':'')+'" data-v="'+v.id+'"'+(VISTA.actual===v.id?' aria-current="page"':'')+'>'+
-      IC[v.id]+'<span>'+esc(v.c)+'</span>'+insignia(v)+'</button>';
-  }).join('');
+  var act = vistaDe(VISTA.actual) || VISTAS[0];
+  $('rail').innerHTML = GRUPOS.map(function(g){
+    var hs=vistasDe(g.id), on=act.g===g.id, una=hs.length===1;
+    return '<button type="button" class="nav'+(on?' on':'')+'" data-v="'+hs[0].id+'"'+(on && una?' aria-current="page"':'')+'>'+IC[g.ic]+'<span>'+esc(g.n)+'</span>'+(on && !una ? '' : _insignia(pendGrupo(g.id)))+'</button>'+
+      (on && !una ? '<div class="nav-hijas">'+hs.map(function(v){
+        return '<button type="button" class="nav-h'+(v.id===act.id?' on':'')+'" data-v="'+v.id+'"'+(v.id===act.id?' aria-current="page"':'')+'><span>'+esc(v.c)+'</span>'+_insignia(pendDe(v.id))+'</button>'; }).join('')+'</div>' : '');
+  }).join('') + '<div class="pie-rail">'+_pieRail()+'</div>';
+  var enMenu = GRUPOS.filter(function(g){ return GRUPOS_ABAJO.indexOf(g.id)<0; });
+  var enOtro = GRUPOS_ABAJO.indexOf(act.g)<0;
+  $('tabs').innerHTML = GRUPOS_ABAJO.map(function(id){
+    var g=grupoDe(id), on=act.g===id;
+    return '<button type="button" class="tab'+(on?' on':'')+'" data-v="'+vistasDe(id)[0].id+'"'+(on?' aria-current="page"':'')+'>'+IC[g.ic]+'<span>'+esc(g.n)+'</span>'+_insignia(pendGrupo(id))+'</button>';
+  }).join('') + '<button type="button" class="tab'+(enOtro?' on':'')+'" id="tab-menu" aria-haspopup="dialog">'+IC.menu+'<span>Menú</span>'+
+    _insignia(enMenu.reduce(function(t, g){ return t+pendGrupo(g.id); }, 0))+'</button>';
   [].forEach.call(document.querySelectorAll('#rail [data-v], #tabs [data-v]'), function(b){
     b.onclick=function(){ cerrarHoja(); navegar(b.getAttribute('data-v')); };
   });
+  $('tab-menu').onclick=abrirMenu;
+  pintarPartes();
+}
+/* «Menú»: todo lo que hay, por grupos, con una línea que dice para qué sirve */
+function abrirMenu(){
+  var h='<div class="menu">'+GRUPOS.map(function(g){
+    return '<section><h3>'+IC[g.ic]+esc(g.n)+'</h3>'+vistasDe(g.id).map(function(v){
+      return '<button type="button" class="menu-f'+(v.id===VISTA.actual?' on':'')+'" data-v="'+v.id+'"><span class="tx"><b>'+esc(v.n)+'</b><small>'+esc(v.s)+'</small></span>'+_insignia(pendDe(v.id))+'<i aria-hidden="true">›</i></button>'; }).join('')+'</section>'; }).join('')+
+    '<p class="ayuda" style="margin:16px 0 0">'+_pieRail()+'</p></div>';
+  abrirHoja('Menú', '', h, '');
+  [].forEach.call(document.querySelectorAll('#hoja-cuerpo [data-v]'), function(b){ b.onclick=function(){ cerrarHoja(); navegar(b.getAttribute('data-v')); }; });
 }
 /* las fallas nuevas, en la pestaña (sin abrir la lista) */
 function contarFallas(){
@@ -766,23 +865,55 @@ function contarFallas(){
   sbRpc('sst_fallas_nuevas', {}).then(function(n){
     if(typeof n!=='number') return;
     var antes = CONS.fallasNuevas; CONS.fallasNuevas = n;
-    if(antes!==n) pintarNav();
+    if(antes!==n){ pintarNav(); if(VISTA.actual==='resumen') porHacerPintar(); }
   }, function(){});
   /* 03/10 · y los reclamos por responder: tienen plazo */
   sbRpc('sst_admin_reclamos', {p_estado:'pendientes'}).then(function(r){
     if(!r || !r.ok) return;
     var n2 = +r.pendientes || 0, a2 = CONS.reclamosPend; CONS.reclamosPend = n2;
-    if(a2!==n2) pintarNav();
+    if(a2!==n2){ pintarNav(); if(VISTA.actual==='resumen') porHacerPintar(); }
   }, function(){});
+}
+/* 25/12/2026 · lo demás que espera a Marcelo: citas nuevas, demos, empresas sin responsable con un pedido, lo que piden las
+   empresas y las boletas por emitir. Cada 4 minutos como mucho; lo que el servidor no tenga, no sale. */
+var PEND = { t:0 };
+function contarPendientes(ya){
+  if(CONS.admin!==true || (!ya && Date.now()-PEND.t<240000)) return;
+  PEND.t=Date.now(); CONS.pend=CONS.pend||{};
+  var pon=function(k, n){ if(CONS.pend[k]===n) return; CONS.pend[k]=n; pintarNav(); if(VISTA.actual==='resumen') porHacerPintar(); };
+  var pide=function(k, rpc, arg, cuenta){ sbRpc(rpc, arg).then(function(r){ if(r && r.ok) pon(k, cuenta(r)||0); }, function(){}); };
+  pide('reuniones', 'sst_admin_reuniones', {p_dias:60}, function(r){ return (r.reuniones||[]).filter(function(x){ return x.estado==='nueva'; }).length; });
+  pide('demos', 'sst_admin_central_pedidos', {p:{}}, function(r){ return (r.lista||[]).filter(function(x){ return x.estado==='nueva'; }).length; });
+  pide('custodia', 'sst_admin_custodias', {}, function(r){ return (r.lista||[]).reduce(function(t, c){ return t+(c.estado==='activa' ? (c.pedidos||[]).filter(function(p){ return p.estado==='pendiente'; }).length : 0); }, 0); });
+  pide('pedidos', 'sst_admin_os_necesidades', {p:{}}, function(r){ return (r.lista||[]).filter(function(x){ return x.estado==='nueva'; }).length; });
+  pide('comprobantes', 'sst_admin_comprobantes', {p_dias:90}, function(r){ var k=r.cuentas||{}; return (r.sin_comprobante||[]).length+(+k.pendiente||0)+(+k.rechazado||0); });
 }
 function marcarActualizado(){
   CONS.ultimo = Date.now();
   var a=$('actualizado'); if(a) a.textContent='Al día · '+horaLima(new Date().toISOString());
 }
 function refrescar(silencio){
-  contarFallas();
+  contarFallas(); contarPendientes(!silencio);
   if(typeof VISTA.recargar==='function') VISTA.recargar(!!silencio);
 }
+
+/* 25/12/2026 · en el celular las tablas se salían de la pantalla (había que arrastrarlas de lado). Ahora cada fila es una
+   tarjeta: arriba lo principal y debajo cada dato con su nombre. Vale para todas: se marca cada celda con su columna. */
+function _tarjetas(raiz){
+  [].forEach.call((raiz||document).querySelectorAll('table'), function(t){
+    var ths=t.querySelectorAll('thead th'); if(!ths.length){ t.classList.add('sin-cab'); return; }
+    var N=[].map.call(ths, function(x){ return x.textContent.replace(/[ ↑↓]+$/,'').trim(); });
+    [].forEach.call(t.querySelectorAll('tbody tr'), function(tr){
+      [].forEach.call(tr.children, function(td, i){
+        if(td.getAttribute('data-l')!==(N[i]||'')) td.setAttribute('data-l', N[i]||'');
+        var v=td.textContent.trim(), nada=(!v || v==='—') && !td.querySelector('button,select,input,a');
+        if(td.classList.contains('nada')!==nada) td.classList.toggle('nada', nada);
+      });
+    });
+  });
+}
+(function(){ var t=null; if(!window.MutationObserver) return;
+  new MutationObserver(function(){ if(t) return; t=setTimeout(function(){ t=null; _tarjetas(document); }, 30); }).observe(document.body, {childList:true, subtree:true}); })();
 
 /* ── tabla: buscador, orden, contador y CSV ───────────────────────── */
 function tabla(caja, cols, filas, op){
@@ -807,7 +938,9 @@ function tabla(caja, cols, filas, op){
   var h='<div class="tarj-cab"><div class="herr">'+
     (op.sinBuscar ? '' : '<input type="search" placeholder="Buscar…" value="'+esc(est.q)+'" id="'+id+'-q" aria-label="Buscar en la lista">')+
     '<span class="cuenta-f">'+lista.length+(lista.length!==filas.length?' de '+filas.length:'')+' '+esc(unidadN(lista.length!==filas.length?filas.length:lista.length, op.unidad))+'</span></div>'+
-    '<div class="acciones">'+(op.extraCab||'')+'<button type="button" class="bt sec chico" id="'+id+'-csv">Exportar CSV</button></div></div>';
+    '<div class="acciones">'+(lista.length>3 ? '<select class="orden-m" id="'+id+'-ord" aria-label="Ordenar por">'+cols.filter(function(c){ return !c.acc && c.t; }).map(function(c){
+        return '<option value="'+esc(c.k)+'"'+(est.ord===c.k?' selected':'')+'>Ordenar por '+esc(c.t.toLowerCase())+'</option>'; }).join('')+'</select>' : '')+
+      (op.extraCab||'')+'<button type="button" class="bt sec chico" id="'+id+'-csv">Exportar CSV</button></div></div>';
   if(!lista.length){
     h+='<div class="vacio"><b>'+esc(op.vacio||'Nada todavía')+'</b>'+esc(op.vacioSub||'')+'</div>';
   } else {
@@ -820,7 +953,8 @@ function tabla(caja, cols, filas, op){
       h+='<tr'+(op.alClic?' class="clic" tabindex="0"':'')+' data-i="'+i+'">';
       cols.forEach(function(c){
         var v = typeof c.h==='function' ? c.h(f) : esc(val(f,c));
-        h+='<td'+(c.num?' class="num"':(c.acc?' class="fila-acc"':''))+'>'+v+'</td>';
+        var cl=[c.num?'num':'', c.acc?'fila-acc':'', c.m===false?'no-m':''].filter(Boolean).join(' ');
+        h+='<td'+(cl?' class="'+cl+'"':'')+'>'+v+'</td>';
       });
       h+='</tr>';
     });
@@ -833,6 +967,7 @@ function tabla(caja, cols, filas, op){
     th.onclick=function(){ var k=th.getAttribute('data-k'); var c0=cols.filter(function(c){ return c.k===k; })[0]; if(c0&&c0.acc) return;
       if(est.ord===k) est.asc=!est.asc; else { est.ord=k; est.asc=true; } tabla(caja, cols, filas, op); };
   });
+  var so=$(id+'-ord'); if(so) so.onchange=function(){ est.ord=so.value; var c1=cols.filter(function(c){ return c.k===so.value; })[0]; est.asc=!(c1 && (c1.num || /fecha|creado|baja|_en$/.test(c1.k))); tabla(caja, cols, filas, op); };
   $(id+'-csv').onclick=function(){ csv(cols, lista, op.archivo||'consola-obrasst'); };
   var vis = lista.slice(0, op.max||500);
   if(op.alClic) [].forEach.call(caja.querySelectorAll('tbody tr[data-i]'), function(tr){
@@ -957,7 +1092,7 @@ function _usoPintar(caja){
    sst_admin_funciones: los registros que cada empresa ya guarda (ATS, EPP, capacitaciones…), últimos 30 días contra los
    30 anteriores. No cuenta pantallas abiertas: solo lo que quedó guardado. Lo que piden sale de las fallas «Me falta
    una función» y «Otra cosa». */
-var FUN = { r:null };
+var FUN = { r:null, ver:'empresa', q:'' };
 var FUN_CAT = [
   ['ats','ATS'],['epp','EPP (kardex)'],['capacitacion','Capacitaciones y constancias'],['inspeccion','Inspecciones'],['reporte','Reportes de actos y condiciones'],
   ['equipos','Inspección de equipos'],['hht','Horas hombre (HHT)'],['informe','Informe mensual'],['documentos','Documentos'],['iperc','IPERC'],['pets','PETS'],
@@ -966,83 +1101,155 @@ var FUN_CAT = [
   ['buena_practica','Buenas prácticas'],['tareo','Tareo (asistencia)'],['visitas','Visitas'],['petar','PETAR'],['bloqueo','Bloqueo y etiquetado']];
 function _funNom(k){ var x=FUN_CAT.filter(function(c){ return c[0]===k; })[0]; return x ? x[1] : k; }
 function _funDias(iso){ if(!iso) return null; var a=Date.parse(String(iso)); return a ? Math.floor((Date.now()-a)/864e5) : null; }
+/* 25/12/2026 · Marcelo: «sería bueno qué empresa está usando esas funciones… no te digo que veamos sus datos, si no ver qué
+   empresa utiliza más qué funciones, que es por dónde podemos atacar sus necesidades». El servidor manda, por empresa y por
+   función, solo cuántos registros hay (r.uso: sst_admin_funciones, SQL 2026-12-30-13): nunca qué dicen. */
+/* si usa la primera y no la segunda, por qué le sirve la segunda */
+var FUN_OFRECE = [
+  ['ats', 'petar', 'Ya hace ATS: para altura, trabajo en caliente o izaje le toca además el PETAR.'],
+  ['ats', 'iperc', 'Hace ATS y todavía no tiene su IPERC en OBRASST.'],
+  ['ats', 'equipos', 'Hace ATS: el check list de sus equipos, con QR, es lo que sigue.'],
+  ['tareo', 'hht', 'Marca asistencia: las horas hombre se calculan de ahí.'],
+  ['hht', 'informe', 'Ya registra horas hombre: el informe del mes las usa.'],
+  ['inspeccion', 'informe', 'Inspecciona: esos hallazgos entran a su informe.'],
+  ['inspeccion', 'reporte', 'Inspecciona: que su gente también reporte actos y condiciones.'],
+  ['reporte', 'buena_practica', 'Reporta lo que está mal: las buenas prácticas también cuentan.'],
+  ['epp', 'capacitacion', 'Entrega EPP: falta la capacitación de cómo se usa, con su constancia.'],
+  ['epp', 'inspeccion', 'Entrega EPP: la inspección de EPP dice si se está usando.'],
+  ['capacitacion', 'encuesta', 'Capacita: con la encuesta sabe si se entendió.'],
+  ['capacitacion', 'programa', 'Capacita: su programa anual ordena lo que falta dictar.'],
+  ['iperc', 'mapas', 'Tiene su IPERC: el mapa de riesgos es lo que sigue.'],
+  ['iperc', 'pets', 'Tiene su IPERC: sus procedimientos (PETS) salen de esos riesgos.'],
+  ['documentos', 'politica', 'Guarda sus documentos y falta su política de SST.'],
+  ['accidente', 'emergencia', 'Tuvo accidentes registrados: su plan de emergencia y sus brigadas.'],
+  ['equipos', 'bloqueo', 'Revisa equipos: el bloqueo y etiquetado para cuando se reparan.']
+];
+var FUN_INICIO = [['ats', 'Lo más rápido para empezar: su primer ATS.'], ['epp', 'La entrega de EPP con firma.'], ['capacitacion', 'Una capacitación con constancia y QR.']];
 function vistaFunciones(caja){
   cargando(caja);
-  var ac=$('acciones'); if(ac) ac.innerHTML='';
   sbRpc('sst_admin_funciones', {}).then(function(r){
-    if(!r || r.ok===false){ noAbre(caja, r, 0, '2026-12-19c-admin-funciones'); return; }
-    FUN.r=r; _funPintar(caja);
+    if(!r || r.ok===false){ noAbre(caja, r, 0, '2026-12-30-13-uso-por-empresa'); return; }
+    marcarActualizado(); FUN.r=r; _funArmar(); _funPintar(caja);
   }, function(cod){ noAbre(caja, null, cod, '2026-12-19c-admin-funciones'); });
-  VISTA.recargar=function(){ vistaFunciones(caja); };
+  VISTA.recargar=function(silencio){ if(silencio && HOJA.abierta) return; vistaFunciones(caja); };
+}
+function _funArmar(){
+  var r=FUN.r, by={}, E={};
+  (r.funciones||[]).forEach(function(f){ by[f.f]=f; });
+  (r.empresas||[]).forEach(function(e){ e.usa={}; E[e.id]=e; });
+  FUN.conUso = Array.isArray(r.uso);
+  (r.uso||[]).forEach(function(u){ var e=E[u.e]; if(e) e.usa[u.f]={ n30:+u.n30||0, n_ant:+u.n_ant||0, n:+u.n||0, ultimo:u.ultimo }; });
+  var claves=FUN_CAT.map(function(c){ return c[0]; }); Object.keys(by).forEach(function(k){ if(claves.indexOf(k)<0) claves.push(k); });
+  FUN.F=claves.map(function(k){ var f=by[k]||{};
+    return { k:k, n:_funNom(k), emp30:+f.emp30||0, n30:+f.n30||0, n_ant:+f.n_ant||0, emp_total:+f.emp_total||0, n_total:+f.n_total||0, ultimo:f.ultimo||null,
+      quien:(r.empresas||[]).filter(function(e){ return e.usa[k]; }).sort(function(a, b){ return b.usa[k].n30-a.usa[k].n30 || b.usa[k].n-a.usa[k].n; }) }; })
+    .sort(function(a, b){ return b.emp30-a.emp30 || b.n30-a.n30 || b.n_total-a.n_total; });
+}
+function _funHoy(iso){ var d=_funDias(iso); return d==null ? 'nunca' : (d<=0 ? 'hoy' : (d===1 ? 'ayer' : 'hace '+d+' días')); }
+function _funEstado(e){ return (+e.n_ant>0 && +e.n30===0) ? ['mal', 'Dejó de usar'] : (+e.n_total===0 ? ['gris', 'Nunca guardó nada'] : (+e.n30>0 ? ['ok', 'Activa'] : ['ojo', 'Quieta'])); }
+function _funTop(e){ return Object.keys(e.usa).filter(function(k){ return e.usa[k].n30>0; }).sort(function(a, b){ return e.usa[b].n30-e.usa[a].n30; }); }
+/* hasta tres cosas para ofrecerle, cada una con su porqué */
+function _funOfrecer(e){
+  if(!Object.keys(e.usa).length) return FUN_INICIO.slice();
+  var ya={}, L=[], top=_funTop(e), usa=top.length ? top : Object.keys(e.usa);
+  usa.forEach(function(k){ FUN_OFRECE.forEach(function(o){ if(o[0]===k && !e.usa[o[1]] && !ya[o[1]]){ ya[o[1]]=1; L.push([o[1], o[2]]); } }); });
+  return L.slice(0, 3);
+}
+function _funY(L){ L=L.map(function(k){ return _funNom(k).replace(/ \(.*\)$/, ''); }); return L.length<2 ? (L[0]||'') : L[0]+(/^h?i/i.test(L[1]) ? ' e ' : ' y ')+L[1]; }
+function _funNombres(L, n){ return L.slice(0, n).map(function(e){ return e.nombre; }).join(', ')+(L.length>n ? ' y '+(L.length-n)+' más' : ''); }
+function _funCambio(f){
+  if(!f.n_total) return '<span class="pill gris">Nadie la usó</span>';
+  if(!f.n30) return '<span class="pill mal">Dormida</span>';
+  if(!f.n_ant) return '<span class="pill ok">Nueva</span>';
+  var pc=Math.round((f.n30-f.n_ant)*100/f.n_ant); return '<span class="pill '+(pc>=0 ? 'ok' : (pc<=-50 ? 'mal' : 'ojo'))+'">'+(pc>0 ? '+' : '')+pc+' %</span>';
+}
+function _funMejoras(){
+  var r=FUN.r, F=FUN.F, E=r.empresas||[], M=[];
+  var dejaron=E.filter(function(e){ return +e.n_ant>0 && +e.n30===0; }), nuncaE=E.filter(function(e){ return +e.n_total===0; });
+  var caen=F.filter(function(f){ return f.n_ant>=3 && f.n30 < f.n_ant/2; }).sort(function(a, b){ return (b.n_ant-b.n30)-(a.n_ant-a.n30); });
+  var falta=(r.pedidos||[]).filter(function(x){ return x.tipo==='falta'; });
+  var pagoInact=(r.por_plan||[]).filter(function(p){ return p.plan!=='sin plan' && +p.empresas>0 && +p.activas30===0; });
+  var dormidas=F.filter(function(f){ return f.n30===0 && f.n_total>0; });
+  if(dejaron.length) M.push(['Llama a las que dejaron de usarla', _funNombres(dejaron, 4)+'. Tenían registros hace un mes y en los últimos 30 días, ninguno.']);
+  if(pagoInact.length) M.push(['Acompaña a los planes sin uso', pagoInact.map(function(p){ return 'plan «'+planN(p.plan)+'»: '+p.empresas+' '+(+p.empresas===1 ? 'empresa' : 'empresas'); }).join(' · ')+'. Nadie guardó nada en 30 días: pueden no renovar.']);
+  if(caen.length) M.push(['Mira por qué bajó '+caen[0].n, 'De '+caen[0].n_ant+' registros a '+caen[0].n30+'.']);
+  if(falta.length) M.push(['Lee lo que piden', falta.length+' '+(falta.length===1 ? 'pedido' : 'pedidos')+'. El último: «'+String(falta[0].texto||'').slice(0, 140)+'».']);
+  if(nuncaE.length) M.push(['Ayúdales a empezar', nuncaE.length+' '+(nuncaE.length===1 ? 'empresa no ha' : 'empresas no han')+' guardado nada nunca.']);
+  if(dormidas.length) M.push(['Funciones dormidas', dormidas.slice(0, 4).map(function(f){ return f.n; }).join(', ')+': se usaron alguna vez y nada en 30 días.']);
+  return M;
 }
 function _funPintar(caja){
-  var r=FUN.r, by={};
-  (r.funciones||[]).forEach(function(f){ by[f.f]=f; });
-  var F=FUN_CAT.map(function(c){ var f=by[c[0]]||{}; return { k:c[0], n:c[1], emp30:+f.emp30||0, n30:+f.n30||0, emp_ant:+f.emp_ant||0, n_ant:+f.n_ant||0, emp_total:+f.emp_total||0, n_total:+f.n_total||0, ultimo:f.ultimo||null }; });
-  Object.keys(by).forEach(function(k){ if(!FUN_CAT.some(function(c){ return c[0]===k; })){ var f=by[k]; F.push({ k:k, n:k, emp30:+f.emp30||0, n30:+f.n30||0, emp_ant:+f.emp_ant||0, n_ant:+f.n_ant||0, emp_total:+f.emp_total||0, n_total:+f.n_total||0, ultimo:f.ultimo }); } });
-  var usadas=F.filter(function(f){ return f.n30>0; }).sort(function(a, b){ return b.emp30-a.emp30 || b.n30-a.n30; });
-  var dormidas=F.filter(function(f){ return f.n30===0 && f.n_total>0; }).sort(function(a, b){ return (_funDias(a.ultimo)||0)-(_funDias(b.ultimo)||0); });
-  var nunca=F.filter(function(f){ return f.n_total===0; });
-  var caen=F.filter(function(f){ return f.n_ant>=3 && f.n30 < f.n_ant/2; }).sort(function(a, b){ return (b.n_ant-b.n30)-(a.n_ant-a.n30); });
-  var E=r.empresas||[];
-  var dejaron=E.filter(function(e){ return +e.n_ant>0 && +e.n30===0; });
-  var nuncaE=E.filter(function(e){ return +e.n_total===0; });
-  var activas=E.filter(function(e){ return +e.n30>0; });
-  var P=r.pedidos||[], falta=P.filter(function(x){ return x.tipo==='falta'; });
-  var pagoInact=(r.por_plan||[]).filter(function(p){ return p.plan!=='sin plan' && +p.empresas>0 && +p.activas30===0; });
-
-  /* las mejoras: cada una sale de un dato de arriba, y dice cuál */
-  var M=[];
-  if(dejaron.length) M.push(['Llamar a las empresas que dejaron de usar la app', dejaron.length+' '+(dejaron.length===1 ? 'empresa guardó' : 'empresas guardaron')+' registros hace 30 a 60 días y ninguno en los últimos 30: '+dejaron.slice(0, 4).map(function(e){ return e.nombre; }).join(', ')+(dejaron.length>4 ? '…' : '')+'. Preguntarles qué les falta.']);
-  if(pagoInact.length) M.push(['Acompañar a los planes pagados sin uso', pagoInact.map(function(p){ return 'plan «'+p.plan+'»: '+p.empresas+' '+(+p.empresas===1 ? 'empresa' : 'empresas')+', ninguna guardó nada en 30 días'; }).join(' · ')+'. Riesgo de no renovar: una llamada de arranque.']);
-  if(caen.length) M.push(['Revisar por qué bajó '+_funNom(caen[0].k), 'Pasó de '+caen[0].n_ant+' registros a '+caen[0].n30+' (30 días contra los 30 anteriores). ¿Se trabó algo, o la empresa que lo usaba se fue?']);
-  if(falta.length) M.push(['Leer lo que piden', falta.length+' '+(falta.length===1 ? 'pedido' : 'pedidos')+' «Me falta una función». El más reciente: «'+String(falta[0].texto||'').slice(0, 140)+'».']);
-  if(nuncaE.length) M.push(['Empujar el primer registro', nuncaE.length+' '+(nuncaE.length===1 ? 'empresa no ha guardado' : 'empresas no han guardado')+' nada nunca. Un primer paso guiado (su primer ATS o su primer EPP) al crear la empresa.']);
-  if(dormidas.length) M.push(['Hacer visible o simplificar lo dormido', dormidas.slice(0, 4).map(function(f){ return f.n; }).join(', ')+': se usaron alguna vez y nada en 30 días.']);
-  if(usadas.length) M.push(['Pulir lo que más se usa', usadas[0].n+' es lo más usado ('+usadas[0].n30+' registros, '+usadas[0].emp30+' '+(usadas[0].emp30===1 ? 'empresa' : 'empresas')+'): cada segundo que se le quite rinde.']);
-
+  var r=FUN.r, F=FUN.F, E=r.empresas||[], P=r.pedidos||[], q=String(FUN.q||'').toLowerCase(), v=FUN.ver||'empresa';
+  var activas=E.filter(function(e){ return +e.n30>0; }), dejaron=E.filter(function(e){ return +e.n_ant>0 && +e.n30===0; });
+  var usadas=F.filter(function(f){ return f.n30>0; }), M=_funMejoras();
   var h='<div class="rej">'+cifra('Empresas activas', num(activas.length)+' de '+num(E.length), 'guardaron algo en 30 días', activas.length ? 'ok' : '')+
-    cifra('Dejaron de usar', num(dejaron.length), 'tenían uso y en 30 días nada', dejaron.length ? 'mal' : '')+
-    cifra('Funciones en uso', num(usadas.length)+' de '+num(F.length), 'con algún registro en 30 días', '')+
-    cifra('Lo que piden', num(falta.length), '«Me falta una función»', falta.length ? 'ojo' : '')+'</div>';
-
-  h+='<div class="tarj" style="margin-top:14px"><div class="tarj-cab"><b>Mejoras sugeridas del mes</b><span class="sub">las 3 primeras, cada una con su dato</span></div><div class="tarj-cuerpo">'+
-    (M.length ? '<ol style="margin:0;padding-left:20px;display:grid;gap:10px">'+M.slice(0, 3).map(function(m){ return '<li><b>'+esc(m[0])+'</b><br><span class="sub">'+esc(m[1])+'</span></li>'; }).join('')+'</ol>'
-      : '<div class="vacio"><b>Todavía no hay datos suficientes</b>Se arma sola cuando las empresas guardan registros.</div>')+
-    (M.length>3 ? '<details style="margin-top:10px"><summary class="sub">Ver '+(M.length-3)+' más</summary><ol start="4" style="padding-left:20px;display:grid;gap:8px;margin-top:8px">'+M.slice(3).map(function(m){ return '<li><b>'+esc(m[0])+'</b><br><span class="sub">'+esc(m[1])+'</span></li>'; }).join('')+'</ol></details>' : '')+
-    '</div></div>';
-
-  var maxE=Math.max(1, Math.max.apply(null, F.map(function(f){ return f.emp30; })));
-  h+='<div class="tarj" style="margin-top:14px"><div class="tarj-cab"><b>Ranking de funciones</b><span class="sub">últimos 30 días contra los 30 anteriores</span></div>'+
-    '<div class="tabla-caja"><table><thead><tr><th>Función</th><th class="num">Empresas</th><th class="num">Registros</th><th class="num">30 días antes</th><th>Cambio</th><th class="num">Empresas que la usaron alguna vez</th><th>Último uso</th></tr></thead><tbody>'+
-    F.slice().sort(function(a, b){ return b.emp30-a.emp30 || b.n30-a.n30 || b.n_total-a.n_total; }).map(function(f){
-      var d=_funDias(f.ultimo), cam;
-      if(!f.n_total) cam='<span class="pill gris">Nunca usada</span>';
-      else if(!f.n30) cam='<span class="pill mal">Dormida</span>';
-      else if(!f.n_ant) cam='<span class="pill ok">Nueva</span>';
-      else { var pc=Math.round((f.n30-f.n_ant)*100/f.n_ant); cam='<span class="pill '+(pc>=0 ? 'ok' : (pc<=-50 ? 'mal' : 'ojo'))+'">'+(pc>0 ? '+' : '')+pc+'%</span>'; }
-      return '<tr><td><b>'+esc(f.n)+'</b><div style="height:4px;border-radius:2px;margin-top:5px;background:currentColor;opacity:.35;width:'+Math.round(f.emp30*100/maxE)+'%"></div></td><td class="num">'+f.emp30+'</td><td class="num">'+num(f.n30)+'</td><td class="num">'+num(f.n_ant)+'</td><td>'+cam+'</td><td class="num">'+f.emp_total+'</td><td>'+(d==null ? '—' : (d===0 ? 'Hoy' : 'Hace '+d+' días'))+'</td></tr>'; }).join('')+
-    '</tbody></table></div></div>';
-
-  h+='<div class="tarj" style="margin-top:14px"><div class="tarj-cab"><b>Por plan</b><span class="sub">empresas con algo guardado en 30 días</span></div><div class="tabla-caja"><table><thead><tr><th>Plan</th><th class="num">Empresas</th><th class="num">Activas</th><th>Lo que usan (registros en 30 días)</th></tr></thead><tbody>'+
-    (r.por_plan||[]).map(function(p){ var fs=Object.keys(p.funciones||{}).sort(function(a, b){ return p.funciones[b]-p.funciones[a]; });
-      return '<tr><td><b>'+esc(p.plan)+'</b></td><td class="num">'+p.empresas+'</td><td class="num">'+p.activas30+'</td><td>'+(fs.length ? fs.map(function(k){ return esc(_funNom(k))+' '+p.funciones[k]; }).join(' · ') : '<span class="sub">nada en 30 días</span>')+'</td></tr>'; }).join('')+
-    '</tbody></table></div></div>';
-
-  h+='<div class="tarj" style="margin-top:14px"><div class="tarj-cab"><b>Empresas</b><span class="sub">primero las que dejaron de usar</span></div><div class="tabla-caja"><table><thead><tr><th>Empresa</th><th>Plan</th><th>Estado</th><th class="num">Registros 30 días</th><th class="num">30 días antes</th><th>Último registro</th></tr></thead><tbody>'+
-    E.slice().sort(function(a, b){ var ka=(+a.n_ant>0 && +a.n30===0) ? 0 : (+a.n_total===0 ? 1 : 2), kb=(+b.n_ant>0 && +b.n30===0) ? 0 : (+b.n_total===0 ? 1 : 2); return ka-kb || (+b.n30)-(+a.n30); }).map(function(e){
-      var st=(+e.n_ant>0 && +e.n30===0) ? ['mal', 'Dejó de usar'] : (+e.n_total===0 ? ['gris', 'Nunca guardó nada'] : (+e.n30>0 ? ['ok', 'Activa'] : ['ojo', 'Quieta']));
-      var d=_funDias(e.ultimo);
-      return '<tr><td><b>'+esc(e.nombre||'')+'</b></td><td>'+esc(e.plan||'')+'</td><td><span class="pill '+st[0]+'">'+st[1]+'</span></td><td class="num">'+num(e.n30)+'</td><td class="num">'+num(e.n_ant)+'</td><td>'+(d==null ? '—' : (d===0 ? 'Hoy' : 'Hace '+d+' días'))+'</td></tr>'; }).join('')+
-    '</tbody></table></div></div>';
-
-  h+='<div class="tarj" style="margin-top:14px"><div class="tarj-cab"><b>Lo que piden</b><span class="sub">«Me falta una función» y «Otra cosa», desde la app</span></div>'+
-    (P.length ? '<div class="tabla-caja"><table><thead><tr><th>Cuándo</th><th>Tipo</th><th>Lo que escribió</th><th>Empresa</th></tr></thead><tbody>'+
-      P.map(function(x){ var d=_funDias(x.creado); return '<tr><td>'+(d===0 ? 'Hoy' : 'Hace '+d+' días')+'</td><td><span class="pill '+(x.tipo==='falta' ? 'ojo' : 'gris')+'">'+(x.tipo==='falta' ? 'Le falta' : 'Otra cosa')+'</span></td><td>'+esc(x.texto||'')+'</td><td>'+esc(x.empresa||'')+'</td></tr>'; }).join('')+'</tbody></table></div>'
+    cifra('Dejaron de usar', num(dejaron.length), 'antes sí, en 30 días nada', dejaron.length ? 'mal' : '')+
+    cifra('Funciones en uso', num(usadas.length)+' de '+num(F.length), 'en 30 días', '')+
+    cifra('Pedidos', num(P.length), 'lo que escribieron', '')+'</div>';
+  if(M.length) h+='<details class="tarj fun-mej" style="margin-top:14px"'+(FUN.mej===false ? '' : ' open')+'><summary>Qué hacer este mes</summary><ol>'+M.slice(0, 4).map(function(m){ return '<li><b>'+esc(m[0])+'</b><span class="sub">'+esc(m[1])+'</span></li>'; }).join('')+'</ol></details>';
+  h+='<div class="seg" style="margin-top:4px" role="tablist">'+[['empresa', 'Por empresa'], ['funcion', 'Por función'], ['pedidos', 'Lo que piden']].map(function(o){
+    return '<button type="button" role="tab" data-ver="'+o[0]+'" aria-selected="'+(v===o[0])+'"'+(v===o[0] ? ' class="on"' : '')+'>'+o[1]+'</button>'; }).join('')+'</div>';
+  if(!FUN.conUso && v!=='pedidos') h+='<div class="aviso ojo">Para ver qué usa cada empresa falta activarlo en el servidor: SQL «2026-12-30-13-uso-por-empresa».</div>';
+  if(v==='empresa'){
+    var orden={ mal:0, ok:1, ojo:2, gris:3 };
+    var L=E.filter(function(e){ return !q || String(e.nombre||'').toLowerCase().indexOf(q)>-1; }).sort(function(a, b){ return orden[_funEstado(a)[0]]-orden[_funEstado(b)[0]] || (+b.n30)-(+a.n30) || String(a.nombre).localeCompare(String(b.nombre)); });
+    h+='<div class="tarj"><div class="tarj-cab"><div class="herr"><input type="search" id="fun-q" placeholder="Buscar empresa" aria-label="Buscar empresa" value="'+esc(FUN.q||'')+'"><span class="cuenta-f">'+L.length+' '+(L.length===1 ? 'empresa' : 'empresas')+'</span></div></div>'+
+      (L.length ? L.slice(0, 400).map(function(e){ var st=_funEstado(e), top=_funTop(e), of=_funOfrecer(e);
+        return '<button type="button" class="fun-f" data-e="'+esc(e.id)+'"><span class="fun-t"><b>'+esc(e.nombre||'')+'</b><span class="pill '+st[0]+'">'+st[1]+'</span></span>'+
+          '<span class="sub">'+esc(planN(e.plan))+' · último registro: '+_funHoy(e.ultimo)+'</span>'+
+          (FUN.conUso ? '<span class="fun-l"><i>Usa</i>'+(top.length ? esc(top.slice(0, 4).map(function(k){ return _funNom(k)+' ('+e.usa[k].n30+')'; }).join(' · ')) : '<span class="gris-t">nada en 30 días</span>')+'</span>'+
+            (of.length ? '<span class="fun-l"><i>Ofrécele</i>'+esc(of.map(function(o){ return _funNom(o[0]); }).join(' · '))+'</span>' : '') : '')+'</button>'; }).join('')
+        : '<div class="vacio">Ninguna empresa con ese nombre.</div>')+'</div>';
+  } else if(v==='funcion'){
+    var max=Math.max(1, Math.max.apply(null, F.map(function(f){ return f.emp30; })));
+    h+='<div class="tarj">'+F.map(function(f){ var A=f.quien.filter(function(e){ return e.usa[f.k].n30>0; });
+      return '<button type="button" class="fun-f" data-f="'+esc(f.k)+'"><span class="fun-t"><b>'+esc(f.n)+'</b>'+_funCambio(f)+'</span>'+
+        '<span class="fun-b" aria-hidden="true"><i style="width:'+Math.round(f.emp30*100/max)+'%"></i></span>'+
+        '<span class="sub">'+(f.emp30 ? f.emp30+(f.emp30===1 ? ' empresa' : ' empresas')+' · '+num(f.n30)+(f.n30===1 ? ' registro' : ' registros')+' en 30 días' : (f.n_total ? 'Último uso: '+_funHoy(f.ultimo) : 'Todavía nadie'))+'</span>'+
+        (A.length ? '<span class="fun-l"><i>Quién</i>'+esc(_funNombres(A, 3))+'</span>' : '')+'</button>'; }).join('')+'</div>';
+  } else {
+    h+='<div class="tarj">'+(P.length ? P.map(function(x){ return '<div class="fun-f"><span class="fun-t"><b>'+esc(x.empresa||'Sin empresa')+'</b><span class="pill '+(x.tipo==='falta' ? 'ojo' : 'gris')+'">'+(x.tipo==='falta' ? 'Le falta' : 'Otra cosa')+'</span></span><span>«'+esc(x.texto||'')+'»</span><span class="sub">'+_funHoy(x.creado)+'</span></div>'; }).join('')
       : '<div class="vacio"><b>Nadie ha pedido nada todavía</b>El botón «Me falta una función» está en la app.</div>')+'</div>';
-
-  h+='<p class="sub" style="margin-top:10px">Cuenta los registros guardados (ATS, entregas de EPP, constancias, inspecciones, reportes, documentos…), no las pantallas que se abren. Una función «dormida» se usó alguna vez y nada en 30 días.</p>';
+  }
+  h+='<p class="sub" style="margin-top:10px">Se cuentan los registros guardados (ATS, entregas de EPP, constancias, inspecciones…). Aquí solo se ve cuántos hay, nunca qué dicen.</p>';
   caja.innerHTML=h;
+  var dm=caja.querySelector('.fun-mej'); if(dm) dm.ontoggle=function(){ FUN.mej=dm.open; };
+  [].forEach.call(caja.querySelectorAll('[data-ver]'), function(b){ b.onclick=function(){ FUN.ver=b.getAttribute('data-ver'); _funPintar(caja); }; });
+  [].forEach.call(caja.querySelectorAll('[data-e]'), function(b){ b.onclick=function(){ _funEmpresa(b.getAttribute('data-e')); }; });
+  [].forEach.call(caja.querySelectorAll('[data-f]'), function(b){ b.onclick=function(){ _funFuncion(b.getAttribute('data-f')); }; });
+  var qi=$('fun-q'); if(qi) qi.oninput=function(){ FUN.q=qi.value; clearTimeout(FUN.t); FUN.t=setTimeout(function(){ var p=qi.selectionStart; _funPintar(caja); var q2=$('fun-q'); if(q2){ q2.focus(); try{ q2.setSelectionRange(p, p); }catch(e){} } }, 250); };
+}
+function _funFila(e, der){ return '<button type="button" class="menu-f" data-e="'+esc(e.id)+'"><span class="tx"><b>'+esc(e.nombre||'')+'</b><small>'+esc(der)+'</small></span><i aria-hidden="true">›</i></button>'; }
+/* una función: quién la usa, quién la dejó y a quién ofrecérsela */
+function _funFuncion(k){
+  var f=FUN.F.filter(function(x){ return x.k===k; })[0], E=FUN.r.empresas||[]; if(!f) return;
+  var A=f.quien.filter(function(e){ return e.usa[k].n30>0; }), D=f.quien.filter(function(e){ return !e.usa[k].n30; });
+  var O=E.filter(function(e){ return !e.usa[k] && +e.n30>0; }).map(function(e){ var o=_funOfrecer(e).filter(function(x){ return x[0]===k; })[0]; return o ? [e, o[1]] : null; }).filter(Boolean);
+  var h=(FUN.conUso ? '' : '<div class="aviso ojo">Falta el SQL «2026-12-30-13-uso-por-empresa».</div>')+
+    '<div class="seccion"><h3>La usan ('+A.length+')</h3>'+(A.length ? A.map(function(e){ var u=e.usa[k]; return _funFila(e, u.n30+(u.n30===1 ? ' registro' : ' registros')+' en 30 días · último '+_funHoy(u.ultimo)); }).join('') : '<p class="ayuda">Ninguna en los últimos 30 días.</p>')+'</div>'+
+    (D.length ? '<div class="seccion"><h3>La dejaron ('+D.length+')</h3>'+D.map(function(e){ return _funFila(e, 'Último uso: '+_funHoy(e.usa[k].ultimo)); }).join('')+'</div>' : '')+
+    (O.length ? '<div class="seccion"><h3>A quién ofrecérsela ('+O.length+')</h3>'+O.map(function(x){ return _funFila(x[0], x[1]); }).join('')+'</div>' : '');
+  abrirHoja(f.n, f.emp30+' '+(f.emp30===1 ? 'empresa la usa' : 'empresas la usan')+' · '+num(f.n30)+' registros en 30 días', h, '<button type="button" class="bt sec" id="fun-c">Cerrar</button>');
+  $('fun-c').onclick=cerrarHoja;
+  [].forEach.call(document.querySelectorAll('#hoja-cuerpo [data-e]'), function(b){ b.onclick=function(){ _funEmpresa(b.getAttribute('data-e'), k); }; });
+}
+/* una empresa: qué usa más, qué dejó, y qué ofrecerle (con el mensaje listo para mandar) */
+function _funEmpresa(id, volver){
+  var e=(FUN.r.empresas||[]).filter(function(x){ return x.id===id; })[0]; if(!e) return;
+  var st=_funEstado(e), top=_funTop(e), dej=Object.keys(e.usa).filter(function(k){ return !e.usa[k].n30; }), of=_funOfrecer(e), max=Math.max.apply(null, top.map(function(k){ return e.usa[k].n30; }).concat([1]));
+  var no=FUN.F.filter(function(f){ return !e.usa[f.k]; }).map(function(f){ return f.n; });
+  var msj='Hola, te escribo de OBRASST. '+(top.length ? 'Vi que en '+e.nombre+' ya usan '+_funY(top.slice(0, 2))+'. ' : 'Quería saber cómo les va en '+e.nombre+'. ')+
+    (of.length ? 'También tienen '+_funY(of.slice(0, 2).map(function(o){ return o[0]; }))+' en la misma app. ¿Les ayudo a empezar? Son 15 minutos.' : '¿Qué les gustaría que mejoremos?');
+  var h='<p style="margin:0 0 12px"><span class="pill '+st[0]+'">'+st[1]+'</span></p>'+
+    '<div class="seccion"><h3>Lo que más usa (30 días)</h3>'+(top.length ? top.map(function(k){ var u=e.usa[k]; return '<div class="fun-u"><span>'+esc(_funNom(k))+'</span><span class="fun-b" aria-hidden="true"><i style="width:'+Math.max(3, Math.round(u.n30*100/max))+'%"></i></span><b>'+num(u.n30)+'</b></div>'; }).join('') : '<p class="ayuda">Nada en los últimos 30 días.</p>')+'</div>'+
+    (dej.length ? '<div class="seccion"><h3>Dejó de usar</h3><p style="margin:0">'+esc(dej.map(function(k){ return _funNom(k)+' ('+_funHoy(e.usa[k].ultimo)+')'; }).join(' · '))+'</p></div>' : '')+
+    '<div class="seccion"><h3>Qué ofrecerle</h3>'+(of.length ? '<ul class="fun-of">'+of.map(function(o){ return '<li><b>'+esc(_funNom(o[0]))+'</b><span class="sub">'+esc(o[1])+'</span></li>'; }).join('')+'</ul>' : '<p class="ayuda">Ya usa lo que va junto con lo suyo.</p>')+
+      '<div class="campo" style="margin-top:12px"><label for="fun-msj">Mensaje para mandarle</label><textarea id="fun-msj" rows="4">'+esc(msj)+'</textarea></div><button type="button" class="bt sec chico" id="fun-cop">Copiar el mensaje</button></div>'+
+    (no.length ? '<details class="seccion"><summary>Lo que nunca usó ('+no.length+')</summary><p class="sub" style="margin:8px 0 0">'+esc(no.join(' · '))+'</p></details>' : '');
+  abrirHoja(e.nombre||'', planN(e.plan)+' · último registro: '+_funHoy(e.ultimo), h, '<button type="button" class="bt sec" id="fun-c">'+(volver ? 'Volver' : 'Cerrar')+'</button><button type="button" class="bt" id="fun-ver">Ver su plan y su contacto</button>');
+  $('fun-c').onclick=function(){ if(volver) _funFuncion(volver); else cerrarHoja(); };
+  $('fun-cop').onclick=function(){ copiar($('fun-msj').value, this); };
+  $('fun-ver').onclick=function(){ cerrarHoja(); EMP.q=e.nombre||''; EMP.filtro='todas'; navegar('empresas'); };
 }
 /* ══ EL DIÁLOGO (sin los cuadros del navegador) ══════════════════════ */
 var DIALOGO = { foco:null };
@@ -1096,7 +1303,7 @@ function fila(t, v){ return (v===undefined||v===null||v==='') ? '' : '<dt>'+esc(
 
 /* ── nombres ──────────────────────────────────────────────────────── */
 var PLAN_N = { prevencionista:'Prevencionista de Riesgo', supervisor:'Supervisor SST', ssoma:'SSOMA', gestion:'Gestión SST',
-               central:'Contractor Hub (Central)', corporativo:'Corporativo', mandante:'Mandante', fiscalizacion:'Estado',
+               central:'Central', corporativo:'Corporativo', mandante:'Mandante', fiscalizacion:'Estado',
                empresa:'Empresa (plan viejo)', equipo:'Equipo (plan viejo)', lite:'LITE' };
 function planN(p){ return PLAN_N[p] || p || '—'; }
 function productoN(slug){
@@ -1123,7 +1330,7 @@ function vistaResumen(caja){
       var v=r.ventas||null, f=r.fallas||{}, c=r.codigos||{}, e=r.empresas||{}, p=r.pruebas||{}, u=r.cuentas||{}, pl=r.play||null;
       var hoy=v&&v.hoy||{n:0,monto:0}, mes=v&&v.mes||{n:0,monto:0}, ant=v&&v.mes_antes||{n:0,monto:0};
       if(typeof f.nuevas==='number' && CONS.fallasNuevas!==f.nuevas){ CONS.fallasNuevas=f.nuevas; pintarNav(); }
-      var h='';
+      var h='<section class="bloque" id="por-hacer" aria-label="Por hacer"></section>';
       /* hoy */
       h+='<section class="bloque" aria-labelledby="r-hoy"><div class="bloque-cab"><h2 id="r-hoy">Hoy</h2><span class="sub">'+esc(fechaLarga(r.hoy))+'</span></div><div class="rej">'+
         cifra('Fallas sin atender', num(f.nuevas||0), f.hoy ? (f.hoy===1?'1 llegó hoy':f.hoy+' llegaron hoy') : 'Ninguna llegó hoy', f.nuevas?'mal':'', 'fallas')+
@@ -1181,16 +1388,31 @@ function vistaResumen(caja){
               '<span class="der"><b>'+esc(soles(x.monto, x.moneda))+'</b>'+esc(fechaHora(x.fecha))+'</span></div></li>';
           }).join('')+'</ul>' : '<div class="vacio"><b>Ninguna venta todavía</b>Aparecen al aprobarse un pago.</div>'))+'</div>'+
       '</div></section>';
-      /* 06/10/2026 · quién entra a esta consola (se pinta aparte: con el servidor de antes, no sale) */
-      h+='<section class="bloque" id="cu-bloque" aria-labelledby="r-cu" hidden></section>';
       caja.innerHTML = h;
-      cuentasPintar();
+      porHacerPintar();
       g30Cablear('g-ventas'); g30Cablear('g-fallas');
       [].forEach.call(caja.querySelectorAll('[data-ir]'), function(b){ b.onclick=function(){ navegar(b.getAttribute('data-ir')); }; });
       [].forEach.call(caja.querySelectorAll('[data-falla]'), function(b){ b.onclick=function(){ FALLAC.abrir=b.getAttribute('data-falla'); FALLAC.filtro='todas'; navegar('fallas'); }; });
     }, function(cod){ if(!RES.r || cod===404) noAbre(caja, null, cod, '2026-10-12-consola'); });
   }
   VISTA.recargar=pinta; pinta();
+}
+
+/* 25/12/2026 · lo primero de la pantalla: qué te toca, con su número. Se toca y te lleva. */
+var POR_HACER = [['fallas','falla sin atender','fallas sin atender'], ['reclamos','reclamo por responder','reclamos por responder'], ['reuniones','cita nueva','citas nuevas'],
+  ['demos','empresa pide una demo','empresas piden una demo'], ['custodia','pedido para hacerse cargo de una empresa','pedidos para hacerse cargo de una empresa'],
+  ['pedidos','empresa necesita un proveedor','empresas necesitan un proveedor'], ['comprobantes','boleta o factura por emitir','boletas o facturas por emitir']];
+function porHacerPintar(){
+  var c=$('por-hacer'); if(!c) return;
+  var L=POR_HACER.filter(function(x){ return pendDe(x[0])>0; });
+  c.innerHTML='<div class="bloque-cab"><h2>Por hacer</h2></div>'+(L.length ? '<div class="tarj por-hacer">'+L.map(function(x){ var n=pendDe(x[0]);
+      return '<button type="button" class="menu-f" data-v="'+x[0]+'"><span class="n">'+(n>99?'99+':n)+'</span><span class="tx"><b>'+esc(n===1?x[1]:x[2])+'</b></span><i aria-hidden="true">›</i></button>'; }).join('')+'</div>'
+    : '<div class="aviso ok" style="margin:0">Nada pendiente. Todo está atendido.</div>');
+  [].forEach.call(c.querySelectorAll('[data-v]'), function(b){ b.onclick=function(){ navegar(b.getAttribute('data-v')); }; });
+}
+function vistaAccesos(caja){
+  caja.innerHTML='<section class="bloque" id="cu-bloque" hidden></section>'; cuentasPintar();
+  VISTA.recargar=function(silencio){ if(silencio && HOJA.abierta) return; cuentasPintar(); };
 }
 
 /* ══ 1b · LAS CUENTAS CON ACCESO (06/10/2026) ════════════════════════
@@ -1639,10 +1861,10 @@ function vistaVentas(caja){
       var soloPen = +montos.PEN||0, prom = t.aprobadas ? soloPen/t.aprobadas : 0;
       var PER=[['mes','Este mes'],['antes','El mes pasado'],['90','Últimos 90 días'],['todo','Todo']];
       var EST=[['aprobadas','Aprobadas'],['pendientes','Sin terminar'],['rechazadas','Rechazadas'],['todas','Todas']];
-      var h='<div class="aviso" style="margin:0 0 16px"><b>Cómo le llega el plan al que paga.</b> Web y tienda online (Mercado Pago): al aprobarse el pago, '+
+      var h='<details class="mas"><summary>Cómo le llega el plan al que paga</summary><div class="aviso" style="margin:0">Web y tienda online (Mercado Pago): al aprobarse el pago, '+
           'el servidor crea en ese momento un código nuevo con el plan y los días que pagó, y se lo muestra en la página de pago; por correo también, si en Supabase ▸ Edge Functions ▸ Secrets '+
           'están <b>RESEND_API_KEY</b> y <b>CORREO_DE</b>. Google Play no lleva código: el plan se activa solo en su empresa. '+
-          'La boleta o la factura de cada venta queda en <a href="#comprobantes" data-ir-v="comprobantes">Boletas y facturas</a>.</div>'+
+          'La boleta o la factura de cada venta queda en <a href="#comprobantes" data-ir-v="comprobantes">Boletas y facturas</a>.</div></details>'+
         '<div class="filtros"><div class="seg" role="tablist" aria-label="Periodo" id="ven-per">'+PER.map(function(x){
           return '<button type="button" role="tab" data-p="'+x[0]+'" aria-selected="'+(VEN.per===x[0])+'" class="'+(VEN.per===x[0]?'on':'')+'">'+esc(x[1])+'</button>'; }).join('')+'</div>'+
         '<div class="seg" role="tablist" aria-label="Estado" id="ven-est">'+EST.map(function(x){
@@ -1667,8 +1889,8 @@ function vistaVentas(caja){
       [].forEach.call(caja.querySelectorAll('#ven-per button'), function(b){ b.onclick=function(){ VEN.per=b.getAttribute('data-p'); pinta(); }; });
       [].forEach.call(caja.querySelectorAll('#ven-est button'), function(b){ b.onclick=function(){ VEN.est=b.getAttribute('data-e'); pinta(); }; });
       var cols=[
-        {k:'fecha', t:'Fecha', h:function(x){ return esc(fechaHora(x.fecha))+'<span class="sub">'+esc(hace(x.fecha))+'</span>'; }},
         {k:'producto', t:'Plan', h:function(x){ return '<b>'+esc(productoN(x.producto))+'</b>'; }, v:function(x){ return productoN(x.producto); }},
+        {k:'fecha', t:'Fecha', h:function(x){ return esc(fechaHora(x.fecha))+'<span class="sub">'+esc(hace(x.fecha))+'</span>'; }},
         {k:'monto', t:'Monto', num:true, h:function(x){ return x.monto==null ? '—' : esc(soles(x.monto, x.moneda)); }},
         {k:'estado', t:'Estado', h:function(x){ var e=VEN_EST[x.estado]||[x.estado||'—','gris']; return '<span class="pill '+e[1]+'">'+esc(e[0])+'</span>'; },
          v:function(x){ return (VEN_EST[x.estado]||[x.estado])[0]; }},
@@ -1700,11 +1922,11 @@ function abrirVenta(x){
     h+='<div class="seccion"><h3>El código que se le entregó</h3><p style="margin:0 0 8px"><span class="cod-c">'+esc(x.codigo)+'</span></p>'+
       (ce ? '<p style="margin:0"><span class="pill '+ce[1]+'">'+esc(ce[0])+'</span>'+
         (x.codigo_estado==='activado' ? ' en <b>'+esc(x.empresa||'una empresa')+'</b>'+(x.usado_en?' el '+esc(fechaLima(x.usado_en)):'') :
-         x.codigo_estado==='libre' ? ' · todavía nadie lo activó. Si el cliente dice que no le entra, búscalo en «Códigos».' :
-         x.codigo_estado==='baja' ? ' · ya no activa nada. Si le corresponde el plan, créale uno nuevo en «Códigos».' :
-         ' · no está entre los códigos: si le corresponde el plan, créale uno nuevo en «Códigos».')+'</p>' : '')+'</div>';
+         x.codigo_estado==='libre' ? ' · todavía nadie lo activó. Si el cliente dice que no le entra, búscalo en «Códigos que di».' :
+         x.codigo_estado==='baja' ? ' · ya no activa nada. Si le corresponde el plan, créale uno nuevo en «Dar un plan».' :
+         ' · no está entre los códigos: si le corresponde el plan, créale uno nuevo en «Dar un plan».')+'</p>' : '')+'</div>';
   } else if(x.estado==='approved'){
-    h+='<div class="aviso ojo" style="margin-top:16px">Aprobado, pero sin código entregado. Créale uno en «Códigos» (con el mismo plan) y mándaselo.</div>';
+    h+='<div class="aviso ojo" style="margin-top:16px">Aprobado, pero sin código entregado. Créale uno en «Dar un plan» (el mismo) y mándaselo.</div>';
   }
   var pie='<button type="button" class="bt sec" id="vn-cerrar">Cerrar</button>'+
     (x.codigo?'<button type="button" class="bt sec" id="vn-copiar">Copiar el código</button>':'')+
@@ -1915,23 +2137,23 @@ function vistaEmpresas(caja){
       var cols=[
         {k:'nombre', t:'Empresa', h:function(x){ return '<b>'+esc(x.nombre||'—')+'</b><span class="sub">'+esc([x.ruc?('RUC '+x.ruc):'', PAIS_N[x.pais]||x.pais].filter(Boolean).join(' · '))+'</span>'; },
          v:function(x){ return (x.nombre||'')+' '+(x.ruc||'')+' '+(x.codigo||''); }},
-        {k:'lugar', t:'Lugar', h:_empLugarH, v:_empLugarT},
+        {k:'lugar', t:'Lugar', m:false, h:_empLugarH, v:_empLugarT},
         {k:'plan_hoy', t:'Plan hoy', h:function(x){
            var e=EMP_EST[x.estado]||['—','gris'];
            var pie = x.estado==='vencido' ? 'Tenía '+planN(x.plan)+' · venció el '+fechaLarga(x.vence)
                    : (x.vence && x.estado!=='lite' ? 'Vence el '+fechaLarga(x.vence) : (x.estado==='vigente' ? 'Sin fecha de vencimiento' : ''));
            return '<b>'+esc(planN(x.plan_hoy))+'</b> <span class="pill '+e[1]+'">'+esc(e[0])+'</span>'+(pie?'<span class="sub">'+esc(pie)+'</span>':''); },
          v:function(x){ return planN(x.plan_hoy)+' · '+((EMP_EST[x.estado]||[x.estado])[0])+(x.vence?' · '+fechaLarga(x.vence):''); }},
-        {k:'obras', t:'Obras', num:true, h:function(x){ return num(1+(+x.obras||0)); }, v:function(x){ return 1+(+x.obras||0); }},
-        {k:'gestores', t:'Gestores', num:true, h:function(x){ return num(x.gestores||0)+'<span class="sub">de '+num(x.tope_gestores||1)+'</span>'; }},
-        {k:'trabajadores', t:'Trabajadores', num:true},
+        {k:'obras', t:'Obras', num:true, m:false, h:function(x){ return num(1+(+x.obras||0)); }, v:function(x){ return 1+(+x.obras||0); }},
+        {k:'gestores', t:'Gestores', num:true, m:false, h:function(x){ return num(x.gestores||0)+'<span class="sub">de '+num(x.tope_gestores||1)+'</span>'; }},
+        {k:'trabajadores', t:'Trabajadores', num:true, m:false},
         {k:'dueno', t:'Dueño', h:function(x){ var d=x.dueno_datos||{}, cel=_empCel(d);
            if(!x.dueno) return '<span class="gris-t">Sin dueño</span>';
            return (d.nombre ? '<b>'+esc(d.nombre)+'</b><span class="sub">'+esc(x.dueno)+'</span>' : esc(x.dueno))+
              '<span class="sub">'+(cel ? '<span class="mono">'+esc(cel)+'</span>' : '<span class="gris-t">sin celular</span>')+'</span>'+
              (x.ultimo_ingreso ? '<span class="sub">su gente entró '+esc(hace(x.ultimo_ingreso))+'</span>' : ''); },
          v:function(x){ var d=x.dueno_datos||{}; return [d.nombre, x.dueno, _empCel(d)].filter(Boolean).join(' · ')+(x.ultimo_ingreso?' · entró '+fechaHora(x.ultimo_ingreso):''); }},
-        {k:'fecha', t:'Alta', h:function(x){ return esc(fechaLima(x.fecha))+'<span class="sub">'+esc(hace(x.fecha))+'</span>'; }, v:function(x){ return x.fecha||''; }}
+        {k:'fecha', t:'Alta', m:false, h:function(x){ return esc(fechaLima(x.fecha))+'<span class="sub">'+esc(hace(x.fecha))+'</span>'; }, v:function(x){ return x.fecha||''; }}
       ];
       var tc=$('t-empresas'); tc._est = tc._est || {q:'', ord:'fecha', asc:false};
       tabla(tc, cols, L, {orden:'fecha', asc:false, unidad:'empresas', archivo:'empresas-obrasst', alClic:abrirEmpresa, sinBuscar:true,
@@ -2169,7 +2391,7 @@ var APL_PREG = {
            ['dueno', 'Mi empresa contrata la obra', 'Empresa privada: minera, concesionaria o industria'],
            ['estado', 'Trabajo en el Estado', 'Ministerio, entidad que contrata obra o regulador'],
            ['trabajador', 'Soy trabajador', 'Entro con el código de mi obra'] ] },
-  central: { t:'¿Tu contratista principal ya usa Contractor Hub™?', op:[['si', 'Sí'], ['no', 'No'], ['nose', 'No sé']] },
+  central: { t:'¿Tu contratista principal ya usa el Control de contratistas?', op:[['si', 'Sí'], ['no', 'No'], ['nose', 'No sé']] },
   trab:  { t:'¿Cuántos trabajadores tienen tus obras?', ayuda:'Contando a todos los que entran a la obra.', op:[
            ['10', 'Hasta 10'], ['30', 'De 11 a 30'], ['70', 'De 31 a 70'], ['150', 'De 71 a 150'], ['450', 'De 151 a 450'], ['mas', 'Más de 450'] ] },
   obras: { t:'¿Cuántas obras llevas a la vez?', op:[['1', 'Una'], ['2', 'Dos'], ['4', 'De 3 a 4'], ['8', 'De 5 a 8'], ['mas', 'Más de 8']] },
@@ -2310,14 +2532,14 @@ function aplDecidir(r){
   }
   if(r.rol === 'estado'){
     R.tipo = 'reunion'; R.plan = 'fiscalizacion'; R.nombre = 'OBRASST Estado';
-    R.porque = ['Un solo plan para la entidad pública: cada obra con su supervisora, el contratista con su Contractor Hub y sus subcontratas, todo incluido.',
+    R.porque = ['Un solo plan para la entidad pública: cada obra con su supervisora, el contratista con su Control de contratistas y sus subcontratas, todo incluido.',
                 'Se arma a la medida de tu entidad en una reunión.'];
     R.reunion = 'fiscalizacion';
     return R;
   }
   if(r.rol === 'subcontrata' && r.central === 'si'){
-    R.tipo = 'invitado'; R.nombre = 'Gratis, dentro del Contractor Hub';
-    R.porque = ['Con Contractor Hub™ paga la contratista principal: las subcontratas entran gratis.',
+    R.tipo = 'invitado'; R.nombre = 'Gratis, dentro del Control de contratistas';
+    R.porque = ['Con el Control de contratistas paga la contratista principal: las subcontratas entran gratis.',
                 'Pídele a tu contratista su enlace de invitación.'];
     return R;
   }
@@ -2336,7 +2558,7 @@ function aplDecidir(r){
   /* 21/10/2026 · Central o Corporativo cuando pasa el tope de SSOMA (antes 400, ahora 150) */
   var _ssT = (aplPlan('ssoma') || {}).trab || 150;
   if(r.sub === 'si' && t > _ssT){
-    R.tipo = 'reunion'; R.plan = (o > 1 ? 'corporativo' : 'central'); R.nombre = (o > 1 ? 'OBRASST Corporativo' : 'Contractor Hub™');
+    R.tipo = 'reunion'; R.plan = (o > 1 ? 'corporativo' : 'central'); R.nombre = (o > 1 ? 'OBRASST Corporativo' : 'Control de contratistas');
     R.porque = ['Tienes más de ' + _aplMiles(_ssT) + ' trabajadores y subcontratas: con ' + R.nombre + ' ves a todas las empresas de tu obra en un solo lugar.',
                 'Paga la principal; las subcontratas entran gratis. Se cobra por trabajador y se arma en una reunión.'];
     R.reunion = R.plan;
@@ -2365,7 +2587,7 @@ function aplDecidir(r){
       R.porque.push('Pides requerimientos de EPP, manejas químicos, simulacros o exámenes médicos: vienen desde ' + P.n + '.');
     if(!R.porque.length) R.porque.push(P.n + ' es el plan más chico que cubre todo lo que respondiste.');
   }
-  if(r.sub === 'si') R.nota = 'Tus subcontratas pueden usar su propia cuenta (LITE es gratis). Con más de ' + _aplMiles((aplPlan('ssoma') || {}).trab || 150) + ' trabajadores, Contractor Hub™ las junta y entran gratis.';
+  if(r.sub === 'si') R.nota = 'Tus subcontratas pueden usar su propia cuenta (LITE es gratis). Con más de ' + _aplMiles((aplPlan('ssoma') || {}).trab || 150) + ' trabajadores, el Control de contratistas las junta y entran gratis.';
   /* 15/10/2026 · si lo único que lo sube de plan es la gente, el de abajo con puestos sueltos puede salir menos: se
      le dice (nunca vender de más) */
   var Q = _aplAlterno(L, P, t, o, p, desde);
@@ -2391,7 +2613,7 @@ function aplResumen(R){
 /* lo respondido, en una línea por pregunta (para el WhatsApp y la Consola) */
 function aplRespuestasTexto(r){
   return aplRespondidas(r).map(function(k){
-    var q = { rol:'Qué hace', central:'Su principal usa Contractor Hub', trab:'Trabajadores', obras:'Obras a la vez', pers:'Personas que registran',
+    var q = { rol:'Qué hace', central:'Su principal usa el Control de contratistas', trab:'Trabajadores', obras:'Obras a la vez', pers:'Personas que registran',
               insp:'Inspecciones con formato', ssoma:'Requerimientos, químicos, simulacros o EMO', sub:'Subcontratas en la app' }[k] || k;
     return q + ': ' + aplTexto(k, r[k]);
   });
@@ -2673,7 +2895,7 @@ function abrirEmpresa(x){
         (du && du.cel ? '<a class="bt sec" href="'+esc(celWhatsApp(du.cel))+'" target="_blank" rel="noopener">WhatsApp</a>' : '')+
         '<button type="button" class="bt" id="em-codigo">Crearle un código</button>';
       $('em-cerrar').onclick=cerrarHoja;
-      $('em-codigo').onclick=function(){ cerrarHoja(); CODP.paraPre=[e.nombre, dueno].filter(Boolean).join(' · ').slice(0,80); navegar('codigos'); };
+      $('em-codigo').onclick=function(){ cerrarHoja(); CODP.paraPre=[e.nombre, dueno].filter(Boolean).join(' · ').slice(0,80); CENP.cod=e.codigo||''; navegar('codigos'); };
     }
   }, function(){ var c=$('hoja-cuerpo'); if(c) c.innerHTML='<div class="vacio"><b>No se pudo abrir</b>Revisa tu conexión.</div>'; });
 }
@@ -2688,7 +2910,7 @@ var COD_PLANES = [['prevencionista','Prevencionista de Riesgo'],['supervisor','S
   /* 23/12/2026 · Marcelo: «no tengo la opción de darle a la empresa principal el código de los planes central y corporativo,
      y también los planes más elevados». Se activan igual que los demás («Tengo un código», el dueño de la empresa principal):
      la empresa queda en Gestión SST y el módulo encendido hasta la misma fecha (sst_admin_codigos_crear2). */
-  ['central','Contractor Hub (Central) · una obra'],['corporativo','Corporativo · la empresa y todas sus obras'],
+  ['central','Central · una obra'],['corporativo','Corporativo · la empresa y todas sus obras'],
   ['mandante','Mandante · con su supervisora'],['fiscalizacion','Estado · entidad pública']];
 var COD_SUPERIOR = { central:1, corporativo:1, mandante:1, fiscalizacion:1 };
 var COD_ORIGEN = { mano:'Creados aquí', web:'Pago web', prueba:'Mes gratis', premio:'Premios por recomendar', otro:'Stock viejo' };
@@ -2713,9 +2935,9 @@ function _codWaLink(c){ return 'https://wa.me/'+_codWa(c.para)+'?text='+encodeUR
    cada espacio vuelve a su plan y lo registrado queda. Servidor: sql/2026-10-25-cadena.sql. */
 var CENP = { lista:[], pedidos:[], cod:'', hasta:'', tope:'', todas:false, tipo:'central', sups:'', puestos:'', gb:'', nota:'' };
 /* 15/10/2026 · lote 12: los planes que se activan aquí (los dos de arriba traen a su supervisora incluida) */
-var CEN_TIPOS = [['central', 'Contractor Hub', 'una obra'], ['corporativo', 'Corporativo', 'la empresa y todas sus obras'], ['mandante', 'Mandante', 'la empresa privada que contrata la obra, con su supervisora incluida'],
+var CEN_TIPOS = [['central', 'Central', 'una obra'], ['corporativo', 'Corporativo', 'la empresa y todas sus obras'], ['mandante', 'Mandante', 'la empresa privada que contrata la obra, con su supervisora incluida'],
                  ['fiscalizacion', 'Estado', 'la entidad pública: todo incluido por obra']];
-function _cenTipoN(t){ var x = CEN_TIPOS.filter(function(y){ return y[0] === t; })[0]; return x ? x[1] : 'Contractor Hub'; }
+function _cenTipoN(t){ var x = CEN_TIPOS.filter(function(y){ return y[0] === t; })[0]; return x ? x[1] : 'Central'; }
 var CEN_PED_EST = [['nueva', 'Nueva'], ['contactada', 'Contactada'], ['demo', 'Demo hecha'], ['piloto', 'En piloto'], ['cliente', 'Cliente'], ['descartada', 'Descartada']];
 /* ══ 15/10/2026 · EL ASISTENTE DE PLAN (sql/2026-11-25-asistente-plan.sql) ══════════════
    Lo que respondió cada cuenta (en la app o en la web), qué le salió, cuántos abrieron el WhatsApp, y las reuniones
@@ -2725,10 +2947,10 @@ var REU = { dias:60 };
 var REU_ESTADOS = [['nueva','Nueva'], ['contactado','Contactado'], ['compro','Compró'], ['no_vino','No vino'], ['cancelada','Cancelada']];
 function _reuPlan(id){
   var P = (typeof aplPlan === 'function') ? aplPlan(id) : null; if(P) return P.n;
-  return ({ central:'Contractor Hub™', corporativo:'OBRASST Corporativo', mandante:'OBRASST Mandante', fiscalizacion:'OBRASST Estado',
-            invitado:'Subcontrata (gratis en el Contractor Hub)', incluida:'Supervisora (incluida)', trabajador:'Trabajador' })[id] || id || '—';
+  return ({ central:'Central', corporativo:'OBRASST Corporativo', mandante:'OBRASST Mandante', fiscalizacion:'OBRASST Estado',
+            invitado:'Subcontrata (gratis en el Central)', incluida:'Supervisora (incluida)', trabajador:'Trabajador' })[id] || id || '—';
 }
-function _reuResp(r){ try{ var o = Object.assign({}, r || {}); delete o.v; return aplRespuestasTexto(o).join(' · '); }catch(_e){ return ''; } }
+function _reuResp(r){ try{ var o = Object.assign({}, r || {}); delete o.v; return aplRespuestasTexto(o).join(' · ').replace(/(el )?(Control de contratistas|Contractor Hub™?)/g, 'Central'); }catch(_e){ return ''; } }
 function _reuWA(x){
   var t = 'Hola ' + String(x.nombre || '').split(' ')[0] + ', te escribo de OBRASST por tu reunión del ' + aplCuando(x.inicio) + '. Este es el enlace de Google Meet: ';
   return 'https://wa.me/' + String(x.whatsapp || '').replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent(t);
@@ -2788,44 +3010,30 @@ function vistaReuniones(caja){
   pinta();
 }
 
+/* 25/12/2026 · «Planes grandes»: solo lo que ya está activo. Darlos se hace en «Dar un plan», junto con todos los demás. */
 function vistaCentral(caja){
-  var armado=false;
   cargando(caja);
   function pinta(){
     sbRpc('sst_admin_centrales', {}).then(function(r){
-      if(!r || !r.ok){ armado=false; noAbre(caja, r, null, '2026-10-25-cadena'); return; }
-      marcarActualizado();
-      CENP.lista=r.lista||[];
-      if(!armado || !$('cen-activar')){ armado=true; caja.innerHTML=_cenArmazon(); _cenCablear(); }
+      if(!r || !r.ok){ noAbre(caja, r, null, '2026-10-25-cadena'); return; }
+      marcarActualizado(); CENP.lista=r.lista||[];
+      if(!$('t-central')){
+        caja.innerHTML='<div class="tarj" id="t-central"></div><p class="sub">«Supervisan»: cuántas empresas la miran (cliente, supervisión). «Gente hoy»: su personal activo más el de sus subcontratas enlazadas. Al vencer o quitarlo, cada una vuelve a su plan de antes y lo registrado queda.</p>';
+        var ac=$('acciones'); if(ac){ ac.innerHTML='<button type="button" class="bt" id="cen-dar">Dar un plan grande</button>'; $('cen-dar').onclick=function(){ CODP.plan='central'; DAR.via='directo'; navegar('codigos'); }; }
+      }
       _cenTabla();
-      _cenPedidos();
-    }, function(cod){
-      if(armado && $('cen-activar')) return;
-      noAbre(caja, null, cod, '2026-10-25-cadena');
-    });
+    }, function(cod){ if($('t-central')) return; noAbre(caja, null, cod, '2026-10-25-cadena'); });
   }
-  VISTA.recargar=function(silencio){ if(silencio && (HOJA.abierta || _cenEscribiendo())) return; pinta(); }; pinta();
+  VISTA.recargar=function(silencio){ if(silencio && HOJA.abierta) return; pinta(); }; pinta();
+}
+/* las empresas grandes que llenaron el formulario de la web */
+function vistaDemos(caja){
+  caja.innerHTML='<div class="tarj"><div id="cen-pedidos"><div class="vacio">Cargando…</div></div></div><p class="sub">Escríbeles y marca en qué va cada una. Cuando digan que sí, el plan se da en <a href="#codigos" id="dem-dar">Dar un plan</a>.</p>';
+  $('dem-dar').onclick=function(ev){ ev.preventDefault(); CODP.plan='central'; navegar('codigos'); };
+  _cenPedidos();
+  VISTA.recargar=function(silencio){ if(silencio && (HOJA.abierta || _cenEscribiendo())) return; _cenPedidos(); };
 }
 function _cenEscribiendo(){ var a=document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest && a.closest('#vista')); }
-function _cenArmazon(){
-  return '<div class="aviso">Contractor Hub se activa en <b>una obra</b>, con su código (el que sale en «Mi empresa», tipo ABC-123). Mientras esté activo, esa obra trabaja como '+
-    '<b>Gestión SST</b>, invita a sus subcontratas por su RUC —que también trabajan como Gestión SST, sin pagar— y a quien la supervisa (cliente, supervisión, regulador). '+
-    'Al vencer o quitarlo, cada espacio vuelve a su plan; las observaciones y su historia quedan.</div>'+
-    '<div class="tarj"><div class="tarj-cab"><div><h2>Activar Contractor Hub en una obra</h2><p class="sub">Si la obra ya lo tiene, esto cambia su fecha, su tope o su nota.</p></div></div>'+
-    '<div class="tarj-cuerpo"><div class="cod-form">'+
-      '<div class="campo"><label for="cen-cod">Código de la obra</label><input id="cen-cod" maxlength="12" autocomplete="off" spellcheck="false" placeholder="ABC-123" value="'+esc(CENP.cod)+'"></div>'+
-      '<div class="campo"><label for="cen-hasta">Hasta cuándo <span class="gris-t">(vacío: sin fecha de fin)</span></label><input id="cen-hasta" type="date" value="'+esc(CENP.hasta)+'"></div>'+
-      '<div class="campo"><label for="cen-tope">Cuántas subcontratas <span class="gris-t">(vacío o 0: sin tope)</span></label><input id="cen-tope" type="number" min="0" max="500" inputmode="numeric" value="'+esc(CENP.tope)+'"></div>'+
-      '<div class="campo"><label for="cen-nota">Nota <span class="gris-t">(opcional: con quién se acordó, qué paga)</span></label><input id="cen-nota" maxlength="300" autocomplete="off" value="'+esc(CENP.nota)+'"></div>'+
-      '<div class="campo"><label for="cen-tipo">Plan</label><select id="cen-tipo">'+CEN_TIPOS.map(function(t){ return '<option value="'+t[0]+'"'+(CENP.tipo===t[0]?' selected':'')+'>'+esc(t[1]+' · '+t[2])+'</option>'; }).join('')+'</select></div>'+
-      '<div class="campo cen-arriba"'+(/^(mandante|fiscalizacion)$/.test(CENP.tipo)?'':' hidden')+'><label for="cen-sups">Supervisoras incluidas <span class="gris-t">(vacío: 3 en Mandante, 20 en Estado · en Estado, una por obra)</span></label><input id="cen-sups" type="number" min="0" max="500" inputmode="numeric" value="'+esc(CENP.sups)+'"></div>'+
-      '<div class="campo cen-arriba"'+(/^(mandante|fiscalizacion)$/.test(CENP.tipo)?'':' hidden')+'><label for="cen-puestos">Usuarios <span class="gris-t">(vacío: 100 en Mandante; sin límite en Estado)</span></label><input id="cen-puestos" type="number" min="1" max="5000" inputmode="numeric" value="'+esc(CENP.puestos)+'"></div>'+
-      '<div class="campo cen-arriba"'+(/^(mandante|fiscalizacion)$/.test(CENP.tipo)?'':' hidden')+'><label for="cen-gb">Espacio en GB <span class="gris-t">(vacío: 1,000 en Mandante; 10,000 en Estado)</span></label><input id="cen-gb" type="number" min="1" inputmode="numeric" value="'+esc(CENP.gb)+'"></div>'+
-    '</div><p class="ayuda cen-tipo-ay">Corporativo, Mandante y Estado valen para la empresa y <b>todas sus obras</b> (en Estado, la entidad y sus unidades): el código tiene que ser el de la empresa madre. <b>Estado va todo incluido por obra:</b> por cada obra, activa aquí también el Contractor Hub de su contratista (con el código de esa obra) y, si es concesión, Mandante para el concesionario; en la nota, «incluida en el plan Estado de …».</p>'+
-    '<button type="button" class="bt" id="cen-activar">Activar el plan</button><div class="msg" id="cen-msg" aria-live="polite"></div></div></div>'+
-    '<div class="tarj"><div class="tarj-cab"><div><h2>Obras con Contractor Hub</h2><p class="sub">«Supervisan»: cuántas empresas la miran (cliente, supervisión). «Obs.»: las observaciones que puso. «Gente hoy»: el personal activo de la obra y el de sus subcontratas enlazadas, la base para la cuenta del mes.</p></div></div><div id="t-central"></div></div>'+
-    '<div class="tarj"><div class="tarj-cab"><div><h2>Pidieron una demo o un piloto</h2><p class="sub">Lo que llega del formulario de la página de Contractor Hub. Anota en qué va cada una.</p></div></div><div id="cen-pedidos"><div class="tarj-cuerpo"><span class="gris-t">Cargando…</span></div></div></div>';
-}
 function _cenCablear(){
   $('cen-cod').oninput=function(){ CENP.cod=this.value; }; $('cen-hasta').onchange=function(){ CENP.hasta=this.value; };
   $('cen-tope').oninput=function(){ CENP.tope=this.value; }; $('cen-nota').oninput=function(){ CENP.nota=this.value; };
@@ -2838,8 +3046,8 @@ function _cenCablear(){
 function _cenActivar(){
   var m=$('cen-msg'), b=$('cen-activar'), cod=String($('cen-cod').value||'').trim().toUpperCase(), hasta=$('cen-hasta').value||'';
   m.className='msg';
-  if(cod.replace(/[^A-Z0-9]/g, '').length<5){ m.className='msg mal'; m.textContent='Escribe el código de la obra (el de «Mi empresa», tipo ABC-123).'; $('cen-cod').focus(); return; }
-  if(hasta && hasta<hoyLima()){ m.className='msg mal'; m.textContent='Esa fecha ya pasó. Para apagarlo, usa «Quitar» en la lista.'; $('cen-hasta').focus(); return; }
+  if(cod.replace(/[^A-Z0-9]/g, '').length<5){ m.className='msg mal'; m.textContent='Escribe el código de la empresa u obra (tipo ABC-123).'; $('cen-cod').focus(); return; }
+  if(hasta && hasta<hoyLima()){ m.className='msg mal'; m.textContent='Esa fecha ya pasó. Para apagarlo, usa «Quitar» en «Planes grandes».'; $('cen-hasta').focus(); return; }
   b.disabled=true; m.textContent='Activando…';
   var tipo=$('cen-tipo').value||'central', arriba=/^(mandante|fiscalizacion)$/.test(tipo);
   sbRpc('sst_admin_central', {p:{codigo:cod, tipo:tipo, hasta:hasta, tope:String($('cen-tope').value||'').trim(), todas:tipo!=='central', nota:String($('cen-nota').value||'').trim(),
@@ -2847,7 +3055,7 @@ function _cenActivar(){
     b.disabled=false;
     if(!r || !r.ok){
       m.className='msg mal';
-      m.textContent = (r && r.motivo==='codigo_no_existe') ? 'No hay ninguna obra con ese código. Míralo en «Empresas y planes».' : (r && r.motivo==='fecha') ? 'Esa fecha no se entiende.'
+      m.textContent = (r && r.motivo==='codigo_no_existe') ? 'No hay ninguna obra con ese código. Míralo en «Empresas».' : (r && r.motivo==='fecha') ? 'Esa fecha no se entiende.'
         : (r && r.motivo==='no_eres_admin') ? 'Esta cuenta no es la del creador.' : (r && /^(puestos|gb|supervisoras)$/.test(r.motivo||'')) ? 'Revisa los números: usuarios de 1 a 5,000, supervisoras hasta 500.'
         : 'No se pudo activar. Inténtalo otra vez.';
       return;
@@ -2855,15 +3063,15 @@ function _cenActivar(){
     var c=r.central||{};
     m.className='msg ok';
     m.textContent=_cenTipoN(c.tipo||tipo)+' activo en «'+((r.empresa||{}).nombre||cod)+'»'+(c.hasta ? ' hasta el '+fechaLarga(c.hasta) : ', sin fecha de fin')+(c.tope ? ' · hasta '+c.tope+' subcontratas' : ' · sin tope de subcontratas')+(c.todas ? ' · con todas sus obras' : '')+(c.supervisoras!=null ? ' · hasta '+c.supervisoras+(c.supervisoras===1?' supervisora incluida':' supervisoras incluidas') : '')+'. Esa obra ya lo ve al volver a entrar.';
-    CENP.cod=''; CENP.hasta=''; CENP.tope=''; CENP.nota=''; CENP.todas=false; CENP.tipo='central'; CENP.sups=''; CENP.puestos=''; CENP.gb='';
-    $('cen-cod').value=''; $('cen-hasta').value=''; $('cen-tope').value=''; $('cen-nota').value=''; $('cen-tipo').value='central'; $('cen-sups').value=''; $('cen-puestos').value=''; $('cen-gb').value=''; $('cen-tipo').onchange();
+    CENP.cod=''; CENP.hasta=''; CENP.tope=''; CENP.nota=''; CENP.cambia=''; CENP.sups=''; CENP.puestos=''; CENP.gb='';
+    $('cen-cod').value=''; $('cen-hasta').value=''; $('cen-tope').value=''; $('cen-nota').value=''; $('cen-sups').value=''; $('cen-puestos').value=''; $('cen-gb').value=''; $('cen-tipo').onchange();
     if(typeof VISTA.recargar==='function') VISTA.recargar(false);
   }, function(cod2){ b.disabled=false; m.className='msg mal'; m.textContent = cod2===404 ? 'Falta activarlo en el servidor: se activa con el SQL «2026-10-25-cadena».' : 'No hubo conexión. Inténtalo otra vez.'; });
 }
 function _cenTabla(){
   var c=$('t-central'); if(!c) return;
   tabla(c, [
-    {k:'nombre', t:'Obra', v:function(x){ return (x.nombre||'')+' '+(x.codigo||''); }, h:function(x){ return '<b>'+esc(x.nombre||'(la empresa ya no existe)')+'</b><span class="sub"><span class="cod-t">'+esc(x.codigo||'')+'</span>'+(x.tipo && x.tipo!=='central' ? ' · '+esc(_cenTipoN(x.tipo)) : '')+(x.todas?' · con todas sus obras':'')+(x.supervisoras!=null ? ' · '+x.supervisoras+(x.supervisoras===1?' supervisora incluida':' supervisoras incluidas') : '')+'</span>'+(x.nota?'<span class="sub cen-nota">'+esc(x.nota)+'</span>':''); }},
+    {k:'nombre', t:'Empresa u obra', v:function(x){ return (x.nombre||'')+' '+(x.codigo||''); }, h:function(x){ return '<b>'+esc(x.nombre||'(la empresa ya no existe)')+'</b><span class="sub"><span class="cod-t">'+esc(x.codigo||'')+'</span>'+' · <b>'+esc(_cenTipoN(x.tipo||(x.todas?'corporativo':'central')))+'</b>'+(x.todas?' · con todas sus obras':'')+(x.supervisoras!=null ? ' · '+x.supervisoras+(x.supervisoras===1?' supervisora incluida':' supervisoras incluidas') : '')+'</span>'+(x.nota?'<span class="sub cen-nota">'+esc(x.nota)+'</span>':''); }},
     {k:'hasta', t:'Vigencia', v:function(x){ return x.hasta||'9999'; }, h:function(x){
        return '<span class="pill '+(x.vigente?'ok':'mal')+'" title="Desde el '+esc(fechaLarga(x.desde))+'">'+(x.vigente?'Vigente':'Venció')+'</span><span class="sub cen-nw">'+(x.hasta ? (x.vigente?'hasta el ':'el ')+esc(fechaLarga(x.hasta)) : 'sin fecha de fin')+'</span>'; }},
     {k:'subs', t:'Subcontratas', num:true, v:function(x){ return +x.subs||0; }, h:function(x){ return (+x.subs||0)+(x.tope ? ' de '+x.tope : '')+(x.invitadas ? '<span class="sub">'+x.invitadas+(x.invitadas===1?' invitada':' invitadas')+'</span>' : ''); }},
@@ -2871,23 +3079,20 @@ function _cenTabla(){
     {k:'obs', t:'Obs.', num:true, v:function(x){ return +x.obs||0; }},
     {k:'gente', t:'Gente hoy', num:true, v:function(x){ return +x.gente||0; }, h:function(x){ return '<span title="El personal activo de la obra y de sus subcontratas enlazadas">'+num(x.gente||0)+'</span>'; }},
     {k:'acc', t:'', acc:true, v:function(){ return ''; }, h:function(){ return '<button type="button" class="bt sec chico" data-acc="cambiar">Cambiar</button> <button type="button" class="bt mal chico" data-acc="quitar">Quitar</button>'; }}
-  ], CENP.lista, {orden:'nombre', asc:true, unidad:'obras', archivo:'central-obras', sinBuscar:CENP.lista.length<8, vacio:'Ninguna obra tiene Contractor Hub todavía', vacioSub:'Actívalo arriba, con el código de la obra.',
+  ], CENP.lista, {orden:'nombre', asc:true, unidad:'obras', archivo:'central-obras', sinBuscar:CENP.lista.length<8, vacio:'Todavía nadie tiene un plan grande', vacioSub:'Se dan en «Dar un plan».',
     accion:function(acc, x){
       if(acc==='cambiar'){
         CENP.cod=x.codigo||''; CENP.hasta=x.hasta||''; CENP.tope=x.tope?String(x.tope):''; CENP.nota=x.nota||''; CENP.todas=!!x.todas;
         CENP.tipo=x.tipo||(x.todas?'corporativo':'central'); CENP.sups=x.supervisoras!=null?String(x.supervisoras):''; CENP.puestos=x.puestos?String(x.puestos):''; CENP.gb=x.gb?String(x.gb):'';
-        $('cen-cod').value=CENP.cod; $('cen-hasta').value=CENP.hasta; $('cen-tope').value=CENP.tope; $('cen-nota').value=CENP.nota; $('cen-tipo').value=CENP.tipo;
-        $('cen-sups').value=CENP.sups; $('cen-puestos').value=CENP.puestos; $('cen-gb').value=CENP.gb; $('cen-tipo').onchange();
-        $('cen-msg').className='msg'; $('cen-msg').textContent='Cambia lo que haga falta y vuelve a «Activar Contractor Hub».';
-        try{ $('cen-hasta').focus(); $('cen-cod').scrollIntoView({block:'center'}); }catch(e){}
+        CENP.cambia=x.nombre||x.codigo||''; CODP.plan=CENP.tipo; DAR.via='directo'; navegar('codigos');
         return;
       }
-      confirmar('¿Quitar Contractor Hub de «'+(x.nombre||x.codigo)+'»?', 'La obra y sus subcontratas vuelven a su plan de siempre y ya no se invitan empresas. Los enlaces, las observaciones y su historia quedan guardados, y se siguen viendo.', {si:'Quitar Contractor Hub', mal:true})
+      confirmar('¿Quitar el plan '+_cenTipoN(x.tipo)+' a «'+(x.nombre||x.codigo)+'»?', 'La obra y sus subcontratas vuelven a su plan de siempre y ya no se invitan empresas. Los enlaces, las observaciones y su historia quedan guardados, y se siguen viendo.', {si:'Quitar el plan', mal:true})
         .then(function(si){
           if(!si) return;
           sbRpc('sst_admin_central', {p:{codigo:x.codigo, quitar:true}}).then(function(r){
             if(!r || !r.ok){ toast('No se pudo quitar.'); return; }
-            toast('Contractor Hub quitado de «'+(x.nombre||x.codigo)+'».'); if(typeof VISTA.recargar==='function') VISTA.recargar(false);
+            toast('Plan quitado a «'+(x.nombre||x.codigo)+'».'); if(typeof VISTA.recargar==='function') VISTA.recargar(false);
           }, function(){ toast('No hubo conexión.'); });
         });
     }});
@@ -2902,12 +3107,12 @@ function _cenPedidos(){
 }
 function _cenPedidosPinta(){
   var c=$('cen-pedidos'), L=CENP.pedidos; if(!c) return;
-  if(!L.length){ c.innerHTML='<div class="vacio"><b>Nadie ha pedido una demo todavía</b>Cuando alguien llene el formulario de la página de Contractor Hub, aparece aquí.</div>'; return; }
-  c.innerHTML='<div class="tabla-caja"><table class="mini cen-ped"><thead><tr><th>Cuándo</th><th>Quiere</th><th>Empresa</th><th>Quién</th><th>Contacto</th><th class="num">Gente</th><th class="num">Subcontratas</th><th>En qué va</th></tr></thead><tbody>'+
+  if(!L.length){ c.innerHTML='<div class="vacio"><b>Nadie ha pedido una demo todavía</b>Cuando alguien llene el formulario de la web, aparece aquí.</div>'; return; }
+  c.innerHTML='<div class="tabla-caja"><table class="mini cen-ped"><thead><tr><th>Empresa</th><th>Quiere</th><th>Quién</th><th>Contacto</th><th class="num">Gente</th><th class="num">Subcontratas</th><th>En qué va</th></tr></thead><tbody>'+
     L.map(function(x){
       var wa=String(x.whatsapp||'').replace(/\D/g, ''); if(wa && wa.length<=9) wa='51'+wa;
-      return '<tr data-id="'+esc(x.id)+'"><td>'+esc(fechaLima(x.creado))+'<span class="sub">'+esc(hace(x.creado))+'</span></td><td><span class="pill '+(x.quiere==='piloto'?'casco':'azul')+'">'+(x.quiere==='piloto'?'Piloto':'Demo')+'</span></td>'+
-        '<td><b>'+esc(x.empresa)+'</b>'+(x.ruc?'<span class="sub">RUC '+esc(x.ruc)+'</span>':'')+'</td><td>'+esc(x.nombre)+(x.cargo?'<span class="sub">'+esc(x.cargo)+'</span>':'')+(x.mensaje?'<span class="sub cen-msj">«'+esc(x.mensaje)+'»</span>':'')+'</td>'+
+      return '<tr data-id="'+esc(x.id)+'"><td><b>'+esc(x.empresa)+'</b>'+(x.ruc?'<span class="sub">RUC '+esc(x.ruc)+'</span>':'')+'</td><td><span class="pill '+(x.quiere==='piloto'?'casco':'azul')+'">'+(x.quiere==='piloto'?'Piloto':'Demo')+'</span><span class="sub">'+esc(fechaLima(x.creado))+' · '+esc(hace(x.creado))+'</span></td>'+
+        '<td>'+esc(x.nombre)+(x.cargo?'<span class="sub">'+esc(x.cargo)+'</span>':'')+(x.mensaje?'<span class="sub cen-msj">«'+esc(x.mensaje)+'»</span>':'')+'</td>'+
         '<td><a href="mailto:'+esc(x.correo)+'">'+esc(x.correo)+'</a>'+(wa?'<span class="sub"><a target="_blank" rel="noopener" href="https://wa.me/'+esc(wa)+'">WhatsApp '+esc(x.whatsapp)+'</a></span>':'')+'</td>'+
         '<td class="num">'+(x.trabajadores!=null?num(x.trabajadores):'—')+'</td><td class="num">'+(x.subcontratas!=null?num(x.subcontratas):'—')+'</td>'+
         '<td><select data-ped="'+esc(x.id)+'" aria-label="En qué va la solicitud de '+esc(x.empresa)+'">'+CEN_PED_EST.map(function(e){ return '<option value="'+e[0]+'"'+(x.estado===e[0]?' selected':'')+'>'+e[1]+'</option>'; }).join('')+'</select></td></tr>';
@@ -2973,40 +3178,64 @@ function aliMotivo(m){
     codigo:'El código va con letras, números y guiones (3 a 20).', codigo_usado:'Ese código ya lo tiene otro aliado.', no_eres_admin:'Esta cuenta no es la del creador.',
     no_existe:'Ese aliado ya no está.' })[m] || 'No se pudo guardar. Inténtalo otra vez.';
 }
+/* 25/12/2026 · Marcelo: «la pestaña aliados y os… no las entiendo… hazlo simple, sencillo, práctico». Aquí se llaman por lo que son:
+   proveedores (en la web y en su portal se les sigue diciendo «Aliados»). Arriba, cómo funciona en tres pasos; cada uno dice qué le falta. */
+function _aliPaso(a){
+  var n=(a.usuarios||[]).length;
+  if(a.estado==='baja') return ['gris', 'De baja', ''];
+  if(a.estado==='pausado') return ['ojo', 'En pausa', 'no le llegan pedidos'];
+  if(n) return ['ok', 'Trabajando', n+(n===1 ? ' cuenta' : ' cuentas')];
+  if(a.invitacion_vence) return ['azul', 'Falta que entre', 'su enlace vale hasta el '+aliFecha(a.invitacion_vence)];
+  return ['mal', 'Mándale su enlace', 'todavía no lo tiene'];
+}
 function vistaAliados(caja){
   cargando(caja);
   var ac = $('acciones');
-  if(ac){ ac.innerHTML = '<button type="button" class="bt" id="ali-nuevo">＋ Nuevo aliado</button>'; $('ali-nuevo').onclick = function(){ aliHoja(null); }; }
+  if(ac){ ac.innerHTML = '<button type="button" class="bt" id="ali-nuevo">＋ Nuevo proveedor</button>'; $('ali-nuevo').onclick = function(){ aliHoja(null); }; }
   var cols = [
-    { k:'razon', t:'Aliado', h:function(a){ return '<b>' + esc(a.razon) + '</b><span class="sub mono">' + esc(a.codigo) + '</span>'; } },
-    { k:'rubro', t:'Rubro', v:function(a){ return aliRubro(a.rubro); } },
-    { k:'_zonas', t:'Atiende', v:function(a){ return aliZonas(a.zonas); } },
-    { k:'estado', t:'Estado', v:function(a){ return (ALI_ESTADOS[a.estado] || ['—'])[0]; }, h:function(a){
-        var e = ALI_ESTADOS[a.estado] || ['—', 'gris'], n = (a.usuarios || []).length;
-        return '<span class="pill ' + e[1] + '">' + esc(e[0]) + '</span><span class="sub">' +
-          esc(a.invitacion_vence ? 'enlace vigente hasta el ' + aliFecha(a.invitacion_vence) : (n ? n + (n === 1 ? ' cuenta' : ' cuentas') : 'sin enlace todavía')) + '</span>'; } },
-    { k:'pedidos', t:'Solicitudes', num:true, h:function(a){ return num(a.pedidos) + '<span class="sub">' + num(a.respondidos) + ' respondidas · ' + num(a.ganados) + ' ganadas</span>'; } },
-    { k:'empresas', t:'Empresas traídas', num:true },
-    { k:'gratis_hasta', t:'Gratis hasta', v:function(a){ return a.rubro === 'medico' ? '9999' : (a.gratis_hasta || ''); }, h:function(a){ return a.rubro === 'medico' ? '<span class="gris-t">siempre: el médico no tiene plan</span>' : (a.gratis_hasta ? esc(aliFecha(a.gratis_hasta)) : '<span class="gris-t">desde que entra</span>'); } },
-    { k:'creado', t:'Alta', v:function(a){ return a.creado || ''; }, h:function(a){ return esc(aliFecha(a.creado)); } }
+    { k:'razon', t:'Proveedor', h:function(a){ return '<b>' + esc(a.razon) + '</b><span class="sub">' + esc(aliRubro(a.rubro)) + ' · ' + esc(aliZonas(a.zonas)) + '</span>'; }, v:function(a){ return a.razon + ' · ' + aliRubro(a.rubro) + ' · ' + aliZonas(a.zonas); } },
+    { k:'estado', t:'Cómo va', v:function(a){ return _aliPaso(a)[1]; }, h:function(a){ var p=_aliPaso(a); return '<span class="pill ' + p[0] + '">' + esc(p[1]) + '</span>' + (p[2] ? '<span class="sub">' + esc(p[2]) + '</span>' : ''); } },
+    { k:'pedidos', t:'Pedidos', num:true, h:function(a){ return num(a.pedidos) + '<span class="sub">respondió ' + num(a.respondidos) + ' · ganó ' + num(a.ganados) + '</span>'; } },
+    { k:'empresas', t:'Empresas que trajo', num:true },
+    { k:'gratis_hasta', t:'Gratis hasta', v:function(a){ return a.rubro === 'medico' ? '9999' : (a.gratis_hasta || ''); }, h:function(a){ return a.rubro === 'medico' ? 'siempre' : (a.gratis_hasta ? esc(aliFecha(a.gratis_hasta)) : '<span class="gris-t">un año desde que entra</span>'); } }
   ];
   function pinta(){
-    sbRpc('sst_admin_aliados', {}).then(function(r){
+    Promise.all([sbRpc('sst_admin_aliados', {}), sbRpc('sst_admin_os_rnp', { p:{} }).catch(function(){ return null; })]).then(function(R){
+      var r=R[0], q=R[1];
       if(!r || !r.ok){ noAbre(caja, r, null, '2026-10-27-aliados-fase1'); return; }
-      marcarActualizado(); ALP.lista = r.lista || []; ALP.deps = r.deps || ALI_DEPS;
-      var L = ALP.lista, s = function(k){ return L.reduce(function(t, a){ return t + (+a[k] || 0); }, 0); };
-      var act = L.filter(function(a){ return a.estado === 'activo'; }).length, inv = L.filter(function(a){ return a.estado === 'invitado'; }).length;
-      var est = ($('t-aliados') || {})._est;
-      caja.innerHTML = '<div class="aviso">A los aliados se les contacta directo (correo, teléfono o mensaje): <b>no se publicitan</b> en redes. La página que se les manda es ' +
-        '<a href="https://obrasstapp.com/aliados.html" target="_blank" rel="noopener">aliados.html</a>; ellos trabajan en su ' +
-        '<a href="https://obrasstapp.com/portal-aliados.html" target="_blank" rel="noopener">Portal de Aliados</a>.</div>' +
-        '<div class="rej">' + cifra('Activos', num(act), 'salen a las empresas de su zona', act ? 'ok' : '') + cifra('Invitados', num(inv), 'todavía sin entrar') +
-        cifra('Solicitudes', num(s('pedidos')), 'les llegaron') + cifra('Ganadas', num(s('ganados')), 'adjudicadas a un aliado', s('ganados') ? 'ok' : '') +
-        cifra('Empresas traídas', num(s('empresas')), 'con su código o su enlace') + '</div><div class="tarj" id="t-aliados"></div>';
+      marcarActualizado(); ALP.lista = r.lista || []; ALP.deps = r.deps || ALI_DEPS; OSC.rnp = (q && q.ok && q.lista) || [];
+      var L = ALP.lista, est = ($('t-aliados') || {})._est, porRev = OSC.rnp.filter(function(x){ return !(x.rnp && x.rnp.verificado); });
+      caja.innerHTML = '<ol class="flujo"><li><b>Firma contigo</b><small>Lo registras con «Nuevo proveedor».</small></li><li><b>Le mandas su enlace</b><small>Entra a su portal y llena su ficha.</small></li><li><b>Le llegan pedidos</b><small>De las empresas de su zona que buscan lo que vende.</small></li></ol>' +
+        '<div class="tarj" id="t-aliados"></div>' +
+        (OSC.rnp.length ? '<div class="tarj"><div class="tarj-cab"><div><h2>Para vender al Estado (RNP)' + (porRev.length ? ' <span class="pill ojo">' + porRev.length + ' por revisar</span>' : '') + '</h2><p class="sub">El RNP es el registro que pide el Estado. Revísalo en la consulta pública y márcalo.</p></div></div>' +
+          OSC.rnp.map(function(x, i){ return '<button type="button" class="menu-f" style="padding-left:16px;padding-right:16px" data-rnp="' + i + '"><span class="tx"><b>' + esc(x.razon) + '</b><small>RNP ' + esc((x.rnp || {}).numero || '—') + ' · vence el ' + esc(aliFecha((x.rnp || {}).vence)) + '</small></span><span class="pill ' + ((x.rnp || {}).verificado ? 'ok">Revisado' : 'ojo">Por revisar') + '</span></button>'; }).join('') + '</div>' : '') +
+        '<p class="sub">Se les busca por correo, teléfono o en persona; no se anuncian en redes. Su página: <a href="https://obrasstapp.com/aliados.html" target="_blank" rel="noopener">la que se les manda</a> · <a href="https://obrasstapp.com/portal-aliados.html" target="_blank" rel="noopener">su portal</a>.</p>';
       var t = $('t-aliados'); if(est) t._est = est;
-      tabla(t, cols, L, { orden:'creado', asc:false, unidad:'aliados', vacio:'Todavía no hay aliados', vacioSub:'Cuando alguien firme el acuerdo, dalo de alta con «Nuevo aliado».',
-        archivo:'aliados', alClic:function(a){ aliHoja(a); } });
+      tabla(t, cols, L, { orden:'razon', asc:true, unidad:'proveedores', sinBuscar:L.length < 8, vacio:'Todavía no hay proveedores', vacioSub:'Cuando alguien firme el acuerdo, tócalo en «Nuevo proveedor».',
+        archivo:'proveedores', alClic:function(a){ aliHoja(a); } });
+      [].forEach.call(caja.querySelectorAll('[data-rnp]'), function(b){ b.onclick = function(){ oscRnp(OSC.rnp[+b.getAttribute('data-rnp')]); }; });
     }, function(cod){ noAbre(caja, null, cod, '2026-10-27-aliados-fase1'); });
+  }
+  VISTA.recargar = function(silencio){ if(silencio && HOJA.abierta) return; pinta(); }; pinta();
+}
+/* una empresa marca en su portal lo que necesita: aquí se elige a qué proveedor se lo pasas */
+function vistaPedidos(caja){
+  cargando(caja);
+  function pinta(){
+    sbRpc('sst_admin_os_necesidades', { p:{} }).then(function(n){
+      if(!n || !n.ok){ noAbre(caja, n, null, '2026-11-02-obrasst-os'); return; }
+      marcarActualizado(); OSC.nec = n.lista || [];
+      var est = ($('t-osn') || {})._est;
+      caja.innerHTML = '<div class="tarj" id="t-osn"></div><p class="sub">Toca un pedido, marca a qué proveedor se lo pasas y escríbele una nota a la empresa: la ve en su portal.</p>';
+      var t = $('t-osn'); if(est) t._est = est;
+      tabla(t, [
+        { k:'empresa', t:'Empresa', h:function(x){ return '<b>' + esc(x.empresa) + '</b><span class="sub">' + esc(aliDep(x.departamento)) + '</span>'; } },
+        { k:'_rub', t:'Necesita', v:function(x){ return (x.rubros || []).map(function(k){ return OSC_RUB[k] || k; }).join(', '); } },
+        { k:'estado', t:'Cómo va', v:function(x){ return (OSC_EST[x.estado] || [x.estado])[0]; }, h:function(x){ var e = OSC_EST[x.estado] || [x.estado, 'gris']; return '<span class="pill ' + e[1] + '">' + esc(e[0]) + '</span>'; } },
+        { k:'_cand', t:'Proveedores de su zona', num:true, v:function(x){ return (x.candidatos || []).length; } },
+        { k:'creado', t:'Pedido el', v:function(x){ return x.creado || ''; }, h:function(x){ return esc(aliFecha(x.creado)); } }
+      ], OSC.nec, { orden:'creado', asc:false, unidad:'pedidos', archivo:'pedidos-de-empresas', sinBuscar:OSC.nec.length < 8, vacio:'Nadie ha pedido nada todavía', vacioSub:'Cuando una empresa marque lo que necesita en su portal, sale aquí.', alClic:function(x){ oscNec(x); } });
+    }, function(cod){ noAbre(caja, null, cod, '2026-11-02-obrasst-os'); });
   }
   VISTA.recargar = function(silencio){ if(silencio && HOJA.abierta) return; pinta(); }; pinta();
 }
@@ -3023,6 +3252,7 @@ function aliHoja(a){
       '<p class="ayuda">Con el plan Aliado (desde el mes 13) es un departamento; con Aliado Pro, todos.</p></div>' +
     '<div class="campo-dos"><div class="campo"><label for="al-correo">Correo de la empresa</label><input id="al-correo" type="email" maxlength="160" autocomplete="off" value="' + v(a.correo) + '"></div>' +
     '<div class="campo"><label for="al-contacto">Contacto</label><input id="al-contacto" maxlength="120" autocomplete="off" value="' + v(a.contacto) + '"></div></div>' +
+    '<details class="mas"><summary>Datos del acuerdo (ya vienen puestos)</summary>' +
     '<div class="campo-dos"><div class="campo"><label for="al-estado">Estado</label><select id="al-estado">' + Object.keys(ALI_ESTADOS).map(function(k){
         return '<option value="' + k + '"' + (a.estado === k ? ' selected' : '') + '>' + esc(ALI_ESTADOS[k][0]) + '</option>'; }).join('') + '</select>' +
       '<p class="ayuda">Activo: sale a las empresas. Invitado: queda activo solo al entrar con su enlace.</p></div>' +
@@ -3033,20 +3263,20 @@ function aliHoja(a){
     '<div class="campo"><label for="al-meses">Durante (meses)</label><input id="al-meses" inputmode="numeric" maxlength="2" value="' + v(a.comision_meses != null ? a.comision_meses : 6) + '"></div></div>' +
     (nuevo ? '<div class="campo"><label for="al-cod">Código <span class="gris-t">(opcional)</span></label><input id="al-cod" maxlength="20" autocomplete="off" spellcheck="false" placeholder="En blanco: ALI- y su nombre"></div>'
            : '<div class="campo"><span class="lbl">Código</span><p class="mono" style="margin:2px 0 0">' + esc(a.codigo) + '</p><p class="ayuda">No cambia: lo usan las empresas que llegaron con él.</p></div>') +
-    '<div class="campo"><label for="al-nota">Nota interna <span class="gris-t">(solo la ves tú)</span></label><textarea id="al-nota" rows="2" maxlength="1000">' + v(a.nota) + '</textarea></div>' +
+    '<div class="campo"><label for="al-nota">Nota interna <span class="gris-t">(solo la ves tú)</span></label><textarea id="al-nota" rows="2" maxlength="1000">' + v(a.nota) + '</textarea></div></details>' +
     '<p class="msg" id="al-msg"></p>';
   if(!nuevo){
     var U = a.usuarios || [];
-    cuerpo += '<div class="ali-acceso"><h3>Su acceso al Portal de Aliados</h3><p class="ayuda">' +
+    cuerpo += '<div class="ali-acceso"><h3>Su entrada al portal</h3><p class="ayuda">' +
       (a.invitacion_vence ? 'Tiene un enlace vigente hasta el ' + esc(aliFecha(a.invitacion_vence)) + '. Si lo perdió, crea otro: el anterior deja de servir.' :
-        (U.length ? 'Ya entró. Para sumar a otra persona de su empresa, crea otro enlace.' : 'Todavía no tiene enlace: créalo y mándaselo.')) + '</p>' +
-      '<div class="acciones"><button type="button" class="bt sec chico" id="al-enlace">🔗 Crear el enlace de invitación</button></div><div id="al-enlace-r"></div>' +
+        (U.length ? 'Ya entró. Para sumar a otra persona de su empresa, crea otro enlace.' : 'Todavía no tiene su enlace: créalo y mándaselo.')) + '</p>' +
+      '<div class="acciones"><button type="button" class="bt sec chico" id="al-enlace">Crear su enlace</button></div><div id="al-enlace-r"></div>' +
       (U.length ? '<div class="tabla-caja" style="margin-top:12px"><table><tbody>' + U.map(function(u){
         return '<tr><td>' + esc(u.correo || '—') + '<span class="sub">' + (u.papel === 'admin' ? 'Administrador' : 'Usuario') + '</span></td><td class="fila-acc"><button type="button" class="bt sec chico" data-soltar="' + esc(u.uid) + '">Sacar</button></td></tr>';
       }).join('') + '</tbody></table></div>' : '') + '</div>';
   }
-  var pie = '<button type="button" class="bt sec" id="al-cerrar">Cerrar</button><button type="button" class="bt" id="al-guardar">' + (nuevo ? 'Dar de alta' : 'Guardar') + '</button>';
-  abrirHoja(nuevo ? 'Nuevo aliado' : a.razon, nuevo ? 'Al firmar el acuerdo. Después le creas su enlace de invitación.' : aliRubro(a.rubro) + ' · ' + a.codigo, cuerpo, pie);
+  var pie = '<button type="button" class="bt sec" id="al-cerrar">Cerrar</button><button type="button" class="bt" id="al-guardar">' + 'Guardar' + '</button>';
+  abrirHoja(nuevo ? 'Nuevo proveedor' : a.razon, nuevo ? 'Guárdalo y después le mandas su enlace.' : aliRubro(a.rubro) + ' · ' + a.codigo, cuerpo, pie);
   $('al-cerrar').onclick = cerrarHoja;
   $('al-todo').onchange = function(){ $('al-deps').hidden = this.checked; };
   $('hoja-cuerpo').oninput = function(){ var m = $('al-msg'); if(m){ m.className = 'msg'; m.textContent = ''; } };
@@ -3065,7 +3295,7 @@ function aliHoja(a){
     sbRpc('sst_admin_aliado_guardar', { p:p }).then(function(r){
       bt.disabled = false;
       if(!r || !r.ok){ mal(aliMotivo(r && r.motivo)); return; }
-      toast(nuevo ? 'Aliado dado de alta: ' + r.codigo + '. Ahora crea su enlace de invitación.' : 'Aliado guardado.');
+      toast(nuevo ? 'Guardado. Ahora mándale su enlace.' : 'Guardado.');
       return sbRpc('sst_admin_aliados', {}).then(function(q){
         if(q && q.ok){ ALP.lista = q.lista || []; var x = ALP.lista.filter(function(y){ return y.id === r.id; })[0]; if(x) aliHoja(x); else cerrarHoja(); }
         if(VISTA.actual === 'aliados' && typeof VISTA.recargar === 'function') VISTA.recargar(false);
@@ -3116,59 +3346,45 @@ var OSC_EST = { nueva:['Nueva', 'casco'], conectada:['Conectada', 'ok'], cerrada
 var OSC = { flags:[], log:[], nec:[], rnp:[] };
 function oscMotivo(m){ return ({ no_construido:'Ese módulo todavía no está construido: no se puede encender.', rollout:'El porcentaje va de 0 a 100.', empresas:'Revisa los ID de las empresas (uno por línea).',
   estado:'Elige un estado.', no_existe:'Ya no está.', no_eres_admin:'Esta cuenta no es la del creador.' })[m] || 'No se pudo guardar. Inténtalo otra vez.'; }
+/* 25/12/2026 · qué enciende cada interruptor, dicho simple */
+var OSC_N = { compliance_engine:'Qué le falta a cada trabajador', risk_engine:'Riesgo de multa SUNAFIL', obrasst_score:'Nota de la empresa (0 a 100)', contractor_hub:'Control de subcontratistas',
+  plan_estado:'Herramientas para entidades del Estado', pasaporte_sst:'Pasaporte del trabajador (QR)', marketplace_sst:'Pedir un proveedor desde el portal', executive_ceo_dashboard:'Pantalla para gerencia',
+  vmi_consignment_epp:'EPP en consignación en la obra', ally_10_verticals_erp:'Todo el portal de proveedores', aliado_epp:'EPP', aliado_sctr:'Seguros (SCTR)', aliado_consultor:'Consultores y capacitación',
+  aliado_residuos:'Residuos y reciclaje', aliado_emo:'Clínicas (exámenes médicos)', aliado_maquinaria:'Maquinaria', aliado_izaje:'Izaje, andamios y extintores', aliado_laboratorio:'Monitoreos y calibración',
+  aliado_transporte:'Transporte de personal', aliado_saneamiento:'Saneamiento y alimentación' };
+function oscN(x){ return OSC_N[x.key] || x.nombre; }
 function vistaOs(caja){
   cargando(caja);
   function pinta(){
-    Promise.all([sbRpc('sst_admin_os_flags', { p:{} }), sbRpc('sst_admin_os_necesidades', { p:{} }), sbRpc('sst_admin_os_rnp', { p:{} })]).then(function(R){
-      var f = R[0], n = R[1], r = R[2];
+    sbRpc('sst_admin_os_flags', { p:{} }).then(function(f){
       if(!f || !f.ok){ noAbre(caja, f, null, '2026-11-02-obrasst-os'); return; }
-      marcarActualizado(); OSC.flags = f.flags || []; OSC.log = f.log || []; OSC.nec = (n && n.ok && n.lista) || []; OSC.rnp = (r && r.ok && r.lista) || [];
-      var on = OSC.flags.filter(function(x){ return x.enabled; }).length, por = OSC.flags.filter(function(x){ return !x.construido; }).length;
-      var nuevas = OSC.nec.filter(function(x){ return x.estado === 'nueva'; }).length, sinv = OSC.rnp.filter(function(x){ return !(x.rnp && x.rnp.verificado); }).length;
-      var e1 = ($('t-osf') || {})._est, e2 = ($('t-osn') || {})._est, e3 = ($('t-osr') || {})._est;
-      caja.innerHTML = '<div class="rej">' + cifra('Encendidos', num(on), 'de ' + num(OSC.flags.length) + ' módulos', on ? 'ok' : '') + cifra('Por construir', num(por), 'no se pueden encender') +
-        cifra('Pedidos nuevos', num(nuevas), 'del Marketplace SST') + cifra('RNP por verificar', num(sinv), 'declarados por los aliados') + '</div>' +
-        '<h2 class="os-h">Interruptores</h2><div class="tarj" id="t-osf"></div>' +
+      marcarActualizado(); OSC.flags = f.flags || []; OSC.log = f.log || [];
+      var listos = OSC.flags.filter(function(x){ return x.construido; }), off = listos.filter(function(x){ return !x.enabled; });
+      var fila = function(x){ var parte = x.enabled && (x.rollout < 100 || x.empresas);
+        return '<button type="button" class="menu-f" style="padding-left:16px;padding-right:16px" data-k="' + esc(x.key) + '"><span class="tx"><b>' + esc(oscN(x)) + '</b></span><span class="pill ' + (x.enabled ? (parte ? 'ojo">Solo algunas' : 'ok">Encendida') : 'mal">Apagada') + '</span><i aria-hidden="true">›</i></button>'; };
+      var A = listos.filter(function(x){ return x.categoria !== 'ALLY_VERTICAL_ERP'; }), B = listos.filter(function(x){ return x.categoria === 'ALLY_VERTICAL_ERP'; });
+      caja.innerHTML = (off.length ? '<div class="aviso ojo"><b>' + (off.length === 1 ? 'Hay 1 función apagada' : 'Hay ' + off.length + ' funciones apagadas') + ':</b> ' + esc(off.map(oscN).join(', ')) + '.</div>' : '<div class="aviso ok">Todo está encendido. No tienes que hacer nada aquí.</div>') +
+        '<div class="tarj"><div class="tarj-cab"><h2>Lo que ven las empresas en su portal</h2></div>' + A.map(fila).join('') + '</div>' +
+        (B.length ? '<div class="tarj"><div class="tarj-cab"><h2>Lo que ven los proveedores, por rubro</h2></div>' + B.map(fila).join('') + '</div>' : '') +
         (OSC.log.length ? '<details class="os-log"><summary>Últimos cambios (' + OSC.log.length + ')</summary><ul>' + OSC.log.map(function(l){
-          return '<li><b>' + esc(l.key) + '</b> · ' + esc(fechaCorta(String(l.cuando || '').slice(0, 10))) + ' · ' + (l.antes && l.antes.enabled ? 'encendido' : 'apagado') + ' → ' + (l.despues && l.despues.enabled ? 'encendido' : 'apagado') +
-            (l.despues && l.despues.rollout !== 100 ? ' (' + num(l.despues.rollout) + ' %)' : '') + '</li>'; }).join('') + '</ul></details>' : '') +
-        '<h2 class="os-h">Pedidos del Marketplace SST</h2><div class="tarj" id="t-osn"></div>' +
-        '<h2 class="os-h">RNP de los aliados</h2><div class="tarj" id="t-osr"></div>';
-      var t1 = $('t-osf'), t2 = $('t-osn'), t3 = $('t-osr'); if(e1) t1._est = e1; if(e2) t2._est = e2; if(e3) t3._est = e3;
-      tabla(t1, [
-        { k:'nombre', t:'Módulo', h:function(x){ return '<b>' + esc(x.nombre) + '</b><span class="sub mono">' + esc(x.key) + '</span>'; } },
-        { k:'categoria', t:'Tipo', v:function(x){ return OSC_CAT[x.categoria] || x.categoria; } },
-        { k:'enabled', t:'Estado', v:function(x){ return !x.construido ? 'Por construir' : x.enabled ? 'Encendido' : 'Apagado'; }, h:function(x){
-            return !x.construido ? '<span class="pill gris">Por construir</span>' : x.enabled ? '<span class="pill ok">Encendido</span>' : '<span class="pill mal">Apagado</span>'; } },
-        { k:'rollout', t:'Alcance', num:true, h:function(x){ return !x.construido ? '—' : num(x.rollout) + ' %' + (x.empresas ? '<span class="sub">solo ' + num(x.empresas) + (x.empresas === 1 ? ' empresa' : ' empresas') + '</span>' : ''); } }
-      ], OSC.flags, { unidad:'módulos', archivo:'obrasst-os-interruptores', vacio:'Sin módulos', alClic:function(x){ oscFlag(x); } });
-      tabla(t2, [
-        { k:'empresa', t:'Empresa', h:function(x){ return '<b>' + esc(x.empresa) + '</b><span class="sub">' + esc(aliDep(x.departamento)) + '</span>'; } },
-        { k:'_rub', t:'Necesita', v:function(x){ return (x.rubros || []).map(function(k){ return OSC_RUB[k] || k; }).join(', '); } },
-        { k:'estado', t:'Estado', v:function(x){ return (OSC_EST[x.estado] || [x.estado])[0]; }, h:function(x){ var e = OSC_EST[x.estado] || [x.estado, 'gris']; return '<span class="pill ' + e[1] + '">' + esc(e[0]) + '</span>'; } },
-        { k:'_cand', t:'Aliados de su zona', num:true, v:function(x){ return (x.candidatos || []).length; } },
-        { k:'creado', t:'Pedido', v:function(x){ return x.creado || ''; }, h:function(x){ return esc(aliFecha(x.creado)); } }
-      ], OSC.nec, { orden:'creado', asc:false, unidad:'pedidos', archivo:'marketplace-pedidos', vacio:'Todavía no hay pedidos', vacioSub:'Llegan desde el portal de cada empresa (OBRASST OS → Marketplace SST).', alClic:function(x){ oscNec(x); } });
-      tabla(t3, [
-        { k:'razon', t:'Aliado', h:function(x){ return '<b>' + esc(x.razon) + '</b><span class="sub mono">' + esc(x.ruc || '') + '</span>'; } },
-        { k:'_num', t:'RNP', v:function(x){ return (x.rnp || {}).numero || ''; }, h:function(x){ return '<span class="mono">' + esc((x.rnp || {}).numero || '') + '</span><span class="sub">vence el ' + esc(aliFecha((x.rnp || {}).vence)) + (x.vigente ? '' : ' · vencido') + '</span>'; } },
-        { k:'_ver', t:'Verificado', v:function(x){ return (x.rnp || {}).verificado ? 'Sí' : 'No'; }, h:function(x){ return (x.rnp || {}).verificado ? '<span class="pill ok">Verificado</span>' : '<span class="pill casco">Por verificar</span>'; } }
-      ], OSC.rnp, { unidad:'aliados', archivo:'aliados-rnp', vacio:'Ningún aliado declaró su RNP', vacioSub:'Lo declaran en su Portal de Aliados (Mi plan → ficha).', alClic:function(x){ oscRnp(x); } });
+          return '<li><b>' + esc(OSC_N[l.key] || l.key) + '</b> · ' + esc(fechaCorta(String(l.cuando || '').slice(0, 10))) + ' · ' + (l.despues && l.despues.enabled ? 'se encendió' : 'se apagó') +
+            (l.despues && l.despues.rollout !== 100 ? ' (' + num(l.despues.rollout) + ' %)' : '') + '</li>'; }).join('') + '</ul></details>' : '');
+      [].forEach.call(caja.querySelectorAll('[data-k]'), function(b){ b.onclick = function(){ oscFlag(OSC.flags.filter(function(x){ return x.key === b.getAttribute('data-k'); })[0]); }; });
     }, function(cod){ noAbre(caja, null, cod, '2026-11-02-obrasst-os'); });
   }
   VISTA.recargar = function(silencio){ if(silencio && HOJA.abierta) return; pinta(); }; pinta();
 }
-function oscRecarga(){ if(VISTA.actual === 'os' && typeof VISTA.recargar === 'function') VISTA.recargar(false); }
+function oscRecarga(){ if(/^(os|pedidos|aliados)$/.test(VISTA.actual) && typeof VISTA.recargar === 'function') VISTA.recargar(false); }
 function oscFlag(x){
   var cuerpo = '<p class="ayuda" style="margin-top:0">' + esc(x.descripcion || '') + '</p>' +
     (x.construido ? '' : '<div class="aviso">Este módulo todavía no está construido: queda registrado, pero no se puede encender.</div>') +
-    '<div class="campo"><label><input type="checkbox" id="osf-on"' + (x.enabled ? ' checked' : '') + (x.construido ? '' : ' disabled') + '> Encendido</label>' +
-      '<p class="ayuda">Apagado: el módulo no se ve en el portal ni en la web, y su servidor no responde.</p></div>' +
+    '<div class="campo"><label class="chk"><input type="checkbox" id="osf-on"' + (x.enabled ? ' checked' : '') + (x.construido ? '' : ' disabled') + '> Encendida</label>' +
+      '<p class="ayuda">Apagada: deja de verse en el portal y en la web. Lo registrado no se pierde.</p></div><details class="mas"><summary>Solo para algunas empresas</summary>' +
     '<div class="campo"><label for="osf-ro">Para qué porcentaje de las empresas</label><input id="osf-ro" type="number" min="0" max="100" inputmode="numeric" value="' + esc(x.rollout) + '"' + (x.construido ? '' : ' disabled') + '>' +
       '<p class="ayuda">100: todas. Menos de 100: a cada empresa le toca siempre lo mismo (no cambia al recargar).</p></div>' +
-    '<div class="campo"><label><input type="checkbox" id="osf-cam"' + (x.construido ? '' : ' disabled') + '> Cambiar la lista de empresas' + (x.empresas ? ' (hoy: solo ' + num(x.empresas) + ')' : ' (hoy: todas)') + '</label>' +
-      '<textarea id="osf-ids" rows="3" hidden placeholder="Un ID de empresa por línea. Vacío: todas."></textarea></div><p class="msg" id="osf-msg"></p>';
-  abrirHoja(x.nombre, (OSC_CAT[x.categoria] || x.categoria) + ' · ' + x.key, cuerpo, '<button type="button" class="bt sec" id="osf-cerrar">Cerrar</button>' + (x.construido ? '<button type="button" class="bt" id="osf-guardar">Guardar</button>' : ''));
+    '<div class="campo"><label class="chk"><input type="checkbox" id="osf-cam"' + (x.construido ? '' : ' disabled') + '> Cambiar la lista de empresas' + (x.empresas ? ' (hoy: solo ' + num(x.empresas) + ')' : ' (hoy: todas)') + '</label>' +
+      '<textarea id="osf-ids" rows="3" hidden placeholder="Un ID de empresa por línea. Vacío: todas."></textarea></div></details><p class="msg" id="osf-msg"></p>';
+  abrirHoja(oscN(x), x.enabled ? 'Hoy está encendida' : 'Hoy está apagada', cuerpo, '<button type="button" class="bt sec" id="osf-cerrar">Cerrar</button>' + (x.construido ? '<button type="button" class="bt" id="osf-guardar">Guardar</button>' : ''));
   $('osf-cerrar').onclick = cerrarHoja;
   if(!x.construido) return;
   $('osf-cam').onchange = function(){ $('osf-ids').hidden = !this.checked; };
@@ -3180,7 +3396,7 @@ function oscFlag(x){
     sbRpc('sst_admin_os_flag_guardar', { p:p }).then(function(r){
       bt.disabled = false;
       if(!r || !r.ok){ m.className = 'msg mal'; m.textContent = oscMotivo(r && r.motivo); return; }
-      toast(p.enabled ? 'Encendido: ' + x.nombre + '.' : 'Apagado: ' + x.nombre + '.'); cerrarHoja(); oscRecarga();
+      toast((p.enabled ? 'Encendida: ' : 'Apagada: ') + oscN(x) + '.'); cerrarHoja(); oscRecarga();
     }, function(){ bt.disabled = false; m.className = 'msg mal'; m.textContent = 'No hubo conexión. Inténtalo otra vez.'; });
   };
 }
@@ -3189,9 +3405,9 @@ function oscNec(x){
   var cuerpo = '<p style="margin:0 0 6px"><b>Necesita:</b> ' + esc((x.rubros || []).map(function(k){ return OSC_RUB[k] || k; }).join(', ')) + '</p>' +
     (x.detalle ? '<p class="ayuda" style="margin:0 0 10px">«' + esc(x.detalle) + '»</p>' : '') +
     '<div class="campo"><label for="osn-est">Estado</label><select id="osn-est">' + Object.keys(OSC_EST).map(function(k){ return '<option value="' + k + '"' + (x.estado === k ? ' selected' : '') + '>' + OSC_EST[k][0] + '</option>'; }).join('') + '</select></div>' +
-    '<div class="campo"><span class="lbl">Aliados con los que se le conecta</span>' + ((x.candidatos || []).length ? (x.candidatos || []).map(function(c){
-        return '<label style="display:block"><input type="checkbox" data-osn-al="' + esc(c.id) + '"' + (al.indexOf(c.id) > -1 ? ' checked' : '') + '> ' + esc(c.razon) + ' <span class="gris-t">· ' + esc(aliRubro(c.rubro)) + '</span></label>'; }).join('') :
-      '<p class="ayuda">No hay aliados activos de ese rubro en ' + esc(aliDep(x.departamento)) + '. Se atiende con la red de OBRASST.</p>') + '</div>' +
+    '<div class="campo"><span class="lbl">A qué proveedor se lo pasas</span>' + ((x.candidatos || []).length ? (x.candidatos || []).map(function(c){
+        return '<label class="chk"><input type="checkbox" data-osn-al="' + esc(c.id) + '"' + (al.indexOf(c.id) > -1 ? ' checked' : '') + '> ' + esc(c.razon) + ' <span class="gris-t">· ' + esc(aliRubro(c.rubro)) + '</span></label>'; }).join('') :
+      '<p class="ayuda">No tienes proveedores de ese rubro en ' + esc(aliDep(x.departamento)) + '. Consigue uno o respóndele con una nota.</p>') + '</div>' +
     '<div class="campo"><label for="osn-nota">Nota para la empresa <span class="gris-t">(la ve en su portal)</span></label><textarea id="osn-nota" rows="2" maxlength="400">' + esc(x.nota || '') + '</textarea></div><p class="msg" id="osn-msg"></p>';
   abrirHoja(x.empresa, aliDep(x.departamento) + ' · pedido del ' + aliFecha(x.creado), cuerpo, '<button type="button" class="bt sec" id="osn-cerrar">Cerrar</button><button type="button" class="bt" id="osn-guardar">Guardar</button>');
   $('osn-cerrar').onclick = cerrarHoja;
@@ -3210,7 +3426,7 @@ function oscRnp(x){
   var r = x.rnp || {};
   var cuerpo = '<p style="margin:0 0 6px"><b>RNP declarado:</b> <span class="mono">' + esc(r.numero || '') + '</span> · vence el ' + esc(aliFecha(r.vence)) + (x.vigente ? '' : ' <span class="pill mal">vencido</span>') + '</p>' +
     '<p class="ayuda">Revísalo en la consulta pública del Registro Nacional de Proveedores con el RUC ' + esc(x.ruc || '') + ' antes de marcarlo. En el cuadro comparativo sale «verificado» solo si lo marcas aquí.</p>' +
-    '<div class="campo"><label><input type="checkbox" id="osr-ver"' + (r.verificado ? ' checked' : '') + '> Lo revisé: el RNP es de este RUC y está vigente</label></div><p class="msg" id="osr-msg"></p>';
+    '<div class="campo"><label class="chk"><input type="checkbox" id="osr-ver"' + (r.verificado ? ' checked' : '') + '> Lo revisé: el RNP es de este RUC y está vigente</label></div><p class="msg" id="osr-msg"></p>';
   abrirHoja(x.razon, aliRubro(x.rubro) + ' · RNP', cuerpo, '<button type="button" class="bt sec" id="osr-cerrar">Cerrar</button><button type="button" class="bt" id="osr-guardar">Guardar</button>');
   $('osr-cerrar').onclick = cerrarHoja;
   $('osr-guardar').onclick = function(){
@@ -3223,61 +3439,104 @@ function oscRnp(x){
   };
 }
 
+/* 25/12/2026 · Marcelo: «contractor hub, ¿es para los planes central, mandante, estado? … nunca supe que era para ello… no me
+   gusta el nombre y no me gusta que esté en otra pestaña». Todos los planes se dan desde aquí, en tres pasos: qué plan, cómo
+   se lo das (un código que escribe él, o lo activas tú con el código de su empresa) y los datos. */
+var DAR = { via:'codigo' };
+var DAR_GRANDES = { central:['Central', 'Una obra con sus subcontratas. Paga la principal; las subcontratas entran gratis.'],
+  corporativo:['Corporativo', 'Una empresa con varias obras: todas incluidas.'],
+  mandante:['Mandante', 'El cliente privado que contrata la obra, con su supervisora incluida.'],
+  fiscalizacion:['Estado', 'Una entidad pública: cada obra con su supervisora y su contratista.'] };
+function _darChico(id){ var P=(typeof aplPlan==='function') ? aplPlan(id) : null; if(!P) return '';
+  return 'Hasta '+num(P.trab)+' trabajadores · '+(P.obras===1 ? '1 obra' : P.obras+' obras')+' · '+(P.gest===1 ? '1 persona registra' : P.gest+' personas registran'); }
 function vistaCodigos(caja){
-  var armado=false;
-  cargando(caja);
-  /* la primera vez arma todo; después solo refresca las cifras y la
-     lista: lo que estás escribiendo arriba no se borra */
-  function pinta(){
-    sbRpc('sst_admin_codigos', {}).then(function(r){
-      if(!r || !r.ok){ armado=false; noAbre(caja, r, null, '2026-10-04-codigos'); return; }
-      marcarActualizado();
-      CODP.resumen=r.resumen||[]; CODP.lista=r.lista||[];
-      if(!armado || !$('cod-crear')){ armado=true; caja.innerHTML=_codArmazon(); _codCablear(); _codPintarNuevos(); }
-      $('cod-resumen').innerHTML=_codResumen(CODP.resumen);
-      _codTabla();
-      _codRecomendados();
-    }, function(cod){
-      if(armado && $('cod-crear')) return;
-      noAbre(caja, null, cod, '2026-10-04-codigos');
-    });
-  }
-  VISTA.recargar=function(silencio){ if(silencio && HOJA.abierta) return; pinta(); }; pinta();
+  caja.innerHTML=_codArmazon(); _codCablear(); _cenCablear(); _codPintarNuevos(); _darPinta();
+  VISTA.recargar=function(){};
+}
+function _darCard(id, n, t){ return '<button type="button" role="radio" class="dar-p" data-p="'+id+'"><b>'+esc(n)+'</b><small>'+esc(t)+'</small></button>'; }
+/* marca lo elegido y muestra solo lo que toca */
+function _darPinta(){
+  var g=!!COD_SUPERIOR[CODP.plan]; if(!g) DAR.via='codigo';
+  var dir=DAR.via==='directo';
+  [].forEach.call(document.querySelectorAll('.dar-p'), function(b){ var on=b.getAttribute('data-p')===CODP.plan; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+  $('dar-via').hidden=!g;
+  [].forEach.call(document.querySelectorAll('#dar-via [data-via]'), function(b){ var on=b.getAttribute('data-via')===DAR.via; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+  $('dar-cod').hidden=dir; $('dar-dir').hidden=!dir;
+  $('dar-n').textContent=g ? '3' : '2';
+  $('dar-estado').hidden=CODP.plan!=='fiscalizacion';
+  $('cod-plan').value=CODP.plan; $('cod-plan').onchange(); if(g){ $('cen-tipo').value=CODP.plan; $('cen-tipo').onchange(); }
+  $('cen-activar').textContent='Activar '+planN(CODP.plan)+' ahora';
+  $('cen-tope').parentNode.hidden=!/^(central|corporativo)$/.test(CODP.plan);
 }
 function _codArmazon(){
   var para = CODP.paraPre || ''; CODP.paraPre = '';
-  return '<div class="aviso">Cada código abre su plan <b>una sola vez</b>, en la empresa de quien lo escribe en «Tengo un código» '+
-    '(tiene que ser el dueño de la empresa). Si la empresa todavía tenía días, se suman. Créalo cuando lo vas a dar y anota para quién: '+
-    'así sabes cuál se usó.</div>'+
-    '<div class="tarj"><div class="tarj-cab"><div><h2>Crear códigos</h2><p class="sub">Salen igual que los de la venta web: la app los reconoce.</p></div></div>'+
-    '<div class="tarj-cuerpo"><div class="cod-form">'+
-      '<div class="campo"><label for="cod-plan">Plan</label><select id="cod-plan">'+
-        COD_PLANES.map(function(p){ return '<option value="'+p[0]+'"'+(CODP.plan===p[0]?' selected':'')+'>'+esc(p[1])+'</option>'; }).join('')+'</select></div>'+
-      '<div class="campo"><label id="cod-per-l">Periodo</label><div class="seg" id="cod-per" role="radiogroup" aria-labelledby="cod-per-l">'+
-        [['30','Mensual · 30 días'],['365','Anual · 365 días'],['p30','Prueba · 30 días']].map(function(x){
+  var arriba=/^(mandante|fiscalizacion)$/.test(CODP.plan);
+  return (CENP.cambia ? '<div class="aviso ojo">Estás cambiando el plan de <b>'+esc(CENP.cambia)+'</b>. Corrige lo que haga falta y toca «Activar».</div>' : '')+
+    '<div class="tarj"><div class="tarj-cuerpo">'+
+    '<h2 class="paso"><i>1</i>¿Qué plan?</h2>'+
+    '<div class="dar-ps" role="radiogroup" aria-label="Plan"><h3>Para una empresa</h3>'+['prevencionista','supervisor','ssoma','gestion'].map(function(k){ return _darCard(k, planN(k), _darChico(k)); }).join('')+
+      '<h3>Grandes</h3>'+['central','corporativo','mandante','fiscalizacion'].map(function(k){ return _darCard(k, DAR_GRANDES[k][0], DAR_GRANDES[k][1]); }).join('')+'</div>'+
+    '<select id="cod-plan" hidden aria-hidden="true">'+COD_PLANES.map(function(p){ return '<option value="'+p[0]+'"'+(CODP.plan===p[0]?' selected':'')+'>'+esc(p[1])+'</option>'; }).join('')+'</select>'+
+    '<select id="cen-tipo" hidden aria-hidden="true">'+CEN_TIPOS.map(function(t){ return '<option value="'+t[0]+'"'+(CENP.tipo===t[0]?' selected':'')+'>'+esc(t[1])+'</option>'; }).join('')+'</select>'+
+    '<div id="dar-via"><h2 class="paso"><i>2</i>¿Cómo se lo das?</h2><div class="dar-ps" role="radiogroup" aria-label="Cómo se lo das">'+
+      '<button type="button" role="radio" class="dar-v" data-via="codigo"><b>Con un código</b><small>Se lo mandas por WhatsApp y el dueño lo escribe en su app, en «Tengo un código».</small></button>'+
+      '<button type="button" role="radio" class="dar-v" data-via="directo"><b>Lo activo yo ahora</b><small>Necesitas el código de su empresa (tipo ABC-123). Eliges hasta cuándo.</small></button></div></div>'+
+    '<h2 class="paso"><i id="dar-n">3</i>Los datos</h2>'+
+    '<div class="aviso" id="dar-estado" hidden>En Estado, por cada obra dale también <b>Central</b> a su contratista (y, si es concesión, <b>Mandante</b> al concesionario). En la nota pon «incluida en el plan Estado de…».</div>'+
+    /* con un código */
+    '<div id="dar-cod"><div class="cod-form">'+
+      '<div class="campo"><label id="cod-per-l">Por cuánto tiempo</label><div class="seg" id="cod-per" role="radiogroup" aria-labelledby="cod-per-l">'+
+        [['30','Un mes'],['365','Un año'],['p30','Prueba, 30 días']].map(function(x){
           var on = _codPerK()===x[0];
           return '<button type="button" role="radio" data-d="'+x[0]+'" aria-checked="'+on+'" class="'+(on?'on':'')+'">'+esc(x[1])+'</button>';
         }).join('')+'</div></div>'+
-      '<div class="campo" id="cod-sup"'+(COD_SUPERIOR[CODP.plan]?'':' hidden')+'><label>Lo que trae <span class="gris-t">(opcional)</span></label>'+
+      '<div class="campo"><label for="cod-para">Para quién <span class="gris-t">(para acordarte)</span></label>'+
+        '<input id="cod-para" maxlength="80" autocomplete="off" placeholder="Nombre · celular · cómo pagó" value="'+esc(para)+'"></div>'+
+      '</div><details class="mas"><summary>Más opciones</summary><div class="cod-form">'+
+      '<div class="campo"><label for="cod-cuantos">Cuántos códigos</label><input id="cod-cuantos" class="cod-cuantos" type="number" min="1" max="20" value="1" inputmode="numeric"></div>'+
+      '<div class="campo" id="cod-sup" hidden><label>Límites <span class="gris-t">(vacío: los de siempre)</span></label>'+
         '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
         '<input id="cod-tope" type="number" min="0" max="500" inputmode="numeric" placeholder="Subcontratas" style="width:130px" aria-label="Tope de subcontratas">'+
-        '<input id="cod-puestos" type="number" min="1" max="5000" inputmode="numeric" placeholder="Puestos (personas)" style="width:160px" aria-label="Puestos">'+
-        '<input id="cod-sups" type="number" min="0" max="500" inputmode="numeric" placeholder="Supervisoras" style="width:130px" aria-label="Supervisoras"'+((CODP.plan==='mandante'||CODP.plan==='fiscalizacion')?'':' hidden')+'>'+
-        '</div></div>'+
-      '<div class="campo"><label for="cod-cuantos">Cuántos</label><input id="cod-cuantos" class="cod-cuantos" type="number" min="1" max="20" value="1" inputmode="numeric"></div>'+
-      '<div class="campo"><label for="cod-para">Para quién <span class="gris-t">(opcional)</span></label>'+
-        '<input id="cod-para" maxlength="80" autocomplete="off" placeholder="Ej.: Ing. Rosa Díaz · 987 654 321 · Yape" value="'+esc(para)+'"></div>'+
-    '</div><button type="button" class="bt" id="cod-crear">Crear</button><div class="msg" id="cod-msg" aria-live="polite"></div><div id="cod-nuevos"></div></div></div>'+
-    '<div class="tarj"><div class="tarj-cab"><div><h2>Buscar un código</h2><p class="sub">Para el «mi código no funciona»: si existe, de qué plan es y, si ya se usó, dónde y cuándo.</p></div></div>'+
-      '<div class="tarj-cuerpo"><div class="cod-busca"><input id="cod-q" maxlength="24" autocomplete="off" spellcheck="false" placeholder="SST…" aria-label="Código a buscar">'+
-      '<button type="button" class="bt sec" id="cod-q-bt">Buscar</button></div><div class="cod-res" id="cod-res" aria-live="polite"></div></div></div>'+
-    '<div class="tarj"><div class="tarj-cab"><div><h2>Cuántos hay</h2><p class="sub">Libres: nadie los activó todavía. Cuenta también los de la venta web y los del stock viejo. Los planes sin ningún código no aparecen.</p></div></div>'+
-      '<div id="cod-resumen"></div></div>'+
-    '<div class="tarj"><div class="tarj-cab"><div><h2>Recomienda OBRASST</h2><p class="sub">Cada 5 recomendados que pagan su primer plan, '+
-      'el que los trajo gana días gratis de su plan: 30, después 45 y 60 cada 5 más (Gestión SST, la mitad; en LITE, de Supervisor SST). '+
-      'Se suman al plan que tenga cuando los activa en su app. No es un código: queda en su empresa.</p></div></div>'+
-      '<div id="cod-recs"><div class="tarj-cuerpo"><span class="gris-t">Cargando…</span></div></div></div>'+
-    '<div class="tarj" id="t-codigos"></div>';
+        '<input id="cod-puestos" type="number" min="1" max="5000" inputmode="numeric" placeholder="Personas" style="width:130px" aria-label="Personas que registran">'+
+        '<input id="cod-sups" type="number" min="0" max="500" inputmode="numeric" placeholder="Supervisoras" style="width:130px" aria-label="Supervisoras"'+(arriba?'':' hidden')+'>'+
+        '</div></div></div></details>'+
+      '<button type="button" class="bt grande" id="cod-crear">Crear el código</button><div class="msg" id="cod-msg" aria-live="polite"></div></div>'+
+    /* lo activo yo */
+    '<div id="dar-dir" hidden><div class="cod-form">'+
+      '<div class="campo"><label for="cen-cod">Código de su empresa u obra</label><input id="cen-cod" maxlength="12" autocomplete="off" spellcheck="false" placeholder="ABC-123" value="'+esc(CENP.cod)+'"><p class="ayuda">Está en «Empresas» o en su «Mi empresa». En Central, el de la obra; en los otros, el de la empresa.</p></div>'+
+      '<div class="campo"><label for="cen-hasta">Hasta cuándo <span class="gris-t">(vacío: sin fin)</span></label><input id="cen-hasta" type="date" value="'+esc(CENP.hasta)+'"></div>'+
+      '</div><details class="mas"'+(CENP.cambia?' open':'')+'><summary>Más opciones</summary><div class="cod-form">'+
+      '<div class="campo"><label for="cen-tope">Cuántas subcontratas <span class="gris-t">(vacío: sin tope)</span></label><input id="cen-tope" type="number" min="0" max="500" inputmode="numeric" value="'+esc(CENP.tope)+'"></div>'+
+      '<div class="campo"><label for="cen-nota">Nota <span class="gris-t">(con quién se acordó)</span></label><input id="cen-nota" maxlength="300" autocomplete="off" value="'+esc(CENP.nota)+'"></div>'+
+      '<div class="campo cen-arriba"'+(arriba?'':' hidden')+'><label for="cen-sups">Supervisoras incluidas <span class="gris-t">(vacío: 3 en Mandante, 20 en Estado)</span></label><input id="cen-sups" type="number" min="0" max="500" inputmode="numeric" value="'+esc(CENP.sups)+'"></div>'+
+      '<div class="campo cen-arriba"'+(arriba?'':' hidden')+'><label for="cen-puestos">Usuarios <span class="gris-t">(vacío: 100 en Mandante; sin límite en Estado)</span></label><input id="cen-puestos" type="number" min="1" max="5000" inputmode="numeric" value="'+esc(CENP.puestos)+'"></div>'+
+      '<div class="campo cen-arriba"'+(arriba?'':' hidden')+'><label for="cen-gb">Espacio en GB <span class="gris-t">(vacío: 1,000 en Mandante; 10,000 en Estado)</span></label><input id="cen-gb" type="number" min="1" inputmode="numeric" value="'+esc(CENP.gb)+'"></div>'+
+      '</div></details>'+
+      '<button type="button" class="bt grande" id="cen-activar">Activar</button><div class="msg" id="cen-msg" aria-live="polite"></div></div>'+
+    '<div id="cod-nuevos"></div></div></div>';
+}
+/* «Códigos que di»: buscar uno, la lista, y al final lo que se mira de vez en cuando */
+function vistaDados(caja){
+  cargando(caja);
+  function pinta(){
+    sbRpc('sst_admin_codigos', {}).then(function(r){
+      if(!r || !r.ok){ noAbre(caja, r, null, '2026-10-04-codigos'); return; }
+      marcarActualizado(); CODP.resumen=r.resumen||[]; CODP.lista=r.lista||[];
+      if(!$('cod-q')){
+        caja.innerHTML='<div class="tarj"><div class="tarj-cab"><div><h2>¿A un cliente no le entra su código?</h2><p class="sub">Escríbelo: te dice de qué plan es y si ya se usó, dónde y cuándo.</p></div></div>'+
+          '<div class="tarj-cuerpo"><div class="cod-busca"><input id="cod-q" maxlength="24" autocomplete="off" spellcheck="false" placeholder="SST…" aria-label="Código a buscar">'+
+          '<button type="button" class="bt sec" id="cod-q-bt">Buscar</button></div><div class="cod-res" id="cod-res" aria-live="polite"></div></div></div>'+
+          '<div class="tarj" id="t-codigos"></div>'+
+          '<details class="tarj mas-t"><summary>Cuántos hay de cada plan<span class="sub">Libres y usados, también los de la venta web</span></summary><div id="cod-resumen"></div></details>'+
+          '<details class="tarj mas-t"><summary>Recomienda OBRASST<span class="sub">Quién trajo a quién y los días que ganó</span></summary><p class="sub" style="padding:0 16px">Cada 5 recomendados que pagan su primer plan, el que los trajo gana días gratis de su plan: 30, después 45 y 60 cada 5 más (Gestión SST, la mitad; en LITE, de Supervisor SST). No es un código: queda en su empresa.</p>'+
+            '<div id="cod-recs"><div class="tarj-cuerpo"><span class="gris-t">Cargando…</span></div></div></details>';
+        $('cod-q-bt').onclick=_codBuscar;
+        $('cod-q').onkeydown=function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); _codBuscar(); } };
+      }
+      $('cod-resumen').innerHTML=_codResumen(CODP.resumen); _codTabla(); _codRecomendados();
+    }, function(cod){ if($('cod-q')) return; noAbre(caja, null, cod, '2026-10-04-codigos'); });
+  }
+  VISTA.recargar=function(silencio){ if(silencio && HOJA.abierta) return; pinta(); }; pinta();
 }
 function _codRecomendados(){
   var c=$('cod-recs'); if(!c) return;
@@ -3315,8 +3574,8 @@ function _codCablear(){
     };
   });
   $('cod-crear').onclick=_codCrear;
-  $('cod-q-bt').onclick=_codBuscar;
-  $('cod-q').onkeydown=function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); _codBuscar(); } };
+  [].forEach.call(document.querySelectorAll('.dar-p'), function(b){ b.onclick=function(){ CODP.plan=b.getAttribute('data-p'); _darPinta(); }; });
+  [].forEach.call(document.querySelectorAll('.dar-v'), function(b){ b.onclick=function(){ DAR.via=b.getAttribute('data-via'); _darPinta(); }; });
 }
 function _codCrear(){
   var n=parseInt($('cod-cuantos').value, 10), para=$('cod-para').value.trim(), m=$('cod-msg'), b=$('cod-crear');
@@ -3339,7 +3598,7 @@ function _codCrear(){
     if(typeof VISTA.recargar==='function') VISTA.recargar();
   }, function(){
     b.disabled=false; m.className='msg mal';
-    m.textContent='No hubo conexión. Antes de volver a crear, mira la lista de abajo: quizá sí se crearon.';
+    m.textContent='No hubo conexión. Antes de volver a crear, mira «Códigos que di»: quizá sí se crearon.';
   });
 }
 function _codPintarNuevos(){
@@ -3392,7 +3651,6 @@ function _codResumen(R){
 }
 function _codTabla(){
   var cols=[
-    {k:'creado', t:'Creado', h:function(c){ return esc(fechaLima(c.creado))+'<span class="sub">'+esc(hace(c.creado))+'</span>'; }},
     {k:'codigo', t:'Código', h:function(c){ return '<span class="cod-t">'+esc(c.codigo)+'</span>'; }},
     {k:'plan', t:'Plan', h:function(c){ return '<b>'+esc(planN(c.plan))+'</b><span class="sub">'+esc(_codPeriodo(c.dias, c.prueba))+'</span>'; },
      v:function(c){ return planN(c.plan)+' · '+_codPeriodo(c.dias, c.prueba); }},
@@ -3401,10 +3659,11 @@ function _codTabla(){
        return c.usado_en ? '<span class="pill ok">Activado</span><span class="sub">'+esc([c.empresa, fechaLima(c.usado_en)].filter(Boolean).join(' · '))+'</span>'
                          : '<span class="pill azul">Libre</span>'; },
      v:function(c){ return c.usado_en ? 'Activado · '+[c.empresa, fechaLima(c.usado_en)].filter(Boolean).join(' · ') : 'Libre'; }},
+    {k:'creado', t:'Creado', h:function(c){ return esc(fechaLima(c.creado))+'<span class="sub">'+esc(hace(c.creado))+'</span>'; }},
     {k:'_acc', t:'', acc:true, h:function(){ return '<button type="button" class="bt sec chico" data-acc="copiar">Copiar</button>'; }}
   ];
   tabla($('t-codigos'), cols, CODP.lista, {orden:'creado', asc:false, unidad:'códigos', archivo:'codigos-obrasst',
-    vacio:'Todavía no creaste códigos', vacioSub:'Los que crees arriba aparecen aquí, con su estado.',
+    vacio:'Todavía no creaste códigos', vacioSub:'Se crean en «Dar un plan» y aparecen aquí, con su estado.',
     alClic:abrirCodigo, accion:function(acc, c, b){ if(acc==='copiar') copiar(c.codigo, b); }});
 }
 function _codBuscar(){
@@ -3420,7 +3679,7 @@ function _codBuscar(){
         ' ('+esc(por)+'). Ya no activa nada: al cliente le sale «no es válido».'+
         (r.plan ? '<dl class="datos"><dt>Era</dt><dd>'+esc(planN(r.plan))+' · '+esc(_codPeriodo(r.dias))+'</dd>'+
                   (r.para ? '<dt>Para</dt><dd>'+esc(r.para)+'</dd>' : '')+'</dl>' : '')+
-        '<p class="ayuda" style="margin-top:8px">Si le corresponde un plan, créale uno nuevo arriba.</p></div>';
+        '<p class="ayuda" style="margin-top:8px">Si le corresponde un plan, créale uno nuevo en «Dar un plan».</p></div>';
       return;
     }
     if(!r.existe){
@@ -3482,7 +3741,7 @@ function abrirCodigo(c){
           return;
         }
         toast(c.codigo+' anulado.'); cerrarHoja();
-        if(VISTA.actual==='codigos' && typeof VISTA.recargar==='function') VISTA.recargar();
+        if(VISTA.actual==='dados' && typeof VISTA.recargar==='function') VISTA.recargar();
       }, function(){ toast('No hubo conexión: no se anuló.'); });
     });
   };
@@ -3636,9 +3895,9 @@ function _cpPintar(caja){
   var h='';
   if(!aj.regimen) h+='<div class="aviso ojo"><b>Falta tu régimen tributario.</b> En el Nuevo RUS, SUNAT no deja emitir facturas. '+
     'Lo ves en SUNAT SOL, en tu Ficha RUC, o te lo dice tu contador. Ponlo en «Ajustes».</div>';
-  h+='<div class="aviso">SUNAT: toda venta de más de S/ 5 lleva comprobante, lo pida o no el cliente, y la boleta de más de S/ 700 lleva su documento. '+
+  h+='<details class="mas"><summary>Qué pide SUNAT y cómo se emite</summary><div class="aviso" style="margin:0">Toda venta de más de S/ 5 lleva comprobante, lo pida o no el cliente, y la boleta de más de S/ 700 lleva su documento. '+
     'Cada venta deja aquí el suyo: el que pidió el cliente o, si no pidió nada, su boleta. Emítelo en '+
-    '<a href="'+CP_SOL+'" target="_blank" rel="noopener">SUNAT SOL</a> o en el Facturador SUNAT, y anótalo aquí con su número y su PDF: el cliente lo ve en su app.</div>';
+    '<a href="'+CP_SOL+'" target="_blank" rel="noopener">SUNAT SOL</a> o en el Facturador SUNAT, y anótalo aquí con su número y su PDF: el cliente lo ve en su app.</div></details>';
   h+='<div class="rej" id="cp-cifras" style="margin-bottom:18px">'+
     cifra('Por emitir', num(porEmitir), porEmitir===1?'pendiente en SUNAT':'pendientes en SUNAT', porEmitir?'ojo':'', 'por_emitir')+
     cifra('Ventas sin comprobante', num(S.length), 'últimos 90 días', S.length?'mal':'', 'sin')+
@@ -4253,7 +4512,7 @@ function comprobar(){
       mostrar('consola');
       var id=(location.hash||'').slice(1);
       navegar(vistaDe(id) ? id : 'resumen', true);
-      contarFallas();
+      contarFallas(); contarPendientes(true);
     } else {
       /* no es la cuenta del creador: el candado, y NADA más se le pide al servidor */
       CONS.admin=false;
