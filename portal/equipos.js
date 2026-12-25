@@ -169,14 +169,14 @@ var EQ_COLORES = [
 var EQ_TIPOS = [
   {g:'Herramientas eléctricas', e:'bandera', f:'herramientas-manuales', l:[
     ['Amoladora','AMO'],['Tronzadora','TRO'],['Taladro','TAL'],['Rotomartillo','ROT'],['Martillo demoledor','DEM'],['Atornillador','ATO'],
-    ['Sierra circular','SIE'],['Sierra caladora','CLD'],['Esmeril','ESM'],['Pulidora','PUL'],['Lijadora','LIJ'],['Soldadora','SOL'],
+    ['Sierra circular','SIE'],['Cortadora de mesa','CME'],['Sierra caladora','CLD'],['Esmeril','ESM'],['Pulidora','PUL'],['Lijadora','LIJ'],['Soldadora','SOL'],
     ['Extensión eléctrica','EXE'],['Otra herramienta eléctrica','HEL']]},
   {g:'Herramientas manuales', e:'placa', f:'herramientas-manuales', l:[
     ['Martillo','MAR'],['Comba','COM'],['Llave','LLA'],['Alicate','ALI'],['Destornillador','DES'],['Cincel','CIN'],['Serrucho','SER'],
     ['Arco de sierra','ARC'],['Cizalla','CIZ'],['Barreta','BAR'],['Pico','PIC'],['Pala','PAL'],['Nivel','NIV'],['Carretilla','CRR'],
     ['Otra herramienta manual','HMA']]},
   {g:'Cajas y maletines', e:'caja', f:'herramientas-manuales', l:[
-    ['Caja de herramientas','CAJ'],['Maletín de herramientas','MAL'],['Tablero de herramientas','TAB']]},
+    ['Caja de herramientas','CAJ'],['Maletín de herramientas','MAL'],['Tablero de herramientas','TAB'],['Baúl de herramientas','BAU']]},
   {g:'Izaje', e:'placa', f:'herramientas-y-accesorios-de-izaje', l:[
     ['Eslinga','ESL'],['Estrobo','ETR'],['Grillete','GRI'],['Tecle','TEC'],['Winche','WIN','herramientas-y-accesorios-de-izaje','sticker'],
     ['Canastilla de izaje','CNT','herramientas-y-accesorios-de-izaje','sticker']]},
@@ -190,9 +190,11 @@ var EQ_TIPOS = [
     ['Lavaojos','LAV'],['Ducha de emergencia','DUC'],['Gabinete contra incendio','GAB'],['Kit antiderrame','KIT'],
     ['Desfibrilador (DEA)','DEA'],['Detector de humo','DHU'],['Luz de emergencia','LUZ'],['Alarma de emergencia','ALA']]},
   {g:'Equipos', e:'sticker', f:null, l:[
-    ['Tablero eléctrico','TEL','tableros-electricos'],['Grupo electrógeno','GEN'],['Compresora','CMP'],['Mezcladora','MEZ'],
+    ['Tablero eléctrico','TEL','tableros-electricos'],['Transformador','TRF'],['Grupo electrógeno','GEN'],['Compresora','CMP'],['Mezcladora','MEZ'],
     ['Vibradora','VIB'],['Plancha compactadora','PLA'],['Apisonador','API'],['Cortadora de concreto','CCO'],['Motobomba','BOM'],
-    ['Hidrolavadora','HID'],['Torre de iluminación','TIL'],['Equipo de oxicorte','OXI'],['Detector de gases','DGA'],['Otro equipo','EQU']]},
+    ['Hidrolavadora','HID'],['Torre de iluminación','TIL'],['Equipo de oxicorte','OXI'],['Carrito de cilindros','CCI'],['Detector de gases','DGA'],['Otro equipo','EQU']]},
+  {g:'Puntos de la obra', e:'sticker', f:null, l:[
+    ['Almacén de químicos','ALQ'],['Punto de agua','AGU']]},
   {g:'Maquinaria y vehículos', e:'sticker', f:null, l:[
     ['Montacargas','MON','montacargas'],['Excavadora','EXC'],['Retroexcavadora','REX'],['Cargador frontal','CAR'],['Minicargador','MCA'],
     ['Rodillo compactador','ROD'],['Motoniveladora','MNI'],['Volquete','VOL'],['Cisterna de agua','CIS'],['Camión mezclador','MIX'],
@@ -283,6 +285,12 @@ var EQ_DIB = {
 'Hidrolavadora':'<rect x="20" y="26" width="46" height="46" rx="6" fill="#F5B011"/><rect x="28" y="34" width="30" height="14" rx="3" fill="#1F3B57"/><path d="M28 26V10h30v16" fill="none" style="stroke-width:5;stroke:#2B2F33"/><circle cx="30" cy="76" r="8" fill="#2B2F33"/><circle cx="30" cy="76" r="3.36" fill="#AEB9C2"/><circle cx="58" cy="76" r="8" fill="#2B2F33"/><circle cx="58" cy="76" r="3.36" fill="#AEB9C2"/><path d="M66 56q18 14 20-8t8-22" fill="none" style="stroke-width:4;stroke:#2B2F33"/><path d="M84 34l22-22" fill="none" style="stroke-width:5;stroke:#1F3B57"/><path d="M108 10l8-6M110 14h8M106 8V1" fill="none" style="stroke-width:2;stroke:#3BA3DD"/>',
 'Torre de iluminación':'<rect x="20" y="56" width="70" height="20" rx="3" fill="#F5B011"/><rect x="28" y="60" width="20" height="12" rx="2" fill="#1F3B57"/><path d="M62 56V14" fill="#FFFFFF" style="stroke-width:6;stroke:#AEB9C2"/><path d="M40 12h44" fill="none" style="stroke-width:4"/><rect x="34" y="4" width="14" height="13" rx="2" fill="#E3E9EE"/><rect x="52" y="4" width="14" height="13" rx="2" fill="#E3E9EE"/><rect x="72" y="4" width="14" height="13" rx="2" fill="#E3E9EE"/><circle cx="38" cy="78" r="8" fill="#2B2F33"/><circle cx="38" cy="78" r="3.36" fill="#AEB9C2"/><circle cx="74" cy="78" r="8" fill="#2B2F33"/><circle cx="74" cy="78" r="3.36" fill="#AEB9C2"/><path d="M90 70h20M20 84H6V72" fill="none" style="stroke-width:3"/><path d="M34 24l-8 10M86 24l8 10M60 24v6" fill="none" style="stroke-width:2.5;stroke:#F5B011"/>',
 'Detector de gases':'<rect x="36" y="8" width="48" height="76" rx="8" fill="#F5B011"/><rect x="44" y="18" width="32" height="24" rx="3" fill="#1F3B57"/><path d="M49 26h9M49 33h20" fill="none" style="stroke:#BFE36A;stroke-width:3"/><circle cx="50" cy="54" r="5" fill="#2B2F33"/><circle cx="70" cy="54" r="5" fill="#2B2F33"/><circle cx="50" cy="68" r="4" fill="#AEB9C2"/><circle cx="60" cy="68" r="4" fill="#AEB9C2"/><circle cx="70" cy="68" r="4" fill="#AEB9C2"/><rect x="52" y="3" width="16" height="6" rx="2" fill="#D9342B"/><path d="M22 26q-8 18 0 36M98 26q8 18 0 36" fill="none" style="stroke-width:3;stroke:#D9342B"/>',
+'Cortadora de mesa':'<path d="M22 56h76v7H22z" fill="#AEB9C2"/><path d="M30 63l-6 22M90 63l6 22M34 76h52" fill="none" style="stroke-width:4;stroke:#1F3B57"/><circle cx="60" cy="50" r="20" fill="#E3E9EE"/><circle cx="60" cy="50" r="5" fill="#AEB9C2"/><path d="M36 50a24 24 0 0 1 48 0z" fill="#F5B011"/><rect x="74" y="16" width="30" height="16" rx="3" fill="#1F3B57"/><path d="M74 26L62 32" fill="none" style="stroke-width:5;stroke:#2B2F33"/><path d="M22 56h76v7H22z" fill="#AEB9C2"/>',
+'Transformador':'<rect x="24" y="22" width="72" height="50" rx="4" fill="#F5B011"/><path d="M40 22v-9h40v9" fill="none" style="stroke-width:5;stroke:#2B2F33"/><path d="M34 32v30M41 32v30M48 32v30" fill="none" style="stroke-width:3;stroke:#1F3B57"/><path d="M76 30L64 48h9l-4 14 14-19h-9l5-13z" fill="#FFFFFF"/><path d="M24 62H6v18" fill="none" style="stroke-width:3;stroke:#2B2F33"/><rect x="30" y="72" width="12" height="6" fill="#1F3B57"/><rect x="78" y="72" width="12" height="6" fill="#1F3B57"/>',
+'Carrito de cilindros':'<path d="M42 28q0-8 8-8t8 8v46H42z" fill="#3BA3DD"/><path d="M62 28q0-8 8-8t8 8v46H62z" fill="#D9342B"/><rect x="46" y="11" width="8" height="9" rx="1" fill="#AEB9C2"/><rect x="66" y="11" width="8" height="9" rx="1" fill="#AEB9C2"/><path d="M36 8v68h52" fill="none" style="stroke-width:5;stroke:#1F3B57"/><path d="M36 8H24" fill="none" style="stroke-width:5;stroke:#2B2F33"/><path d="M36 44h44" fill="none" style="stroke-width:3;stroke:#2B2F33;stroke-dasharray:3 4"/><circle cx="38" cy="78" r="9" fill="#2B2F33"/><circle cx="38" cy="78" r="3.5" fill="#AEB9C2"/>',
+'Baúl de herramientas':'<path d="M16 36L24 10h72l8 26z" fill="#E3E9EE"/><rect x="16" y="36" width="88" height="42" rx="3" fill="#F5B011"/><path d="M16 50h88" fill="none"/><rect x="52" y="44" width="16" height="14" rx="2" fill="#1F3B57"/><circle cx="60" cy="51" r="2.5" fill="#FFFFFF"/><path d="M8 56h8M104 56h8" fill="none" style="stroke-width:5;stroke:#2B2F33"/>',
+'Almacén de químicos':'<path d="M10 30L60 8l50 22z" fill="#1F3B57"/><path d="M16 30h88v52H16z" fill="#E3E9EE"/><rect x="24" y="52" width="18" height="24" rx="3" fill="#3BA3DD"/><path d="M24 60h18M24 68h18" fill="none"/><rect x="46" y="52" width="18" height="24" rx="3" fill="#D9342B"/><path d="M46 60h18M46 68h18" fill="none"/><path d="M20 76h50v5H20z" fill="#F5B011"/><path d="M86 38l13 13-13 13-13-13z" fill="#FFFFFF"/><path d="M86 38l6.5 6.5h-13z" fill="#D9342B"/><path d="M73 51l6.5-6.5L86 51l-6.5 6.5z" fill="#3BA3DD"/><path d="M99 51l-6.5-6.5L86 51l6.5 6.5z" fill="#F5B011"/>',
+'Punto de agua':'<path d="M44 10h26v6l5 8v16H39V24l5-8z" fill="#BFE0F2"/><path d="M39 32h36v8H39z" fill="#3BA3DD"/><rect x="34" y="40" width="46" height="42" rx="4" fill="#FFFFFF"/><path d="M46 50h8v5h-8zM60 50h8v5h-8z" fill="#1F3B57"/><path d="M44 64h26v6H44z" fill="#AEB9C2"/><path d="M96 48q8 11 8 16a8 8 0 0 1-16 0q0-5 8-16z" fill="#3BA3DD"/>',
 'Otro equipo':'<circle cx="46" cy="44" r="20" fill="#AEB9C2"/><circle cx="46" cy="44" r="8" fill="#FFFFFF"/><g transform="rotate(0 46 44)"><rect x="42" y="18" width="8" height="9" rx="1" fill="#AEB9C2"/></g><g transform="rotate(45 46 44)"><rect x="42" y="18" width="8" height="9" rx="1" fill="#AEB9C2"/></g><g transform="rotate(90 46 44)"><rect x="42" y="18" width="8" height="9" rx="1" fill="#AEB9C2"/></g><g transform="rotate(135 46 44)"><rect x="42" y="18" width="8" height="9" rx="1" fill="#AEB9C2"/></g><g transform="rotate(180 46 44)"><rect x="42" y="18" width="8" height="9" rx="1" fill="#AEB9C2"/></g><g transform="rotate(225 46 44)"><rect x="42" y="18" width="8" height="9" rx="1" fill="#AEB9C2"/></g><g transform="rotate(270 46 44)"><rect x="42" y="18" width="8" height="9" rx="1" fill="#AEB9C2"/></g><g transform="rotate(315 46 44)"><rect x="42" y="18" width="8" height="9" rx="1" fill="#AEB9C2"/></g><circle cx="86" cy="62" r="14" fill="#F5B011"/><circle cx="86" cy="62" r="5" fill="#FFFFFF"/><g transform="rotate(0 86 62)"><rect x="83" y="44" width="6" height="7" rx="1" fill="#F5B011"/></g><g transform="rotate(45 86 62)"><rect x="83" y="44" width="6" height="7" rx="1" fill="#F5B011"/></g><g transform="rotate(90 86 62)"><rect x="83" y="44" width="6" height="7" rx="1" fill="#F5B011"/></g><g transform="rotate(135 86 62)"><rect x="83" y="44" width="6" height="7" rx="1" fill="#F5B011"/></g><g transform="rotate(180 86 62)"><rect x="83" y="44" width="6" height="7" rx="1" fill="#F5B011"/></g><g transform="rotate(225 86 62)"><rect x="83" y="44" width="6" height="7" rx="1" fill="#F5B011"/></g><g transform="rotate(270 86 62)"><rect x="83" y="44" width="6" height="7" rx="1" fill="#F5B011"/></g><g transform="rotate(315 86 62)"><rect x="83" y="44" width="6" height="7" rx="1" fill="#F5B011"/></g>',
 'Retroexcavadora':'<path d="M36 30h26v26H36z" fill="#F5B011"/><path d="M41 34h16v12H41z" fill="#E3E9EE"/><rect x="28" y="46" width="54" height="16" rx="3" fill="#F5B011"/><circle cx="38" cy="70" r="13" fill="#2B2F33"/><circle cx="38" cy="70" r="5.46" fill="#AEB9C2"/><circle cx="78" cy="74" r="9" fill="#2B2F33"/><circle cx="78" cy="74" r="3.78" fill="#AEB9C2"/><path d="M82 52l18 8" fill="#FFFFFF" style="stroke-width:5;stroke:#F5B011"/><path d="M98 52v18h16z" fill="#AEB9C2"/><path d="M34 44L18 14 6 40" fill="#FFFFFF" style="stroke-width:6;stroke:#F5B011"/><path d="M2 40h12l2 10-10 6z" fill="#AEB9C2"/>',
 'Cargador frontal':'<path d="M30 26h28v26H30z" fill="#F5B011"/><path d="M35 31h18v12H35z" fill="#E3E9EE"/><rect x="14" y="48" width="64" height="16" rx="3" fill="#F5B011"/><circle cx="28" cy="68" r="13" fill="#2B2F33"/><circle cx="28" cy="68" r="5.46" fill="#AEB9C2"/><circle cx="70" cy="68" r="13" fill="#2B2F33"/><circle cx="70" cy="68" r="5.46" fill="#AEB9C2"/><path d="M66 50l26 4" fill="#FFFFFF" style="stroke-width:6;stroke:#F5B011"/><path d="M90 38v26h24l-6-8z" fill="#AEB9C2"/>',
@@ -300,7 +308,7 @@ var EQ_ALIAS = {'Amoladora':'esmeriladora galletera moladora disco', 'Tronzadora
   'Tecle':'polipasto teclé de cadena', 'Winche':'huinche elevador', 'Canastilla de izaje':'man lift jaula', 'Arnés':'harnes cuerpo entero', 'Línea de vida':'eslinga con amortiguador', 'Tambor retráctil':'bloque retractil', 'Plataforma elevadora':'manlift tijera alza hombre elevador', 'Extintor':'extinguidor pqs co2',
   'Estación de emergencia':'panel de emergencia tablero de emergencia punto', 'Gabinete contra incendio':'manguera contra incendio gci', 'Kit antiderrame':'derrame absorbente', 'Desfibrilador (DEA)':'dea aed corazon', 'Lavaojos':'ducha de ojos', 'Grupo electrógeno':'generador', 'Mezcladora':'trompo concretera', 'Vibradora':'vibrador de concreto',
   'Plancha compactadora':'vibroplancha', 'Apisonador':'canguro saltarin vibroapisonador', 'Cortadora de concreto':'cortadora de piso', 'Equipo de oxicorte':'oxiacetileno soplete botellas', 'Motobomba':'bomba de agua', 'Torre de iluminación':'luminaria faro', 'Montacargas':'elevador pato', 'Minicargador':'bobcat', 'Camión mezclador':'mixer',
-  'Rodillo compactador':'aplanadora', 'Volquete':'camion tolva', 'Camioneta':'pick up auto', 'Escalera':'tijera telescopica', 'Andamio':'acrow layher', 'Tablero eléctrico':'gabinete electrico'};
+  'Rodillo compactador':'aplanadora', 'Volquete':'camion tolva', 'Camioneta':'pick up auto', 'Escalera':'tijera telescopica', 'Andamio':'acrow layher', 'Tablero eléctrico':'gabinete electrico', 'Cortadora de mesa':'cortadora de ladrillo ceramico porcelanato sierra de banco de mesa', 'Transformador':'trafo elevador reductor de voltaje', 'Carrito de cilindros':'carro botellas balones oxigeno acetileno gas', 'Baúl de herramientas':'cajon arcon contenedor', 'Almacén de químicos':'matpel materiales peligrosos sustancias quimicas deposito', 'Punto de agua':'bebedero bidon dispensador hidratacion'};
 function _eqTr(z){ try{ return (typeof trad === 'function') ? trad(z) : z; }catch(_e){ return z; } }
 function _eqN(z){ return String(z || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
 function eqFoto(tipo, cl){
@@ -890,6 +898,42 @@ function eqNuevoId(){
   return id || 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function(){ return (Math.random()*16|0).toString(16); });
 }
 
+/* >>> EQ-REG-INI (30/12/2026; el mismo bloque en la app y en portal/equipos.js) <<<
+   Marcelo: «cuando registro andamio, tendría que agregar su código de modulación, pero a veces tendré dos andamios con el mismo código… En cambio,
+   martillo #1 será martillo #1 para siempre». El CÓDIGO es de cada uno y no se repite; la MODULACIÓN es de cómo se arma y sí se repite.
+   Y «en la estación de emergencia me colocas marca y modelo… no compete»: cada tipo pide solo lo suyo.
+   mod: el dato que se repite · arma: se arma y se desarma (puede quedar «Desarmado») · datos: 'si' marca, modelo y serie a la vista,
+   'mas' guardados en «Más datos», '' no los pide · tiene: lo que lleva adentro */
+var EQ_REG = {
+  'Andamio':{ mod:'Código de modulación', corto:'Modulación', ph:'M-12, o el que sale en su plano', arma:1,
+    ay:'Se puede repetir: si armas cinco iguales, los cinco llevan la misma modulación. Lo que no se repite es su código, el de arriba.' },
+  'Línea de vida':{ mod:'Sistema o modelo', corto:'Sistema', ph:'Horizontal de 12 m, vertical con freno…', arma:1,
+    ay:'Se puede repetir: varias líneas pueden ser del mismo sistema. Lo que no se repite es su código, el de arriba.' },
+  'Estación de emergencia':{ datos:'', tiene:['Botiquín', 'Camilla rígida', 'Camilla canastilla', 'Collarín cervical', 'Férulas', 'Lavaojos portátil', 'Frazada', 'Manual de primeros auxilios', 'Registro de insumos', 'Extintor', 'Inmovilizador de cabeza', 'Linterna', 'Megáfono', 'Silbato'] },
+  'Botiquín':{ datos:'' }, 'Camilla':{ datos:'' }, 'Lavaojos':{ datos:'' }, 'Ducha de emergencia':{ datos:'' }, 'Gabinete contra incendio':{ datos:'' },
+  'Kit antiderrame':{ datos:'', tiene:['Paños absorbentes', 'Salchichas absorbentes', 'Guantes', 'Lentes', 'Bolsas para residuos', 'Pala', 'Recogedor', 'Cinta de seguridad'] },
+  'Caja de herramientas':{ datos:'' }, 'Maletín de herramientas':{ datos:'' }, 'Tablero de herramientas':{ datos:'' }
+};
+function eqRegDe(tipo){
+  var T = eqTipoDe(tipo), R = EQ_REG[T ? T.n : String(tipo || '')] || {};
+  return { mod:R.mod || '', corto:R.corto || 'Modelo', ph:R.ph || '', ay:R.ay || '', arma:!!R.arma, tiene:R.tiene || null,
+           datos:R.datos != null ? R.datos : (R.mod ? 'marca' : (T && T.g === 'Herramientas manuales' ? 'mas' : 'si')) };
+}
+/* «hoy no se usa» vale solo ese día; guardado y desarmado, hasta que se vuelva a usar */
+var EQ_PARADA = { hoy:{ ic:'💤', n:'Hoy no se usa', d:'Solo por hoy: mañana vuelve a la lista.' },
+  guardado:{ ic:'📦', n:'Guardado', d:'En almacén, hasta que se vuelva a necesitar.' }, desarmado:{ ic:'🧩', n:'Desarmado', d:'Ya no está armado. Al volver a armarlo, se inspecciona antes de usarlo.' } };
+function eqParada(x, hoy){
+  var p = x && x.parada; if(!p || typeof p !== 'object' || !EQ_PARADA[p.e] || !p.f) return null;
+  return (p.e !== 'hoy' || String(p.f) === String(hoy)) ? p : null;
+}
+/* los códigos de varios iguales: del que se escribió, en adelante, sin pisar los que ya hay */
+function eqVariosCodigos(cod, n, usados){
+  var m = String(cod || '').match(/^(.*?)(\d+)$/), pre = m ? m[1] : cod + '-', i = m ? parseInt(m[2], 10) : 1, z = m ? m[2].length : 3, L = [], ya = {};
+  (usados || []).forEach(function(c){ ya[String(c).toLowerCase()] = 1; });
+  for(var v = 0; L.length < n && v < 2000; v++, i++){ var c = pre + ('000000' + i).slice(-Math.max(z, String(i).length)); if(!ya[c.toLowerCase()]) L.push(c); }
+  return L;
+}
+/* <<< EQ-REG-FIN >>> */
 /* ══ 15/10/2026 · lote 12 · LAS INSPECCIONES QUE LE TOCAN A CADA EQUIPO, Y «LA HICE EN PAPEL» ══════════
    Marcelo: «ese QR que estará en los extintores u otras herramientas o equipos, que se haga inspección diaria,
    mensual o anual, que el supervisor elija cuál aplica para cada una. Y darle la opción, si es que aún hacen sus
@@ -1091,8 +1135,21 @@ var IQB = (function(){
     var l = [];
     ((r && r.fotos) || []).forEach(function(u){ if(u) l.push({ u:u, de:'op' }); });
     (((r && r.sst) || {}).fotos || []).forEach(function(u){ if(u) l.push({ u:u, de:'sst' }); });
+    /* 30/12/2026 · las de una observación y las de su corrección */
+    ((r && r.obs) || []).forEach(function(o){ (o.fotos || []).forEach(function(u){ if(u) l.push({ u:u, de:'obs' }); }); ((o.res || {}).fotos || []).forEach(function(u){ if(u) l.push({ u:u, de:'cor' }); }); });
     return l;
   }
+  /* ── 30/12/2026 · OBSERVAR EL CHECK LIST ── Marcelo: «que el ingeniero, el maestro y el supervisor de SST puedan observarlo porque falte foto,
+     porque el trabajador marcó mal, o porque de verdad hay una observación con el equipo». Observado → lo corrige quien lo hizo → se firma. */
+  var OBS = { foto:{ ic:'📷', n:'Falta foto o no se ve bien', d:'Pide otra foto. No cambia lo marcado.', c:'Falta foto' },
+              marca:{ ic:'✏️', n:'Marcó mal un punto', d:'Eliges cuál: lo vuelve a marcar.', c:'Un punto mal marcado' },
+              equipo:{ ic:'🛠️', n:'El equipo tiene una falla', d:'Le llega como pendiente al área que lo repara.', c:'Falla del equipo' } };
+  var DE = { op:'de quien inspeccionó', sst:'de SST', obs:'de la observación', cor:'de la corrección' };
+  function obsAb(r){ var L = (r && Array.isArray(r.obs)) ? r.obs : [], o = L[L.length - 1]; return o && !o.res && !o.des ? o : null; }
+  function obsUlt(r){ var L = (r && Array.isArray(r.obs)) ? r.obs : []; return L[L.length - 1] || null; }
+  /* las fotos que pide el check list de cada día */
+  var MIN_FOTOS = 2;
+  function faltaFoto(r){ return fotosDe(r).filter(function(f){ return f.de === 'op' || f.de === 'cor'; }).length < MIN_FOTOS; }
 
   /* ── las fotos, a datos (para el PDF): { url: {du, w, h} } ───────── */
   function cargarFotos(urls, lado){
@@ -1148,6 +1205,26 @@ var IQB = (function(){
     /* 10/11/2026 · Marcelo: «una hoja A4 (1 cara); si pasa, que ocupen el total de las dos caras sí o sí, y no que vaya
        solamente la firma en la siguiente cara». Se dibuja de prueba (sin fotos) con la letra k y el aire e, y HojaA4.elegir
        decide: una hoja si entra; si no, dos llenas, con la firma acompañada. */
+    /* 30/12/2026 · Marcelo: «las fotos, recuerda, en una segunda hoja»: el formato con sus firmas adelante y el panel fotográfico aparte */
+    function hojaFotos(doc){
+      var todas = fotosDe(r), F = todas.filter(function(f){ return C.fotos && C.fotos[f.u]; }); if(!todas.length) return;
+      var W = 595.28, H = 841.89, M = 38, cw = (W - 2 * M - 14) / 2, n = F.length, filas = n <= 2 ? 1 : (n <= 4 ? 2 : 3), ch = n <= 2 ? cw * 1.2 : (n <= 4 ? cw * 1.1 : 200), y = 0;
+      function cab(){
+        doc.addPage(); doc.setFillColor(11, 42, 58); doc.rect(0, 0, W, 58, 'F'); doc.setTextColor(245, 183, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('OBRASST · ' + tx('REGISTRO FOTOGRÁFICO'), M, 24);
+        doc.setTextColor(255, 255, 255); doc.setFontSize(13); doc.text(doc.splitTextToSize([eq.codigo, tx(eq.tipo || ''), dma(r.fecha) + (r.hora ? ' ' + r.hora : '')].filter(Boolean).join('   ·   '), W - 2 * M)[0], M, 44);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(140, 146, 152); doc.text([C.obra || '', tx(r.formato_n || '')].filter(Boolean).join('   ·   ').slice(0, 140), M, H - 22); y = 82;
+      }
+      cab();
+      if(n < todas.length){ doc.setFontSize(8); doc.setTextColor(140, 146, 152); doc.text(String(tx('Algunas fotos no se pudieron traer al armar este PDF: están en la app.')), M, y); y += 14; }
+      F.forEach(function(f, i){
+        var col = i % 2; if(i && i % (2 * filas) === 0) cab();
+        var x = M + col * (cw + 14), im = C.fotos[f.u], kk = Math.min(cw / im.w, ch / im.h), w = im.w * kk, h = im.h * kk;
+        doc.setFillColor(244, 246, 248); doc.rect(x, y, cw, ch, 'F'); try{ doc.addImage(im.du, 'JPEG', x + (cw - w) / 2, y + (ch - h) / 2, w, h); }catch(_e){}
+        doc.setDrawColor(205, 213, 219); doc.setLineWidth(0.6); doc.rect(x, y, cw, ch, 'S');
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(60, 70, 78); doc.text(String(tx('Foto') + ' ' + (i + 1) + ' · ' + tx(DE[f.de] || DE.op)), x, y + ch + 13);
+        if(col === 1 || i === n - 1) y += ch + 28;
+      });
+    }
     function dibujar(doc, K, E, conFotos){
       var W = 595.28, H = 841.89, M = 38, y = 0, saltos = 0;
       function pie(){
@@ -1180,9 +1257,9 @@ var IQB = (function(){
       doc.text(doc.splitTextToSize([tx(eq.tipo || ''), eq.detalle || ''].filter(Boolean).join(' · '), W - 2 * M - 190)[0] || '', M + 12, y + 25 * K);
       doc.setFontSize(8.5 * K); doc.setTextColor(110, 120, 128);
       doc.text(cu.C + ' C   ·   ' + cu.NC + ' NC   ·   ' + cu.NA + ' NA', M + 12, y + 39 * K);
-      doc.setFillColor(R.rgb[0], R.rgb[1], R.rgb[2]); doc.roundedRect(W - M - 168, y - 4 * K, 156, 26 * K, 5, 5, 'F');
+      var Rc = obsAb(r) && r.resultado !== 'no_apto' ? RES.observado.rgb : R.rgb; doc.setFillColor(Rc[0], Rc[1], Rc[2]); doc.roundedRect(W - M - 168, y - 4 * K, 156, 26 * K, 5, 5, 'F');
       doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5 * K);
-      doc.text(String(tx(r.resultado === 'no_apto' ? 'NO APTO · FUERA DE SERVICIO' : (r.resultado === 'observado' ? 'CON OBSERVACIÓN' : 'CONFORME'))), W - M - 90, y + 13 * K, { align:'center' });
+      doc.text(String(tx(obsAb(r) && r.resultado !== 'no_apto' ? 'OBSERVADO · FALTA CORREGIR' : r.resultado === 'no_apto' ? 'NO APTO · FUERA DE SERVICIO' : (r.resultado === 'observado' ? 'CON OBSERVACIÓN' : 'CONFORME'))), W - M - 90, y + 13 * K, { align:'center' });
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8 * K); doc.setTextColor(110, 120, 128);
       doc.text(String(libT(r) ? tx('Liberada el') + ' ' + fechaFirma(libT(r)) + ' ' + tx('a las') + ' ' + horaDe(libT(r)) : tx(completa(r) ? 'Con sus tres firmas' : faltanTxt(r))), W - M - 90, y + 36 * K, { align:'center' });
       y += 70 * K;
@@ -1219,29 +1296,19 @@ var IQB = (function(){
         doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5 * K); doc.setTextColor(11, 42, 58); doc.text(String(tx('NOTA')), M, y); y += 12 * K;
         doc.setFont('helvetica', 'normal'); doc.setFontSize(9 * K); doc.setTextColor(40, 46, 52); doc.text(nt, M, y); y += nt.length * lh;
       }
-      /* las fotos: de dos en dos */
-      var todas = fotosDe(r), F = todas.filter(function(f){ return !conFotos || (C.fotos && C.fotos[f.u]); }), total = todas.length;
-      if(total){
-        salto(46 * K); y += 14 * K;
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5 * K); doc.setTextColor(11, 42, 58);
-        doc.text(String(tx('REGISTRO FOTOGRÁFICO')) + ' · ' + total, M, y); y += 10 * K;
-        if(conFotos && F.length < total){
-          doc.setFont('helvetica', 'normal'); doc.setFontSize(8 * K); doc.setTextColor(140, 146, 152);
-          doc.text(String(tx('Algunas fotos no se pudieron traer al armar este PDF: están en la app.')), M, y + 8 * K); y += 14 * K;
-        }
-        var cw = (W - 2 * M - 12) / 2, ch = cw * 0.75 * K;
-        F.forEach(function(f, i){
-          var col = i % 2;
-          if(col === 0) salto(ch + 26 * K);
-          var x = M + col * (cw + 12);
-          doc.setFillColor(244, 246, 248); doc.rect(x, y, cw, ch, 'F');
-          var im = conFotos ? C.fotos[f.u] : null;
-          if(im){ var kk = Math.min(cw / im.w, ch / im.h), w = im.w * kk, h = im.h * kk; try{ doc.addImage(im.du, 'JPEG', x + (cw - w) / 2, y + (ch - h) / 2, w, h); }catch(_e){} }
-          doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5 * K); doc.setTextColor(110, 120, 128);
-          doc.text(String(tx('Foto') + ' ' + (i + 1) + ' · ' + tx(f.de === 'sst' ? 'de SST' : 'de quien inspeccionó')), x, y + ch + 10 * K);
-          if(col === 1 || i === F.length - 1) y += ch + 20 * K;
-        });
-      }
+      /* 30/12/2026 · lo observado por Producción o SST y cómo se corrigió */
+      (Array.isArray(r.obs) ? r.obs : []).forEach(function(o){
+        var re = o.res, M1 = OBS[o.m] || { c:'' }, T = [tx('Observó') + ' ' + tx(o.rol === 'sst' ? 'SST' : 'Producción') + (o.n ? ' · ' + o.n : '') + (o.q ? ' · ' + fechaFirma(o.q) + ' ' + horaDe(o.q) : '') + ' — ' + tx(M1.c) + ': ' + (o.t || '')];
+        if(re && re.ret) T.push(tx('La retiró quien la puso') + (re.q ? ' · ' + fechaFirma(re.q) + ' ' + horaDe(re.q) : '') + '.');
+        else if(re) T.push(tx('Corrigió') + (re.n ? ' ' + re.n : '') + (re.q ? ' · ' + fechaFirma(re.q) + ' ' + horaDe(re.q) : '') + (re.ch ? ' — ' + re.ch.map(function(c){ return tx('punto') + ' ' + (c.i + 1) + ': ' + c.de + ' > ' + c.a; }).join(', ') : '') + (re.t ? ' — ' + re.t : ''));
+        else if(o.des) T[0] = tx('Falla reportada después del check list') + (o.n ? ' · ' + o.n : '') + (o.q ? ' · ' + fechaFirma(o.q) + ' ' + horaDe(o.q) : '') + ': ' + (o.t || '') + (o.no ? ' — ' + tx('Quedó fuera de servicio.') : '');
+        else T.push(tx('Falta corregir.'));
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9 * K);
+        var L1 = []; T.forEach(function(z){ L1 = L1.concat(doc.splitTextToSize(z, W - 2 * M)); });
+        salto(L1.length * lh + 26 * K); y += 10 * K;
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5 * K); doc.setTextColor(178, 116, 10); doc.text(String(tx('OBSERVACIÓN AL CHECK LIST')), M, y); y += 12 * K;
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9 * K); doc.setTextColor(40, 46, 52); doc.text(L1, M, y); y += L1.length * lh;
+      });
       /* las tres firmas: nunca solas en la hoja siguiente (lo vigila HojaA4.elegir) */
       var fh = 116 * K, antes = saltos;
       salto(fh + 42 * K); var firmaSola = saltos > antes;
@@ -1276,7 +1343,9 @@ var IQB = (function(){
       });
       y += fh + 10 * K;
       pie();
-      return { hojas:doc.getNumberOfPages(), firmaSola:firmaSola };
+      var hojas = doc.getNumberOfPages();
+      if(conFotos) hojaFotos(doc);
+      return { hojas:hojas, firmaSola:firmaSola };
     }
     var nuevo = function(){ return new jspdf.jsPDF({ unit:'pt', format:'a4' }); };
     var A = (typeof HojaA4 === 'object' && HojaA4.elegir) ? HojaA4.elegir(function(k, e){ return dibujar(nuevo(), k, e, false); }) : { k:1, e:0 };
@@ -1309,7 +1378,7 @@ var IQB = (function(){
     var sPct = E.xf({ b:true, sz:9, c:Cc.tinta, h:'center', borde:true, fmt:'0%' });
     var h = new Hoja('Inspección diaria'); h.activa = true; h.pie = 'Inspección diaria de equipos';
     h.unir(0, 1, 8, 1, 'Inspección diaria de equipos · ' + MES + ' de ' + an, sTit); h.altos[1] = 22;
-    h.unir(0, 2, 3 + dias, 2, String(D.obra || '') + ' · C: conforme · O: con observación · X: no apto (fuera de servicio) · un punto al lado: le falta una firma', sSub);
+    h.unir(0, 2, 3 + dias, 2, String(D.obra || '') + ' · C: conforme · O: con observación · X: no apto (fuera de servicio) · un punto al lado: le falta una firma · NU: no se usó · G: guardado · D: desarmado', sSub);
     var f0 = 4;
     h.celda(0, f0, 'Código', sCabI); h.celda(1, f0, 'Equipo', sCabI);
     for(var d = 1; d <= dias; d++){
@@ -1337,7 +1406,11 @@ var IQB = (function(){
           n++; if(x.ok) comp++;
           h.celda(1 + d2, fila, (x.r === 'conforme' ? 'C' : (x.r === 'observado' ? 'O' : 'X')) + (x.ok ? '' : '·'),
                   x.r === 'conforme' ? sOk : (x.r === 'observado' ? sOjo : sMal));
-        } else h.celda(1 + d2, fila, '', dow2 === 0 ? sFin : sVac);
+        } else {
+          /* 30/12/2026 · el día sin check list, con su porqué */
+          var fd = mes + '-' + ('0' + d2).slice(-2), pa = String(D.hoy || '9999').slice(0, 10) < fd ? null : (D.paradas || []).filter(function(z){ return z.equipo === e.id && String(z.desde) <= fd && (!z.hasta || String(z.hasta) >= fd); })[0];
+          h.celda(1 + d2, fila, pa ? { hoy:'NU', guardado:'G', desarmado:'D' }[pa.e] || '' : '', pa || dow2 === 0 ? sFin : sVac);
+        }
       }
       h.celda(2 + dias, fila, n, sNum); h.celda(3 + dias, fila, n ? comp / n : '', n ? sPct : sNum);
       fila++;
@@ -1370,7 +1443,7 @@ var IQB = (function(){
   }
 
   return { RES:RES, ROL:ROL, DIARIOS:DIARIOS, esDiario:esDiario, limpiarChecklist:limpiarChecklist,
-           res:res, faltan:faltan, completa:completa, faltanTxt:faltanTxt, cuenta:cuenta, fotosDe:fotosDe,
+           res:res, faltan:faltan, completa:completa, faltanTxt:faltanTxt, cuenta:cuenta, fotosDe:fotosDe, OBS:OBS, obsAb:obsAb, obsUlt:obsUlt, MIN_FOTOS:MIN_FOTOS, faltaFoto:faltaFoto,
            cargarFotos:cargarFotos, pdf:pdf, nombrePDF:nombrePDF, xlsxMes:xlsxMes, nombreXlsx:nombreXlsx, dma:dma, horaDe:horaDe, fechaFirma:fechaFirma, libT:libT };
 })();
 /* las cuatro señales de la NTP de los carteles de equipos (de senales-ntp.js, tal cual) */

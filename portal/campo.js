@@ -263,7 +263,7 @@ function _tarwDia(silencio){
       '<div class="cam-cifra'+(R.sinSalida ? ' mal' : '')+'"><b>'+R.sinSalida+'</b><span>sin salida</span></div>'+
       '<div class="cam-cifra"><b>'+_camH(R.hh)+'</b><span>horas hombre</span></div></div>';
     h+='<div class="cam-acc"><button type="button" class="bt" id="tarw-agregar">＋ Agregar a alguien</button>'+
-       '<button type="button" class="bt sec" id="tarw-hh">Pasar el día a las horas hombre</button>'+
+       '<span class="cam-ok" id="tarw-hh">✓ Las horas hombre de cada día salen solas de aquí</span>'+
        '<button type="button" class="bt sec" id="tarw-xls">Bajar el Excel del mes</button></div>';
     if(TARW.msg) h+='<p class="msg gris" id="tarw-msg">'+esc(TARW.msg)+'</p>';
     if(R.n) h+=_tarwFrTabla(_tarwPorFrente([R]));
@@ -286,7 +286,6 @@ function _tarwDia(silencio){
     c.innerHTML=h;
     _tarwNavOn('tarw-f');
     $('tarw-agregar').onclick=function(){ _tarwAgregarForm(dia); };
-    $('tarw-hh').onclick=function(){ _tarwAlHH([dia], this); };
     $('tarw-xls').onclick=function(){ tarwExcel(dia.slice(0,7), this); };
     Array.prototype.forEach.call(c.querySelectorAll('[data-cor]'), function(b){ b.onclick=function(){ _tarwCorregir(dia, b.getAttribute('data-cor')); }; });
     Array.prototype.forEach.call(c.querySelectorAll('[data-sal]'), function(b){ b.onclick=function(){ _tarwPonerSalida(dia, b.getAttribute('data-sal')); }; });
@@ -389,7 +388,7 @@ function _tarwSemana(silencio){
     vale.forEach(function(d){ var R=tarwResumen(d); totDia[d]=R.hh; todo+=R.hh; R.L.forEach(function(r){ var p=por[r.k] || (por[r.k]={ n:r.n, d:r.d, h:{}, x:{} }); p.h[d]=r.h; p.x[d]=r; tot[r.k]=(tot[r.k]||0)+r.h; }); });
     var ks=Object.keys(por).sort(function(a, b){ return por[a].n.localeCompare(por[b].n, 'es'); });
     var h=_tarwNav('tarw-f')+'<p class="ayuda" style="margin:-4px 0 10px">Semana del '+esc(_camCorta(dias[0]))+' al '+esc(_camCorta(dias[6]))+' · más de '+cfg.maxSem+' h en la semana o '+cfg.maxDia+' h en un día sale en ámbar.</p>';
-    h+='<div class="cam-acc"><button type="button" class="bt sec" id="tarw-hh">Pasar la semana a las horas hombre</button></div>';
+    h+='<div class="cam-acc"><span class="cam-ok" id="tarw-hh">✓ Las horas hombre de cada día salen solas de aquí</span></div>';
     if(!ks.length) h+='<div class="vacio">Nadie marcó esta semana.</div>';
     else {
       h+='<div class="cam-envoltura"><table class="cam-tabla" id="tarw-sem"><thead><tr><th>Apellidos y nombres</th>'+dias.map(function(d){ return '<th style="text-align:right">'+esc(_camCorta(d))+'</th>'; }).join('')+'<th style="text-align:right">Semana</th></tr></thead><tbody>';
@@ -403,7 +402,6 @@ function _tarwSemana(silencio){
     }
     c.innerHTML=h;
     _tarwNavOn('tarw-f', 7);
-    $('tarw-hh').onclick=function(){ _tarwAlHH(vale, this); };
   }).catch(function(cod){ if(n!==TARW.n || !$('tarw-cuerpo')) return; c.innerHTML=_tarwNav('tarw-f')+'<div class="vacio mal">No se pudo traer el tareo ('+esc(String(cod))+').</div>'; _tarwNavOn('tarw-f', 7); });
 }
 
@@ -444,21 +442,20 @@ function _tarwMes(silencio){
     tot.n=Object.keys(per).length;
     var h=nav+'<div class="cam-cifras"><div class="cam-cifra"><b>'+filas.length+'</b><span>días con marcas</span></div><div class="cam-cifra"><b>'+tot.n+'</b><span>personas</span></div>'+
       '<div class="cam-cifra"><b>'+_camH(tot.hh)+'</b><span>horas hombre del tareo</span></div><div class="cam-cifra'+(tot.ss ? ' mal' : '')+'"><b>'+tot.ss+'</b><span>salidas sin marcar</span></div></div>';
-    h+='<div class="cam-acc"><button type="button" class="bt" id="tarw-xls">Bajar el Excel del mes</button><button type="button" class="bt sec" id="tarw-hh">Pasar el mes a las horas hombre</button></div>';
+    h+='<div class="cam-acc"><button type="button" class="bt" id="tarw-xls">Bajar el Excel del mes</button><span class="cam-ok" id="tarw-hh">✓ Las horas hombre de cada día salen solas de aquí</span></div>';
     h+=_tarwFrTabla(_tarwPorFrente(filas.map(function(f){ return f.R; })));
     if(!filas.length) h+='<div class="vacio">Ese mes todavía no tiene marcas.</div>';
     else {
       h+='<div class="cam-envoltura"><table class="cam-tabla" id="tarw-mes"><thead><tr><th>Día</th><th style="text-align:right">Personas</th><th style="text-align:right">Horas hombre</th><th style="text-align:right">Sin salida</th><th>En el registro de horas hombre</th></tr></thead><tbody>';
       filas.forEach(function(f){
-        var r=TARW.hht[f.d], ob=r ? (parseFloat(r.ob_n)||0)*(parseFloat(r.ob_h)||0) : null, igual=(ob!==null && Math.abs(ob-f.R.hh)<0.6);
+        var r=TARW.hht[f.d], ob=r ? (parseFloat(r.ob_n)||0)*(parseFloat(r.ob_h)||0)+(parseFloat(r.st_n)||0)*(parseFloat(r.st_h)||0) : null, igual=(ob!==null && Math.abs(ob-f.R.hh)<0.6);
         h+='<tr><td><button type="button" class="lnk" data-dia="'+f.d+'">'+esc(_camCorta(f.d))+'</button></td><td class="n">'+f.R.n+'</td><td class="n">'+_camH(f.R.hh)+'</td><td class="n">'+(f.R.sinSalida || '')+'</td>'+
-           '<td>'+(ob===null ? '<span class="cam-dif">Todavía no</span>' : (igual ? '<span class="cam-ok">✓ '+_camH(ob)+' h de obreros</span>' : '<span class="cam-dif">'+_camH(ob)+' h de obreros (distinto)</span>'))+'</td></tr>';
+           '<td>'+(ob===null ? '<span class="cam-dif">Todavía no</span>' : (igual ? '<span class="cam-ok">✓ '+_camH(ob)+' h</span>' : '<span class="cam-dif">'+_camH(ob)+' h en total</span>'))+'</td></tr>';
       });
       h+='<tr class="tot"><td>Total del mes</td><td class="n"></td><td class="n">'+_camH(tot.hh)+'</td><td class="n">'+(tot.ss || '')+'</td><td></td></tr></tbody></table></div>';
     }
     c.innerHTML=h; navOn();
     $('tarw-xls').onclick=function(){ tarwExcel(ym, this); };
-    $('tarw-hh').onclick=function(){ _tarwAlHH(filas.map(function(f){ return f.d; }), this); };
     Array.prototype.forEach.call(c.querySelectorAll('[data-dia]'), function(b){ b.onclick=function(){ TARW.dia=b.getAttribute('data-dia'); TARW.tab='dia'; _tarwArmar(); }; });
   }).catch(function(cod){ if(n!==TARW.n || !$('tarw-cuerpo')) return; c.innerHTML=nav+'<div class="vacio mal">No se pudo traer el mes ('+esc(String(cod))+').</div>'; navOn(); });
 }
@@ -637,7 +634,7 @@ function _parwDatos(dia){
       });
       /* los reportes del día */
       if(r[3]) D.reportes=r[3].filter(function(x){ return String(x.fecha||'').slice(0,10)===dia; }).map(function(x){
-        return { clase:x.clase==='acto' ? 'Acto inseguro' : (x.clase==='condicion' ? 'Condición insegura' : 'Reporte'), desc:String(x.descripcion||'').slice(0, 140), lugar:x.lugar || '', abierto:x.estado!=='atendido' }; });
+        return { clase:x.clase==='acto' ? 'Acto subestándar' : (x.clase==='condicion' ? 'Condición subestándar' : 'Reporte'), desc:String(x.descripcion||'').slice(0, 140), lugar:x.lugar || '', abierto:x.estado!=='atendido' }; });
       /* los incidentes y accidentes */
       (r[4]||[]).filter(function(x){ return String(x.fecha||'').slice(0,10)===dia; }).forEach(function(x){ D.acc.push({ clase:(typeof ACC_NOMBRE==='object' && ACC_NOMBRE[x.clase]) || x.clase || 'Evento', desc:String(x.descripcion||'').slice(0, 140), hora:x.hora || '', quien:x.t_nombre || '' }); });
       /* el EPP entregado */

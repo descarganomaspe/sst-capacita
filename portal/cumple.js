@@ -1217,7 +1217,7 @@ var SUP_Q = [
   ['eva1', 'eva', 'Sus inspecciones encuentran lo que de verdad hay en campo', 11], ['eva2', 'eva', 'Entrega su informe y sus indicadores completos y a tiempo', 12], ['eva3', 'eva', 'Investiga los incidentes hasta llegar a la causa', 18],
   ['mej1', 'mej', 'Levanta las observaciones dentro del plazo', 5], ['mej2', 'mej', 'Lo que se corrige no se vuelve a repetir', 13], ['mej3', 'mej', 'Propone mejoras y comparte lo que aprendieron', 21],
   ['pre1', 'pre', 'Está presente en el frente durante el trabajo, no solo en la oficina', 2], ['pre2', 'pre', 'Se adelanta: ve el peligro y lo controla antes de que alguien se exponga', 10], ['pre3', 'pre', 'Mantiene su zona ordenada, señalizada y con los accesos libres', 22], ['pre4', 'pre', 'Corrige a su gente con respeto y explica el porqué', 23],
-  ['rea1', 'rea', 'Detiene el trabajo cuando hay un riesgo grave, sin esperar que se lo pidan', 0], ['rea2', 'rea', 'Ante una emergencia sabe qué hacer y a quién llamar', 14], ['rea3', 'rea', 'Avisa de inmediato los incidentes, también los que no dejaron daño', 24], ['rea4', 'rea', 'Responde rápido cuando se le reporta una condición insegura', 25]
+  ['rea1', 'rea', 'Detiene el trabajo cuando hay un riesgo grave, sin esperar que se lo pidan', 0], ['rea2', 'rea', 'Ante una emergencia sabe qué hacer y a quién llamar', 14], ['rea3', 'rea', 'Avisa de inmediato los incidentes, también los que no dejaron daño', 24], ['rea4', 'rea', 'Responde rápido cuando se le reporta una condición subestándar', 25]
 ];
 var SUP_V = [['2', 'Siempre', 'ok'], ['1', 'A veces', 'ojo'], ['0', 'No', 'mal'], ['na', 'No lo vi', 'gris']];
 function _supBase(n){ return SUP_Q.slice().sort(function(a, b){ return a[3] - b[3]; }).slice(0, n).map(function(q){ return q[0]; }); }
@@ -1233,7 +1233,13 @@ function _fisCl2(v){ return v == null ? 'gris' : (v >= 80 ? 'ok' : (v >= 60 ? 'o
 function _supVa(a, b){ return a == null || b == null || a === b ? '' : (a > b ? ' <span class="cum-si" title="Antes: ' + b + '">▲ ' + (a - b) + '</span>' : ' <span class="cum-no" title="Antes: ' + b + '">▼ ' + (b - a) + '</span>'); }
 function _supBarras(G){ return '<ul class="cum-sup-b">' + SUP_G.filter(function(g){ return G && G[g[0]] != null; }).map(function(g){ var v = Math.round(G[g[0]]); return '<li><span>' + esc(g[1]) + '</span>' + _supNota(v) + '</li>'; }).join('') + '</ul>'; }
 function _supTiempo(x){ return (x.dias || 0) >= 45 ? _cumPl(Math.round(x.dias / 30), 'mes', 'meses') : _cumPl(x.dias || 0, 'día', 'días'); }
+/* 30/12/2026 · la lista completa (entrevista, legajo, tiempos y frente) la pinta portal/legajos.js; esta queda para el ejemplo de Central y mientras el servidor no la tenga */
 function cumSup(caja){
+  if(typeof cargarLegajos === 'function'){ caja.innerHTML = '<div class="vacio">Cargando…</div>'; cargarLegajos().then(function(){ if(caja.isConnected) legPintar(caja); }, function(){ cumSupViejo(caja); }); return; }
+  cumSupViejo(caja);
+}
+function _cumSupRe(k, x){ if(typeof LGJ !== 'undefined' && LGJ.caja && LGJ.caja.isConnected){ if(x) legVuelve({ uid:x.uid, id:x.uid }); else legTabla(); return true; } return false; }
+function cumSupViejo(caja){
   _cumTitulo();
   _cumAcc((cumManda() ? '<button type="button" class="bt sec" id="cum-u-cfg" disabled>⚙ Preguntas de la evaluación</button>' : '') + '<button type="button" class="bt sec" id="cum-u-xls" disabled>Excel</button>');
   cumPedir('sup', caja, 'sst_cad_supervisores', { emp:YO.obra.id }, function(j){ if(_cumDemo() && CUM.demoSup) j.cfg = CUM.demoSup; CUM.ult.sup = j; cumSupPintar(caja, j); });
@@ -1300,7 +1306,7 @@ function cumSupEvaluar(j, x){
     var b = this; b.disabled = true; b.textContent = 'Guardando…';
     cumRpc('sst_cad_sup_evaluar', { emp:YO.obra.id, de:x.emp, uid:x.uid, coment:$('cum-sup-c').value.trim(), resp:Q.map(function(q){ return { g:q.g, t:q.t, v:R[q.id] }; }) }).then(function(r){
       if(!r || !r.ok){ b.disabled = false; b.textContent = 'Guardar'; toast(cumMotivo(r)); return; }
-      toast('Guardado: ' + r.nota + ' de 100'); if(CUM.cual === 'sup' && CUM.caja) cumRpc('sst_cad_supervisores', { emp:YO.obra.id }).then(function(k){ if(!k || !k.ok) return; if(_cumDemo() && CUM.demoSup) k.cfg = CUM.demoSup; CUM.ult.sup = k; if(CUM.caja.isConnected && CUM.cual === 'sup') cumSupPintar(CUM.caja, k); var y = (k.supervisores || []).filter(function(z){ return z.uid === x.uid && z.emp === x.emp; })[0]; cumSupFicha(k, y || x); });
+      toast('Guardado: ' + r.nota + ' de 100'); if(_cumSupRe(null, x)) return; if(CUM.cual === 'sup' && CUM.caja) cumRpc('sst_cad_supervisores', { emp:YO.obra.id }).then(function(k){ if(!k || !k.ok) return; if(_cumDemo() && CUM.demoSup) k.cfg = CUM.demoSup; CUM.ult.sup = k; if(CUM.caja.isConnected && CUM.cual === 'sup') cumSupPintar(CUM.caja, k); var y = (k.supervisores || []).filter(function(z){ return z.uid === x.uid && z.emp === x.emp; })[0]; cumSupFicha(k, y || x); });
     }, function(e){ b.disabled = false; b.textContent = 'Guardar'; toast(cumMotivo(null, e)); });
   };
 }
@@ -1323,7 +1329,7 @@ function cumSupCfg(j){
   Array.prototype.forEach.call(document.querySelectorAll('[data-sn]'), function(b){ b.onclick = function(){ ids = _supBase(+b.getAttribute('data-sn')); pinta(); }; });
   $('cum-sup-oa').onclick = function(){ var t = $('cum-sup-ot').value.trim(); if(t.length < 5){ $('cum-sup-ot').focus(); return; } if(own.length >= 15){ toast('Hasta 15 preguntas tuyas.'); return; } var o = { id:'o' + Date.now().toString(36), g:$('cum-sup-og').value, t:t }; own.push(o); ids.push(o.id); $('cum-sup-ot').value = ''; pinta(); };
   $('cum-sup-cg').onclick = function(){ var v = { q:ids, own:own }, b = this; b.disabled = true;
-    (_cumDemo() ? Promise.resolve((CUM.demoSup = v, { ok:true })) : cumRpc('sst_cad_cfg_poner', { emp:YO.obra.id, k:'sup_eval', v:v })).then(function(r){ if(!r || !r.ok){ b.disabled = false; toast(cumMotivo(r)); return; } j.cfg = v; cerrarHoja(); toast('Listo: tu equipo evalúa con ' + ids.length + ' preguntas'); if(CUM.cual === 'sup') cumSupPintar(CUM.caja, j); }, function(e){ b.disabled = false; toast(cumMotivo(null, e)); }); };
+    (_cumDemo() ? Promise.resolve((CUM.demoSup = v, { ok:true })) : cumRpc('sst_cad_cfg_poner', { emp:YO.obra.id, k:'sup_eval', v:v })).then(function(r){ if(!r || !r.ok){ b.disabled = false; toast(cumMotivo(r)); return; } j.cfg = v; cerrarHoja(); toast('Listo: tu equipo evalúa con ' + ids.length + ' preguntas'); if(_cumSupRe()) return; if(CUM.cual === 'sup') cumSupPintar(CUM.caja, j); }, function(e){ b.disabled = false; toast(cumMotivo(null, e)); }); };
   pinta();
 }
 function cumSupXls(j, A){

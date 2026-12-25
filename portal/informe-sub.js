@@ -33,13 +33,13 @@ var ISB_FUENTES = [
   ['asis:induccion', 'Inducciones'], ['asis:simulacro', 'Simulacros de emergencia'], ['asis:reunion', 'Reuniones semanales'],
   ['asis:sensibilizacion', 'Sensibilizaciones'], ['asis:taller', 'Talleres'], ['asis:entrenamiento', 'Entrenamientos'], ['asis:retro', 'Retroalimentaciones'],
   ['asis:parada', 'Paradas de seguridad'], ['asis:otra', 'Otras reuniones'],
-  ['herramientas', 'Revisión del mes de herramientas y equipos'], ['equipos', 'Inspecciones de equipos con QR'], ['inspecciones', 'Inspecciones de obra'],
+  ['herramientas', 'Revisión del mes de herramientas y equipos'], ['equipos', 'Inspecciones de equipos con QR'], ['diarios', 'Check list diarios (cerrados, con sus tres firmas)'], ['inspecciones', 'Inspecciones de obra'],
   ['epp', 'Entregas de EPP'], ['reportes', 'Reportes de actos y condiciones'], ['incidentes', 'Incidentes y accidentes'], ['est', 'Estándares difundidos'],
   ['programa', 'Lo programado del mes (su programa anual)'], ['objetivos', 'Sus objetivos y metas'],
   /* 14/12/2026 · las capacitaciones evaluadas: lo de su matriz de seguimiento, solo (sql/2026-12-14-matseg-subcontratas.sql) */
   ['evaluaciones', 'Capacitaciones evaluadas (su matriz de seguimiento)']
 ];
-var ISB_DATOS = [['hht', 'Horas hombre trabajadas'], ['trab', 'Trabajadores'], ['acc', 'Accidentes'], ['numero', 'Un número'], ['texto', 'Un texto']];
+var ISB_DATOS = [['hht', 'Horas hombre trabajadas'], ['hhc', 'Horas hombre de capacitación'], ['obreros', 'Obreros en obra'], ['staff', 'Staff en obra'], ['trab', 'Trabajadores en obra (obreros y staff)'], ['acc', 'Accidentes'], ['numero', 'Un número'], ['texto', 'Un texto']];
 var ISB_FORMATOS = [['pdf', 'PDF'], ['excel', 'Excel'], ['word', 'Word'], ['foto', 'Foto']];
 var ISB_EST = { sin_abrir:['Sin abrir', 'gris'], abierta:['Abierta', 'azul'], presentada:['Presentada', 'ojo'], observada:['Observada', 'mal'], aprobada:['Aprobada', 'ok'] };
 var ISB_CADA = { mes:'Mensual', semana:'Semanal', una:'Con fecha' };
@@ -133,17 +133,19 @@ function isbNomPrev(nom, ruc, periodo, n, ext, fecha){
 }
 /* una llave nueva para una carpeta o un pedido: no cambia aunque se ordene (los archivos van atados a ella) */
 function isbLlave(pre){ var s = pre || 'k'; for(var i = 0; i < 7; i++) s += 'abcdefghijkmnpqrstuvwxyz23456789'.charAt(Math.floor(Math.random() * 32)); return s; }
+/* 30/12/2026 · las secciones del panel fotográfico de cada pedido: la subcontrata trae las de su panel, no las vuelve a subir */
+var ISB_PF = { 'f-charlas':'a', fotos:'b', 'f-emergencia':'c', 'f-epp':'d', 'f-bienestar':'e' };
 /* LAS PLANTILLAS: el informe mensual (8 carpetas), el reporte semanal de horas hombre y el pedido con fecha */
 var ISB_PLANTILLAS = {
   mensual:{ nombre:'Informe mensual de SST', cada:'mes', modo:'cierre', cierre:0, suma:true, carpetas:[
     /* 19/10/2026 · lote 19 · el registro fotográfico por tema (Marcelo: «charlas, uso de EPPs, sistema de emergencia, servicios
        de bienestar… para central, igual decide eso para las subcontratas»): la principal cambia los temas al armar su pedido */
-    { k:'panel', n:'Registro fotográfico', items:[
-      { k:'f-charlas', n:'Charlas y capacitaciones', tipo:'fotos', min:2, desc:true, nom:{ p:'RF-CH', r:true, a:true, m:true, d:false, s:'_' }, ayuda:'Cada una con su descripción: dónde es y qué se ve.' },
-      { k:'f-epp', n:'Uso de EPP', tipo:'fotos', min:2, desc:true, nom:{ p:'RF-EPP', r:true, a:true, m:true, d:false, s:'_' }, ayuda:'La cuadrilla con su EPP completo, o una entrega de EPP.' },
-      { k:'f-emergencia', n:'Sistema de emergencia', tipo:'fotos', min:2, desc:true, nom:{ p:'RF-EM', r:true, a:true, m:true, d:false, s:'_' }, ayuda:'Extintores, botiquín, camilla, rutas de evacuación y punto de reunión.' },
-      { k:'f-bienestar', n:'Servicios de bienestar', tipo:'fotos', min:1, desc:true, nom:{ p:'RF-BI', r:true, a:true, m:true, d:false, s:'_' }, ayuda:'Comedor, servicios higiénicos, vestuarios y agua para beber.' },
-      { k:'fotos', n:'Trabajos del mes', tipo:'fotos', min:4, desc:true, nom:{ p:'PF', r:true, a:true, m:true, d:false, s:'_' }, ayuda:'Los frentes de trabajo: orden y limpieza, señalización y los trabajos de alto riesgo.' }] },
+    { k:'panel', n:'Panel fotográfico', items:[
+      { k:'f-charlas', n:'a. Capacitación', tipo:'fotos', min:2, desc:true, nom:{ p:'PF-A', r:true, a:true, m:true, d:false, s:'_' }, ayuda:'Reunión de inicio de jornada, capacitaciones y pausas activas.' },
+      { k:'fotos', n:'b. Control Operacional', tipo:'fotos', min:4, desc:true, nom:{ p:'PF-B', r:true, a:true, m:true, d:false, s:'_' }, ayuda:'Inspecciones, señalización, delimitación, equipos y trabajos de alto riesgo.' },
+      { k:'f-emergencia', n:'c. Preparación y Respuesta a Emergencias', tipo:'fotos', min:2, desc:true, nom:{ p:'PF-C', r:true, a:true, m:true, d:false, s:'_' }, ayuda:'Estaciones de emergencia, extintores, botiquín y simulacros.' },
+      { k:'f-epp', n:'d. EPP y EPC', tipo:'fotos', min:2, desc:true, nom:{ p:'PF-D', r:true, a:true, m:true, d:false, s:'_' }, ayuda:'Uso de EPP por puesto y protecciones colectivas.' },
+      { k:'f-bienestar', n:'e. Bienestar, Salud Ocupacional y Difusión', tipo:'fotos', min:1, desc:true, nom:{ p:'PF-E', r:true, a:true, m:true, d:false, s:'_' }, ayuda:'Periódico mural, boletines, comedor, servicios higiénicos y orden.' }] },
     { k:'cats', n:'ATS', items:[{ k:'ats', n:'ATS del mes', tipo:'app', fuente:'ats', min:20, papel:true, ayuda:'Los de la app entran solos; los de papel, escaneados.' }] },
     { k:'asistencia', n:'Registro de asistencia', items:[
       { k:'charlas', n:'Charlas de inicio de jornada', tipo:'app', fuente:'asis:charla', min:20, papel:true },
@@ -159,7 +161,8 @@ var ISB_PLANTILLAS = {
       { k:'actos', n:'Reportes de actos y condiciones', tipo:'app', fuente:'reportes', min:4, papel:true },
       { k:'incidentes', n:'Incidentes y accidentes', tipo:'app', fuente:'incidentes', min:0, papel:true }] },
     { k:'indicadores', n:'Indicadores', items:[
-      { k:'hht', n:'Horas hombre trabajadas', tipo:'dato', dato:'hht' }, { k:'trab', n:'Trabajadores', tipo:'dato', dato:'trab' },
+      { k:'hht', n:'Horas hombre trabajadas', tipo:'dato', dato:'hht' }, { k:'hhc', n:'Horas hombre de capacitación', tipo:'dato', dato:'hhc' },
+      { k:'obreros', n:'Obreros en obra', tipo:'dato', dato:'obreros' }, { k:'staff', n:'Staff en obra', tipo:'dato', dato:'staff' },
       { k:'acc', n:'Accidentes del mes', tipo:'dato', dato:'acc' }] },
     { k:'documentos', n:'Documentos', items:[
       { k:'programa', n:'Programa mensual de SST', tipo:'archivos', min:1, formatos:['pdf', 'excel'], corta:false },
@@ -189,7 +192,7 @@ var ISB_PLANTILLAS = {
       { k:'sim_plan', n:'1.4 Plan de acción', tipo:'archivos', min:0, ayuda:'El plan de acción del simulacro del mes anterior.' }] },
     { k:'registros', n:'Control de registros', items:[
       { k:'reg_insp', n:'1. Inspecciones', tipo:'app', fuente:'inspecciones', min:1, papel:true, ayuda:'El cumplimiento del programa de inspecciones, en el formato de la RM 050-2013-TR. Si trabajan en más de una estación o frente, un PDF por cada uno.' },
-      { k:'checklist', n:'2. Check list diarios', tipo:'archivos', min:10, ayuda:'Solo 10 muestras.' },
+      { k:'checklist', n:'2. Check list diarios', tipo:'app', fuente:'diarios', min:10, van:10, papel:true, ayuda:'Los que hace el trabajador antes de usar cada equipo, con sus fotos y sus tres firmas. 10 muestras, de equipos distintos.' },
       { k:'petar', n:'3. PETAR', tipo:'archivos', min:10, formatos:['pdf'], ayuda:'10 muestras, cerrados y con todas sus firmas.' },
       { k:'reg_ats', n:'4. ATS', tipo:'app', fuente:'ats', min:10, papel:true, ayuda:'10 muestras, bien cerrados y con todas sus firmas.' },
       { k:'reg_epp', n:'5. Registro de entrega de EPP', tipo:'app', fuente:'epp', min:1, papel:true, ayuda:'En el formato establecido. Si toca la ropa de temporada (por ejemplo, el uniforme de invierno), su entrega con registro fotográfico.' }] },
@@ -225,6 +228,9 @@ var ISB_PLANTILLAS = {
     { k:'evidencias', n:'Evidencias', items:[{ k:'evidencias', n:'Evidencias de cumplimiento', tipo:'archivos', min:1, formatos:['pdf', 'foto'] }] }] }
 };
 function isbPlantilla(k){ var t = ISB_PLANTILLAS[k] || ISB_PLANTILLAS.mensual; return JSON.parse(JSON.stringify(t)); }
+/* 30/12/2026 · los check list con el QR van en PDF a la carpeta: cuántos, lo dice quien los pide (0 = todos; sin decir, 10) */
+function isbConPdf(it){ return !!it && it.tipo === 'app' && /^(diarios|equipos)$/.test(it.fuente || ''); }
+function isbVan(it){ return it.van == null ? 10 : +it.van; }
 /* lo que pide un pedido, en una línea */
 function isbItemTx(it){
   if(!it) return '';
@@ -233,7 +239,7 @@ function isbItemTx(it){
   if(it.tipo === 'archivos') return (m ? m + (m === 1 ? ' archivo' : ' archivos') + ' como mínimo' : 'Archivos') +
     (it.formatos && it.formatos.length ? ' (' + it.formatos.map(function(f){ return { pdf:'PDF', excel:'Excel', word:'Word', foto:'foto' }[f] || f; }).join(', ') + ')' : '');
   if(it.tipo === 'app') return isbFuenteN(it.fuente) + (it.fuente === 'herramientas' && !m ? ': todos sus equipos' : (it.fuente === 'programa' && !m ? ': todo lo programado' : (m ? ': ' + m + ' como mínimo' : ''))) +
-    (it.fuente === 'programa' ? '' : (it.papel === false ? ' · solo lo hecho en OBRASST' : ' · lo de OBRASST entra solo; lo de papel, escaneado'));
+    (it.fuente === 'programa' ? '' : (it.papel === false ? ' · solo lo hecho en OBRASST' : ' · lo de OBRASST entra solo; lo de papel, escaneado')) + (isbConPdf(it) ? ' · a la carpeta ' + (isbVan(it) ? 'van ' + isbVan(it) : 'van todos') + ', en PDF' : '');
   return isbDatoN(it.dato);
 }
 /* ══ EL ZIP ══ (método «guardado»: sin comprimir. Cada archivo con su CRC-32 y su nombre en UTF-8) */
@@ -473,7 +479,7 @@ function _iswCss(){
     '.isw-guia{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:0 0 16px;font-size:13px}.isw-guia span{display:flex;gap:8px;align-items:center;color:var(--texto)}.isw-guia i{flex:none;width:22px;height:22px;border-radius:50%;background:var(--fondo);border:1px solid var(--raya2);display:grid;place-items:center;font-style:normal;font-weight:600;font-size:12px}' +
     '.isw-h{font-size:18px;margin:0 0 10px}.isw-tj{padding:16px 18px}.isw-tj.obs{border-color:var(--mal)}.isw-tj-c{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}.isw-tj-n{font-size:16px;display:block}.isw-tj small{color:var(--gris)}' +
     '.isw-tj-b{display:flex;gap:10px;align-items:center;margin:12px 0 6px}.isw-barra.larga{flex:1;width:auto;height:10px;margin:0}.isw-tj-q{margin:0 0 12px;font-size:14px}' +
-    '.isw-paso{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0 8px;padding:0;font-size:13px;color:var(--gris)}.isw-paso li{display:flex;gap:7px;align-items:center}.isw-paso i{width:20px;height:20px;border-radius:50%;border:1px solid var(--raya2);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:600}' +
+    '.isw-arma{border-color:var(--azul)!important}.isw-sem{margin:14px 0 0}.isw-cl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:9px}.isw-cl button{display:flex;gap:11px;align-items:flex-start;text-align:left;border:1px solid var(--raya);background:var(--panel);border-radius:10px;padding:11px 13px;font:inherit;color:inherit;cursor:pointer}.isw-cl i{font-style:normal;flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--raya2);display:grid;place-items:center;font-size:12.5px;font-weight:700}.isw-cl [aria-pressed=true]{border-color:var(--azul)}.isw-cl [aria-pressed=true] i{background:var(--azul);border-color:var(--azul);color:#fff}.isw-cl small{display:block;color:var(--gris);font-size:12.5px;line-height:1.35}.isw-asa{cursor:grab;touch-action:none;padding:4px 6px;color:var(--gris);font-size:17px;user-select:none}.isw-num{min-width:18px;text-align:right}.isw-carp.va{opacity:.55}.isw-carp.ahi{outline:2px solid var(--azul);outline-offset:2px}.isw-paso{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0 8px;padding:0;font-size:13px;color:var(--gris)}.isw-paso li{display:flex;gap:7px;align-items:center}.isw-paso i{width:20px;height:20px;border-radius:50%;border:1px solid var(--raya2);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:600}' +
     '.isw-paso .ya i{background:var(--ok);border-color:var(--ok);color:#fff}.isw-paso .aqui{color:var(--tinta);font-weight:600}.isw-paso .aqui i{background:#0B2A3A;border-color:#0B2A3A;color:#fff}' +
     '.isw-falta li{border-top:1px solid var(--raya)}.isw-falta li button{display:flex;gap:12px;justify-content:space-between;align-items:center;width:100%;text-align:left;background:none;border:0;padding:11px 18px;font:inherit;color:inherit;cursor:pointer}.isw-falta li button:hover{background:var(--fondo)}.isw-falta small{display:block;color:var(--gris);font-size:12px}.isw-falta em{font-style:normal;color:var(--ojo);font-weight:600;font-size:13px;text-align:right}' +
     '.isw-todas{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px}.isw-plega{display:flex;gap:8px;align-items:center;background:none;border:0;padding:0;font:inherit;font-size:15px;font-weight:600;color:var(--tinta);cursor:pointer;text-align:left}.isw-fl{display:inline-block;transition:transform .15s;color:var(--gris)}[aria-expanded="true"]>.isw-fl{transform:rotate(90deg)}' +
@@ -492,7 +498,7 @@ function iswPintar(cual, caja){
   if(ISW.cual !== cual){ ISW.pant = 'lista'; ISW.p = {}; ISW.hist = []; }
   ISW.caja = caja; ISW.cual = cual;
   if(!iswEmp()){ caja.innerHTML = iswVacio('Elige una obra', ''); return; }
-  if(cual === 'est') return iswEst2(caja);
+  if(cual === 'est'){ if(typeof cargarDifusion === 'function'){ caja.innerHTML = '<div class="vacio">Cargando…</div>'; cargarDifusion().then(function(){ if(caja.isConnected) difPintar(caja); }, function(){ iswEst2(caja); }); return; } return iswEst2(caja); }
   iswRender();
 }
 function iswRender(){
@@ -526,13 +532,22 @@ function iswLista(c){
     if(t === 'piden' && !piden && pido) t = 'pido';
     ISW.tab = t;
     var h = '';
-    if(pido && piden) h += '<div class="seg isw-seg" role="tablist" aria-label="Qué ver"><button type="button" role="tab" data-isw-tab="pido" aria-selected="' + (t === 'pido') + '" class="' + (t === 'pido' ? 'on' : '') + '">Lo que pido</button>' +
-      '<button type="button" role="tab" data-isw-tab="piden" aria-selected="' + (t === 'piden') + '" class="' + (t === 'piden' ? 'on' : '') + '">Lo que me piden</button></div>';
+    /* 30/12/2026 · la semana de cada subcontrata sale sola: no es un pedido, es una pestaña */
+    var sem = !!j.puede_pedir && typeof cargarSemSub === 'function', S = [].concat(pido ? [['pido', 'Lo que pido']] : [], sem ? [['semana', 'La semana: gente y horas']] : [], piden ? [['piden', 'Lo que me piden']] : [], soySub && typeof cargarLegajos === 'function' ? [['sups', 'Mis supervisores']] : []); if(ISW.tab === 'sups' && soySub) t = 'sups'; if(t === 'semana' && !sem) t = ISW.tab = 'pido';
+    if(S.length > 1) h += '<div class="seg isw-seg" role="tablist" aria-label="Qué ver">' + S.map(function(s){ return '<button type="button" role="tab" data-isw-tab="' + s[0] + '" aria-selected="' + (t === s[0]) + '" class="' + (t === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div>';
     h += '<div id="isw-l"></div>';
     c.innerHTML = h;
     Array.prototype.forEach.call(c.querySelectorAll('[data-isw-tab]'), function(b){ b.onclick = function(){ ISW.tab = b.getAttribute('data-isw-tab'); iswRender(); }; });
     var cc = $('isw-l');
-    if(t === 'piden' && piden) iswPiden(cc, j); else iswPido(cc, j);
+    /* 30/12/2026 · desde «Informe de SST»: definir la estructura, usar la de OBRASST o abrir la que ya está */
+    var ir = window.ISW_IR; window.ISW_IR = null;
+    if(ir && ir.que === 'piden' && piden) t = ISW.tab = 'piden';
+    if(ir && ir.que === 'ocho'){ iswNuevo('ocho'); return; }
+    if(ir && ir.que === 'editar' && ir.id){ ISW.hist = []; iswEditar(ir.id); return; }
+    if(ir && ir.que === 'elegir') setTimeout(iswElegirNuevo, 0);
+    if(t === 'semana'){ if(typeof _cadAcc === 'function') _cadAcc(''); cc.innerHTML = '<div class="vacio">Cargando…</div>'; cargarSemSub().then(function(){ if(cc.isConnected) semPintar(cc); }, function(){ cc.innerHTML = iswVacio('No se pudo cargar', 'Revisa tu conexión y vuelve a entrar.'); }); }
+    else if(t === 'sups'){ if(typeof _cadAcc === 'function') _cadAcc(''); cc.innerHTML = '<div class="vacio">Cargando…</div>'; cargarCumple().then(cargarLegajos).then(function(){ if(cc.isConnected) legMios(cc); }, function(){ cc.innerHTML = iswVacio('No se pudo cargar', 'Revisa tu conexión y vuelve a entrar.'); }); }
+    else if(t === 'piden' && piden) iswPiden(cc, j); else iswPido(cc, j);
   });
 }
 /* ══ 23/12/2026 · Marcelo: «el tema de informes de subcontratas… que sea mucho más fácil manejarlo, entendible, ordenado, y sobre
@@ -550,13 +565,14 @@ function iswResumenTx(x){ var c = ((x.estructura || {}).carpetas || []), n = c.r
 var ISW_NUEVOS = [
   ['mensual', '📅', 'Informe mensual', 'El de siempre: panel fotográfico, ATS, asistencia, inspecciones, EPP, indicadores y documentos. Se pide todos los meses.'],
   ['ocho', '🗂', 'Informe mensual en 8 carpetas', 'Comité, estadística, simulacros, registros, capacitaciones, salud, personal nuevo y otros.'],
-  ['semanal', '⏱', 'Reporte semanal', 'Las horas hombre y los accidentes de la semana. Se suma al informe del mes.'],
   ['fecha', '📌', 'Pedido con fecha', 'Algo puntual para un día: un certificado, unas fotos, un documento. Se pide una sola vez.']
 ];
 function iswElegirNuevo(){
   abrirHoja('¿Qué quieres pedir?', 'Vienen armados: cambias lo que quieras antes de publicarlo.',
-    '<div class="isw-elige">' + ISW_NUEVOS.map(function(n){ return '<button type="button" data-nuevo="' + n[0] + '"><i aria-hidden="true">' + n[1] + '</i><span><b>' + esc(n[2]) + '</b><small>' + esc(n[3]) + '</small></span></button>'; }).join('') +
-    '<button type="button" id="isw-copiar"><i aria-hidden="true">📋</i><span><b>Copiar de otra obra</b><small>El mismo que ya armaste en otra de tus obras.</small></span></button></div>');
+    '<div class="isw-elige"><button type="button" id="isw-arma" class="isw-arma"><i aria-hidden="true">🧩</i><span><b>Arma tu informe</b><small>Eliges tus carpetas, qué va en cada una y en qué orden. Hay carpetas listas para no empezar de cero.</small></span></button>' + ISW_NUEVOS.map(function(n){ return '<button type="button" data-nuevo="' + n[0] + '"><i aria-hidden="true">' + n[1] + '</i><span><b>' + esc(n[2]) + '</b><small>' + esc(n[3]) + '</small></span></button>'; }).join('') +
+    '<button type="button" id="isw-copiar"><i aria-hidden="true">📋</i><span><b>Copiar de otra obra</b><small>El mismo que ya armaste en otra de tus obras.</small></span></button></div>' +
+    '<div class="aviso isw-sem"><b>¿Y el reporte semanal?</b> No se pide: la gente, las horas trabajadas y las de capacitación salen solas de lo que cada subcontrata registra al día, y a la que le falta se le avisa. <button type="button" class="cum-lk df-lk" id="isw-versem">Ver la semana</button></div>');
+  $('isw-arma').onclick = function(){ iswArma(); }; $('isw-versem').onclick = function(){ cerrarHoja(); ISW.tab = 'semana'; ISW.pant = 'lista'; iswRender(); };
   Array.prototype.forEach.call(document.querySelectorAll('.isw-elige [data-nuevo]'), function(b){ b.onclick = function(){ cerrarHoja(); iswNuevo(b.getAttribute('data-nuevo')); }; });
   var cp = $('isw-copiar'); if(cp) cp.onclick = function(){ cerrarHoja(); iswCopiar(); };
 }
@@ -735,6 +751,23 @@ function iswPiden(c, j){
 }
 
 /* ══ 2 · ARMAR: con una plantilla o desde otra obra; las carpetas y lo que va en cada una ══════════════════════════ */
+/* 30/12/2026 · Marcelo: «tipo arma tu informe, y crear carpetas para el informe, el orden y todo ello». Las carpetas listas son las de las dos plantillas, sin repetir */
+function iswListas(){ var V = {}, L = []; ['mensual', 'ocho'].forEach(function(p){ isbPlantilla(p).carpetas.forEach(function(c){ var k = iswNorm(c.n); if(!V[k]){ V[k] = 1; L.push(c); } }); }); return L; }
+function iswClona(c){ var x = JSON.parse(JSON.stringify(c)); x.k = isbLlave('c'); (x.items || []).forEach(function(i){ i.k = isbLlave('i'); }); return x; }
+function iswArma(al){
+  var L = iswListas(), S = [], cada = 'mes';
+  abrirHoja(al ? 'Agregar carpetas' : 'Arma tu informe', al ? 'Toca las que quieras sumar. Después cambias lo que va adentro.' : 'Toca las carpetas en el orden en que las quieres. Después cambias lo que va adentro.',
+    (al ? '' : '<b id="ia-t">¿Cada cuánto te lo entregan?</b><div class="isw-segm" role="group" aria-labelledby="ia-t" style="margin:6px 0 16px">' + [['mes', 'Cada mes'], ['semana', 'Cada semana'], ['una', 'Una sola vez']].map(function(o){ return '<button type="button" data-ia="' + o[0] + '" aria-pressed="' + (o[0] === cada) + '">' + o[1] + '</button>'; }).join('') + '</div>') +
+    '<div class="isw-cl">' + L.map(function(c, i){ return '<button type="button" data-il="' + i + '" aria-pressed="false"><i></i><span><b>' + esc(c.n) + '</b><small>' + esc((c.items || []).slice(0, 4).map(function(t){ return t.n.replace(/^[\d.]+\s*|^[a-f]\.\s*/i, ''); }).join(', ')) + (c.items.length > 4 ? ' y ' + (c.items.length - 4) + ' más' : '') + '</small></span></button>'; }).join('') + '</div>' +
+    '<div class="campo" style="margin-top:14px"><label for="ia-n">¿Falta una? Escribe su nombre</label><div class="isw-fila" style="margin:0"><input id="ia-n" maxlength="80" placeholder="Ej.: Izajes, Reuniones con el cliente…"><button type="button" class="bt sec" id="ia-mas">＋ Crear</button></div></div>',
+    '<span class="isw-ayuda" id="ia-c" role="status"></span><button type="button" class="bt" id="ia-ok" disabled>' + (al ? 'Agregar' : 'Continuar') + '</button>', { ancha:true });
+  var pinta = function(){ Array.prototype.forEach.call(document.querySelectorAll('[data-il]'), function(b){ var n = S.indexOf(L[+b.getAttribute('data-il')]); b.setAttribute('aria-pressed', String(n > -1)); b.querySelector('i').textContent = n > -1 ? n + 1 : ''; }); $('ia-c').textContent = S.length ? S.length + (S.length === 1 ? ' carpeta: ' : ' carpetas: ') + S.map(function(c){ return c.n; }).join(' → ') : 'Ninguna todavía'; $('ia-ok').disabled = !S.length; };
+  var ata = function(){ Array.prototype.forEach.call(document.querySelectorAll('[data-il]'), function(b){ b.onclick = function(){ var c = L[+b.getAttribute('data-il')], n = S.indexOf(c); if(n > -1) S.splice(n, 1); else S.push(c); pinta(); }; }); }; ata(); pinta();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ia]'), function(b){ b.onclick = function(){ cada = b.getAttribute('data-ia'); Array.prototype.forEach.call(document.querySelectorAll('[data-ia]'), function(z){ z.setAttribute('aria-pressed', String(z === b)); }); }; });
+  $('ia-mas').onclick = function(){ var t = $('ia-n').value.trim(); if(t.length < 3){ $('ia-n').focus(); return; } var c = { k:'x', n:t, items:[{ k:'y', n:t, tipo:'archivos', min:1 }] }; L.push(c); S.push(c); var d = document.createElement('button'); d.type = 'button'; d.setAttribute('data-il', L.length - 1); d.innerHTML = '<i></i><span><b>' + esc(t) + '</b><small>Tu carpeta: adentro eliges qué se pide</small></span>'; document.querySelector('.isw-cl').appendChild(d); $('ia-n').value = ''; ata(); pinta(); };
+  $('ia-n').onkeydown = function(e){ if(e.key === 'Enter'){ e.preventDefault(); $('ia-mas').onclick(); } };
+  $('ia-ok').onclick = function(){ var C = S.map(iswClona); cerrarHoja(); if(al){ al(C); return; } iswNuevo(cada === 'mes' ? 'mensual' : (cada === 'semana' ? 'semanal' : 'fecha'), { nombre:cada === 'mes' ? 'Informe mensual de SST' : (cada === 'semana' ? 'Reporte semanal' : ''), cada:cada, carpetas:C }); };
+}
 function iswNuevo(k, desde){
   var t = isbPlantilla(k);
   ISW.ed = { id:null, nombre:t.nombre, cada:t.cada, modo:t.modo, cierre:t.cierre, antes:0, vence:'', suma:t.suma, limite:t.cada === 'una' ? '' : null, para:'todas', enlaces:[],
@@ -826,12 +859,12 @@ function iswEditor(c){
     (E.estado === 'publicado' ? iswPill('Publicado', 'ok') : iswPill('Borrador', 'gris')) + '</div><div class="tarj-cuerpo isw-cuerpo">' +
     '<div class="isw-fila"><div class="campo"><label for="isw-nom">Nombre</label><input id="isw-nom" maxlength="100" value="' + esc(E.nombre || '') + '" placeholder="Informe mensual de SST"></div>' +
     (E.cada === 'una' ? '<div class="campo" style="max-width:200px"><label for="isw-lim">Fecha límite</label><input id="isw-lim" type="date" value="' + esc(E.limite || '') + '" min="' + iswHoy() + '"></div>' : '') +
-    '</div>' + (E.cada === 'una' ? '' : iswVigHtml(E) + iswCieHtml(E)) +
+    '</div></div></div>@@CARP@@<div class="tarj"><div class="tarj-cab"><div><h2>Cuándo, cómo y para quiénes</h2></div></div><div class="tarj-cuerpo isw-cuerpo">' + (E.cada === 'una' ? '' : iswVigHtml(E) + iswCieHtml(E)) +
     '<div class="isw-op" role="radiogroup" aria-label="Cómo se entrega"><b>Cómo se entrega</b>' +
     '<label><input type="radio" name="isw-modo" value="cierre"' + (E.modo !== 'auto' ? ' checked' : '') + '> <span><b>Me lo presentan</b> hasta el cierre. Mientras, ves su avance; presentado, todo el contenido.</span></label>' +
     '<label><input type="radio" name="isw-modo" value="auto"' + (E.modo === 'auto' ? ' checked' : '') + '> <span><b>Automático</b>: lo ves en vivo y, al cierre, se presenta solo con lo que haya.</span></label></div>' +
     '<div class="isw-op"><label class="chk"><input type="checkbox" id="isw-suma"' + (E.suma !== false ? ' checked' : '') + '> <span>' +
-      (E.cada === 'mes' ? 'Sumar los reportes semanales y los pedidos con fecha del mes (salen como una carpeta más: «Lo que pidió la principal este mes»)' : 'Que cuente en el informe mensual') + '</span></label>' +
+      (E.cada === 'mes' ? 'Sumar los pedidos con fecha del mes (salen como una carpeta más: «Lo que pidió la principal este mes»)' : 'Que cuente en el informe mensual') + '</span></label>' +
       '<label class="chk"><input type="checkbox" id="isw-recu"' + (E.recuerda !== false ? ' checked' : '') + '> <span>Recordarles solo a las que faltan: ' + (E.cada === 'semana' ? 'el día del cierre y al día siguiente' : '3 días antes, el día del cierre y al día siguiente') + '</span></label></div>' +
     '<div class="isw-op" role="radiogroup" aria-label="Para quiénes"><b>Para quiénes</b>' +
     '<label><input type="radio" name="isw-para" value="todas"' + (E.para !== 'algunas' ? ' checked' : '') + '> <span>Todas mis subcontratas (también las que entren después)</span></label>' +
@@ -840,8 +873,8 @@ function iswEditor(c){
       return '<label><input type="checkbox" data-enl="' + esc(x.enlace) + '"' + (E.enlaces.indexOf(x.enlace) > -1 ? ' checked' : '') + '> ' + esc(x.nombre) + (x.estado !== 'activa' ? ' <small>(sin aceptar)</small>' : '') + '</label>'; }).join('')
       : '<small>Todavía no tienes subcontratas: invítalas desde «Empresas de la obra».</small>') + '</div></div>' +
     '</div></div>';
-  h += '<div class="tarj"><div class="tarj-cab"><div><h2>Qué va en cada carpeta</h2><p class="sub">Toca ▸ para ver o cambiar lo que pides. En cada pedido eliges qué es: un documento o registro, fotos o un dato. Debajo te dice cómo te llega.</p></div><span class="isw-nuevos"><button type="button" class="bt sec chico" id="isw-previa">👁 Cómo lo verá la subcontrata</button><button type="button" class="bt sec chico" id="isw-mas-c">+ Carpeta</button></span></div><div class="isw-cuerpo">' +
-    E.carpetas.map(function(cp, ci){ return iswCarpEd(cp, ci, ruc); }).join('') + '</div></div>';
+  h = h.replace('@@CARP@@', function(){ return '<div class="tarj"><div class="tarj-cab"><div><h2>Qué va en cada carpeta</h2><p class="sub">Arrastra ⠿ para cambiar el orden y toca ▸ para ver o cambiar lo que pides. En cada pedido eliges qué es: un documento o registro, fotos o un dato. Debajo te dice cómo te llega.</p></div><span class="isw-nuevos"><button type="button" class="bt sec chico" id="isw-previa">👁 Cómo lo verá la subcontrata</button><button type="button" class="bt sec chico" id="isw-mas-l">＋ Agregar carpetas</button></span></div><div class="isw-cuerpo">' +
+    E.carpetas.map(function(cp, ci){ return iswCarpEd(cp, ci, ruc); }).join('') + '</div></div>'; });
   h += '<div class="tarj isw-pie-ed"><div class="tarj-cuerpo isw-cuerpo"><div class="isw-fila" style="align-items:center"><button type="button" class="bt" id="isw-pub">' + (E.estado === 'publicado' ? 'Guardar los cambios' : 'Publicar') + '</button>' +
     (E.estado !== 'publicado' ? '<button type="button" class="bt sec" id="isw-bor">Guardar como borrador</button>' : '') +
     (E.id ? '<button type="button" class="bt sec mal" id="isw-arch">Archivar</button>' : '') + '<span class="msg" id="isw-msg" role="status"></span></div></div></div>';
@@ -851,7 +884,7 @@ function iswEditor(c){
 }
 function iswCarpEd(cp, ci, ruc){
   var E = ISW.ed || {}, ab = (E.ab || {})[cp.k], n = (cp.items || []).length; if(ab === undefined) ab = !cp.n || (E.carpetas || []).length <= 2;
-  return '<div class="isw-carp" data-ci="' + ci + '"><div class="isw-carp-cab"><button type="button" class="isw-fl-b" data-cab="' + esc(cp.k) + '" aria-expanded="' + (ab ? 'true' : 'false') + '" aria-label="Ver lo que va en esta carpeta"><span class="isw-fl" aria-hidden="true">▸</span></button><span aria-hidden="true">📁</span><input data-cf="n" maxlength="80" value="' + esc(cp.n || '') + '" aria-label="Nombre de la carpeta" placeholder="Nombre de la carpeta">' +
+  return '<div class="isw-carp" data-ci="' + ci + '"><div class="isw-carp-cab"><button type="button" class="isw-fl-b" data-cab="' + esc(cp.k) + '" aria-expanded="' + (ab ? 'true' : 'false') + '" aria-label="Ver lo que va en esta carpeta"><span class="isw-fl" aria-hidden="true">▸</span></button><span class="isw-asa" title="Arrastra para cambiar el orden" aria-hidden="true">⠿</span><b class="isw-num">' + (ci + 1) + '</b><input data-cf="n" maxlength="80" value="' + esc(cp.n || '') + '" aria-label="Nombre de la carpeta" placeholder="Nombre de la carpeta">' +
     '<span class="isw-cn">' + n + (n === 1 ? ' pedido' : ' pedidos') + '</span><button type="button" class="bt sec isw-mini" data-cm="-1" aria-label="Subir la carpeta">↑</button><button type="button" class="bt sec isw-mini" data-cm="1" aria-label="Bajar la carpeta">↓</button>' +
     '<button type="button" class="bt sec isw-mini" data-cq aria-label="Quitar la carpeta">Quitar</button></div>' +
     (ab ? '' : '<p class="isw-cres">' + (cp.items || []).map(function(it){ return esc(it.n || 'Sin nombre'); }).join(' · ') + '</p>') + '<div class="isw-cin"' + (ab ? '' : ' hidden') + '>' +
@@ -865,18 +898,18 @@ function iswMasIni(it){ var ab = !!((ISW.ed || {}).mas || {})[it.k], tiene = [(i
    Ya no se elige entre «archivos» y «de la app»: se dice QUÉ es (un documento o registro, fotos, un dato) y, si es un registro que
    OBRASST junta solo, se elige de la lista. Debajo, en palabras, cómo te llega. Por dentro siguen los mismos cuatro tipos. */
 var ISW_CLASES = [['doc', '📄 Documento o registro'], ['fotos', '📷 Fotos'], ['dato', '🔢 Un dato']];
-var ISW_FTE_GRUPOS = [['Capacitación y charlas', /^asis:|^evaluaciones$/], ['Trabajo diario e inspecciones', /^(ats|herramientas|equipos|inspecciones|epp|reportes|incidentes)$/], ['Programa y documentos', /^(programa|objetivos|est)$/]];
+var ISW_FTE_GRUPOS = [['Capacitación y charlas', /^asis:|^evaluaciones$/], ['Trabajo diario e inspecciones', /^(ats|herramientas|equipos|diarios|inspecciones|epp|reportes|incidentes)$/], ['Programa y documentos', /^(programa|objetivos|est)$/]];
 /* si el nombre del pedido ya dice de qué registro se trata, se ofrece (nadie tiene que conocer la lista) */
 function iswSugiere(n){
   n = ' ' + iswNorm(n) + ' ';
   var T = [['ats', /\bats\b|analisis de trabajo/], ['asis:charla', /charla|inicio de jornada|\brij\b/], ['asis:induccion', /induccion/], ['asis:simulacro', /asistencia.*simulacro/], ['asis:capacitacion', /capacitacion/], ['asis:difusion', /difusion/], ['asis:sensibilizacion', /sensibiliza/],
-    ['asis:taller', /\btaller/], ['asis:entrenamiento', /entrenamiento/], ['asis:parada', /parada de seguridad/], ['epp', /entrega.*\bepp|\bepp.*entrega/], ['herramientas', /inspeccion mensual de (herramientas|equipos)/], ['inspecciones', /inspeccion/], ['incidentes', /incidente|accidente/], ['reportes', /actos y condiciones|reporte.*(acto|condicion)/], ['objetivos', /objetivos y metas/]];
+    ['asis:taller', /\btaller/], ['asis:entrenamiento', /entrenamiento/], ['asis:parada', /parada de seguridad/], ['epp', /entrega.*\bepp|\bepp.*entrega/], ['herramientas', /inspeccion mensual de (herramientas|equipos)/], ['diarios', /check ?list.*diari|inspeccion(es)? diari|pre ?uso/], ['inspecciones', /inspeccion/], ['incidentes', /incidente|accidente/], ['reportes', /actos y condiciones|reporte.*(acto|condicion)/], ['objetivos', /objetivos y metas/]];
   for(var i = 0; i < T.length; i++) if(T[i][1].test(n)) return T[i][0];
   return '';
 }
 function iswLlega(it){
   if(it.tipo === 'fotos') return 'Las suben desde el celular o la computadora' + (it.desc !== false ? ', cada una con su descripción' : '') + '. Salen también en su panel fotográfico en PDF.';
-  if(it.tipo === 'dato') return /^(hht|trab|acc)$/.test(it.dato || '') ? 'Sale solo de lo que llevan en OBRASST. Si no lo llevan ahí, lo escriben.' : 'Lo escriben ellos.';
+  if(it.tipo === 'dato') return /^(hht|hhc|obreros|staff|trab|acc)$/.test(it.dato || '') ? 'Sale solo de su día a día en OBRASST: es el mismo dato de la semana. Si no hay nada registrado, lo escriben.' : 'Lo escriben ellos.';
   if(it.tipo === 'archivos') return 'Lo suben ellos, venga de donde venga: escaneado, hecho en Excel o descargado de OBRASST.';
   if(it.fuente === 'programa') return 'Sale solo de su programa anual: lo cumplido y lo que falta. Si hicieron algo sin registrarlo, suben su evidencia.';
   if(it.papel === false) return 'Entra solo lo que registran en OBRASST. ⚠ Si alguno lo lleva en papel, no lo podrá entregar: marca la casilla para aceptarlo.';
@@ -892,6 +925,7 @@ function iswItemEd(it, ci, ii, ruc){
   if(t === 'dato') h += '<label>¿Cuál? <select data-f="dato">' + ISB_DATOS.map(function(d){ return '<option value="' + d[0] + '"' + (d[0] === it.dato ? ' selected' : '') + '>' + esc(d[1]) + '</option>'; }).join('') + '</select></label>';
   else h += '<label>Como mínimo <input type="number" min="0" max="500" data-f="min" value="' + (it.min == null ? 1 : it.min) + '"></label>' + (it.fuente === 'herramientas' ? '<small>0 = todos sus equipos</small>' : (it.fuente === 'programa' ? '<small>0 = todo lo programado del mes</small>' : ''));
   if(t === 'fotos') h += '<label class="chk"><input type="checkbox" data-f="desc"' + (it.desc !== false ? ' checked' : '') + '> Cada una con su descripción</label>';
+  if(isbConPdf(it)) h += '<label>A la carpeta van <select data-f="van">' + [0, 5, 10, 15, 20, 30, 50, 100].concat([0, 5, 10, 15, 20, 30, 50, 100].indexOf(isbVan(it)) < 0 ? [isbVan(it)] : []).map(function(q){ return '<option value="' + q + '"' + (q === isbVan(it) ? ' selected' : '') + '>' + (q ? q + ' muestras' : 'todos') + '</option>'; }).join('') + '</select></label><small>En PDF, uno por equipo</small>';
   if(t === 'app' && it.fuente !== 'programa') h += '<label class="chk"><input type="checkbox" data-f="papel"' + (it.papel !== false ? ' checked' : '') + '> Acepto también lo de papel, escaneado</label>';
   h += '</div><p class="isw-llega"><b>Así te llega:</b> ' + esc(iswLlega(it)) + '</p>' +
     (sug ? '<p class="isw-llega isw-sug">💡 OBRASST ya junta solo «' + esc(isbFuenteN(sug)) + '». <button type="button" class="bt sec isw-mini" data-sug="' + sug + '">Usar eso</button></p>' : '') + iswMasIni(it);
@@ -934,6 +968,7 @@ function iswEdLeer(){
     if(v('desc') !== undefined) it.desc = v('desc');
     if(v('papel') !== undefined) it.papel = v('papel');
     if(v('fuente')) it.fuente = v('fuente');
+    if(v('van') !== undefined) it.van = parseInt(v('van'), 10) || 0;
     if(v('dato') !== undefined) it.dato = v('dato');
     it.ayuda = v('ayuda') || '';
     if(v('corta') !== undefined){ if(v('corta')) delete it.corta; else it.corta = false; }
@@ -945,9 +980,17 @@ function iswEdLeer(){
     }
   });
 }
+/* el orden, arrastrando la carpeta por su asa (con el dedo o el mouse); los botones ↑ ↓ siguen para el teclado */
+function iswArrastra(c, mueve){
+  Array.prototype.forEach.call(c.querySelectorAll('.isw-asa'), function(a){ a.onpointerdown = function(ev){
+    var cd = a.closest('.isw-carp'), L = [].slice.call(c.querySelectorAll('.isw-carp')), de = L.indexOf(cd), va = de; ev.preventDefault(); try{ a.setPointerCapture(ev.pointerId); }catch(_e){} cd.classList.add('va');
+    a.onpointermove = function(e){ va = de; L.forEach(function(x, i){ var r = x.getBoundingClientRect(); x.classList.remove('ahi'); if(e.clientY > r.top + r.height / 2 && i > de) va = Math.max(va, i); if(e.clientY < r.top + r.height / 2 && i < de) va = Math.min(va, i); }); if(va !== de) L[va].classList.add('ahi'); if(e.clientY < 90) window.scrollBy(0, -12); else if(e.clientY > innerHeight - 90) window.scrollBy(0, 12); };
+    a.onpointerup = a.onpointercancel = function(){ a.onpointermove = null; cd.classList.remove('va'); L.forEach(function(x){ x.classList.remove('ahi'); }); if(va !== de) mueve(de, va); }; }; });
+}
 function iswEdAtar(c){
   var E = ISW.ed;
-  function repinta(){ iswEdLeer(); E.cambio = true; var y = window.scrollY; iswEditor(c); try{ window.scrollTo(0, y); }catch(e){} }
+  /* 30/12/2026 · al mover o quitar, lo escrito ya se leyó: leerlo otra vez pondría los nombres de antes en el orden nuevo */
+  function repinta(ya){ if(ya !== true) iswEdLeer(); E.cambio = true; var y = window.scrollY; iswEditor(c); try{ window.scrollTo(0, y); }catch(e){} }
   c.oninput = function(){ if(ISW.ed) ISW.ed.cambio = true; };
   Array.prototype.forEach.call(c.querySelectorAll('[data-cab]'), function(b){ b.onclick = function(){ var ab = b.getAttribute('aria-expanded') !== 'true', cam = E.cambio; E.ab = E.ab || {}; E.ab[b.getAttribute('data-cab')] = ab; repinta(); E.cambio = cam; }; });
   Array.prototype.forEach.call(c.querySelectorAll('.isw-mas'), function(d){ d.ontoggle = function(){ E.mas = E.mas || {}; E.mas[d.getAttribute('data-mas-k')] = d.open; }; });
@@ -959,13 +1002,14 @@ function iswEdAtar(c){
   Array.prototype.forEach.call(c.querySelectorAll('[data-ciev]'), function(b){ b.onclick = function(){ E[+E.antes ? 'antes' : 'cierre'] = +b.getAttribute('data-ciev'); repinta(); }; });
   var pv = $('isw-previa'); if(pv) pv.onclick = function(){ iswEdLeer(); iswPrevia(E); };
   Array.prototype.forEach.call(c.querySelectorAll('input[name="isw-para"]'), function(r){ r.onchange = function(){ var l = $('isw-emps'); if(l) l.hidden = r.value !== 'algunas' || !r.checked; E.cambio = true; }; });
-  $('isw-mas-c').onclick = function(){ iswEdLeer(); var _k = isbLlave('c'); E.ab = E.ab || {}; E.ab[_k] = true; E.carpetas.push({ k:_k, n:'', items:[{ k:isbLlave('i'), n:'', tipo:'fotos', min:1, desc:true }] }); repinta(); };
+  $('isw-mas-l').onclick = function(){ iswEdLeer(); iswArma(function(C){ E.ab = E.ab || {}; C.forEach(function(x){ E.ab[x.k] = C.length === 1; E.carpetas.push(x); }); repinta(); }); };
+  iswArrastra(c, function(de, a){ iswEdLeer(); var x = E.carpetas.splice(de, 1)[0]; E.carpetas.splice(a, 0, x); repinta(true); });
   Array.prototype.forEach.call(c.querySelectorAll('.isw-carp'), function(cd){
     var ci = +cd.getAttribute('data-ci');
-    Array.prototype.forEach.call(cd.querySelectorAll('[data-cm]'), function(b){ b.onclick = function(){ iswEdLeer(); var k = ci + (+b.getAttribute('data-cm')); if(k < 0 || k >= E.carpetas.length) return; var x = E.carpetas.splice(ci, 1)[0]; E.carpetas.splice(k, 0, x); repinta(); }; });
+    Array.prototype.forEach.call(cd.querySelectorAll('[data-cm]'), function(b){ b.onclick = function(){ iswEdLeer(); var k = ci + (+b.getAttribute('data-cm')); if(k < 0 || k >= E.carpetas.length) return; var x = E.carpetas.splice(ci, 1)[0]; E.carpetas.splice(k, 0, x); repinta(true); }; });
     var q = cd.querySelector('[data-cq]'); if(q) q.onclick = function(){
       iswEdLeer(); if(E.carpetas.length <= 1){ toast('El informe necesita al menos una carpeta.'); return; }
-      confirmar('¿Quitas la carpeta «' + (E.carpetas[ci].n || 'sin nombre') + '»?', 'Con todo lo que pide. Lo que ya subieron en entregas abiertas deja de contar.', { si:'Quitar', mal:true }).then(function(s){ if(s){ E.carpetas.splice(ci, 1); repinta(); } });
+      confirmar('¿Quitas la carpeta «' + (E.carpetas[ci].n || 'sin nombre') + '»?', 'Con todo lo que pide. Lo que ya subieron en entregas abiertas deja de contar.', { si:'Quitar', mal:true }).then(function(s){ if(s){ E.carpetas.splice(ci, 1); repinta(true); } });
     };
     var mi = cd.querySelector('[data-mas-i]'); if(mi) mi.onclick = function(){ iswEdLeer(); if(E.carpetas[ci].items.length >= 12){ toast('Hasta 12 pedidos por carpeta.'); return; } E.carpetas[ci].items.push({ k:isbLlave('i'), n:'', tipo:'archivos', min:1 }); repinta(); };
   });
@@ -983,8 +1027,8 @@ function iswEdAtar(c){
     var dt = d.querySelector('[data-f="dato"]'); if(dt) dt.onchange = repinta;
     var cn = d.querySelector('[data-f="connom"]'); if(cn) cn.onchange = function(){ iswEdLeer(); L[ii].nom = cn.checked ? { p:'', r:true, a:true, m:true, d:false, s:'_' } : null; if(!L[ii].nom) delete L[ii].nom; repinta(); };
     Array.prototype.forEach.call(d.querySelectorAll('[data-n]'), function(x){ x.onchange = repinta; });
-    Array.prototype.forEach.call(d.querySelectorAll('[data-im]'), function(b){ b.onclick = function(){ iswEdLeer(); var k = ii + (+b.getAttribute('data-im')); if(k < 0 || k >= L.length) return; var x = L.splice(ii, 1)[0]; L.splice(k, 0, x); repinta(); }; });
-    var q = d.querySelector('[data-iq]'); if(q) q.onclick = function(){ iswEdLeer(); if(L.length <= 1){ toast('Cada carpeta necesita algo que pedir: quita la carpeta.'); return; } L.splice(ii, 1); repinta(); };
+    Array.prototype.forEach.call(d.querySelectorAll('[data-im]'), function(b){ b.onclick = function(){ iswEdLeer(); var k = ii + (+b.getAttribute('data-im')); if(k < 0 || k >= L.length) return; var x = L.splice(ii, 1)[0]; L.splice(k, 0, x); repinta(true); }; });
+    var q = d.querySelector('[data-iq]'); if(q) q.onclick = function(){ iswEdLeer(); if(L.length <= 1){ toast('Cada carpeta necesita algo que pedir: quita la carpeta.'); return; } L.splice(ii, 1); repinta(true); };
     var pl = d.querySelector('[data-pl]'); if(pl) pl.onchange = function(){
       var f = pl.files && pl.files[0]; if(!f) return;
       iswEdLeer(); toast('Subiendo tu formato…');
@@ -1014,7 +1058,7 @@ function iswEstructura(E){
       var o = { k:it.k || isbLlave('i'), n:String(it.n || '').trim(), tipo:it.tipo };
       if(it.tipo !== 'dato') o.min = it.min == null ? 1 : it.min;
       if(it.tipo === 'fotos') o.desc = it.desc !== false;
-      if(it.tipo === 'app'){ o.fuente = it.fuente; o.papel = it.papel !== false; }
+      if(it.tipo === 'app'){ o.fuente = it.fuente; o.papel = it.papel !== false; if(isbConPdf(it)) o.van = isbVan(it); }
       if(it.tipo === 'dato') o.dato = it.dato || 'numero';
       if(it.tipo === 'archivos'){ if(it.formatos && it.formatos.length) o.formatos = it.formatos; if(it.plantilla) o.plantilla = it.plantilla; }
       if((it.tipo === 'fotos' || it.tipo === 'archivos') && it.nom) o.nom = { p:String(it.nom.p || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 12), r:!!it.nom.r, a:!!it.nom.a, m:!!it.nom.m, d:!!it.nom.d, s:it.nom.s === '_' ? '_' : '-' };
@@ -1275,14 +1319,17 @@ function iswItemVer(e, cp, it, x, A, bloqueada){
   } else if(it.tipo === 'app'){
     var L = (auto && auto.l) || [];
     h += '<p class="isw-ayuda">Ya entró solo desde OBRASST: <b>' + ((auto && auto.n) || 0) + '</b>' + (auto && auto.de != null ? ' de ' + auto.de + ' equipos' : '') + (abre && it.papel !== false && !iswPapel(e, it) ? '. ¿Llevas algo en papel? Súbelo escaneado (PDF o foto) y cuenta igual.' : '') + '</p>';
+    if(auto && auto.sf) h += '<p class="isw-ayuda">⏳ ' + (auto.sf === 1 ? 'Hay 1 que no cuenta: le falta una firma o corregirlo.' : 'Hay ' + auto.sf + ' que no cuentan: les falta una firma o corregirlos.') + (e.lado === 'abajo' ? ' Están en «Check list diarios».' : '') + '</p>';
     if(L.length) h += '<ul class="isw-auto">' + L.slice(0, 8).map(function(r){ return '<li>' + esc(isbFecha(r.f)) + ' · ' + esc(r.t || '') + (r.g != null ? ' <small>· ' + r.g + (r.g === 1 ? ' persona' : ' personas') + '</small>' : '') +
       (r.p ? ' <small>· en papel</small>' : '') + (r.u ? ' <a href="' + esc(r.u) + '" target="_blank" rel="noopener">ver</a>' : '') + '</li>'; }).join('') + (L.length > 8 ? '<li><small>y ' + (L.length - 8) + ' más</small></li>' : '') + '</ul>';
   }
   if(it.tipo === 'dato'){
-    var d = (e.datos || {})[it.k], v = x.v || null, app = !d && v && v.o === 'app';
+    var d = (e.datos || {})[it.k], v = x.v || null, app = v && v.o === 'app';
     h += '<div class="isw-dato">' + (v && v.v != null && v.v !== '' ? '<b style="font-size:16px">' + esc(it.dato === 'texto' ? v.v : isbNum(v.v)) + '</b>' + (it.dato === 'hht' ? ' h' : '') +
-      ' <span class="isw-sub" style="display:inline">' + (app ? 'de lo que llevan en OBRASST' + (v.dias ? ' (' + v.dias + ' días)' : '') + (it.dato === 'acc' && v.inc != null ? ' · ' + v.inc + ' incidentes' : '') : (d && d.o === 'tareo' ? 'del tareo' : 'escrito')) + '</span>' : '<span class="isw-sub" style="display:inline">Sin dato</span>');
-    if(abre) h += ' <input data-dato="' + esc(it.k) + '" ' + (it.dato === 'texto' ? 'maxlength="200"' : 'inputmode="decimal"') + ' placeholder="' + (it.dato === 'texto' ? 'Escribe' : 'El número') + '" value="' + esc(d ? d.v : '') + '" aria-label="' + esc(it.n) + '">' +
+      ' <span class="isw-sub" style="display:inline">' + (app ? 'de lo que llevan en OBRASST' + (v.dias ? ' (' + v.dias + (v.dias === 1 ? ' día)' : ' días)') : '') + (it.dato === 'trab' && v.obra != null && v.lista && +v.lista !== +v.obra ? ' · en tu lista hay ' + v.lista : '') + (it.dato === 'acc' && v.inc != null ? ' · ' + v.inc + ' incidentes' : '') : (d && d.o === 'tareo' ? 'del tareo' : 'escrito')) + '</span>' : '<span class="isw-sub" style="display:inline">Sin dato</span>');
+    /* 30/12/2026 · lo que sale del día a día no se escribe aquí: se corrige el día, y cambia en todos lados */
+    if(abre && app && it.dato !== 'acc') h += ' <span class="isw-sub" style="display:inline">· ¿no cuadra? Corrige el día en «Horas hombre».</span>';
+    else if(abre) h += ' <input data-dato="' + esc(it.k) + '" ' + (it.dato === 'texto' ? 'maxlength="200"' : 'inputmode="decimal"') + ' placeholder="' + (it.dato === 'texto' ? 'Escribe' : 'El número') + '" value="' + esc(d ? d.v : '') + '" aria-label="' + esc(it.n) + '">' +
       '<button type="button" class="bt sec chico" data-dato-g="' + esc(it.k) + '">Guardar</button>';
     h += '</div>';
   }
@@ -1344,6 +1391,16 @@ function iswEntAtar(c, e){
       if(v) sbRpc('sst_inf_sin', { p:{ entrega:e.id, item:it.k, nota:v } }).then(function(j){ if(!rehacer(j)) err(j); else toast('Declarado'); }, function(x){ err(null, x); }); });
   }; });
   Array.prototype.forEach.call(c.querySelectorAll('[data-sin-x]'), function(b){ b.onclick = function(){ sbRpc('sst_inf_sin', { p:{ entrega:e.id, item:b.getAttribute('data-sin-x'), quitar:true } }).then(function(j){ if(!rehacer(j)) err(j); }, function(x){ err(null, x); }); }; });
+  /* 30/12/2026 · las fotos de esa sección, del panel fotográfico de la obra */
+  Array.prototype.forEach.call(c.querySelectorAll('[data-pf-traer]'), function(b){ b.onclick = function(){
+    var k = b.getAttribute('data-pf-traer'), s = ISB_PF[k], R = isbRango(e.periodo); if(!/^\d{4}-\d{2}-\d{2}$/.test(R.d0 || '')) R = { d0:MES + '-01', d1:hoyISO() };
+    b.disabled = true; b.textContent = 'Buscando en tu panel…';
+    cargarFotoRegP().then(function(){ return pfTraerMes(R.d0.slice(0, 7), true); }).then(function(P){
+      var T = P.del.filter(function(x){ return x.d.fecha >= R.d0 && x.d.fecha <= R.d1 && pfSecDe(x.d, P.L) === s; }).slice(0, 30), j = null, n = 0;
+      if(!T.length){ b.textContent = 'Tu panel no tiene fotos en esa sección'; return; }
+      return T.reduce(function(cad, x){ return cad.then(function(){ return fetch(x.url).then(function(q){ return q.ok ? q.blob() : Promise.reject(); }).then(function(bl){ b.textContent = 'Trayendo ' + (n + 1) + ' de ' + T.length + '…'; return iswSubirUno(e, k, new File([bl], 'panel.jpg', { type:bl.type || 'image/jpeg', lastModified:Date.parse(x.d.fecha + 'T12:00:00') }), String(x.d.desc || pfSecc(s).n).slice(0, 200), null); }).then(function(z){ j = z; n++; }, function(er){ if(er && er.j) throw er; }); }); }, Promise.resolve()).then(function(){ if(!j) throw 0; rehacer(j); });
+    }).catch(function(er){ b.disabled = false; b.textContent = '📸 Traer las de mi panel fotográfico'; err((er && er.j) || null, er); });
+  }; });
   Array.prototype.forEach.call(c.querySelectorAll('[data-traer]'), function(b){ b.onclick = function(){ var k = b.getAttribute('data-traer'), a = (e.antes || {})[k] || {};
     confirmar('¿Usas lo de ' + isbPeriodoTx(a.periodo) + '?', 'Solo si el documento sigue vigente. La principal ve de qué periodo viene.', { si:'Usarlo' }).then(function(s){ if(s) sbRpc('sst_inf_traer', { p:{ entrega:e.id, item:k } }).then(function(j){ if(!rehacer(j)) err(j); else toast('Listo'); }, function(x){ err(null, x); }); }); }; });
   function estancia(d){ return sbRpc('sst_inf_estancia', { p:{ entrega:e.id, dias:d } }).then(function(j){ if(!rehacer(j)) err(j); else toast(d ? 'Estancia corta: ' + d + ' días' : 'El mes entero'); }, function(x){ err(null, x); }); }
@@ -1389,6 +1446,7 @@ function iswEntradas(e, raiz){
     (cp.items || []).forEach(function(it){
       (e.archivos || []).filter(function(a){ return a.i === it.k; }).forEach(function(a){ n++; E.push({ dir:dir + ((cp.items || []).length > 1 ? '/' + isbCarpetaN(it.n) : ''), a:a }); idx.push([cp.n, it.n, a.nombre, a.d || '', a.f || ''].map(function(s){ return '"' + String(s).replace(/"/g, '""') + '"'; }).join(';')); });
       var au = (e.auto || {})[it.k];
+      if(isbConPdf(it) && au && (au.l || []).some(function(r){ return /^i/.test(r.id || ''); })) E.push({ dir:dir + ((cp.items || []).length > 1 ? '/' + isbCarpetaN(it.n) : ''), dia:{ e:e, k:it.k }, txt:isbCarpetaN(it.n) });
       if(it.tipo === 'app' && au && (au.l || []).length) E.push({ dir:dir, txt:isbCarpetaN(it.n) + ' (de la app).csv',
         datos:'﻿Fecha;Qué;Personas;En papel\n' + au.l.map(function(r){ return [r.f || '', r.t || '', r.g != null ? r.g : '', r.p ? 'sí' : ''].map(function(s){ return '"' + String(s).replace(/"/g, '""') + '"'; }).join(';'); }).join('\n') });
     });
@@ -1408,6 +1466,7 @@ function iswZipVarios(ids, nombre, msg, una){
     L.forEach(function(e){ iswEntradas(e, una ? '' : isbCarpetaN(e.abajo_nombre || 'Empresa')).forEach(function(x){ todas.push(x); }); });
     var tot = todas.filter(function(x){ return x.a; }).length, k = 0;
     return todas.reduce(function(cad, x){ return cad.then(function(){
+      if(x.dia) return iswDiaEnts(x, ents, msg);
       if(!x.a){ ents.push({ nombre:(x.dir ? x.dir + '/' : '') + x.txt, datos:x.datos }); return; }
       return iswBajarU8(x.a.u).then(function(u8){ k++; iswMsg(msg, 'Bajando ' + k + ' de ' + tot + '…'); ents.push({ nombre:x.dir + '/' + x.a.nombre, datos:u8 }); },
         function(){ k++; ents.push({ nombre:x.dir + '/' + x.a.nombre + ' (no se pudo bajar).txt', datos:x.a.u }); });
@@ -1480,7 +1539,7 @@ function iswArchHtml(e, it, A, abre){
   if(abre && (it.tipo !== 'app' || it.papel !== false || iswPapel(e, it))){
     var acc = it.tipo === 'fotos' ? 'image/*' : (it.tipo === 'archivos' ? isbAccept(it.formatos) : 'image/*,.pdf');
     var sin = it.desc ? A.filter(function(a){ return !String(a.d || '').trim(); }).length : 0;
-    h += '<div class="isw-fila" style="margin:8px 0 0"><label class="bt sec chico" style="cursor:pointer">' +
+    h += '<div class="isw-fila" style="margin:8px 0 0">' + (it.tipo === 'fotos' && ISB_PF[it.k] && !A.length ? '<button type="button" class="bt chico" data-pf-traer="' + esc(it.k) + '">📸 Traer las de mi panel fotográfico</button>' : '') + '<label class="bt sec chico" style="cursor:pointer">' +
       (it.tipo === 'fotos' ? (it.desc ? '+ Agregar fotos' : '+ Subir fotos') : (it.tipo === 'app' ? '+ Subir en papel (escaneado)' : '+ Subir archivo')) +
       '<input type="file" data-sube="' + esc(it.k) + '"' + (acc ? ' accept="' + esc(acc) + '"' : '') + ' multiple hidden></label>' +
       (it.desc && A.length ? '<button type="button" class="bt sec chico" data-ed-ir="' + esc(it.k) + '">' + (sin ? '✎ Escribir las descripciones que faltan (' + sin + ')' : '✎ Editar las descripciones') + '</button>' : '') +
@@ -1664,6 +1723,11 @@ function iswAnual(c){
     };
   });
 }
+/* los check list diarios de una entrega, en PDF, a su carpeta del ZIP */
+function iswDiaEnts(x, ents, msg){
+  return diaPdfsEntrega(x.dia.e, x.dia.k, function(i, n){ iswMsg(msg, 'Armando los check list: ' + i + ' de ' + n + '…'); }).then(function(L){ L.forEach(function(p){ ents.push({ nombre:x.dir + '/' + p.n, datos:p.b }); }); },
+    function(){ ents.push({ nombre:x.dir + '/' + x.txt + ' (no se pudieron armar).txt', datos:'No se pudieron armar los PDF. Vuelve a bajar el ZIP con buena señal.' }); });
+}
 function iswZipAnio(ids, nombre){
   if(ISW.zip) return; ISW.zip = true;
   var ents = [];
@@ -1672,6 +1736,7 @@ function iswZipAnio(ids, nombre){
     if(!(j && j.ok)) return;
     var e = j.entrega, raiz = String(e.periodo).slice(5, 7) + ' ' + isbPeriodoTx(e.periodo);
     return iswEntradas(e, raiz).reduce(function(c2, x){ return c2.then(function(){
+      if(x.dia) return iswDiaEnts(x, ents, 'isw-amsg');
       if(!x.a){ ents.push({ nombre:(x.dir ? x.dir + '/' : '') + x.txt, datos:x.datos }); return; }
       return iswBajarU8(x.a.u).then(function(u8){ ents.push({ nombre:x.dir + '/' + x.a.nombre, datos:u8 }); iswMsg('isw-amsg', 'Bajando ' + ents.length + '…'); }, function(){ ents.push({ nombre:x.dir + '/' + x.a.nombre + ' (no se pudo bajar).txt', datos:x.a.u }); });
     }); }, Promise.resolve());

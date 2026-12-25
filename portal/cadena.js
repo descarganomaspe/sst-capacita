@@ -13,7 +13,7 @@ var CAD = { caja:null, cual:'', f:{ lado:'', est:'', enlace:'', riesgo:'' }, obs
 var CAD_RIESGO = { alto:{ t:'Alto', cl:'mal' }, medio:{ t:'Medio', cl:'ojo' }, bajo:{ t:'Bajo', cl:'gris' } };
 var CAD_PAPEL = { principal:'Contratista principal', cliente:'Cliente', supervision:'Supervisión', regulador:'Entidad del Estado' };   /* 29/10/2026 · antes «Regulador»: la entidad que contrata la obra no regula */
 var CAD_RANGO = { supervisor:'Supervisor', jefe:'Jefe', gerente:'Gerente' };
-var CAD_QUE = { observa:'Observó', levanta:'Levantó', rechaza:'No la dio por levantada', valida:'Validó y cerró', nota:'Nota', anula:'Anuló' };
+var CAD_QUE = { observa:'Observó', levanta:'Levantó', rechaza:'No la dio por levantada', valida:'Validó y cerró', nota:'Nota', anula:'Anuló', verifica:'Se corrigió' };
 var CAD_MOTIVO = {
   sin_sesion:'Tu sesión venció: vuelve a entrar.', no_eres_de_la_obra:'Esta cuenta no es de esta obra.', no_existe:'Eso ya no existe o no es de tu empresa.',
   rango:'Eso lo hace el jefe o el gerente de tu empresa (se ve en «Rangos del equipo»).', nombre:'Escribe el nombre de la empresa (al menos 3 letras).',
@@ -909,8 +909,8 @@ function cadVistaObs(caja){
         return '<option value="' + esc(l.id) + '"' + (fe === l.id ? ' selected' : '') + '>' + esc(cadCorto(l.nombre)) + '</option>'; }).join('') + '</select>';
     h += '<select id="cad-o-ries" aria-label="Riesgo"><option value="">Todo riesgo</option>' + ['alto', 'medio', 'bajo'].map(function(k){
         return '<option value="' + k + '"' + (fr === k ? ' selected' : '') + '>Riesgo ' + CAD_RIESGO[k].t.toLowerCase() + '</option>'; }).join('') + '</select></div>';
-    h += '<div class="tarj" id="cad-o-t"></div>';
-    caja.innerHTML = h;
+    h += '<div id="cad-o-rep"></div><div class="tarj" id="cad-o-t"></div>';
+    caja.innerHTML = h; cadRepPoner(lado);
     var lista = base.filter(function(o){ return _cadPasa(o, CAD.f.est, min); });
     tabla($('cad-o-t'), [
       { k:'num', t:'N°', num:false, v:function(o){ return o.n; }, h:function(o){ return '<span class="mono">' + esc(o.n) + '</span>'; } },
@@ -923,7 +923,7 @@ function cadVistaObs(caja){
       { k:'fotos', t:'Antes · después', v:function(o){ return (o.foto ? 'antes ' : '') + (o.foto_lev ? 'después' : ''); }, h:function(o){ return _cadFotoAD(o.foto, 'Antes') + ' ' + _cadFotoAD(o.foto_lev, 'Después'); } },
       { k:'resp', t:'Responsable · plazo', v:function(o){ return (o.resp || cadCorto(o.abajo)) + (o.vence ? ' · ' + _cadHora(o.vence) : ''); },
         h:function(o){ var tarde = o.vence && o.estado === 'abierta' && new Date(o.vence) < new Date();
-          return esc(o.resp || cadCorto(o.abajo)) + (o.vence ? '<small class="cad-ol">' + (tarde ? '<span class="pill mal">Venció</span> ' : '') + 'hasta el ' + esc(fechaLarga(o.vence)) + '</small>' : ''); } },
+          return esc(o.resp || cadCorto(o.abajo)) + (o.almomento ? '<small class="cad-ol">Corregida en el momento</small>' : o.vence ? '<small class="cad-ol">' + (tarde ? '<span class="pill mal">Venció</span> ' : '') + 'hasta el ' + esc(fechaLarga(o.vence)) + '</small>' : ''); } },
       { k:'riesgo', t:'Riesgo', v:function(o){ return (CAD_RIESGO[o.riesgo] || {}).t || o.riesgo; }, h:function(o){ return cadRiesgoHTML(o.riesgo); } },
       { k:'estado', t:'Estado', v:function(o){ return cadEstadoT(o); }, h:function(o){ return cadEstadoHTML(o); } },
       { k:'por', t:'Observó', v:function(o){ return (o.por && o.por.n) || ''; } },
@@ -941,6 +941,39 @@ function cadVistaObs(caja){
   cadTraerObs(lado).then(pinta, function(j){ if(CAD.caja === caja) caja.innerHTML = '<div class="vacio"><b>No se pudo cargar</b>' + esc(cadMotivo(j && j.motivo ? j : null, (j && j.motivo) ? undefined : j)) + '</div>'; });
 }
 
+/* ══ LO QUE SE REPITE (30/12/2026 · punto 7) ══ el mismo tema, a la misma empresa, dos veces o más en 7 días: se dice y se propone la charla */
+var CAD_CHARLA = { andamio:32, izaje:45, excavacion:33, electrico:48, caliente:46, quimicos:39, altura:31, emergencia:24, senales:14, epp:4, herramientas:10, almacen:50, orden:8, permisos:3 };
+function cadRepHTML(L, de){
+  return (L || []).map(function(x){
+    var c = de === 'pedida' ? x : x.charla, a = ' data-t="' + esc(x.tema) + '" data-e="' + esc(x.enlace || '') + '"';
+    return '<div class="aviso cad-rep"><span>' + (de === 'pedida' ? '<b>' + esc(cadCorto(x.de || '')) + '</b> te pide dar una charla: <b>' + esc(x.nombre) + '</b>'
+      : '<b>' + esc(x.nombre) + '</b>: ' + esc(x.n) + ' veces en 7 días' + (x.emp ? ' · ' + esc(cadCorto(x.emp)) : '')) + '</span><span class="cad-rep-b">' +
+      (de === 'puse' && x.cuenta ? (c ? '<span class="pill ' + (c.dada ? 'ok' : 'ojo') + '">' + (c.dada ? 'Charla dada el ' : 'Charla pedida el ') + esc(fechaLarga(c.dada || c.pedida)) + '</span>' : '<button type="button" class="bt chico" data-rep="pedir"' + a + '>Pedirle la charla</button>')
+        : '<button type="button" class="bt sec chico" data-rep="abrir"' + a + '>Abrir la charla</button>' + (de === 'pedida' ? '<button type="button" class="bt chico" data-rep="dada" data-id="' + esc(x.id) + '">Ya la di</button>' : '')) + '</span></div>';
+  }).join('');
+}
+function cadRepAtar(caja){
+  if(!caja) return;
+  Array.prototype.forEach.call(caja.querySelectorAll('[data-rep]'), function(b){ b.onclick = function(){
+    var q = b.getAttribute('data-rep'), t = b.getAttribute('data-t');
+    if(q === 'abrir'){ abrirGuion(CAD_CHARLA[t] || 8); return; }
+    b.disabled = true;
+    sbRpc('sst_cad_charla', { p:q === 'dada' ? { dada:b.getAttribute('data-id'), n:cadYo(), c:cadCargo() } : { enlace:b.getAttribute('data-e'), tema:t, n:cadYo(), c:cadCargo() } }).then(function(r){
+      if(!r || !r.ok){ b.disabled = false; toast(cadMotivo(r)); return; }
+      if(q === 'dada'){ b.closest('.cad-rep').remove(); toast('Listo: la empresa que la pidió ya lo ve.'); }
+      else { b.outerHTML = '<span class="pill ojo">Charla pedida el ' + esc(fechaLarga(r.charla.pedida)) + '</span>'; toast('Pedida: le llegó a su chat.'); cadRepPoner(CAD.f.lado); }
+    }, function(e){ b.disabled = false; toast(cadMotivo(null, e)); });
+  }; });
+}
+function cadRepPoner(lado){
+  if(!$('cad-o-rep')) return; var fe = CAD.f.enlace;
+  sbRpc('sst_cad_repite', { p:{ emp:YO.obra.id } }).then(function(j){
+    var d = $('cad-o-rep'); if(!d || !j || !j.ok) return; var si = function(x){ return !fe || x.enlace === fe; }, P = (j.pedidas || []).filter(si), ya = {}; P.forEach(function(x){ ya[x.enlace + x.tema] = 1; });
+    d.innerHTML = lado === 'arriba' ? cadRepHTML((j.puse || []).filter(si), 'puse') : cadRepHTML(P, 'pedida') + cadRepHTML((j.mias || []).filter(function(x){ return si(x) && !ya[x.enlace + x.tema] && !((x.charla || {}).dada); }), 'mia');
+    cadRepAtar(d);
+  }, function(){});
+}
+
 /* una observación, con su historia y lo que toca hacer */
 function cadVerObs(id){
   abrirHoja('Observación', '', '<div class="vacio">Cargando…</div>', '', { id:id });
@@ -952,8 +985,8 @@ function cadVerObs(id){
 }
 /* 01/12/2026 · el jefe de la empresa de abajo pone (o cambia) a quién le toca levantarla: le llega a su chat */
 function cadObsResp(o){
-  sbRpc('sst_equipo', { p_emp:YO.obra.id }).then(function(j){
-    var L = (Array.isArray(j) ? j : ((j && (j.miembros || j.equipo)) || [])).filter(function(m){ return m.estado === 'activo' || !m.estado; });
+  sbRpc('sst_equipo_gente', { p_emp:YO.obra.id }).then(null, function(){ return sbRpc('sst_equipo', { p_emp:YO.obra.id }); }).then(function(j){
+    var L = (Array.isArray(j) ? j : ((j && (j.l || j.miembros || j.equipo)) || [])).filter(function(m){ return m.estado === 'activo' || !m.estado; });
     if(!L.length){ toast('Primero suma a tu equipo en «Empresa y equipo».'); return; }
     var c = document.createElement('div'); c.className = 'cad-ob-resp-sel';
     c.innerHTML = '<label for="cad-ob-rs">¿Quién la levanta?</label><select id="cad-ob-rs">' + L.map(function(m){ return '<option value="' + esc(m.user_id) + '">' + esc(m.nombre || m.correo || '') + '</option>'; }).join('') +
@@ -970,9 +1003,9 @@ function cadObsPintar(j){
   $('hoja-t').textContent = o.n + ' · ' + o.titulo;
   var sub = $('hoja-s'); if(!sub){ $('hoja-t').insertAdjacentHTML('afterend', '<p class="sub" id="hoja-s"></p>'); sub = $('hoja-s'); }
   sub.textContent = (lado === 'arriba' ? o.abajo : 'La puso ' + o.arriba) + (o.lugar ? ' · ' + o.lugar : '');
-  var h = '<div class="cad-ob-top">' + cadRiesgoHTML(o.riesgo) + cadEstadoHTML(o) + (o.nivel >= 1 ? '<span class="pill ojo">Subió ' + (o.nivel >= 2 ? 'al jefe y al gerente' : 'al jefe') + '</span>' : '') + '</div>';
+  var h = '<div class="cad-ob-top">' + cadRiesgoHTML(o.riesgo) + cadEstadoHTML(o) + (o.nivel >= 1 ? '<span class="pill ojo">Subió ' + (o.nivel >= 2 ? 'al jefe y al gerente' : 'al jefe') + '</span>' : '') + (o.almomento ? '<span class="pill ok">Corregida en el momento</span>' : '') + '</div>' + (j.repite ? cadRepHTML([j.repite], 'puse') : '');
   /* 01/12/2026 · una sola línea: acto o condición, quién la levanta (una persona de la empresa de abajo) y si vino escalada de abajo */
-  h += '<p class="cad-ob-resp"><span class="pill ' + (o.cond === false ? 'ojo' : 'gris') + '">' + (o.cond === false ? 'Acto' : 'Condición') + '</span> ' +
+  if(!o.almomento) h += '<p class="cad-ob-resp"><span class="pill ' + (o.cond === false ? 'ojo' : 'gris') + '">' + (o.cond === false ? 'Acto' : 'Condición') + '</span> ' +
     'Responsable de levantarla: <b>' + esc(o.resp || o.abajo) + '</b>' + (lado === 'abajo' && o.estado === 'abierta' ? ' <button type="button" class="bt sec chico" id="cad-ob-resp">Cambiar</button>' : '') +
     (o.escalada ? ' <span class="pill azul">Escalada por la contratista</span>' : '') + ' <small class="cad-ol">También le llegó a su chat de la obra: puede levantarla desde ahí, la app o aquí.</small></p>';
   setTimeout(function(){ if(typeof repFotosChat === 'function') repFotosChat();
@@ -983,7 +1016,7 @@ function cadObsPintar(j){
     '<figcaption>El levantamiento' + (o.levantado ? ' · ' + esc(fechaLarga(o.levantado)) : '') + '</figcaption></figure></div>';
   h += '<dl class="datos"><dt>' + (o.cond === false ? 'Acto' : 'Condición') + '</dt><dd>' + esc(o.titulo) + '</dd>' + (o.lugar ? '<dt>Lugar</dt><dd>' + esc(o.lugar) + '</dd>' : '') +
     '<dt>Empresa</dt><dd>' + esc(o.abajo) + '</dd><dt>La observó</dt><dd>' + esc((o.por && o.por.n) || '') + ((o.por && o.por.c) ? ' · ' + esc(o.por.c) : '') + ' · ' + esc(o.arriba) + '</dd>' +
-    '<dt>Plazo</dt><dd>Riesgo ' + ((CAD_RIESGO[o.riesgo] || {}).t || '').toLowerCase() + ' · ' + _cadPlazo(horas) + ' · vence el ' + esc(_cadHora(o.vence)) + '</dd>' +
+    (o.almomento ? '<dt>Riesgo</dt><dd>' + esc((CAD_RIESGO[o.riesgo] || {}).t || '') + '</dd>' : '<dt>Plazo</dt><dd>Riesgo ' + ((CAD_RIESGO[o.riesgo] || {}).t || '').toLowerCase() + ' · ' + _cadPlazo(horas) + ' · vence el ' + esc(_cadHora(o.vence)) + '</dd>') +
     (o.validado ? '<dt>Cerrada</dt><dd>' + esc(_cadHora(o.validado)) + '</dd>' : '') + '</dl>';
   h += '<h3 class="cad-h3">Su historia</h3><ol class="cad-hist">' + pasos.map(function(p){
       return '<li class="' + esc(p.que) + '"><b>' + (CAD_QUE[p.que] || esc(p.que)) + '</b> · ' + esc(p.n || '') + (p.c ? ' <span class="cad-gris">(' + esc(p.c) + ')</span>' : '') +
@@ -991,7 +1024,7 @@ function cadObsPintar(j){
         ((p.foto && p.que === 'nota') ? '<a class="cad-hist-f" href="' + esc(p.foto) + '" target="_blank" rel="noopener">Ver la foto</a>' : '') + '</li>'; }).join('') +
     ((o.estado === 'abierta' && o.nivel >= 1) ? '<li class="sube"><b>Subió ' + (o.nivel >= 2 ? 'al jefe y al gerente' : 'al jefe') + '</b><small>Venció el ' + esc(_cadHora(o.vence)) + ' sin levantarse</small></li>' : '') + '</ol>';
   h += '<p class="cad-nota">La historia no se cambia ni se borra: cada paso queda con quién y cuándo.</p><div id="cad-ob-form"></div>';
-  $('hoja-cuerpo').innerHTML = h;
+  $('hoja-cuerpo').innerHTML = h; cadRepAtar($('hoja-cuerpo'));
   var manda = i.rango !== 'supervisor', vivo = j.enlace_estado === 'activa', pie = '';
   /* de izquierda a derecha: lo de siempre (la nota), lo de al lado (WhatsApp, anular) y, al final, lo que toca hacer */
   if(lado === 'arriba'){
@@ -1068,28 +1101,38 @@ function cadFotoAtar(pre, alTener){
       function(){ alTener(null); ver.hidden = true; inp.value = ''; toast('Esa foto no se pudo leer. Elige otra.'); });
   };
 }
+/* recién guardada y ya es la segunda o la tercera de lo mismo: se dice en el momento */
+function cadRepiteAviso(x, emp){
+  abrirHoja('Se está repitiendo', '', cadRepHTML([Object.assign({ emp:emp }, x)], 'puse') + '<p class="cad-nota">Es lo mismo que ya se le observó en los últimos 7 días. Con una charla de 5 minutos el equipo lo ve antes de que pase algo.</p>', '<button type="button" class="bt sec" id="cad-rp-no">Cerrar</button>');
+  cadRepAtar($('hoja-cuerpo')); $('cad-rp-no').onclick = cerrarHoja;
+}
 /* una observación nueva */
 function cadNuevaObs(enlaceId){
   var i = cadIni(); if(!i) return;
   var emps = (i.abajo || []).filter(function(l){ return l.estado === 'activa' && l.modo === 'observa'; });
   if(!emps.length){ toast('No tienes empresas a las que puedas observar.'); return; }
   var pz = (i.central && i.central.plazos) || { alto:24, medio:72, bajo:168 }, foto = null, ext = _cadExt();
-  var h = '<div class="campo"><label for="cad-n-emp">Empresa</label><select id="cad-n-emp">' + emps.map(function(l){
+  var foto2 = null, h = '<div id="cad-n-f" data-ya="0"><div class="campo"><label>Cómo quedó</label><div class="cad-ops cad-ops-2"><label class="cad-op"><input type="radio" name="cad-n-ya" value="0" checked><b>Por levantar</b><small>Le llega con su plazo.</small></label>' +
+    '<label class="cad-op"><input type="radio" name="cad-n-ya" value="1"><b>Ya se corrigió</b><small>Queda cerrada, con la foto de antes y la de después.</small></label></div></div>' +
+    '<div class="campo"><label for="cad-n-emp">Empresa</label><select id="cad-n-emp">' + emps.map(function(l){
       return '<option value="' + esc(l.id) + '"' + (l.id === enlaceId ? ' selected' : '') + '>' + esc(cadCorto(l.nombre)) + '</option>'; }).join('') + '</select></div>' +
     /* 23/12/2026 · a una persona de su staff (opcional): le llega a ella, en la app y aquí */
-    '<div class="campo"><label for="cad-n-resp">A quién de esa empresa <span class="tenue">(opcional)</span></label><select id="cad-n-resp"><option value="">Que la reparta su jefe</option></select></div>' +
+    '<div class="campo cad-n-abierta"><label for="cad-n-resp">A quién de esa empresa <span class="tenue">(opcional)</span></label><select id="cad-n-resp"><option value="">Que la reparta su jefe</option></select></div>' +
     '<div class="campo"><label for="cad-n-titulo">Qué viste</label><input id="cad-n-titulo" maxlength="200" placeholder="Ej.: borde de losa sin baranda" autocomplete="off"></div>' +
     '<div class="campo"><label>Qué es</label><div class="cad-ops cad-ops-2"><label class="cad-op"><input type="radio" name="cad-n-cond" value="1" checked><b>Una condición</b><small>Algo del lugar, del equipo o del material.</small></label>' +
     '<label class="cad-op"><input type="radio" name="cad-n-cond" value="0"><b>Un acto</b><small>Algo que alguien hizo o dejó de hacer.</small></label></div></div>' +
     '<div class="campo"><label for="cad-n-lugar">Dónde</label><input id="cad-n-lugar" maxlength="120" placeholder="Ej.: torre B · piso 5 · eje C-4" autocomplete="off"></div>' +
-    '<div class="campo"><label>Riesgo y plazo para levantarla</label><div class="cad-ries-ops" role="radiogroup">' + ['alto', 'medio', 'bajo'].map(function(k){
-      return '<label class="cad-ries-op ' + k + '"><input type="radio" name="cad-n-r" value="' + k + '"' + (k === 'medio' ? ' checked' : '') + '><b>' + CAD_RIESGO[k].t + '</b><small>' + _cadPlazo(pz[k]) + '</small></label>'; }).join('') + '</div></div>' +
+    '<div class="campo"><label>Riesgo<span class="cad-n-abierta"> y plazo para levantarla</span></label><div class="cad-ries-ops" role="radiogroup">' + ['alto', 'medio', 'bajo'].map(function(k){
+      return '<label class="cad-ries-op ' + k + '"><input type="radio" name="cad-n-r" value="' + k + '"' + (k === 'medio' ? ' checked' : '') + '><b>' + CAD_RIESGO[k].t + '</b><small class="cad-n-abierta">' + _cadPlazo(pz[k]) + '</small></label>'; }).join('') + '</div></div>' +
     cadFotoCampo('cad-n', 'La foto') +
-    '<div class="campo"><label for="cad-n-nota">Algo más (opcional)</label><textarea id="cad-n-nota" maxlength="600" placeholder="Lo que haga falta para entenderla o para levantarla."></textarea></div>' +
-    '<p class="cad-nota">Le aparece a esa empresa en «Por levantar», en la app y aquí. Si vence sin levantarse, sube sola al jefe y, un día después, al gerente.</p><div class="msg mal" id="cad-n-msg" role="alert"></div>';
+    '<div class="cad-n-ya">' + cadFotoCampo('cad-n2', 'La foto del después') + '<div class="campo"><label for="cad-n-arr">Qué se hizo</label><input id="cad-n-arr" maxlength="600" placeholder="Ej.: se retiró el desmonte y quedó libre el paso" autocomplete="off"></div></div>' +
+    '<div class="campo cad-n-abierta"><label for="cad-n-nota">Algo más (opcional)</label><textarea id="cad-n-nota" maxlength="600" placeholder="Lo que haga falta para entenderla o para levantarla."></textarea></div>' +
+    '<p class="cad-nota cad-n-abierta">Le aparece a esa empresa en «Por levantar», en la app y aquí. Si vence sin levantarse, sube sola al jefe y, un día después, al gerente.</p><div class="msg mal" id="cad-n-msg" role="alert"></div></div>';
   abrirHoja('Nueva observación', 'La registra ' + cadYo() + (cadCargo() ? ' · ' + cadCargo() : ''), h,
     '<button type="button" class="bt sec" id="cad-n-no">Cancelar</button><button type="button" class="bt" id="cad-n-ok">Guardar la observación</button>');
-  cadFotoAtar('cad-n', function(b){ foto = b; });
+  cadFotoAtar('cad-n', function(b){ foto = b; }); cadFotoAtar('cad-n2', function(b){ foto2 = b; });
+  var _ya = function(){ return (document.querySelector('input[name="cad-n-ya"]:checked') || {}).value === '1'; };
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="cad-n-ya"]'), function(r){ r.onchange = function(){ $('cad-n-f').setAttribute('data-ya', _ya() ? '1' : '0'); document.querySelector('label[for="cad-n-foto"]').textContent = _ya() ? 'La foto de antes' : 'La foto'; $('cad-n-ok').textContent = _ya() ? 'Guardar, ya corregida' : 'Guardar la observación'; }; });
   var _resp = function(){
     var sel = $('cad-n-resp'); if(!sel) return;
     sel.innerHTML = '<option value="">Que la reparta su jefe</option>';
@@ -1106,16 +1149,22 @@ function cadNuevaObs(enlaceId){
               riesgo:(document.querySelector('input[name="cad-n-r"]:checked') || {}).value || 'medio', cond:((document.querySelector('input[name="cad-n-cond"]:checked') || {}).value !== '0'),
               ext:ext, n:cadYo(), c:cadCargo(), resp:(($('cad-n-resp') || {}).value || '') };
     if(d.titulo.length < 4){ m.textContent = 'Escribe qué viste (al menos unas palabras).'; $('cad-n-titulo').focus(); return; }
+    var ya = _ya(), dice = ya ? 'Guardar, ya corregida' : 'Guardar la observación';
+    if(ya){
+      d.almomento = true; d.arreglo = String($('cad-n-arr').value || '').trim(); d.resp = ''; d.nota = '';
+      if(!foto2){ m.textContent = 'Falta la foto del después: es la prueba de que quedó corregido.'; return; }
+      if(d.arreglo.length < 5){ m.textContent = 'Escribe qué se hizo (unas palabras).'; $('cad-n-arr').focus(); return; }
+    }
     var sigue = foto ? Promise.resolve(true) : confirmar('¿Guardarla sin foto?', 'Con la foto, la otra empresa ve exactamente qué hay que corregir.', { si:'Guardar sin foto', no:'Poner la foto' });
     sigue.then(function(si){
       if(!si) return;
       bt.disabled = true; bt.textContent = foto ? 'Subiendo la foto…' : 'Guardando…';
-      (foto ? subirFoto('cadena', foto, 'observacion.jpg') : Promise.resolve(null)).then(function(url){ d.foto = url; return sbRpc('sst_cad_observar', { p:d }); }).then(function(r){
-        if(!r || !r.ok){ bt.disabled = false; bt.textContent = 'Guardar la observación'; m.textContent = cadMotivo(r); return; }
-        cerrarHoja(); toast(r.obs.n + ' guardada. Le llega a ' + cadCorto(r.obs.abajo) + '.');
-        CAD.obs = {}; CAD.f = { lado:'arriba', est:'abiertas', enlace:'', riesgo:'' };
-        cadTraer(true).then(function(){ if(VISTA.actual === 'cad-obs') cadRepintar(); else navegar('cad-obs'); });
-      }, function(e){ bt.disabled = false; bt.textContent = 'Guardar la observación'; m.textContent = 'No se pudo guardar. ' + cadMotivo(null, e) + ' Lo escrito sigue aquí: vuelve a intentar.'; });
+      (foto ? subirFoto('cadena', foto, 'observacion.jpg') : Promise.resolve(null)).then(function(url){ d.foto = url; return ya ? subirFoto('cadena', foto2, 'despues.jpg').then(function(u){ d.foto2 = u; }) : null; }).then(function(){ return sbRpc('sst_cad_observar', { p:d }); }).then(function(r){
+        if(!r || !r.ok){ bt.disabled = false; bt.textContent = dice; m.textContent = cadMotivo(r); return; }
+        cerrarHoja(); toast(r.obs.n + (ya ? ' guardada, ya corregida.' : ' guardada. Le llega a ' + cadCorto(r.obs.abajo) + '.'));
+        CAD.obs = {}; CAD.f = { lado:'arriba', est:ya ? 'cerradas' : 'abiertas', enlace:'', riesgo:'' };
+        cadTraer(true).then(function(){ if(VISTA.actual === 'cad-obs') cadRepintar(); else navegar('cad-obs'); if(r.repite) cadRepiteAviso(r.repite, r.obs.abajo); });
+      }, function(e){ bt.disabled = false; bt.textContent = dice; m.textContent = 'No se pudo guardar. ' + cadMotivo(null, e) + ' Lo escrito sigue aquí: vuelve a intentar.'; });
     });
   };
 }
@@ -1355,6 +1404,7 @@ function _cadCss(){
     '.cad-riesgo{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;padding:3px 8px;border-radius:5px;white-space:nowrap}',
     '.cad-riesgo.alto{background:var(--mal);color:#fff}.cad-riesgo.medio{background:var(--ojo-f);color:var(--ojo);box-shadow:inset 0 0 0 1px #EED9A8}.cad-riesgo.bajo{background:var(--fondo);color:var(--gris);box-shadow:inset 0 0 0 1px var(--raya)}',
     /* una observación */
+    '.cad-rep{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 14px;margin:0 0 10px}.cad-rep-b{display:inline-flex;flex-wrap:wrap;gap:8px}[data-ya="1"] .cad-n-abierta,[data-ya="0"] .cad-n-ya{display:none}',
     '.cad-ob-top{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}',
     '.cad-fotos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px}.cad-fotos figure{margin:0}',
     '.cad-fotos img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--fondo)}.cad-fotos figcaption{font-size:12.5px;color:var(--gris);margin-top:5px}',

@@ -545,10 +545,12 @@ function arcPintar(){
   var mEsc=_arcModoEsc(), todas=(DC.filas||[]).filter(function(f){ return !mEsc || _arcDeLaApp(f); }), vis=todas.filter(arcVisible), ocE=0, ocF=0;
   todas.forEach(function(f){ if(arcVisible(f)) return; if(arcInfo(f).k==='esc') ocE++; else ocF++; });
   /* 23/11/2026 · «Abrir la carpeta» desde el informe guardado */
-  if(window.ARC_IR && !mEsc){ ARC.carpeta=String(window.ARC_IR); ARC.infRuta=[]; window.ARC_IR=null; }
+  if(window.ARC_IR && !mEsc){ ARC.carpeta=String(window.ARC_IR); ARC.infRuta=Array.isArray(window.ARC_RUTA) ? window.ARC_RUTA : []; window.ARC_IR=null; window.ARC_RUTA=null; }
   /* 23/11/2026 · «Informe mensual» abre el año en curso */
   if(ARC.carpeta==='g:'+ARC_INF_G && !mEsc){ ARC.carpeta='inf:'+new Date().getFullYear(); ARC.infRuta=[]; }
   var A=_arcArbol(vis); ARC._A=A;
+  /* 29/12/2026 · la que se pidió desde «Buscar»: se abre cuando llegan los documentos (CARGO-WEB) */
+  if(window.ARC_PIDE && A.existe[window.ARC_PIDE]){ ARC.carpeta=window.ARC_PIDE; window.ARC_PIDE=null; }
   if(ARC.carpeta!=='*' && !A.existe[ARC.carpeta]) ARC.carpeta='*';
   var ids={}; vis.forEach(function(f){ ids[String(f.id)]=1; });
   ARC.sel=ARC.sel.filter(function(id){ return ids[id]; });
@@ -1396,7 +1398,7 @@ function abrirEnviarPanelFotografico(f){
     $('pan-ok').onclick = function(){
       var btn = this, msg = $('pan-msg');
       var secc = $('pan-sec').value;
-      var pie = ($('pan-pie').value || '').trim() || pieInicial || 'Registro fotográfico SST';
+      var pie = ($('pan-pie').value || '').trim() || pieInicial || 'Panel fotográfico SST';
       var periodo = $('pan-mes').value;
 
       btn.disabled = true;
@@ -2278,7 +2280,12 @@ function _arcInfPartes(h){
   var p=String(h||'').slice(ARC_INF_PRE.length).split(':');
   return /^\d{4}-\d{2}$/.test(p[0]||'') ? { ym:p[0], c:p[1]||'', i:p[2]||'' } : null;
 }
-function _arcInf8(){ return (typeof INF8!=='undefined' && Array.isArray(INF8)) ? INF8 : []; }
+function _arcInf8(){
+  var L=(typeof INF8!=='undefined' && Array.isArray(INF8)) ? INF8 : []; if(!L.length || typeof INF8_BASE==='undefined' || L===INF8_BASE) return L;
+  /* 30/12/2026 · con la estructura de la obra: si quedó algo subido en una carpeta de las de antes, esa carpeta se sigue viendo al final */
+  var x=INF8_BASE.filter(function(c){ return !L.some(function(q){ return q.k===c.k; }) && (DC.filas||[]).some(function(f){ return new RegExp('^inf8:\\d{4}-\\d{2}:'+c.k+'(:|$)').test(String(f.hoja||'')); }); });
+  return x.length ? L.concat(x) : L;
+}
 function _arcInfCarp(ck){ var r=null, n=0; _arcInf8().forEach(function(c, i){ if(c.k===ck){ r=c; n=i+1; } }); return r ? { c:r, n:n } : null; }
 function _arcInfCarpT(ck){ var x=_arcInfCarp(ck); return x ? x.n+'. '+x.c.n : (ck || ''); }
 function _arcInfSubT(ck, ik){ var x=_arcInfCarp(ck), t=ik; if(x) x.c.items.forEach(function(it){ if(it[0]===ik) t=it[1]; }); return t; }
@@ -2321,7 +2328,7 @@ function _arcInfExplorador(){
   if(ARC.infFalta && _arcInf8().length){ ARC.infFalta=false; (DC.filas||[]).forEach(function(f){ if(String(f.hoja||'').indexOf(ARC_INF_PRE)===0) delete f._arc; }); arcPintar(); return; }
   var k=String(ARC.carpeta).slice(4), ym=k.length===7 ? k : '', r=ARC.infRuta, L=_arcInf8();
   c.hidden=false;
-  if(ym && !L.length && typeof cargarInforme==='function'){
+  if(ym && typeof cargarInforme==='function' && (!L.length || (typeof INFMC!=='undefined' && INFMC.obra!==(YO.obra||{}).id))){
     c.innerHTML='<p class="ayuda">Abriendo las carpetas del informe…</p>';
     cargarInforme().then(function(){ (DC.filas||[]).forEach(function(f){ if(String(f.hoja||'').indexOf(ARC_INF_PRE)===0) delete f._arc; }); if(_arcEnInf()) arcPintar(); }, function(){ c.innerHTML='<p class="ayuda">No se pudieron abrir las carpetas del informe. Revisa tu conexión.</p>'; });
     return;
@@ -2351,9 +2358,12 @@ function _arcInfExplorador(){
       '<small>'+(x.n ? x.n+' '+(x.n===1 ? 'archivo' : 'archivos') : (x.auto && x.auto.length ? '' : 'vacía'))+(x.auto && x.auto.length ? (x.n ? ' · ' : '')+'<span class="arc-auto-b">✓ OBRASST</span>' : '')+'</small></button></div>'; }).join('')+'</div>';
   if(ym && r[0]){
     var au=_arcInfAuto(r[0], r[1]||'', false);
-    if(au.length) h+='<div class="arc-auto"><b>✓ Esto lo pone OBRASST al bajar el informe en 8 carpetas</b><small>Sale de lo que la obra registró en la app y en la web; no se guarda una copia aparte (así no hay dos versiones).</small>'+
+    if(au.length) h+='<div class="arc-auto"><b>✓ Esto lo pone OBRASST al bajar el informe en carpetas</b><small>Sale de lo que la obra registró en la app y en la web; no se guarda una copia aparte (así no hay dos versiones).</small>'+
       '<ul>'+au.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul></div>';
   }
+  /* 30/12/2026 · los check list diarios del mes, los que van en el informe */
+  var _dj=ym && r[0]==='registros' && diaPuede() ? diaYa(ym) : null;
+  if(ym && r[0]==='registros' && diaPuede() && (!r[1] || r[1]==='checklist' || (_dj && r[1]===_dj.cfg.en))) h+='<div id="arc-dia">'+diaTarj(ym, !!r[1])+'</div>';
   if(ym && r[0]){
     var pp=papel(r[0], r[1]||'', false);
     if(pp.length) h+='<div class="arc-auto arc-papel"><b>📄 En papel · escaneado con la app ('+pp.length+')</b><small>Va aquí solo, junto con lo digital, y cuenta igual en la estadística. El escaneo sigue en «Escaneos»: no hay copia.</small>'+
@@ -2364,10 +2374,10 @@ function _arcInfExplorador(){
   h+='<div class="arc-mias">'+
     (ym && r[0] ? '<button type="button" class="bt chico" id="arc-inf-sube">⬆ Subir aquí</button><input type="file" id="arc-inf-arch" multiple class="pi-oculto">' : '')+
     (ym ? '<button type="button" class="bt'+(r[0] ? ' sec' : '')+' chico" id="arc-inf-armar">📑 Armar el informe de '+esc(_arcMesEt(ym))+'</button>'+
-          '<button type="button" class="bt sec chico" id="arc-inf-zip" title="Solo lo subido aquí (y el informe guardado), en sus 8 carpetas">⬇ Bajar lo subido (ZIP)</button>' : '')+
+          '<button type="button" class="bt sec chico" id="arc-inf-zip" title="Solo lo subido aquí (y el informe guardado), en sus carpetas">⬇ Bajar lo subido (ZIP)</button>' : '')+
     '<span class="arc-mias-t">'+esc(ayuda || (ym ? (r[0] ? 'Lo que subas aquí queda en esta carpeta. Para cambiarle el nombre, moverlo o quitarlo: «⋯» en cada archivo, o jálalo a otra carpeta.' :
-      'Aquí va el informe que guardes («00 Informe…», uno por mes: guardarlo otra vez lo reemplaza) y, en las 8 carpetas, lo que subas a mano. Lo que OBRASST tiene del mes lo pone solo al armar el informe en 8 carpetas.') :
-      'Cada mes con sus 8 carpetas.'))+'</span></div>';
+      'Aquí va el informe que guardes («00 Informe…», uno por mes: guardarlo otra vez lo reemplaza) y, en las carpetas del informe, lo que subas a mano. Lo que OBRASST tiene del mes lo pone solo al armar el informe en 8 carpetas.') :
+      'Cada mes con las carpetas de la estructura del informe.'))+'</span></div>';
   c.innerHTML=h;
   c.onclick=function(ev){
     var b=ev.target.closest ? ev.target.closest('[data-ik]') : null; if(!b || !c.contains(b)) return;
@@ -2376,6 +2386,7 @@ function _arcInfExplorador(){
   };
   var bs=$('arc-inf-sube'), inp=$('arc-inf-arch');
   if(bs && inp){ bs.onclick=function(){ inp.click(); }; inp.onchange=function(){ var l=Array.prototype.slice.call(this.files||[]); this.value=''; arcInfSubir(l, _arcInfHoja(ym, r)); }; }
+  if($('arc-dia')){ diaTarjAl($('arc-dia'), ym, arcPintar); if(!diaYa(ym)) diaMes(ym).then(function(j){ if(j && $('arc-dia')) arcPintar(); }); }
   if($('arc-inf-zip')) $('arc-inf-zip').onclick=function(){ arcInfZip(ym, this); };
   if($('arc-inf-armar')) $('arc-inf-armar').onclick=function(){ window.INFW_PIDE={ mes:ym, tipo:'sst' }; navegar('informe'); };
 }
@@ -2428,8 +2439,8 @@ function arcInfZip(ym, boton){
     var arch=dirs.concat(res.filter(function(x){ return x.ok; }).map(function(x){ return x.v; })), mal=res.filter(function(x){ return !x.ok; }).length;
     var z=_arcZip(arch);
     if(boton) boton.disabled=false;
-    bajarBlob(z, 'Informe '+_arcMesEt(ym)+' - 8 carpetas.zip');
-    toast(mal ? 'Listo, pero '+mal+' no se pudieron bajar: revisa tu conexión.' : 'Listo: las 8 carpetas de '+_arcMesEt(ym)+' con lo subido.');
+    bajarBlob(z, 'Informe '+_arcMesEt(ym)+' - carpetas.zip');
+    toast(mal ? 'Listo, pero '+mal+' no se pudieron bajar: revisa tu conexión.' : 'Listo: las carpetas de '+_arcMesEt(ym)+' con lo subido.');
   }, function(){ if(boton) boton.disabled=false; toast('No se pudo armar el ZIP. Revisa tu conexión.'); });
 }
 

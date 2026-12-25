@@ -1370,7 +1370,7 @@ var TDM_CATALOGO = [
   {k:'herr',     c:'Herramientas',       t:'Revisó sus herramientas y equipos antes de usarlos'},
   {k:'proc',     c:'Procedimiento',      t:'Siguió el procedimiento seguro de su tarea'},
   {k:'cuida',    c:'Cuidó a otros',      t:'Cuidó a un compañero: le avisó o paró un trabajo inseguro', mas:true},
-  {k:'reporto',  c:'Reportó',            t:'Reportó un acto o una condición insegura', mas:true},
+  {k:'reporto',  c:'Reportó',            t:'Reportó un acto o una condición subestándar', mas:true},
   /* sugeridos, fuera de los ocho de fábrica */
   {k:'residuos', c:'Residuos',           t:'Separó sus residuos en el cilindro de su color'},
   {k:'puntual',  c:'Puntual',            t:'Llegó a la hora y estuvo desde el inicio de la charla'},

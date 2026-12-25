@@ -479,6 +479,7 @@
     a.click();
     document.body.removeChild(a);
     setTimeout(function(){ URL.revokeObjectURL(u); }, 4000);
+    setTimeout(_avTrasBajar, 700);
   }
 
   function _nombreBase(){
@@ -910,6 +911,63 @@
     try{ if(typeof _dcCarpetas === 'function') L = _dcCarpetas().map(function(c){ return { h: c.h, t: c.t, g: c.g || 'Mis carpetas' }; }); }catch(_c){ L = []; }
     return L.filter(function(c){ return c && c.h && c.t; });
   }
+  /* ══ 25/12/2026 · SIN CUENTA (desde la portada, en otra pestaña) ══ Marcelo: «obviamente saldrá descargar como opción, y un anuncio abajo de entra a
+     tu cuenta para comenzar la gestión del proyecto, y así, anuncios de diferentes tipos». Sin sesión no sale «Guardar en Documentos»; se ven tres
+     avisos de OBRASST: la barra de abajo (cambia sola), dos tarjetas en Inicio y uno al descargar. Todos abren otra pestaña: lo que se está
+     armando no se pierde. Con sesión no sale ninguno. */
+  var PDFE_AV = [
+    { ic:'🏗️', t:'Entra a tu cuenta y empieza la gestión de tu obra', s:'ATS, EPP, capacitaciones e informes en un solo lugar.', b:'Entrar', u:'./#entrar', b2:'Crear cuenta', u2:'./#crear' },
+    { ic:'✍️', t:'¿Todavía juntas ATS en papel?', s:'La cuadrilla firma con el dedo en el celular y sale en PDF.', b:'Ver cómo funciona', u:'./#como' },
+    { ic:'📁', t:'Guarda este PDF en la carpeta de tu obra', s:'Con tu cuenta lo ve tu equipo, en la web y en la app.', b:'Crear cuenta', u:'./#crear' },
+    { ic:'🔳', t:'Cada equipo con su QR', s:'Al escanearlo sale su check list y si está al día.', b:'Ver las funciones', u:'./#funciones' },
+    { ic:'🤝', t:'¿Trabajas con contratistas?', s:'Sus documentos, su personal y sus observaciones, a la vista.', b:'Control de contratistas', u:'central.html' },
+    { ic:'🦺', t:'¿Necesitas EPP, SCTR o exámenes médicos?', s:'Pide a proveedores en tu departamento.', b:'Pedir a proveedores', u:'marketplace.html' },
+    { ic:'📱', t:'La app de la obra funciona sin internet', s:'Se registra en el sótano y se envía cuando vuelve la señal.', b:'Instalar la app', u:'../instalar/' },
+    { ic:'▶️', t:'Mira qué es OBRASST', s:'Un minuto, con voz.', b:'Ver el video', u:'video.html' }
+  ];
+  function _sinCuenta(){ try{ return !!ST.ventana && !(TOK && TOK.access_token); }catch(_t){ return !!ST.ventana; } }
+  function _avBt(u, t, cl){ return '<a class="pdfe-btn' + (cl ? ' ' + cl : '') + '" href="' + u + '" target="_blank" rel="noopener">' + t + '</a>'; }
+  function _avBarra(){
+    var c = document.getElementById('pdfe-av'); if(!c) return;
+    if(!_sinCuenta() || ST.avNo){ c.hidden = true; return; }
+    var x = PDFE_AV[(ST.avI || 0) % PDFE_AV.length]; c.hidden = false;
+    c.innerHTML = '<span class="pdfe-av-ic" aria-hidden="true">' + x.ic + '</span><span class="pdfe-av-tx"><b>' + x.t + '</b><small>' + x.s + '</small></span><span class="pdfe-av-b">' + _avBt(x.u, x.b, 'pri') + (x.b2 ? _avBt(x.u2, x.b2, 'cl') : '') +
+      '<button type="button" class="pdfe-av-x" data-pe="av-otro" aria-label="Ver otro aviso">›</button><button type="button" class="pdfe-av-x" data-pe="av-no" aria-label="Quitar los avisos">✕</button></span>';
+  }
+  function _avGira(){
+    if(ST.avT) return;
+    ST.avT = setInterval(function(){
+      var c = document.getElementById('pdfe-av'); if(!c || c.hidden || document.hidden || c.matches(':hover') || c.contains(document.activeElement)) return;
+      ST.avI = (ST.avI || 0) + 1; _avBarra();
+    }, 12000);
+  }
+  function _avTarjetas(){
+    if(!_sinCuenta()) return '';
+    var n = Math.floor(Date.now() / 60000) % 3, L = [PDFE_AV[1 + n], PDFE_AV[4 + n]];
+    return '<div class="pdfe-avs" aria-label="Avisos de OBRASST"><div class="pdfe-av-g"><b>Tu obra también se puede ordenar así de fácil</b><p>Con una cuenta de OBRASST llevas los ATS, el EPP, las capacitaciones y los informes. Para crearla basta tu correo y una contraseña.</p><p class="pdfe-av-b">' +
+      _avBt('./#crear', 'Crear mi cuenta', 'pri') + _avBt('./#entrar', 'Ya tengo cuenta', 'cl') + '</p></div>' +
+      L.map(function(x){ return '<a class="pdfe-av-c" href="' + x.u + '" target="_blank" rel="noopener"><i>' + x.ic + '</i><b>' + x.t + '</b><small>' + x.s + '</small><em>' + x.b + ' ›</em></a>'; }).join('') + '</div>';
+  }
+  /* al descargar: una sola vez por visita */
+  function _avTrasBajar(){
+    if(!_sinCuenta() || ST.avBajo) return; ST.avBajo = true;
+    var d = document.createElement('div'); d.id = 'pdfe-av-d'; d.setAttribute('role', 'status');
+    d.innerHTML = '<button type="button" class="pdfe-av-x" aria-label="Cerrar">✕</button><b>✅ Tu archivo ya se descargó</b><p>¿Es de una obra? Con tu cuenta lo guardas en su carpeta y lo ve tu equipo.</p><p class="pdfe-av-b">' + _avBt('./#entrar', 'Entrar', 'pri') + _avBt('./#crear', 'Crear cuenta') + '</p>';
+    d.querySelector('button').onclick = function(){ d.remove(); };
+    (document.getElementById('pdfe-caja') || document.body).appendChild(d);
+  }
+  /* con o sin cuenta: qué botones salen. Si entró en otra pestaña, al volver ya puede guardar, sin perder lo que tenía armado */
+  function _cuentaPintar(){
+    var sin = _sinCuenta(), g = document.querySelector('#pdfe-modal [data-pe="guardar-doc"]'), d = document.querySelector('#pdfe-modal .pdfe-cab [data-pe="descargar-todo"]'), e = document.getElementById('pdfe-b-entrar'), t = document.getElementById('pdfe-estado');
+    if(g) g.hidden = sin; if(d) d.classList.toggle('pri', sin); if(e) e.hidden = !sin;
+    if(t && sin && !ST.paginas.length) t.textContent = '🔒 Todo se hace en tu equipo: tus archivos no se suben.';
+    if(!sin){ var x = document.getElementById('pdfe-av-d'); if(x) x.remove(); }
+    _avBarra(); if(sin) _avGira();
+  }
+  function _cuentaVolvio(){
+    if(!_sinCuenta() || typeof pdfCuentaTraer !== 'function') return;
+    pdfCuentaTraer().then(function(si){ if(!si) return; _cuentaPintar(); if(ST.tab === 'inicio') _pintarCuerpo(); _aviso('Ya estás en tu cuenta: ahora también puedes guardar en Documentos.', 'ok'); });
+  }
   function _guardarEnDocumentosObra(){
     if(!ST.paginas.length){ _aviso('No hay páginas para guardar.', 'mal'); return; }
     var o = _obraP();
@@ -1067,6 +1125,13 @@
       '.pdfe-fila .n{font-weight:800;width:24px;text-align:center;color:#8A99A3}.pdfe-fila .nom{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.pdfe-fila .agarre{cursor:grab;color:#8A99A3;font-size:18px;padding:0 4px}.pdfe-fila img{width:38px;height:48px;object-fit:cover;border-radius:4px;border:1px solid #DCE3E8}' +
       '.pdfe-fila .ic{width:38px;height:48px;border-radius:4px;background:#FDECEC;color:#B91C1C;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}' +
+      '.pdfe-btn[hidden],.pdfe-av[hidden]{display:none!important}a.pdfe-btn{text-decoration:none;display:inline-block}' +
+      '.pdfe-av{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:#0B2A3A;color:#fff;padding:10px 14px}.pdfe-av-ic{font-size:24px;line-height:1}.pdfe-av-tx{flex:1 1 260px;min-width:0}.pdfe-av-tx b{display:block;font-size:14.5px}.pdfe-av-tx small{display:block;color:#B5C8D3;font-size:12.5px}' +
+      '.pdfe-av-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}.pdfe-av .pdfe-btn.cl,.pdfe-av-g .pdfe-btn.cl{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}.pdfe-av-x{border:0;background:transparent;color:inherit;font-size:17px;min-width:34px;min-height:34px;border-radius:8px;cursor:pointer}.pdfe-av-x:hover{background:rgba(127,150,165,.25)}' +
+      '.pdfe-avs{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-top:22px}.pdfe-av-g{background:#0B2A3A;color:#fff;border-radius:14px;padding:18px 20px}.pdfe-av-g>b{font-size:17px}.pdfe-av-g p{margin:6px 0 14px;color:#C9D6DE;font-size:13.5px;max-width:56ch}.pdfe-av-g p.pdfe-av-b{margin:0}' +
+      '.pdfe-av-c{display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid #DCE3E8;border-radius:14px;padding:16px;color:#0B2A3A;text-decoration:none}.pdfe-av-c:hover{border-color:#F5B700}.pdfe-av-c i{font-style:normal;font-size:24px}.pdfe-av-c b{font-size:14.5px}.pdfe-av-c small{color:#5B6B76;font-size:12.5px}.pdfe-av-c em{font-style:normal;font-weight:700;font-size:13px;margin-top:auto;padding-top:6px;color:#1D5487}' +
+      '#pdfe-av-d{position:absolute;right:14px;bottom:110px;z-index:40;width:min(340px,calc(100% - 28px));background:#fff;color:#0B2A3A;border:1px solid #DCE3E8;border-top:4px solid #F5B700;border-radius:14px;box-shadow:0 18px 44px rgba(11,42,58,.25);padding:14px 16px}#pdfe-av-d>b{display:block;padding-right:30px;font-size:15px}#pdfe-av-d p{margin:6px 0 10px;font-size:13.5px;color:#4A5B66}#pdfe-av-d p.pdfe-av-b{margin:0}#pdfe-av-d>.pdfe-av-x{position:absolute;top:6px;right:6px}' +
+      '@media(max-width:900px){.pdfe-avs{grid-template-columns:1fr 1fr}.pdfe-av-g{grid-column:1/-1}}@media(max-width:560px){.pdfe-avs{grid-template-columns:1fr}.pdfe-av{padding:8px 12px;gap:6px 10px}.pdfe-av-tx small{display:none}.pdfe-av-ic{font-size:20px}#pdfe-av-d{bottom:150px}}' +
       '.pdfe-incrus{background:#fff;border-radius:12px;padding:6px 14px}' +
       '#pdfe-ed-ov,#pdfe-img-ov{position:fixed;inset:0;z-index:9980;background:rgba(8,34,47,.82);display:flex;align-items:center;justify-content:center;padding:14px}' +
       '.pdfe-ed-box{background:#fff;width:min(1080px,96vw);height:min(90vh,860px);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}' +
@@ -1096,6 +1161,7 @@
             '<button type="button" class="pdfe-btn" data-pe="rehacer" title="Rehacer (Ctrl+Y)" disabled>↪ Rehacer</button>' +
             '<button type="button" class="pdfe-btn" data-pe="descargar-todo">⬇️ Descargar</button>' +
             '<button type="button" class="pdfe-btn pri" data-pe="guardar-doc">☁️ Guardar en Documentos</button>' +
+            '<a class="pdfe-btn" id="pdfe-b-entrar" href="./#entrar" target="_blank" rel="noopener" hidden>Entrar a mi cuenta</a>' +
             '<button type="button" class="pdfe-btn" data-pe="ventana" id="pdfe-b-ventana" title="Abrir las herramientas en su propia ventana">⧉ Otra ventana</button>' +
             '<button type="button" class="pdfe-btn" data-pe="cerrar" id="pdfe-b-cerrar" aria-label="Cerrar">✕</button>' +
           '</div>' +
@@ -1104,8 +1170,9 @@
           return '<button type="button" role="tab" class="pdfe-tab" data-tab="' + t[0] + '">' + t[1] + ' ' + t[2] + '</button>'; }).join('') + '</div>' +
         '<div class="pdfe-cinta" id="pdfe-cinta"></div>' +
         '<div class="pdfe-body" id="pdfe-body"></div>' +
+        '<div class="pdfe-av" id="pdfe-av" role="complementary" aria-label="Avisos de OBRASST" hidden></div>' +
         '<div class="pdfe-foot">' +
-          '<span id="pdfe-estado" style="font-weight:600">🔒 Todo se hace en tu computadora: nada se sube, salvo que elijas «Guardar en Documentos».</span>' +
+          '<span id="pdfe-estado" style="font-weight:600">🔒 Todo se hace en tu equipo: nada se sube, salvo que elijas «Guardar en Documentos».</span>' +
           '<span id="pdfe-conteo" style="color:#5B6B76"></span>' +
         '</div>' +
         '<input type="file" id="pdfe-file-base" accept="application/pdf,image/png,image/jpeg,image/webp" hidden>' +
@@ -1218,9 +1285,10 @@
       ['org', '🗂️', 'Organizar páginas', 'Ordenar, girar, duplicar, quitar o insertar páginas.'], ['edit', '✏️', 'Editar páginas', 'Texto, firma o sello, tapar y resaltar.'],
       ['fol', '🔏', 'Foliar, sellar y firmar', 'Folio en la esquina, «COPIA CONTROLADA», firma.'], ['conv', '🔄', 'Convertir', 'PDF a imágenes y fotos a PDF.'],
       ['crear', '🖼️', 'Panel de fotos y QR', 'Panel fotográfico y etiquetas QR.']];
-    body.innerHTML = _dropHTML('Arrastra aquí tu PDF desde el escritorio o una carpeta', 'o haz clic para elegirlo · también fotos (JPG, PNG)') +
+    var dedo = false; try{ dedo = matchMedia('(pointer:coarse)').matches; }catch(_m){}
+    body.innerHTML = (dedo ? _dropHTML('Toca para elegir tu PDF', 'o tus fotos (JPG, PNG)') : _dropHTML('Arrastra aquí tu PDF desde el escritorio o una carpeta', 'o haz clic para elegirlo · también fotos (JPG, PNG)')) +
       (_hayPdf() ? '<p style="margin:12px 2px 0;font-size:13px">Tienes abierto <b>' + _esc(ST.nombre) + '</b> (' + ST.paginas.length + ' páginas). Elige qué hacer con él:</p>' : '') +
-      '<div class="pdfe-tareas">' + tareas.map(function(x){ return '<button type="button" class="pdfe-tarea" data-ir="' + x[0] + '"><i>' + x[1] + '</i><span><b>' + x[2] + '</b><small>' + x[3] + '</small></span></button>'; }).join('') + '</div>';
+      '<div class="pdfe-tareas">' + tareas.map(function(x){ return '<button type="button" class="pdfe-tarea" data-ir="' + x[0] + '"><i>' + x[1] + '</i><span><b>' + x[2] + '</b><small>' + x[3] + '</small></span></button>'; }).join('') + '</div>' + _avTarjetas();
   }
   function _pintarUnir(body){
     _actualizarConteo();
@@ -1421,6 +1489,8 @@
       var marcadas = function(){ var s = _paginasMarcadas(); if(!s.length) _aviso('Primero marca páginas (tócalas, o usa «Todas»).', 'mal'); return s; };
 
       if(a === 'cerrar'){ if(ST.ventana){ _cerrarVentana(); return; } dv.hidden = true; ST.abierto = false; return; }
+      if(a === 'av-otro'){ ST.avI = (ST.avI || 0) + 1; _avBarra(); return; }
+      if(a === 'av-no'){ ST.avNo = true; _avBarra(); return; }
       if(a === 'abrir-local'){ fb.click(); return; }
       if(a === 'insertar-pdf'){ if(!_hayPdf()){ fb.click(); return; } fi.click(); return; }
       if(a === 'abrir-imgs'){ _abrirModalImagenesAPdf(); return; }
@@ -1504,7 +1574,7 @@
     if(opts.ventana){ ST.ventana = true; document.documentElement.classList.add('pdfe-solo'); }
     var bv = document.getElementById('pdfe-b-ventana'); if(bv) bv.hidden = ST.ventana || !window.open;
     var bc = document.getElementById('pdfe-b-cerrar'); if(bc){ bc.title = ST.ventana ? 'Cerrar esta ventana' : 'Cerrar'; }
-    setTimeout(_botonesDeshacer, 0);
+    setTimeout(_botonesDeshacer, 0); _cuentaPintar();
     if(opts.tab) ST.tab = opts.tab;
     if(opts.url){
       if(!_urlSegura(opts.url)){ _aviso('URL de documento bloqueada por seguridad.', 'mal'); return; }
@@ -1551,10 +1621,12 @@
     var pase = null;
     try{ pase = JSON.parse(localStorage.getItem(PDFE_PASE) || 'null'); localStorage.removeItem(PDFE_PASE); }catch(_e){ pase = null; }
     if(pase && !(Date.now() - (+pase.ts || 0) < 60000)) pase = null;
-    var o = { ventana: true, tab: (pase && pase.tab) || 'inicio', hoja: (pase && pase.hoja) || '' };
+    var ir = (/[?&]ir=(inicio|org|div|unir|edit|fol|conv|crear)(&|$)/.exec(location.search || '') || [])[1] || '';   /* desde la portada */
+    var o = { ventana: true, tab: (pase && pase.tab) || ir || 'inicio', hoja: (pase && pase.hoja) || '' };
     if(pase && pase.url){ o.url = pase.url; o.nombre = pase.nombre; if(!pase.tab) o.tab = ''; }
     document.title = 'Herramientas PDF · OBRASST';
     abrirEstudioPdf(o);
+    window.addEventListener('focus', _cuentaVolvio); document.addEventListener('visibilitychange', function(){ if(!document.hidden) _cuentaVolvio(); });
   }
 
   window.abrirPdfVentana = abrirPdfVentana;

@@ -679,7 +679,7 @@ function _gpPlantilla(bt){
    del mes repartido en sus días de trabajo. El índice de accidentabilidad los cuenta igual que a los demás. */
 var HHW = { ym:'', filas:null, por:{}, nivel:0, obra:null, n:0, caja:null, activos:null, alAbrir:null };
 /* 19/10/2026 · lote 18 · 0: con la capacitación de obreros y de staff (hhc_ob, hhc_st) · 1: sin ella · 2: lo mínimo */
-var HH_SELS = ['id,fecha,ob_n,ob_h,st_n,st_h,hhc,creado,lugar,ob_entrada,ob_salida,st_entrada,st_salida,hhc_ob,hhc_st', 'id,fecha,ob_n,ob_h,st_n,st_h,hhc,creado,lugar,ob_entrada,ob_salida,st_entrada,st_salida', 'id,fecha,ob_n,ob_h,st_n,st_h,hhc,creado'];
+var HH_SELS = ['id,fecha,ob_n,ob_h,st_n,st_h,hhc,creado,lugar,ob_entrada,ob_salida,st_entrada,st_salida,hhc_ob,hhc_st,fuente,hhc_de,mano,mas,det', 'id,fecha,ob_n,ob_h,st_n,st_h,hhc,creado,lugar,ob_entrada,ob_salida,st_entrada,st_salida,hhc_ob,hhc_st', 'id,fecha,ob_n,ob_h,st_n,st_h,hhc,creado,lugar,ob_entrada,ob_salida,st_entrada,st_salida', 'id,fecha,ob_n,ob_h,st_n,st_h,hhc,creado'];
 var HH_EXTRAS = ['lugar', 'ob_entrada', 'ob_salida', 'st_entrada', 'st_salida'];
 var HH_DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 function gesNum(x, dec){ var n=Number(x)||0, k=Math.pow(10, dec==null ? 2 : dec); return (Math.round(n*k)/k).toLocaleString('es-PE', {maximumFractionDigits:(dec==null ? 2 : dec)}); }
@@ -842,7 +842,7 @@ function hhPintar(){
        '<span class="cal-cab"><span class="cal-n">'+d+'</span><span class="cal-sd">'+esc(HH_DIAS[dow])+'</span></span>'+
        (x ? '<span class="hh-v">'+gesNum(x.hht, 0)+'<small>HHT</small></span>'+
             '<span class="hh-s">'+[(+r.ob_n ? gesNum(r.ob_n, 0)+' obr.' : ''), (+r.st_n ? gesNum(r.st_n, 0)+' staff' : '')].filter(Boolean).join(' · ')+'</span>'+
-            (x.hhc ? '<span class="hh-c">'+gesNum(x.hhc, 1)+' HHC</span>' : '')
+            (x.hhc ? '<span class="hh-c">'+gesNum(x.hhc, 1)+' HHC</span>' : '')+(((r.det||{}).pend||[]).length ? '<span class="hh-falta" style="color:var(--ojo)">⏳ falta cerrar '+esc(r.det.pend.map(function(z){ return z.f; }).join(', '))+'</span>' : (hhAuto(r) ? '<span class="hh-falta">'+(r.fuente==='tareo' ? 'del tareo' : 'de la apertura')+'</span>' : ''))
           : (fut ? '' : '<span class="hh-falta">'+(dow===0 ? '' : 'sin registrar')+'</span>'))+'</button>';
   }
   h+='</div>';
@@ -884,6 +884,30 @@ function _hhBloque(k, tit, ic){
     '<div class="hh-rap chips" data-rap="'+k+'"></div>'+
     '<p class="hh-res" id="hhd-'+k+'-res"></p></div>';
 }
+/* 30/12/2026 · UN SOLO DATO DEL DÍA (sql/2026-12-30-8-dia.sql): la gente y sus horas salen del tareo; si no hay, de la apertura y el cierre de cada frente; si tampoco,
+   de lo escrito aquí. La capacitación, de los registros de asistencia. Se hace una vez, en cualquiera de los dos lados, y este es el número de todos */
+function hhAuto(r){ return !!(r && (r.fuente==='tareo' || r.fuente==='apertura')); }
+var HH_DE={ qr:'asistencia con QR', hoja:'hoja firmada', dia:'anotada con cuántos fueron', apertura:'por la apertura, falta su registro' };
+function _hhdAuto(r){
+  var au=hhAuto(r), D=(r && r.det)||{}, ch=D.ch||[], h='', p=function(n){ return n+(n===1 ? ' persona' : ' personas'); };
+  if(au){
+    var n=(+r.ob_n||0)+(+r.st_n||0), t=hhDe(r).hht, m=r.mano;
+    h+='<div class="hh-bloque"><h3><span aria-hidden="true">👷</span> La gente y sus horas</h3><p style="margin:0 0 8px"><b>'+(+r.ob_n||0)+'</b> obreros, <b>'+gesNum(hhDe(r).ob)+'</b> HHT · <b>'+(+r.st_n||0)+'</b> de staff, <b>'+gesNum(hhDe(r).st)+'</b> HHT</p>'+
+      '<p class="hh-res" style="margin:0 0 8px">'+(D.o==='tareo' ? 'Sale del tareo de la puerta: '+p(+((D.tar||{}).n)||0)+((D.tar||{}).den ? ', '+D.tar.den+' todavía adentro' : '')+'.'+(D.s==='apertura' ? ' El staff, de la apertura.' : '')+' Se corrige en «Tareo».' : 'Sale de la apertura y el cierre de cada frente. Se corrige en la app: «Reporte semanal», ese día.')+'</p>'+
+      (D.ape||[]).map(function(a){ return '<div class="hh-cat-f"><span aria-hidden="true">'+(a.x ? '✅' : '⏳')+'</span><span class="tx"><b>'+esc(a.f)+'</b><small>'+p((+a.o||0)+(+a.s||0))+' · '+(a.x ? 'de '+esc(a.e)+' a '+esc(a.x)+(a.mx ? ' y otros horarios' : '') : 'desde las '+esc(a.e)+', falta cerrarlo: sus horas todavía no cuentan')+'</small></span></div>'; }).join('')+
+      (r.mas ? '<div class="hh-cat-f"><span aria-hidden="true">➕</span><span class="tx"><b>'+p((+r.mas.o||0)+(+r.mas.s||0))+' que no estaban ahí</b>'+(r.mas.nota ? '<small>'+esc(r.mas.nota)+'</small>' : '')+'</span><button type="button" class="bt sec chico" id="hhd-mas-q">Quitar</button></div>' : '')+
+      (m && ((+m.ob_n||0)+(+m.st_n||0)) && (((+m.ob_n||0)+(+m.st_n||0))!==n || Math.abs((+m.ob_n||0)*(+m.ob_h||0)+(+m.st_n||0)*(+m.st_h||0)-t)>.6) ? '<p class="hh-res" style="margin:8px 0">A mano decía '+p((+m.ob_n||0)+(+m.st_n||0))+' y '+gesNum((+m.ob_n||0)*(+m.ob_h||0)+(+m.st_n||0)*(+m.st_h||0))+' HHT. '+(D.o==='tareo' ? 'Manda el tareo.' : 'Manda la apertura.')+'</p>' : '')+
+      (r.mas ? '' : '<details style="margin:8px 0 10px"><summary>＋ Sumar gente que no estaba ahí</summary><div class="hh-fila" style="margin-top:10px"><div class="campo"><label for="hhm-o">Obreros</label><input id="hhm-o" type="number" min="0" max="5000"></div><div class="campo"><label for="hhm-oh">Horas de cada uno</label><input id="hhm-oh" type="number" min="0" max="24" step="0.5" value="8"></div><div class="campo"></div>'+
+        '<div class="campo"><label for="hhm-s">Staff</label><input id="hhm-s" type="number" min="0" max="5000"></div><div class="campo"><label for="hhm-sh">Horas de cada uno</label><input id="hhm-sh" type="number" min="0" max="24" step="0.5" value="8"></div><div class="campo"><button type="button" class="bt" id="hhm-ok">Sumar</button></div></div><div class="campo"><label for="hhm-t">¿Quiénes?</label><input id="hhm-t" maxlength="120" placeholder="Oficina técnica"></div></details>')+'</div>';
+  }
+  if(ch.length) h+='<div class="hh-bloque"><h3><span aria-hidden="true">🎓</span> Charlas registradas ese día</h3>'+ch.map(function(x){ return '<div class="hh-cat-f"><span aria-hidden="true">'+(x.de==='apertura' ? '⏳' : '✅')+'</span><span class="tx"><b>'+esc(x.t)+'</b><small>'+((+x.o||0)+(+x.s||0))+' × '+(+x.m||0)+' min'+(x.f ? ' · '+esc(x.f) : '')+' · '+(HH_DE[x.de]||'')+'</small></span></div>'; }).join('')+'<p class="hh-res" style="margin:8px 0 10px"><b>'+gesNum(+r.hhc||0)+' HHC</b> · obreros '+gesNum(+r.hhc_ob||0)+' · staff '+gesNum(+r.hhc_st||0)+'</p></div>';
+  return h;
+}
+function _hhdSumar(q){
+  var m=$('hhd-msg'); m.className='msg gris'; m.textContent='Guardando…';
+  sbRpc('sst_hht_sumar', { p:Object.assign({ emp:YO.obra.id, fecha:HHD.iso }, q) }).then(function(r){ if(!r || !r.ok) return Promise.reject({ portal:'Revisa los números: hasta 24 horas por persona.' }); HHW.por[HHD.iso]=r.d; r.d.fecha=HHD.iso; HHW.filas=(HHW.filas||[]).filter(function(x){ return x.fecha!==HHD.iso; }).concat([r.d]); hhPintar(); _hhdLlenar(); })
+    .catch(function(e){ m.className='msg mal'; m.textContent='No se pudo guardar. '+porQueFallo(e); });
+}
 function hhAbrirDia(iso){
   var hoy=hoyISO();
   if(!iso || iso>hoy) iso=(HHW.ym===hoy.slice(0,7)) ? hoy : _ultimoDia(HHW.ym);
@@ -892,8 +916,9 @@ function hhAbrirDia(iso){
   var h='<div class="campo"><label for="hhd-fecha">Día</label><input type="date" id="hhd-fecha" value="'+iso+'" max="'+hoy+'"></div>'+
     '<div id="hhd-ya"></div>'+
     _hhBloque('ob', 'Obreros', '👷')+_hhBloque('st', 'Staff', '👔')+
-    '<div class="hh-bloque"><h3><span aria-hidden="true">🎓</span> Capacitación de ese día</h3>'+
+    '<div class="hh-bloque" id="hhd-cap"><h3><span aria-hidden="true">🎓</span> <span id="hhd-cap-t">Capacitación de ese día</span></h3>'+
       /* 19/10/2026 · lote 18 · cuántos obreros y cuánto staff */
+      '<div class="campo"><label for="hhd-ct">Tema</label><input id="hhd-ct" maxlength="160" placeholder="Seguridad basada en el comportamiento"></div>'+
       '<div class="hh-fila"><div class="campo"><label for="hhd-cn">Obreros</label><input id="hhd-cn" type="number" inputmode="numeric" min="0" max="9999" step="1"></div>'+
       '<div class="campo"><label for="hhd-cs">Staff</label><input id="hhd-cs" type="number" inputmode="numeric" min="0" max="9999" step="1"></div>'+
       '<div class="campo"><label for="hhd-cm">Minutos</label><input id="hhd-cm" type="number" inputmode="numeric" min="0" max="1440" step="5"></div></div>'+
@@ -913,7 +938,7 @@ function hhAbrirDia(iso){
   });
   $('hhd-cn').oninput=_hhdDeCharla; $('hhd-cs').oninput=_hhdDeCharla; $('hhd-cm').oninput=_hhdDeCharla; $('hhd-hhc').oninput=_hhdCalc; $('hhd-lugar').oninput=_hhdCalc;
   /* 17/10/2026 · lote 17 · las otras charlas: cada una con sus asistentes y sus minutos; la HHC del día es la suma */
-  $('hhd-otra').onclick=function(){ HHD.ch.push({ o:'', s:'', m:'' }); _hhdMas(true); };
+  $('hhd-otra').onclick=function(){ HHD.ch.push({ o:'', s:'', m:'', t:'' }); _hhdMas(true); };
   $('hhd-mas').oninput=function(ev){ var t=ev.target, i=+t.getAttribute('data-ch'), k=t.getAttribute('data-k'); if(HHD.ch[i] && k){ HHD.ch[i][k]=t.value; _hhdDeCharla(); } };
   $('hhd-mas').onclick=function(ev){ var b=ev.target.closest('[data-chq]'); if(!b) return; HHD.ch.splice(+b.getAttribute('data-chq'), 1); _hhdMas(); _hhdDeCharla(); };
   $('hoja-cuerpo').addEventListener('click', function(ev){
@@ -950,12 +975,34 @@ function _hhdLlenar(){
   HHD.split=(r && (r.hhc_ob!=null || r.hhc_st!=null)) ? { ob:+r.hhc_ob||0, st:+r.hhc_st||0, hhc:+r.hhc||0 } : null; HHD.cat=null;
   HHD.ch=[]; _hhdMas();
   pon('hhd-lugar', r ? (r.lugar||'') : '');
-  $('hhd-lugar-c').hidden=(HHW.nivel>1);
+  $('hhd-lugar-c').hidden=(HHW.nivel>2) || hhAuto(r);
   $('hhd-quitar').hidden=!r;
   $('hhd-ok').textContent=r ? 'Guardar los cambios' : 'Guardar el día';
-  $('hhd-ya').innerHTML=r ? '<div class="aviso">Este día ya está registrado con <b>'+gesNum(hhDe(r).hht, 0)+' HHT</b>. Lo que cambies lo reemplaza, aquí y en la app.</div>' : '';
+  var au=hhAuto(r), reg=!!((r && r.det)||{}).ch;
+  $('hhd-ya').innerHTML=(au || reg ? _hhdAuto(r) : '')+(r && !au && hhDe(r).hht ? '<div class="aviso">Este día ya está registrado con <b>'+gesNum(hhDe(r).hht, 0)+' HHT</b>. Lo que cambies lo reemplaza, aquí y en la app.</div>' : '');
+  Array.prototype.forEach.call(document.querySelectorAll('#hoja-cuerpo .hh-bloque[data-k]'), function(b){ b.hidden=au; });
+  $('hhd-cap-t').textContent=reg ? 'Sumar otra charla' : 'Capacitación de ese día'; pon('hhd-ct', reg ? '' : _hhdTema(iso)); $('hhd-hhc').closest('.hh-fila').hidden=reg; if(reg) pon('hhd-hhc', '');
+  if(au){ $('hhd-quitar').hidden=true; $('hhd-ok').textContent='Guardar la charla'; $('hhd-total').hidden=true; } else $('hhd-total').hidden=false;
+  if($('hhd-mas-q')) $('hhd-mas-q').onclick=function(){ _hhdSumar({ o:0, s:0 }); };
+  if($('hhm-ok')) $('hhm-ok').onclick=function(){ _hhdSumar({ o:+$('hhm-o').value||0, oh:+$('hhm-oh').value||0, s:+$('hhm-s').value||0, sh:+$('hhm-sh').value||0, nota:$('hhm-t').value }); };
   var m=$('hhd-msg'); m.className='msg'; m.textContent='';
-  _hhdRapidos(); _hhdCalc(); _hhdAsistencia(iso, !r);
+  _hhdRapidos(); _hhdCalc(); if(reg) $('hhd-asis').innerHTML=''; else _hhdAsistencia(iso, !r);
+}
+/* el tema que tocaba ese día en el programa de charlas (si la pantalla del programa ya lo trajo); si no, se trae */
+function _hhdTema(iso){
+  if(typeof chDia!=='function' || typeof chClave!=='function') return '';
+  if(HHW.prog && HHW.progDe===YO.obra.id){ var a=chActs(chDia(HHW.prog, iso)).filter(function(x){ return !/^(capacitacion|simulacro)$/.test(chTipo(x.d)); })[0]; return a ? chNombre(a.d) : ''; }
+  HHW.progDe=YO.obra.id; HHW.prog={}; Promise.all([cargarCatalogo(), estadoLeerP(chClave())]).then(function(r){ HHW.prog=(r[1] && r[1].valor)||{}; var e=$('hhd-ct'); if(e && !e.value && HHD.iso && !((HHD.fila||{}).det||{}).ch) e.value=_hhdTema(HHD.iso); }, function(){});
+  return '';
+}
+/* cada charla con su tema es un registro (el mismo de «Capacitaciones realizadas»): cuenta en la HHC, en el programa y en el informe */
+function _hhdCharlas(){
+  var L=[{ t:gesTxt($('hhd-ct').value), o:parseInt($('hhd-cn').value, 10)||0, s:parseInt($('hhd-cs').value, 10)||0, m:parseInt($('hhd-cm').value, 10)||0 }].concat((HHD.ch||[]).map(function(x){ return { t:gesTxt(x.t), o:parseInt(x.o, 10)||0, s:parseInt(x.s, 10)||0, m:parseInt(x.m, 10)||0 }; }));
+  return L.filter(function(x){ return (x.o+x.s)>0 && x.m>0; });
+}
+function _hhdCharlasGuardar(iso, L){
+  return L.reduce(function(c, x){ return c.then(function(){ var k='dia'+iso.replace(/-/g, '')+nrm(x.t).replace(/[^a-z0-9]/g, '').slice(0, 24);
+    return gesActTraer(true).then(function(l){ var y=gesActDe(l, 'cap').filter(function(f){ return f.d.app===k; })[0]; return gesActGuardar(y ? y.id : null, { v:1, k:'cap', app:k, origen:'dia', tipo:'charla', fecha:iso, hora:'', min:x.m, tema:x.t.slice(0, 160), n:x.o+x.s, st:x.s, dicta:'', cargo:'', lugar:'', obs:'', gente:[], ev:[], por:gesQuien(), cuando:new Date().toISOString() }, 'Charla realizada · '+x.t+' · '+iso); }); }); }, Promise.resolve());
 }
 function _hhdRapidos(){
   var act=(HHW.actO!=null) ? HHW.actO : (HHW.activos||0), actS=HHW.actS||0;
@@ -992,7 +1039,7 @@ function _hhdChN(){
 function _hhdMas(foco){
   var c=$('hhd-mas'); if(!c) return;
   c.innerHTML=(HHD.ch||[]).map(function(x, i){
-    return '<div class="hh-fila hh-f4"><div class="campo"><label for="hhd-cn-'+i+'">Obreros · charla '+(i+2)+'</label><input id="hhd-cn-'+i+'" type="number" inputmode="numeric" min="0" max="9999" step="1" value="'+esc(String(x.o))+'" data-ch="'+i+'" data-k="o"></div>'+
+    return '<div class="campo"><label for="hhd-ct-'+i+'">Tema · charla '+(i+2)+'</label><input id="hhd-ct-'+i+'" maxlength="160" value="'+esc(String(x.t||''))+'" data-ch="'+i+'" data-k="t"></div><div class="hh-fila hh-f4"><div class="campo"><label for="hhd-cn-'+i+'">Obreros · charla '+(i+2)+'</label><input id="hhd-cn-'+i+'" type="number" inputmode="numeric" min="0" max="9999" step="1" value="'+esc(String(x.o))+'" data-ch="'+i+'" data-k="o"></div>'+
       '<div class="campo"><label for="hhd-cs-'+i+'">Staff</label><input id="hhd-cs-'+i+'" type="number" inputmode="numeric" min="0" max="9999" step="1" value="'+esc(String(x.s))+'" data-ch="'+i+'" data-k="s"></div>'+
       '<div class="campo"><label for="hhd-cm-'+i+'">Minutos</label><input id="hhd-cm-'+i+'" type="number" inputmode="numeric" min="0" max="1440" step="5" value="'+esc(String(x.m))+'" data-ch="'+i+'" data-k="m"></div>'+
       '<div class="campo"><button type="button" class="bt sec chico" data-chq="'+i+'" aria-label="Quitar la charla '+(i+2)+'">Quitar</button></div></div>';
@@ -1084,12 +1131,12 @@ function _hhGuardarDia(iso, R){
   return sbGet('sst_hht?'+filtroObra('sst_hht')+'&fecha=eq.'+iso+'&select=id&order=creado.desc&limit=5').then(function(rows){
     var ya=(rows||[])[0];
     function intento(nv){
-      var f=_hhFila(iso, R, nv<=1, nv===0);
+      var f=_hhFila(iso, R, nv<=2, nv<=1);
       if(ya){ var p={}; for(var k in f) if(k!=='duenio' && k!=='fecha') p[k]=f[k]; return sbPatch('sst_hht?id=eq.'+encodeURIComponent(ya.id), p); }
       return sbPostP('sst_hht', f);
     }
     /* 19/10/2026 · lote 18 · si la base no tiene alguna columna (400), se baja un nivel: sin obreros/staff, y sin lo demás */
-    function prueba(nv){ return intento(nv).catch(function(c){ if(c===400 && nv<2){ HHW.nivel=nv+1; return prueba(nv+1); } throw c; }); }
+    function prueba(nv){ return intento(nv).catch(function(c){ if(c===400 && nv<3){ HHW.nivel=nv+1; return prueba(nv+1); } throw c; }); }
     return prueba(HHW.nivel||0)
       .then(function(r){ if(Array.isArray(r) && !r.length) return Promise.reject({portal:'Esta cuenta no puede escribir en esta obra.'}); return r; });
   });
@@ -1098,6 +1145,12 @@ function _hhdGuardar(){
   var m=$('hhd-msg'), bt=$('hhd-ok'), iso=HHD.iso, R=_hhdLeer(), hoy=hoyISO();
   function mal(t, foco){ m.className='msg mal'; m.textContent=t; if(foco && $(foco)) try{ $(foco).focus(); }catch(e){} }
   if(!iso || iso>hoy) return mal('Elige un día de hoy para atrás.', 'hhd-fecha');
+  var _ch=_hhdCharlas(); if(_ch.some(function(x){ return x.t.length<3; })) return mal('Escribe el tema de la charla: con ese nombre sale en el programa y en el registro.', 'hhd-ct');
+  if(hhAuto(HHD.fila)){
+    if(!_ch.length) return mal('Pon el tema, cuántos fueron y los minutos.', 'hhd-ct');
+    bt.disabled=true; m.className='msg gris'; m.textContent='Guardando…';
+    _hhdCharlasGuardar(iso, _ch).then(function(){ toast('Charla sumada: ya cuenta en la HHC y en el programa.'); cerrarHoja(); if(typeof VISTA.recargar==='function') VISTA.recargar(true); }, function(e){ bt.disabled=false; mal('No se pudo guardar. '+porQueFallo(e)); }); return;
+  }
   if(!R.obN && !R.stN) return mal('Pon al menos cuánta gente hubo ese día.', 'hhd-ob-n');
   if(R.obN && !R.obH) return mal('Faltan las horas de los obreros: revisa la entrada y la salida.', 'hhd-ob-e');
   if(R.stN && !R.stH) return mal('Faltan las horas de los empleados: revisa la entrada y la salida.', 'hhd-st-e');
@@ -1113,7 +1166,7 @@ function _hhdGuardar(){
   ['ob', 'st'].forEach(function(k){ if(R[k+'N'] && R[k+'E'] && R[k+'S']){ u[k+'E']=R[k+'E']; u[k+'S']=R[k+'S']; u[k+'R']=parseInt($('hhd-'+k+'-r').value, 10)||0; } });
   guardar('sstp_hh_ult_'+YO.obra.id, u);
   bt.disabled=true; m.className='msg gris'; m.textContent='Guardando…';
-  _hhGuardarDia(iso, R).then(function(){
+  _hhGuardarDia(iso, R).then(function(){ return _hhdCharlasGuardar(iso, _ch); }).then(function(){
     toast('Día guardado: '+gesNum(R.hht)+' HHT'+(R.hhc ? ' y '+gesNum(R.hhc)+' HHC' : '')+'. La app lo recibe al sincronizar.');
     cerrarHoja(); HHW.ym=iso.slice(0,7);
     if(typeof VISTA.recargar==='function') VISTA.recargar(true);
@@ -1244,8 +1297,8 @@ function _hhvGuardar(){
     var hechos=0;
     function avance(k){ hechos+=k; var a=$('hhv-av'), t=$('hhv-av-t'); if(a) a.style.width=Math.round(hechos/P.dias.length*100)+'%'; if(t) t.textContent=hechos+' de '+P.dias.length; }
     var filas=nuevos.map(function(x){ return _hhFila(x.iso, x.R, true); }), antes=0;
-    gesSubirTandas('sst_hht', filas, [HHW.nivel<=1 ? [] : HH_EXTRAS, HH_EXTRAS], function(n2){ avance(n2-antes); antes=n2; }, 50).then(function(r){
-      if(r.sinCols.length) HHW.nivel=2;
+    gesSubirTandas('sst_hht', filas, [HHW.nivel<=2 ? [] : HH_EXTRAS, HH_EXTRAS], function(n2){ avance(n2-antes); antes=n2; }, 50).then(function(r){
+      if(r.sinCols.length) HHW.nivel=3;
       /* los que ya estaban: uno por uno, sobre su fila */
       return viejos.reduce(function(cad, x){ return cad.then(function(){ return _hhGuardarDia(x.iso, x.R).then(function(){ avance(1); }); }); }, Promise.resolve());
     }).then(function(){
@@ -3743,9 +3796,9 @@ function gesVistaCargar(caja){
         bts:[['car-acc', 'Cargar meses anteriores', function(){ ACCW.alAbrir=function(){ accHistorico(); }; ir('acc'); }], ['car-acc-ev', 'Registrar un evento', function(){ ACCW.alAbrir=function(){ accForm(null); }; ir('acc'); }, true]] });
       /* ── 4 · las evidencias ── */
       grupo('car-g4', 'Evidencias y documentos', 'Las fotos y los papeles que respaldan lo anterior: el informe los anexa solos.');
-      tarj({ id:'fotoreg', ic:'📸', t:'Registro fotográfico', d:'Las fotos del mes por tema —charlas, uso de EPP, sistema de emergencia, bienestar…—: se suben aquí, desde la cámara de la app o se suman las de tus registros.', lleno:!!fotos,
+      tarj({ id:'fotoreg', ic:'📸', t:'Panel fotográfico', d:'Las fotos del mes por sección (a-f), como salen en el informe: se suben aquí o desde la cámara de la app; las de tus reportes y buenas prácticas entran solas.', lleno:!!fotos,
         n:fotos===null ? '' : (fotos ? nb(fotos, 'foto', 'fotos')+' en '+ANIO : 'Ninguna foto todavía'),
-        en:'En el informe: el registro fotográfico, tema por tema',
+        en:'En el informe: el panel fotográfico, sección por sección',
         bts:[['car-foto', '⬆ Subir fotos', function(){ ir('fotoreg'); }]] });
       tarj({ id:'ambiente', ic:'🌱', t:'Medio ambiente', d:'Los residuos con su certificado o su boleta (lo vendido, con su comprobante), el agua en m³, el combustible con sus boletas de carga y los certificados.', lleno:!!ambs,
         n:ambs===null ? '' : (ambs ? nb(ambs, 'registro', 'registros')+' en '+ANIO : 'Nada registrado todavía'),

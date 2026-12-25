@@ -277,6 +277,8 @@ function penCandidatos(){
     var sinMes=[];
     (r[0]||[]).forEach(function(x){
       if(!x || !x.id || x.estado==='baja') return;
+      /* 30/12/2026 · lo desarmado no debe nada; lo guardado, tampoco su revisión del mes */
+      var _pa=(typeof eqParada==='function') ? eqParada(x, hoy) : null; if(_pa && _pa.e==='desarmado') return;
       var nom=_penCorta([x.tipo, x.codigo].filter(Boolean).join(' '), 80) || 'Un equipo';
       if(x.estado==='fuera'){
         items.push(_penItem('mantenimiento', 'equipo', 'Fuera de servicio: '+nom, 'Está fuera de servicio en «Equipos y herramientas»: repararlo o reemplazarlo. Mientras tanto no se usa.', 'eq:'+x.id+':fuera', _penMas(7)));
@@ -293,7 +295,7 @@ function penCandidatos(){
       }
       if(x.ult_resultado==='observado')
         items.push(_penItem('mantenimiento', 'equipo', 'Con observación: '+nom, 'Su última revisión salió «con observación»'+(x.ult_fecha ? ' ('+_penF(x.ult_fecha)+')' : '')+': levantarla y volver a revisarlo.', 'eq:'+x.id+':obs:'+String(x.ult_fecha||'').slice(0, 10), _penMas(7)));
-      if((typeof eqTieneMensual!=='function' || eqTieneMensual(x)) && String(x.ult_fecha||'').slice(0, 7)!==mes) sinMes.push(nom);
+      if(!(_pa && _pa.e==='guardado') && (typeof eqTieneMensual!=='function' || eqTieneMensual(x)) && String(x.ult_fecha||'').slice(0, 7)!==mes) sinMes.push(nom);
     });
     if(sinMes.length){
       var u=new Date(+mes.slice(0, 4), +mes.slice(5, 7), 0), z=function(n){ return (n<10 ? '0' : '')+n; };

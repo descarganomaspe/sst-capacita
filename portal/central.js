@@ -359,7 +359,7 @@ var CEN_V = {
   gesdoc:   { id:'cad-ges', ic:'📑', n:'Documentos de gestión', tab:'Documentos de gestión', s:'La gestión SIG y SST de cada subcontrata, los registros y certificados que pides, y todo archivado en sus carpetas: el aprobado aquí es el que vale en la obra' },
   encargos: { id:'cad-enc', ic:'📋', n:'Encargos a mi equipo', tab:'Encargos a mi equipo', s:'Los informes e inspecciones que le pides a tus supervisores, punto por punto: los llenan en el celular con foto o escáner, tú los revisas y quedan en su carpeta' },
   infsub:   { id:'cen-infsub', ic:'▧', n:'Informes de las subcontratas', s:'Lo que pides a tus subcontratas: las carpetas, lo que va en cada una, el avance de cada una, la revisión y el ZIP' },
-  estsub:   { id:'cen-estsub', ic:'▤', n:'Estándares y boletines', s:'Los de la principal para cada subcontrata: el acuse, la difusión a su gente con su firma y quién vio el boletín' },
+  estsub:   { id:'cen-estsub', ic:'▤', n:'Difusión de documentos', s:'Estándares, procedimientos, boletines y alertas para las subcontratas: se publican una vez, se ven y se descargan, y se sigue quién cumplió' },
   equipo:   { id:'cen-equipo', ic:'⚑', n:'Equipo y rangos', s:'Supervisor, jefe y gerente: a quién le sube lo vencido y quién puede invitar o anular' },
   pend:     { id:'cen-pend', ic:'☑', n:'Mis pendientes', s:'Lo que te toca validar y lo tuyo que vence hoy' },
   levantar: { id:'cen-levantar', ic:'⚒', n:'Observaciones', s:'Las que te puso la principal, con su plazo y su foto: levántalas con la foto del después' },
@@ -1699,8 +1699,8 @@ function cenVistaInfSub(caja){
 /* 01/12/2026 · Marcelo: «no se tiene la opción de armar el informe, de como quieren que sea para las subcontratas». En el ejemplo,
    el armador de verdad (portal/informe-sub.js): las plantillas, las carpetas y lo que va en cada una, cada cuánto, el cierre,
    para quiénes, publicar y el tablero del avance. Lo guarda la pestaña (portal/demo-obra.js contesta); sin él, la vista de antes. */
-function cenVistaInfSubReal(caja){
-  if(!(window.OBRASST_DEMO && window.OBRASST_DEMO.base) || typeof cargarInfSub !== 'function') return cenVistaInfSub(caja);
+function cenVistaInfSubReal(caja, cual){
+  if(!(window.OBRASST_DEMO && window.OBRASST_DEMO.base) || typeof cargarInfSub !== 'function') return cual === 'est' ? cenVistaEstSub(caja) : cenVistaInfSub(caja);
   _cenAcc('');
   cargando(caja);
   (typeof cargarCadena === 'function' ? cargarCadena() : Promise.resolve()).then(cargarInfSub).then(function(){
@@ -1708,9 +1708,11 @@ function cenVistaInfSubReal(caja){
       CADP.de = String(YO.obra.id);
       CADP.ini = { ok:true, grado:1, arriba:[], abajo:_cenSubs().map(function(e){ return { id:'enl-' + e.id, clase:'subcontrata', estado:'activa', nombre:e.nombre, razon:e.nombre }; }) };
     }
-    iswPintar('inf', caja);
+    iswPintar(cual || 'inf', caja);
   }, function(){ cenVistaInfSub(caja); });
 }
+/* 30/12/2026 · la difusión de documentos, la misma de la cuenta de verdad */
+function cenVistaEstSubReal(caja){ return cenVistaInfSubReal(caja, 'est'); }
 function cenInfCarpetas(emp, principal){
   var e = cenEmp(emp), a = CEN_INF_AVANCE[emp] || [0, 'abierta'], E = CEN_INF_EST[a[1]];
   var h = '<ul class="cen-plana">' + CEN_INF_CARPETAS.map(function(c, i){ var ok = i < a[0];
@@ -1770,7 +1772,7 @@ function _cenLinksDemo(){
 var CEN_PINTA = { obras:cenVistaObras, contratistas:cenVistaContratistas, tablero:cenVistaTablero, subio:cenVistaSubio, obs:cenVistaObs,
   pend:cenVistaPend, levantar:cenVistaLevantar, miemp:cenVistaMiEmp, empresas:cenVistaEmpresas, personal:cenVistaPersonal,
   matriz:cenVistaMatriz, informe:cenVistaInforme, uso:cenVistaUso, equipo:cenVistaEquipo, estandar:cenVistaEstandar,
-  infsub:cenVistaInfSubReal, estsub:cenVistaEstSub, infpide:cenVistaInfPide, estllega:cenVistaEstLlega,
+  infsub:cenVistaInfSubReal, estsub:cenVistaEstSubReal, infpide:cenVistaInfPide, estllega:cenVistaEstLlega,
   cumemp:function(c){ cenCumPintar('emp', c); }, cummatriz:function(c){ cenCumPintar('matriz', c); }, cumconsol:function(c){ cenCumPintar('consol', c); }, cumfis:function(c){ cenCumPintar('fis', c); }, digital:function(c){ vistaDigital(c); }, gesdoc:function(c){ vistaGes(c); }, encargos:function(c){ vistaEnc(c); }, cumsup:function(c){ cenCumPintar('sup', c); },
   cumqr:function(c){ cenCumPintar('qr', c); }, cumcomp:function(c){ cenCumPintar('comp', c); } };
 function centralDemo(){

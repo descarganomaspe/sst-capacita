@@ -441,7 +441,7 @@ var FMT = (function(){
       { t:'lineas', n:6, crece:1 },
       { t:'barra', tit:'Tipo de sanción' },
       { t:'grid', n:2, ops:['Amonestación verbal', 'Amonestación escrita', 'Suspensión de 1 día', 'Suspensión de 2 días', 'Suspensión de 5 días', 'Retiro de la obra'], cajas:[''] },
-      { t:'texto', chico:1, p:['Se le recuerda al trabajador que un acto inseguro pone en riesgo su vida y la de sus compañeros. Este registro se archiva en su legajo.'] },
+      { t:'texto', chico:1, p:['Se le recuerda al trabajador que un acto subestándar pone en riesgo su vida y la de sus compañeros. Este registro se archiva en su legajo.'] },
       { t:'firmas', l:['Trabajador notificado', 'Supervisor inmediato', 'Jefe de SST', 'Jefe de producción'] }] }
   ];
   function porK(k){ for(var i = 0; i < BASE.length; i++) if(BASE[i].k === k) return BASE[i]; return null; }

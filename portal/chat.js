@@ -447,6 +447,8 @@ function _chwColaHTML(x){
     '<div class="chw-m-pie"><span class="chw-m-hora">' + (mal ? '' : (x.st === 'espera' ? 'Sin conexión: sale cuando vuelva' : 'Enviando…')) + '</span><span class="chw-m-check espera" aria-hidden="true">' + (mal ? '⚠️' : '🕓') + '</span></div></div>';
 }
 function _chwAdjHTML(a){
+  /* la foto que ya está publicada (la reunión de la apertura de labores) */
+  if(a && !a.ruta && /^https:\/\/[^"'<>\s]+\/storage\/v1\/object\/public\/[^"'<>\s]+$/.test(a.url || '')) return '<a class="chw-m-foto" href="' + _chwE(a.url) + '" target="_blank" rel="noopener" title="Ver la foto"><img data-ok="1" loading="lazy" alt="' + _chwE(a.nombre || 'Foto') + '" src="' + _chwE(a.url) + '"></a>';
   if(!a || !a.ruta) return '';
   if(/^image\/(jpeg|png|webp)$/.test(a.tipo || '')){
     var u = CHW.urls[a.ruta];

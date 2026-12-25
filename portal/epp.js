@@ -828,3 +828,112 @@ function erpeConsignacion(accion, id){
     }, function(){ toast('No hubo conexión. Inténtalo otra vez.'); });
   });
 }
+
+/* >>> EPAN-INI (30/12/2026 · el mismo en la app y en portal/epp.js) <<< */
+/* ══ ANÁLISIS DE EPP ══ Marcelo: «qué EPP se consume más, qué trabajador, qué supervisor da más, qué frente, qué tipos de
+   trabajo… y que los supervisores también lo vean, pero solo el de su frente». Sale del kardex: nadie llena nada. El servidor
+   (sst_epp_analisis) decide qué frentes ve cada uno. Cada frase lleva sus datos aparte (.d), para que la app la traduzca. */
+var EPAN = { emp:'', per:'90', fre:'', enl:'', r:null, abre:{} };
+var EPAN_PER = [['30', '30 días'], ['90', '3 meses'], ['365', '12 meses']];
+function epanE(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+function epanN(n){ return String(Math.round((+n || 0) * 10) / 10).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+/* una frase por pedazos: el texto fijo y los datos ({ d:… }) */
+function epanTx(L){ return L.filter(function(x){ return x !== '' && x != null; }).map(function(x){ return typeof x === 'object' ? '<b data-sin-trad>' + epanE(x.d) + '</b>' : '<span>' + epanE(x) + '</span>'; }).join(' '); }
+function epanPc(a, b){ return b ? Math.round(100 * a / b) : 0; }
+/* lo que dicen los números, en palabras, y qué hacer. Solo lo que se sostiene: con pocas entregas, no se saca conclusión */
+function epanFrases(R){
+  var F = [], T = R.tot || {}, A = R.antes || {}, E = R.epp || [], S = {};
+  var pon = function(tipo, tx, que){ F.push({ t:tipo, tx:tx, que:que }); };
+  if(E[0] && T.u >= 5) pon('', [{ d:E[0].n }, 'es lo que más sale:', { d:epanN(E[0].u) + ' (' + epanPc(E[0].u, T.u) + ' %)' }], E[0].c > E[0].u / 2 ? ['Casi todo es cambio: revisa si la calidad o el modelo aguanta ese trabajo.'] : null);
+  if(A.u >= 5 && T.u >= 5){ var v = epanPc(T.u - A.u, A.u); if(Math.abs(v) >= 25) pon(v > 0 ? 'ojo' : 'ok', [v > 0 ? 'Se entregó más que en el periodo anterior:' : 'Se entregó menos que en el periodo anterior:', { d:(v > 0 ? '+' : '') + v + ' %' }]); }
+  if(T.p && epanPc(T.p, T.u) >= 10 && T.p >= 3) pon('mal', [{ d:epanPc(T.p, T.u) + ' %' }, 'de lo entregado fue por pérdida.'], ['Conversa en la charla cómo se cuida y se guarda el EPP.']);
+  (R.trab || []).filter(function(x){ return x.pares >= 3 && x.u >= 4 && x.prom > 0 && x.u >= 1.8 * x.prom; }).slice(0, 2).forEach(function(x){
+    pon('ojo', [{ d:x.n }, 'recibió', { d:epanN(x.u) }, 'y los demás de su puesto, en promedio,', { d:epanN(x.prom) }], [x.p >= x.u / 2 ? 'La mayoría fue por pérdida: conversa con él.' : 'Mira qué trabajo hace: puede necesitar otro EPP, o cuidarlo mejor.']); });
+  var fr = (R.fre || []).filter(function(x){ return x.n && x.gente >= 3; }).map(function(x){ return { n:x.n, r:x.u / x.gente }; }).sort(function(a, b){ return b.r - a.r; });
+  if(fr.length > 1){ var me = fr.reduce(function(s, x){ return s + x.r; }, 0) / fr.length; if(fr[0].r >= 1.5 * me && fr[0].r >= 1) pon('ojo', ['El frente', { d:fr[0].n }, 'consume', { d:epanN(fr[0].r) }, 'por persona; el promedio de los frentes es', { d:epanN(me) }]); }
+  var ac = (R.act || []).filter(function(x){ return x.u >= 4; })[0]; if(ac) pon('', ['El trabajo que más EPP pide es', { d:ac.n }, '· sobre todo', { d:ac.top }]);
+  var sb = (R.subs || []).filter(function(x){ return x.gente >= 3; }), cero = sb.filter(function(x){ return !x.u; });
+  if(cero.length) pon('mal', [{ d:cero.length }, cero.length === 1 ? 'subcontrata no registra ninguna entrega de EPP:' : 'subcontratas no registran ninguna entrega de EPP:', { d:cero.slice(0, 3).map(function(x){ return x.n; }).join(', ') + (cero.length > 3 ? '…' : '') }], ['Pídeles su kardex: es un registro obligatorio.']);
+  return F;
+}
+/* una lista con barras: arriba 5 y el resto con «Ver todos» */
+function epanLista(k, tit, sub, L, fila){
+  if(!L || !L.length) return ''; var todo = !!EPAN.abre[k], V = todo ? L : L.slice(0, 5), D = L.map(fila), mx = Math.max.apply(null, D.map(function(x){ return x.v; }).concat([1]));
+  return '<section class="epan-c"><h3>' + epanE(tit) + '</h3>' + (sub ? '<p class="epan-s">' + epanE(sub) + '</p>' : '') + V.map(function(x, i){ var d = D[i];
+      return '<div class="epan-f"' + (d.ir ? ' data-enl="' + epanE(d.ir) + '" role="button" tabindex="0"' : '') + '><span class="epan-n"' + (d.fijo ? '' : ' data-sin-trad') + '>' + epanE(d.n) + '</span><b data-sin-trad>' + epanE(d.t || epanN(d.v)) + '</b><i class="epan-b"><i style="width:' + Math.max(2, Math.round(100 * d.v / mx)) + '%"></i></i>' + (d.s && d.s.length ? '<small>' + epanTx(d.s) + '</small>' : '') + '</div>'; }).join('') +
+    (L.length > 5 ? '<button type="button" class="epan-mas" data-abre="' + k + '"><span>' + (todo ? 'Ver menos' : 'Ver todos') + '</span>' + (todo ? '' : ' <span data-sin-trad>(' + L.length + ')</span>') + '</button>' : '') + '</section>';
+}
+function epanFiltros(R, bt){
+  var op = function(v, t, on, st){ return '<option value="' + epanE(v) + '"' + (on ? ' selected' : '') + (st ? ' data-sin-trad' : '') + '>' + epanE(t) + '</option>'; };
+  return '<div class="epan-fil"><div class="epan-per" role="group" aria-label="Periodo">' + EPAN_PER.map(function(p){ return '<button type="button" data-per="' + p[0] + '"' + (EPAN.per === p[0] ? ' class="on" aria-pressed="true"' : '') + '>' + p[1] + '</button>'; }).join('') + '</div>' +
+    ((R.subs && R.subs.length) || EPAN.enl ? '<select data-epan="enl" aria-label="De quién">' + op('', 'Mi empresa', !EPAN.enl) + (EPAN.subs || R.subs || []).map(function(s){ return op(s.enlace, s.n, EPAN.enl === s.enlace, 1); }).join('') + '</select>' : '') +
+    ((R.frentes || []).length > 1 || EPAN.fre ? '<select data-epan="fre" aria-label="Frente">' + op('', 'Todos los frentes', !EPAN.fre) + (R.frentes || []).map(function(f){ return op(f, f, EPAN.fre === f, 1); }).join('') + '</select>' : '') + (bt || '') + '</div>';
+}
+function epanPlata(n){ return n == null ? '' : 'S/ ' + epanN(n); }
+function epanHTML(R, bt, plata){
+  if(!R) return ''; plata = plata || epanPlata;
+  if(R.alcance === 'sin_frente') return '<div class="epan-v"><b>Todavía no se sabe cuál es tu frente</b><p>Pídele a tu jefe que lo ponga en tu ficha de Personal (o que te anote como responsable en «Frentes de trabajo»). Con eso ves aquí el análisis de tu frente.</p></div>';
+  var T = R.tot || {}, A = R.antes || {}, h = '';
+  if(R.alcance === 'mio') h += '<p class="epan-a"><span>Ves lo de tu frente:</span> <b data-sin-trad>' + epanE((R.mios || []).join(', ')) + '</b></p>';
+  if(R.de) h += '<p class="epan-a"><span>Subcontrata:</span> <b data-sin-trad>' + epanE(R.de) + '</b></p>';
+  h += epanFiltros(R, bt);
+  if(!T.u) return h + '<div class="epan-v"><b>Sin entregas de EPP en este periodo</b><p>El análisis sale solo de las entregas que se registran, en la app o en la web.</p></div>' + epanSubs(R);
+  var F = epanFrases(R), dif = A.u ? epanPc(T.u - A.u, A.u) : null;
+  h += '<div class="epan-k"><div><small>Entregados</small><b data-sin-trad>' + epanN(T.u) + '</b><small>' + (dif == null ? 'en el periodo' : epanTx([{ d:(dif > 0 ? '+' : '') + dif + ' %' }, 'que antes'])) + '</small></div>' +
+    '<div><small>Por persona</small><b data-sin-trad>' + epanN(T.u / Math.max(1, T.per)) + '</b><small>' + epanTx([{ d:T.per }, T.per === 1 ? 'persona recibió' : 'personas recibieron']) + '</small></div>' +
+    '<div' + (T.p ? ' class="mal"' : '') + '><small>Por pérdida</small><b data-sin-trad>' + epanN(T.p) + '</b><small>' + epanTx([{ d:epanPc(T.p, T.u) + ' %' }, 'de lo entregado']) + '</small></div>' +
+    (T.costo ? '<div><small>Costo</small><b data-sin-trad>' + epanE(plata(T.costo)) + '</b><small>' + (A.costo ? epanTx(['antes', { d:plata(A.costo) }]) : 'de lo que tiene precio') + '</small></div>' : '<div><small>Cambios</small><b data-sin-trad>' + epanN(T.c) + '</b><small>por desgaste</small></div>') + '</div>';
+  if(F.length) h += '<section class="epan-d"><h3>Lo que dicen los números</h3><ul>' + F.map(function(f){ return '<li class="' + f.t + '"><p>' + epanTx(f.tx) + '</p>' + (f.que ? '<small>' + epanTx(f.que) + '</small>' : '') + '</li>'; }).join('') + '</ul></section>';
+  var perd = function(x){ return x.p ? ['·', { d:x.p }, x.p === 1 ? 'pérdida' : 'pérdidas'] : []; };
+  h += '<div class="epan-g">' +
+    epanLista('epp', 'Qué EPP sale más', '', R.epp, function(x){ return { n:x.n, v:x.u, s:[{ d:x.per }, x.per === 1 ? 'persona' : 'personas'].concat(x.c ? ['·', { d:x.c }, x.c === 1 ? 'cambio' : 'cambios'] : [], perd(x), x.costo ? ['·', { d:plata(x.costo) }] : []) }; }) +
+    epanLista('trab', 'Quién consume más', 'Comparado con los de su mismo puesto', R.trab, function(x){ return { n:x.n, v:x.u, s:[].concat(x.puesto ? [{ d:x.puesto }] : [], x.pares >= 2 ? ['· los demás de su puesto, en promedio,', { d:epanN(x.prom) }] : [], x.top ? ['· sobre todo', { d:x.top }] : [], perd(x)) }; }) +
+    epanLista('fre', 'Qué frente consume más', 'Por persona del frente, para que se puedan comparar', (R.fre || []).slice().sort(function(a, b){ return b.u / (b.gente || b.per || 1) - a.u / (a.gente || a.per || 1); }), function(x){ var g = x.gente || x.per || 1; return { n:x.n || 'Sin frente', fijo:!x.n, v:x.u / g, s:[{ d:epanN(x.u) }, x.u === 1 ? 'entregado a' : 'entregados a', { d:g }, g === 1 ? 'persona' : 'personas'].concat(perd(x)) }; }) +
+    epanLista('sup', 'Quién entrega más', '', R.sup, function(x){ return { n:x.que === 'sin_dato' ? 'Sin dato de quién entregó' : x.n, fijo:x.que === 'sin_dato', v:x.u, s:x.que === 'sin_dato' ? ['Entregas de antes, o un kardex cargado de golpe'] : [x.que === 'almacen' ? 'Almacén' : 'Supervisor', '· a', { d:x.per }, x.per === 1 ? 'persona' : 'personas'].concat(perd(x)) }; }) +
+    epanLista('act', 'En qué trabajo se gasta más', 'Según la actividad que se anota al entregar', R.act, function(x){ return { n:x.n, v:x.u, s:['Sobre todo', { d:x.top }].concat(perd(x)) }; }) +
+    epanLista('puesto', 'Qué puesto gasta más', 'Por persona de cada puesto', R.puesto, function(x){ return { n:x.n, v:x.u / Math.max(1, x.per), s:['Sobre todo', { d:x.top }, '·', { d:x.per }, x.per === 1 ? 'persona' : 'personas'] }; }) +
+    ((R.meses || []).length > 1 ? epanLista('mes', 'Mes a mes', '', R.meses, function(x){ return { n:epanMes(x.m), v:x.u, s:perd(x).slice(1) }; }) : '') + '</div>' + epanSubs(R);
+  return h + '<p class="epan-s">Sale de las entregas de EPP registradas. Cuenta unidades; un par es una unidad.</p>';
+}
+function epanMes(m){ return ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'][+String(m).slice(5, 7) - 1] + ' ' + String(m).slice(0, 4); }
+function epanSubs(R){
+  return R.subs && R.subs.length ? '<div class="epan-g">' + epanLista('subs', 'Tus subcontratas', 'Por persona de cada una. Tócala para ver su análisis', R.subs.slice().sort(function(a, b){ return b.u / (b.gente || 1) - a.u / (a.gente || 1); }), function(x){
+    return { n:x.n, v:x.u / Math.max(1, x.gente), ir:x.enlace, s:x.u ? [{ d:epanN(x.u) }, 'entregados ·', { d:x.gente }, x.gente === 1 ? 'persona' : 'personas'].concat(x.top ? ['· sobre todo', { d:x.top }] : [], x.p ? ['·', { d:x.p }, x.p === 1 ? 'pérdida' : 'pérdidas'] : []) : ['No registra entregas de EPP'] }; }) + '</div>' : '';
+}
+var EPAN_CSS = '.epan-a{margin:0 0 10px;font-size:14.5px}.epan-fil{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}.epan-per{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--raya,#DDE2E8);border-radius:10px;background:var(--panel,#fff)}.epan-per button{border:0;background:none;font:inherit;font-size:14px;color:inherit;padding:8px 12px;border-radius:7px;cursor:pointer;min-height:38px;width:auto;margin:0}.epan-per .on{background:#0F2A3F;color:#fff}.epan-fil select{width:auto;max-width:100%;flex:0 1 230px;margin:0}' +
+  '.epan-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 16px}.epan-k>div{background:var(--panel,#fff);border:1px solid var(--raya,#DDE2E8);border-radius:12px;padding:12px 14px}.epan-k small{display:block;font-size:13px;color:var(--gris,#5B6673);line-height:1.4}.epan-k>div>b{display:block;font-size:26px;line-height:1.25;font-variant-numeric:tabular-nums}.epan-k .mal>b{color:#B4232B}' +
+  '.epan-d{background:var(--panel,#fff);border:1px solid var(--raya,#DDE2E8);border-radius:12px;padding:14px 16px;margin:0 0 16px}.epan-d h3,.epan-c h3{font-size:16px;margin:0 0 6px}.epan-d ul{margin:0;padding:0;list-style:none}.epan-d li{padding:9px 0 9px 20px;border-top:1px solid var(--raya,#E6EAEE);position:relative}.epan-d li:first-child{border-top:0}.epan-d li::before{content:"";position:absolute;left:2px;top:17px;width:9px;height:9px;border-radius:50%;background:#7A8794}.epan-d li.ojo::before{background:#D99A00}.epan-d li.mal::before{background:#C6323A}.epan-d li.ok::before{background:#1E8E5A}.epan-d p{margin:0;font-size:15px;line-height:1.5}.epan-d small{display:block;font-size:13.5px;line-height:1.45;color:var(--gris,#5B6673)}' +
+  '.epan-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;align-items:start;margin:0 0 14px}.epan-c{background:var(--panel,#fff);border:1px solid var(--raya,#DDE2E8);border-radius:12px;padding:14px 16px;min-width:0}.epan-s{font-size:13px;color:var(--gris,#5B6673);margin:0 0 6px;line-height:1.45}.epan-f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-top:1px solid var(--raya,#E6EAEE);font-size:15px}.epan-f[data-enl]{cursor:pointer}.epan-n{overflow-wrap:anywhere;font-weight:600}.epan-f>b{font-variant-numeric:tabular-nums}.epan-b{grid-column:1/-1;display:block;height:6px;border-radius:3px;background:rgba(120,135,150,.18)}.epan-b>i{display:block;height:100%;border-radius:3px;background:#3A6EA5}.epan-f small{grid-column:1/-1;font-size:13.5px;line-height:1.45;color:var(--gris,#5B6673)}.epan-f small b{font-weight:600}.epan-mas{border:0;background:none;color:var(--azul,#2563A8);font:inherit;font-size:14.5px;font-weight:600;padding:12px 0 4px;cursor:pointer;width:auto;margin:0}' +
+  '.epan-v{background:var(--panel,#fff);border:1px solid var(--raya,#DDE2E8);border-radius:12px;padding:20px;text-align:center;margin:0 0 14px}.epan-v p{margin:6px auto 0;max-width:52ch;font-size:14.5px;line-height:1.5;color:var(--gris,#5B6673)}';
+function epanCss(){ if(document.getElementById('epan-css')) return; var s = document.createElement('style'); s.id = 'epan-css'; s.textContent = EPAN_CSS; document.head.appendChild(s); }
+function epanPide(emp, hoy){
+  var h = new Date(hoy + 'T12:00:00'), d = new Date(h.getTime() - (+EPAN.per - 1) * 864e5), iso = function(x){ return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); };
+  if(EPAN.emp !== emp){ EPAN.emp = emp; EPAN.fre = ''; EPAN.enl = ''; EPAN.subs = null; EPAN.r = null; }
+  var p = { emp:emp, desde:iso(d), hasta:hoy }; if(EPAN.fre) p.frente = EPAN.fre; if(EPAN.enl) p.enlace = EPAN.enl;
+  return sbRpc('sst_epp_analisis', { p:p }).then(function(j){ if(j && j.ok && !EPAN.enl) EPAN.subs = j.subs || null; EPAN.r = j; return j; });
+}
+/* los toques: periodo, de quién, frente, «ver todos» y una subcontrata */
+function epanAl(c, otra, pinta){
+  c.onclick = function(ev){ var b = ev.target.closest('[data-per],[data-abre],[data-enl]'); if(!b) return;
+    if(b.hasAttribute('data-per')){ EPAN.per = b.getAttribute('data-per'); otra(); } else if(b.hasAttribute('data-abre')){ var k = b.getAttribute('data-abre'); EPAN.abre[k] = !EPAN.abre[k]; pinta(); } else { EPAN.enl = b.getAttribute('data-enl'); EPAN.fre = ''; otra(); } };
+  c.onchange = function(ev){ var s = ev.target.closest('[data-epan]'); if(!s) return; var k = s.getAttribute('data-epan'); EPAN[k] = s.value; if(k === 'enl') EPAN.fre = ''; otra(); };
+}
+function epanMal(j){ return ({ plan:'El análisis de EPP viene desde el plan Gestión SST.', no_existe:'No tienes acceso a esa obra.', solo_jefes:'Lo de las subcontratas lo ve el jefe o el gerente de SST.' })[(j && j.motivo) || ''] || 'No se pudo traer el análisis. Revisa tu conexión e inténtalo otra vez.'; }
+/* <<< EPAN-FIN >>> */
+
+/* ── en la web ── */
+function epanVista(caja){
+  epanCss(); var id = (YO.obra || {}).id, n = 0;
+  var pinta = function(){ if(!document.body.contains(caja)) return; caja.innerHTML = epanHTML(EPAN.r, '', _epwPlata); var b = $('epan-x'); if(b) b.disabled = !((EPAN.r || {}).tot || {}).u; };
+  var trae = function(){ var q = ++n; if(EPAN.r) caja.style.opacity = '.55';
+    epanPide(id, hoyISO()).then(function(j){ if(q !== n || !document.body.contains(caja)) return; caja.style.opacity = ''; if(!j || !j.ok){ caja.innerHTML = '<div class="vacio"><b>' + esc(epanMal(j)) + '</b></div>'; return; } pinta(); },
+      function(e){ if(q !== n) return; caja.style.opacity = ''; caja.innerHTML = '<div class="vacio"><b>' + (e === 404 ? 'Falta activarlo en el servidor' : esc(epanMal(null))) + '</b>' + (e === 404 ? 'SQL «2026-12-30-16-analisis-epp».' : '') + '</div>'; }); };
+  var ac = $('acciones'); if(ac){ ac.innerHTML = '<button type="button" class="bt sec" id="epan-x">⬇ Descargar (Excel)</button>'; $('epan-x').onclick = epanExcel; }
+  epanAl(caja, trae, pinta); VISTA.recargar = function(silencio){ if(!silencio) trae(); }; trae();
+}
+/* todo en una lista: cada análisis con sus filas */
+function epanExcel(){
+  var R = EPAN.r; if(!R || !R.ok) return; var F = [], T = [['epp', 'EPP'], ['trab', 'Trabajador'], ['fre', 'Frente'], ['sup', 'Quién entregó'], ['act', 'Trabajo'], ['puesto', 'Puesto'], ['subs', 'Subcontrata']];
+  T.forEach(function(t){ (R[t[0]] || []).forEach(function(x){ F.push({ a:t[1], n:x.n || (t[0] === 'sup' ? 'Sin dato' : 'Sin frente'), u:x.u, per:x.per == null ? '' : x.per, c:x.c == null ? '' : x.c, p:x.p || 0, x:x.costo == null ? '' : x.costo, d:[x.puesto, x.top ? 'sobre todo ' + x.top : ''].filter(Boolean).join(' · ') }); }); });
+  csv([{ t:'Análisis', k:'a' }, { t:'Nombre', k:'n' }, { t:'Entregados', k:'u' }, { t:'Personas', k:'per' }, { t:'Cambios', k:'c' }, { t:'Pérdidas', k:'p' }, { t:'Costo', k:'x' }, { t:'Detalle', k:'d' }], F, 'analisis-epp-' + R.desde + '-a-' + R.hasta);
+}

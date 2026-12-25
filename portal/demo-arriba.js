@@ -299,17 +299,25 @@ function dmaYo(){ var R = (DMA_ROLES[DMA.t] || []).filter(function(x){ return x.
 function dmaEst(o){
   var ult = o.pasos[o.pasos.length - 1].que;
   if(o.anulada) return 'anulada';
-  return ult === 'valida' ? 'cerrada' : (ult === 'levanta' ? 'levantada' : 'abierta');
+  return (ult === 'valida' || ult === 'verifica') ? 'cerrada' : (ult === 'levanta' ? 'levantada' : 'abierta');
 }
 function dmaNivel(o){ if(dmaEst(o) !== 'abierta') return 0; var v = DMA.d.ahora - o.vence; return v <= 0 ? 0 : (v > 86400000 ? 2 : 1); }
 function dmaObsJson(o, conPasos){
   var e = dmaEmpDe(o.enlace), u = dmaUsr(o.por), est = dmaEst(o), ult = o.pasos[o.pasos.length - 1];
   var x = { id:o.id, n:o.n, enlace:o.enlace, arriba:DMA.d.ent.nombre, abajo:e ? e.n : '', riesgo:o.riesgo, cond:o.cond, titulo:o.titulo, lugar:o.lugar, foto:o.foto,
             vence:_dmaT(o.vence), estado:est, creado:_dmaT(o.creado), por:{ n:u.n, c:u.c }, mia:o.por === dmaYo().uid, propio:!!(e && e.estado !== 'activa'),
-            levantado:o.levantado ? _dmaT(o.levantado) : null, validado:o.validado ? _dmaT(o.validado) : null, nivel:dmaNivel(o), foto_lev:o.foto_lev || null,
+            levantado:o.levantado ? _dmaT(o.levantado) : null, validado:o.validado ? _dmaT(o.validado) : null, nivel:dmaNivel(o), foto_lev:o.foto_lev || null, almomento:!!o.almomento,
             ult:{ que:ult.que, t:_dmaT(ult.t), n:ult.uid ? dmaUsr(ult.uid).n : (ult.n || ''), nota:ult.nota || '' } };
   if(conPasos) x.pasos = o.pasos.map(function(p){ var pu = p.uid ? dmaUsr(p.uid) : null; return { t:_dmaT(p.t), lado:p.lado, que:p.que, n:pu ? pu.n : (p.n || ''), c:pu ? pu.c : (p.c || ''), nota:p.nota || '', foto:p.foto || null }; });
   return x;
+}
+/* lo que se repite en 7 días (en la obra real lo cuenta el servidor, con más temas) */
+var DMA_TEMA = [['andamio', /andami|escalera/i, 'Andamios y escaleras'], ['izaje', /izaje|gr[uú]a|eslinga/i, 'Izaje de cargas'], ['electrico', /el[eé]ctric|tablero|cable|extensi/i, 'Riesgo eléctrico'], ['altura', /arn[eé]s|baranda|borde|vano|altura/i, 'Trabajo en altura y bordes'],
+  ['senales', /se[nñ]al|cinta/i, 'Señalización'], ['epp', /casco|lentes|guante|epp/i, 'Uso de EPP'], ['orden', /orden|desmonte|residuo|limpieza|material/i, 'Orden y limpieza']];
+function dmaRepite(solo){
+  var d = DMA.d, c = {};
+  d.obs.forEach(function(o){ if(dmaEst(o) === 'anulada' || o.creado < d.ahora - 7 * 86400000) return; var t = DMA_TEMA.filter(function(z){ return z[1].test(o.titulo); })[0]; if(!t) return; var k = o.enlace + '|' + t[0]; c[k] = c[k] || { enlace:o.enlace, tema:t[0], nombre:t[2], n:0 }; c[k].n++; });
+  return Object.keys(c).filter(function(k){ return c[k].n > 1 && (!solo || k === solo); }).map(function(k){ var x = c[k], e = dmaEmpDe(x.enlace), h = (d.charlas || {})[k]; x.emp = e ? e.n : ''; x.cuenta = !!e && e.estado === 'activa'; if(h) x.charla = { pedida:_dmaT(h) }; return x; });
 }
 /* lo que se resume de cada enlace: sus observaciones, lo pedido y sus inspecciones */
 function dmaObsRes(enl){
@@ -383,7 +391,9 @@ var DMA_RPC = {
   sst_cad_validar:function(a){ return dmaHacer({ op:'validar', id:a.p.id, ok:!!a.p.ok, nota:a.p.nota || '' }); },
   sst_cad_anular:function(a){ return dmaHacer({ op:'anular', id:a.p.id, nota:a.p.nota || '' }); },
   sst_cad_nota:function(a){ return dmaHacer({ op:'nota', id:a.p.id, nota:a.p.nota || '', foto:a.p.foto || null }); },
-  sst_cad_observar:function(a){ return dmaHacer({ op:'observar', enlace:a.p.enlace, titulo:a.p.titulo, lugar:a.p.lugar, riesgo:a.p.riesgo, cond:a.p.cond !== false, nota:a.p.nota, foto:a.p.foto || null }); },
+  sst_cad_observar:function(a){ return dmaHacer({ op:'observar', enlace:a.p.enlace, titulo:a.p.titulo, lugar:a.p.lugar, riesgo:a.p.riesgo, cond:a.p.cond !== false, nota:a.p.nota, foto:a.p.foto || null, ya:!!a.p.almomento, arreglo:a.p.arreglo || '', foto2:a.p.foto2 || null }); },
+  sst_cad_repite:function(){ return { ok:true, puse:dmaRepite(), mias:[], pedidas:[], propias:[] }; },
+  sst_cad_charla:function(a){ return dmaHacer({ op:'charla', enlace:a.p.enlace, tema:a.p.tema }); },
   sst_cad_empresa:function(a){
     var x = dmaEmpDe((a.p || {}).enlace); if(!x || x.estado !== 'activa' || !x.personal) return { ok:false, motivo:'no_existe' };
     var r = dmaObsRes(x.enl);
@@ -977,9 +987,11 @@ function dmaAplicar(op, repaso){
       var o4 = { id:'ob' + d.n.ob, n:_dmaNum('OB', d.n.ob), enlace:e.enl, emp:e.id, titulo:op.titulo, lugar:op.lugar || '', riesgo:op.riesgo || 'medio', cond:op.cond,
                  creado:op.t, vence:op.t + DMA_HORAS[op.riesgo || 'medio'] * 3600000, por:op.uid, foto:op.foto || null, sol:'', pasos:[] };
       o4.pasos.push({ t:op.t, lado:'arriba', que:'observa', uid:op.uid, nota:op.nota || '' });
-      d.obs.push(o4);
-      return { ok:true, obs:dmaObsJson(o4, false) };
+      if(op.ya){ o4.almomento = true; o4.levantado = o4.validado = op.t; o4.foto_lev = op.foto2; o4.pasos.push({ t:op.t, lado:'arriba', que:'verifica', uid:op.uid, nota:op.arreglo, foto:op.foto2 }); }
+      d.obs.push(o4); var _t = DMA_TEMA.filter(function(z){ return z[1].test(o4.titulo); })[0];
+      return { ok:true, obs:dmaObsJson(o4, false), repite:_t ? dmaRepite(o4.enlace + '|' + _t[0])[0] : undefined };
     }
+    case 'charla': { d.charlas = d.charlas || {}; d.charlas[op.enlace + '|' + op.tema] = op.t; return { ok:true, charla:{ tema:op.tema, pedida:_dmaT(op.t) } }; }
     case 'rango': {
       if(yo.rango !== 'gerente') return { ok:false, motivo:'rango' };
       var u = d.equipo.filter(function(x){ return x.correo === op.correo; })[0]; if(!u) return { ok:false, motivo:'no_es_del_equipo' };

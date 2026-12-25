@@ -41,7 +41,7 @@ function nubePinta(P){
   else q = '<div class="aviso">La copia automática se activa una vez, en una computadora con Google Chrome o Microsoft Edge.</div>';
   h = q + (h ? '<h3 class="nb-t">O conecta la nube directamente</h3>' + h : '') +
     '<details class="ges-hist"><summary>¿Cuándo se copia?</summary><p class="sub">Mientras OBRASST esté abierto en esa PC. Lo que se apruebe con la PC apagada se copia solo cuando vuelvas a entrar. Basta con que una persona del equipo lo active.</p></details>' +
-    '<details class="ges-hist"><summary>¿Qué se copia?</summary><p class="sub">Los documentos y registros aprobados, los informes aprobados de las subcontratas, lo que envía tu equipo, y las inspecciones y los check list diarios con sus firmas. Nada se borra ni se reemplaza: cada versión llega con su número.</p></details>' +
+    '<details class="ges-hist"><summary>¿Qué se copia?</summary><p class="sub">Los documentos y registros aprobados, los informes aprobados de las subcontratas, lo que envía tu equipo, las inspecciones y los check list diarios con sus firmas, y los legajos de los supervisores. Nada se borra ni se reemplaza: cada versión llega con su número.</p></details>' +
     '<details class="ges-hist"><summary>📱 ¿Y desde el celular?</summary><p class="sub">Abre el documento en la app y toca «Guardar en OneDrive o Drive»: eliges la carpeta y queda, sin la PC.</p></details><p class="msg" id="nb-m" role="status"></p>';
   if(!$('nb-css')){ var st = document.createElement('style'); st.id = 'nb-css'; st.textContent = '.nb-pasos{list-style:none;counter-reset:p;margin:0 0 16px;padding:0;display:grid;gap:14px}.nb-pasos li{counter-increment:p;position:relative;padding-left:46px;min-height:32px}.nb-pasos li:before{content:counter(p);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:#0B2A3A;color:#fff;font-weight:700;display:grid;place-items:center}.nb-pasos b{display:block;font-size:15.5px}.nb-pasos span{color:var(--gris);font-size:13.5px}.nb-t{font-size:15px;margin:20px 0 8px}#hoja-cuerpo .ges-hist{border-top:1px solid var(--raya);margin-top:12px}'; document.head.appendChild(st); }
   $('hoja-cuerpo').innerHTML = h;
@@ -99,20 +99,26 @@ function nubeDiarias(emp){
   return sbGet('sst_equipo_insp?' + u + '&prod=not.is.null&sst=not.is.null&fecha=gte.' + d + '&select=id,fecha,hora,equipo,op_nombre&order=fecha.asc,creado.asc&limit=1000').then(function(L){ if(!Array.isArray(L) || !L.length) return [];
     return sbGet('sst_equipo_qr?' + u + '&select=id,codigo,tipo,detalle,marca,modelo,serie,ubicacion&limit=5000').then(function(E){ var M = {}; (E || []).forEach(function(x){ M[x.id] = x; }); L.forEach(function(x){ x.eq = M[x.equipo] || {}; }); return L; }); }).catch(function(){ return []; });
 }
+function nubeLegajos(){
+  if(nubeDemo()) return Promise.resolve([]); return sbRpc('sst_sup_lista', { p:{ emp:nubeEmp() } }).then(function(S){ if(!S || !S.ok || !S.todo || !(S.l || []).some(function(s){ return (s.docs || []).length || (s.ent && s.ent.estado === 'cerrada'); })) return [];
+    return Promise.all([sbRpc('sst_cad_supervisores', { p:{ emp:nubeEmp() } }), cargarCadena().then(cargarCumple).then(cargarLegajos)]).then(function(R){ return legJunta(R[0] || {}, S).reduce(function(a, x){ return a.concat(legPiezas(x)); }, []); }); }).catch(function(){ return []; });
+}
 function nubeDiaria(x){ return sbGet('sst_equipo_insp?id=eq.' + encodeURIComponent(x.gen) + '&select=*&limit=1').then(function(r){ if(!r || !r[0]) throw 404; return piqHojaDe(r[0], x.eq); }).then(function(H){ return H.blob; }); }
 function nubePcCopia(aviso){
   var emp = nubeEmp(); if(NUBE.yendo || !emp) return Promise.resolve();
   var di = function(t){ NUBE.msg = t; var m = $('nb-pc-m'); if(m) m.textContent = t; };
   var corre = function(){ NUBE.yendo = true; if(aviso) di('Buscando lo que falta…');
-    return Promise.all([nubePcLeer(emp), sbRpc('sst_ges_archivo', { p:{ emp:emp, inf:true } }), nubeDiarias(emp)]).then(function(R){
+    return Promise.all([nubePcLeer(emp), sbRpc('sst_ges_archivo', { p:{ emp:emp, inf:true } }), nubeDiarias(emp), nubeLegajos()]).then(function(R){
       var pc = R[0], A = R[1]; if(!pc || !A || !A.ok) return; if(!pc.ok){ clearInterval(NUBE.reloj); NUBE.reloj = 0; nubeBarra(true, pc.nombre); return; }
       var r = pc.r, H = r.hechas || {}, F = []; (A.lista || []).forEach(function(x){ if(!(x.st === 'ok' || (x.enc && x.st === 'rev'))) return; (x.x || []).forEach(function(f){ var k = f.p || f.u; if(k && k !== 'demo' && !H[k]) F.push({ k:k, d:x.d, n:nubeNombre(x, f), f:f }); }); });
       /* los check list diarios con sus tres firmas: su PDF se arma aquí mismo (el servidor guarda los datos, no miles de archivos) */
       var ci = (A.carpetas || []).filter(function(c){ return c.k === 'inspecciones'; })[0] || { n:'Inspecciones y permisos', mes:true };
       (R[2] || []).filter(function(x){ return !H['iq:' + x.id]; }).slice(0, 60).forEach(function(x){ var q = String(x.fecha).split('-'); F.push({ k:'iq:' + x.id, gen:x.id, d:ci.n + '/' + q[0] + (ci.mes ? '/' + q[1] + ' ' + GES_MES[+q[1] - 1] : '') + '/Diarias', n:nubeLimpio(q[2] + '-' + q[1] + ' ' + (x.eq.codigo || '') + ' ' + (x.eq.tipo || '') + ' - ' + (x.op_nombre || '')) + '.pdf', f:{}, eq:x.eq }); });
+      /* 30/12/2026 · los legajos de los supervisores, por subcontrata y por persona, con el PDF de su entrevista y de su última evaluación */
+      (R[3] || []).filter(function(x){ return !H[x.k]; }).slice(0, 120).forEach(function(x){ F.push({ k:x.k, d:'Legajos de supervisores/' + x.d, n:x.n, f:{}, b:x.b }); });
       var n = 0, no = 0, total = F.length;
       return F.slice(0, 400).reduce(function(p, x){ return p.then(function(){ if(nubeEmp() !== emp) return; di('Copiando ' + (n + no + 1) + ' de ' + total + '…');
-          return (x.gen ? nubeDiaria(x) : (x.f.u ? fetch(x.f.u) : sbFetch(SB.url + '/storage/v1/object/authenticated/gestion/' + String(x.f.p).split('/').map(encodeURIComponent).join('/'), { method:'GET' })).then(function(q){ return q.ok ? q.blob() : Promise.reject(q.status); }))
+          return (x.b ? x.b() : x.gen ? nubeDiaria(x) : (x.f.u ? fetch(x.f.u) : sbFetch(SB.url + '/storage/v1/object/authenticated/gestion/' + String(x.f.p).split('/').map(encodeURIComponent).join('/'), { method:'GET' })).then(function(q){ return q.ok ? q.blob() : Promise.reject(q.status); }))
             .then(function(b){ return nubeEscribe(r.h, x.d, x.n, b); }).then(function(){ H[x.k] = 1; r.hechas = H; r.ult = new Date().toISOString(); n++; return nubeBd('readwrite', function(s){ return s.put(r, emp); }); })
             .catch(function(e){ no++; if(e && (e.name === 'NotAllowedError' || e.name === 'NotFoundError')){ NUBE.error = e.name; } }); }); }, Promise.resolve()).then(function(){
         var N = Object.keys(H).length; di(no ? n + ' copiados y ' + no + ' pendientes: ' + (NUBE.error === 'NotFoundError' ? 'la carpeta ya no está en su sitio, elígela otra vez.' : 'se intenta de nuevo en un minuto.') : (N ? N + (N === 1 ? ' archivo guardado' : ' archivos guardados') + ' · todo al día' : 'Todavía no hay nada aprobado por copiar.')); NUBE.error = '';

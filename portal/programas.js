@@ -233,7 +233,9 @@ function progHechos(anio, fresco){
     traer('sst_doc', '&select=id,hoja,nombre,nota&hoja=eq.temas&order=creado.desc', 800).catch(nada),
     gesCat().catch(function(){ return {}; }),
     /* 17/10/2026 · lote 16 · el comité de la obra: cada reunión con su acta cuenta sola en el programa anual de SST */
-    ((YO.obra||{}).codigo ? estadoLeerP('comite_emp:'+YO.obra.codigo).then(function(f){ return (f && f.valor) || null; }).catch(nada) : Promise.resolve(null))
+    ((YO.obra||{}).codigo ? estadoLeerP('comite_emp:'+YO.obra.codigo).then(function(f){ return (f && f.valor) || null; }).catch(nada) : Promise.resolve(null)),
+    /* 30/12/2026 · lo tomado con asistencia (con QR o en el celular) también es una capacitación hecha: antes solo contaba si se rendía o se registraba otra vez */
+    traerTodo('sst_asist', '&estado=eq.cerrada&select=tipo,tema,temas,inicio&inicio=gte.'+anio+'-01-01T05:00:00Z&inicio=lt.'+sig+'-01-01T05:00:00Z&order=inicio.desc', 20000).catch(nada)
   ]).then(function(r){
     var H={ cap:{}, insp:{}, sim:{}, camp:{}, sst:{}, mon:{}, aud:{}, prog:{ cap:{}, sim:{}, camp:{}, mon:{}, aud:{} }, nom:{ cap:{}, insp:{}, sim:{}, camp:{}, sst:{}, mon:{}, aud:{} } }, cat=r[4]||{};
     var mesDe=function(f){ f=String(f||''); return f.slice(0, 4)===anio ? (+f.slice(5, 7)-1) : -1; };
@@ -250,9 +252,17 @@ function progHechos(anio, fresco){
       var f=String(c.fecha||'').slice(0, 10), t=temaLimpio(c.tema), q=_pgLlave(t)+'|'+f; if(visto[q]) return; visto[q]=1;
       suma(H.cap, 'cap', t, mesDe(f), H.nom);
     });
+    (r[6]||[]).forEach(function(a){
+      if(!a || !a.inicio) return; var f=new Date(Date.parse(a.inicio)-5*36e5).toISOString().slice(0, 10);
+      (Array.isArray(a.temas) && a.temas.length ? a.temas : [{ tipo:a.tipo, tema:a.tema }]).forEach(function(z){
+        var tp=(z && z.tipo) || a.tipo, t=temaLimpio((z && z.tema) || a.tema || ''), q=_pgLlave(t)+'|'+f; if(!t || visto[q]) return;
+        if(tp==='simulacro'){ visto[q]=1; suma(H.sim, 'sim', t, mesDe(f), H.nom); }
+        else if(/^(capacitacion|induccion|taller|entrenamiento|sensibilizacion)$/.test(tp)){ visto[q]=1; suma(H.cap, 'cap', t, mesDe(f), H.nom); }
+      });
+    });
     (r[1]||[]).forEach(function(x){
       var d=x && x.d; if(!d) return;
-      if(d.k==='cap' && d.tema) suma(H.cap, 'cap', d.tema, mesDe(d.fecha), H.nom);
+      if(d.k==='cap' && d.tema){ var qd=_pgLlave(temaLimpio(d.tema))+'|'+String(d.fecha||'').slice(0, 10); if(visto[qd]) return; visto[qd]=1; suma(H.cap, 'cap', d.tema, mesDe(d.fecha), H.nom); }
       else if(d.k==='sim'){
         var ns=(d.tipo && d.tipo!=='otro' && simN(d.tipo)) || d.escenario || 'Simulacro';
         suma(d.estado==='hecho' ? H.sim : H.prog.sim, 'sim', ns, mesDe(d.fecha), H.nom);

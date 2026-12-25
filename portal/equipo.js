@@ -55,7 +55,7 @@
     return Promise.all([
       puede() ? sbGet('sst_invitacion?empresa_id=eq.' + encodeURIComponent(o.id) + '&select=id,codigo,correo,dni,nombre,papel,proyecto,desde,hasta,vence,creada,usada_en&order=creada.desc&limit=60').catch(function(){ return null; }) : Promise.resolve([]),
       op.solicitudes ? sbRpc('sst_solicitudes', { p_emp:o.id }).catch(function(){ return null; }) : Promise.resolve([]),
-      op.equipo ? sbRpc('sst_equipo', { p_emp:o.id }).catch(function(){ return null; }) : Promise.resolve([])
+      op.equipo ? sbRpc('sst_equipo_gente', { p_emp:o.id }).then(function(j){ return j && j.ok ? j.l : Promise.reject(0); }).catch(function(){ return sbRpc('sst_equipo', { p_emp:o.id }); }).catch(function(){ return null; }) : Promise.resolve([])
     ]).then(function(r){
       EQW.inv = Array.isArray(r[0]) ? r[0] : []; EQW.invMal = !Array.isArray(r[0]);
       EQW.sol = Array.isArray(r[1]) ? r[1] : [];
@@ -101,8 +101,9 @@
   }
   function htmlEquipo(){
     if(!EQW.eq.length) return '<div class="vacio"><b>Solo tú</b>Nombra a tu primer supervisor con el botón de arriba.</div>';
-    return '<div class="tabla-caja"><table><thead><tr><th>Correo</th><th>Papel</th><th>Estado</th></tr></thead><tbody>' + EQW.eq.map(function(m){
-      return '<tr><td>' + e(m.correo || '') + (m.soy_yo ? ' <span class="pill azul">tú</span>' : '') + '</td><td>' + (m.rol === 'dueno' ? 'Líder' : (m.rol === 'colider' ? 'Segundo líder' : 'Supervisor')) + '</td>' +
+    return '<div class="tabla-caja"><table><thead><tr><th>Persona</th><th>Papel</th><th>Su ficha en Personal</th><th>Estado</th></tr></thead><tbody>' + EQW.eq.map(function(m, i){
+      var f = m.ficha, act = m.estado === 'activo';
+      return '<tr><td>' + (m.nombre ? '<b>' + e(m.nombre) + '</b>' : e(m.correo || '')) + (m.soy_yo ? ' <span class="pill azul">tú</span>' : '') + (m.nombre ? '<span class="sub">' + e(m.correo || '') + '</span>' : '') + '</td><td>' + (m.rol === 'dueno' ? 'Líder' : (m.rol === 'colider' ? 'Segundo líder' : 'Supervisor')) + '</td><td>' + (f ? '<button type="button" class="bt-link" data-eqw="ficha" data-k="' + i + '">' + e([f.puesto, f.ubicacion].filter(Boolean).join(' · ') || 'Ver su ficha') + '</button>' : (act && m.uid && (puede() || m.soy_yo) ? '<button type="button" class="bt sec chico" data-eqw="unir" data-k="' + i + '">Unir o crear su ficha</button>' : '<span class="tenue">—</span>')) + '</td>' +
         '<td>' + (m.estado === 'activo' ? '<span class="pill ok">activo</span>' : '<span class="pill gris">' + e(m.estado || '') + '</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>';
   }
   function estilos(){
@@ -143,6 +144,8 @@
     var clic = function(ev){
       var b = ev.target.closest ? ev.target.closest('[data-eqw]') : null; if(!b) return;
       var k = +b.getAttribute('data-k'), a = b.getAttribute('data-eqw');
+      if(a === 'ficha'){ var mf = EQW.eq[k]; if(mf && mf.ficha && typeof verFichaP === 'function') verFichaP({ id:mf.ficha.id, nombre:mf.ficha.nombre }); return; }
+      if(a === 'unir'){ var mu = EQW.eq[k]; if(mu && typeof ppqElegir === 'function') ppqTraer().then(function(){ var y = PPQ.l.filter(function(q){ return q.uid === mu.uid; })[0] || mu; ppqElegir(y, function(){ pintarEn(caja, op); if(op.alCambiar) op.alCambiar(); }); }); return; }
       if(a === 'pasar' || a === 'copiar'){ var i = EQW.inv[k]; if(!i) return; var t = texto(i.papel, i.correo, i.codigo, i.dni, i.vence); if(a === 'pasar') compartir(t); else copiar(t); return; }
       if(a === 'revocar'){
         var iv = EQW.inv[k]; if(!iv) return;

@@ -96,53 +96,27 @@ function vistaFotoReg(caja){
   if(!FRW.mes) FRW.mes=MES;
   var ac=$('acciones');
   if(ac){
-    ac.innerHTML='<span class="seg" role="group" aria-label="Cómo ver las fotos"><button type="button" class="bt sec chico'+(FRW.modo==='panel' ? ' on' : '')+'" id="fr-m-panel" aria-pressed="'+(FRW.modo==='panel')+'">Panel del informe (a–f)</button>'+
-      '<button type="button" class="bt sec chico'+(FRW.modo==='tema' ? ' on' : '')+'" id="fr-m-tema" aria-pressed="'+(FRW.modo==='tema')+'">Por tema</button></span>'+
-      '<button type="button" class="bt sec" id="fr-temas-b">Temas del registro</button><button type="button" class="bt sec" id="fr-de-b">Sumar de tus registros</button>'+
+    ac.innerHTML='<button type="button" class="bt sec" id="fr-de-b">Sumar de fotos de obra e inspecciones</button>'+
       '<button type="button" class="bt" id="fr-subir-b">＋ Subir fotos</button><input type="file" id="fr-file" accept="image/*" multiple hidden>';
-    $('fr-temas-b').onclick=fotTemasHoja;
-    /* 24/11/2026 · PANEL-FOTOS · el tablero por secciones (a-f) o la vista de siempre, por tema */
-    $('fr-m-panel').onclick=function(){ FRW.modo='panel'; vistaFotoReg(caja); };
-    $('fr-m-tema').onclick=function(){ FRW.modo='tema'; vistaFotoReg(caja); };
     $('fr-de-b').onclick=function(){ fotDeRegistrosHoja(FRW.mes); };
     $('fr-subir-b').onclick=function(){ FRW.catSubir=''; FRW.secSubir=''; $('fr-file').click(); };
     $('fr-file').onchange=function(){ var l=Array.prototype.slice.call(this.files||[]); this.value=''; if(l.length) fotColaHoja(l, FRW.catSubir); };
   }
   caja.innerHTML='<div id="fr-vista"><div class="vacio">Cargando…</div></div>';
   function pinta(){
-    return Promise.all([fotoRegTraerP(true), fotoCatP()]).then(function(r){ _fotPintar(r[0], r[1]); }, function(e){ var v=$('fr-vista'); if(v) fallo(v, e); });
+    return pfTraerMes(FRW.mes, true).then(function(P){ FRW.vista=P.todas; _fotPintar(P.todas, P.L); }, function(e){ var v=$('fr-vista'); if(v) fallo(v, e); });
   }
   VISTA.recargar=pinta; pinta();
 }
-function _fotPintar(filas, L){
-  var v=$('fr-vista'); if(!v) return;
-  if(FRW.modo==='panel') return _fotPanelPintar(filas, L);
-  var del=fotoRegDelMes(filas, FRW.mes), cu=fotoCatCuenta(del), conFoto=L.filter(function(c){ return cu[c.k]; }).length;
-  /* las de un tema que ya no está en la lista van con «Otros» (o al final, si la obra quitó «Otros») */
-  var fuera=del.filter(function(x){ return !L.some(function(c){ return c.k===x.d.cat; }); });
-  var h='<div class="tarj"><div class="tarj-cuerpo fr-res"><div class="campo"><label for="fr-mes">El mes</label><select id="fr-mes">'+
-      _fotMeses().map(function(m){ return '<option value="'+m+'"'+(m===FRW.mes ? ' selected' : '')+'>'+esc(mesLargo(m))+'</option>'; }).join('')+'</select></div>'+
-    '<div class="fr-chips">'+L.map(function(c){ var n=cu[c.k]||0; return '<button type="button" class="fr-chip'+(n ? '' : ' cero')+'" data-ir="'+esc(c.k)+'"><b>'+n+'</b> '+esc(c.n)+'</button>'; }).join('')+'</div>'+
-    '<p class="ayuda" style="margin:0; flex:1 1 100%">'+(del.length ? del.length+(del.length===1 ? ' foto' : ' fotos')+' en '+conFoto+' de '+L.length+' temas. ' : 'Todavía no hay fotos de este mes. ')+
-      'Se suben aquí o desde la cámara de la app («Al registro fotográfico»), y las de tus reportes, buenas prácticas e inspecciones se suman con «Sumar de tus registros». El informe del mes las anexa tema por tema.</p></div></div>';
-  L.forEach(function(c){
-    var fs=del.filter(function(x){ return x.d.cat===c.k; });
-    if(c.k==='otros') fs=fs.concat(fuera);
-    h+='<div class="tarj fr-cat" id="fr-c-'+esc(c.k)+'"><div class="tarj-cab"><div><h2>'+esc(c.n)+'<small>'+(fs.length ? fs.length+(fs.length===1 ? ' foto' : ' fotos') : '')+'</small></h2>'+(c.ej ? '<p class="sub">'+esc(c.ej)+'</p>' : '')+'</div>'+
-      '<div class="acciones"><button type="button" class="bt sec chico" data-subir="'+esc(c.k)+'">＋ Subir</button></div></div><div class="tarj-cuerpo">'+
-      (fs.length ? '<div class="fr-grid">'+fs.map(_fotFig).join('')+'</div>'
-                 : '<div class="fr-vacio"><span>Sin fotos de este tema en '+esc(mesLargo(FRW.mes))+'.</span><button type="button" class="bt sec chico" data-subir="'+esc(c.k)+'">＋ Subir fotos</button></div>')+'</div></div>';
-  });
-  if(fuera.length && !L.some(function(c){ return c.k==='otros'; }))
-    h+='<div class="tarj fr-cat"><div class="tarj-cab"><div><h2>De temas que ya no están en la lista<small>'+fuera.length+'</small></h2></div></div><div class="tarj-cuerpo"><div class="fr-grid">'+fuera.map(_fotFig).join('')+'</div></div></div>';
-  v.innerHTML=h;
-  $('fr-mes').onchange=function(){ FRW.mes=this.value; _fotPintar(FRW.filas, FRW.L); };
-  v.onclick=function(ev){
-    var s=ev.target.closest('[data-subir]'), ir=ev.target.closest('[data-ir]'), ed=ev.target.closest('[data-ed]'), ver=ev.target.closest('[data-ver]');
-    if(s){ FRW.catSubir=s.getAttribute('data-subir'); FRW.secSubir=''; $('fr-file').click(); return; }
-    if(ir){ var t=$('fr-c-'+ir.getAttribute('data-ir')); if(t) t.scrollIntoView({ behavior:'smooth', block:'start' }); return; }
-    if(ed || ver){ fotEditarHoja((ed || ver).getAttribute(ed ? 'data-ed' : 'data-ver')); }
-  };
+function _fotPintar(filas, L){ if($('fr-vista')) _fotPanelPintar(filas, L); }
+/* 30/12/2026 · EL PANEL DEL MES, el único: lo guardado y lo que entra solo de los reportes, las buenas prácticas y el cierre de los ATS */
+function pfTraerMes(mes, fresco){
+  var c0=_enc(new Date(Date.parse(mes+'-01T00:00:00')-40*864e5).toISOString()), no=function(){ return []; };
+  return Promise.all([fotoRegTraerP(fresco), fotoCatP(),
+    traer('sst_reporte', '&creado=gte.'+c0+'&select=id,fecha,creado,clase,descripcion,lugar,foto_url,foto_cierre&order=creado.asc', 1500).catch(no),
+    traer('sst_buena', '&fecha=gte.'+mes+'-01&fecha=lte.'+obsMesFin(mes)+'&select=id,fecha,titulo,descripcion,lugar,foto_url&order=fecha.asc', 300).catch(no),
+    traer('sst_doc', '&hoja=eq.ats&creado=gte.'+c0+'&select=id,nota,creado&order=creado.desc', 3000).catch(no)]).then(function(r){
+      var F=r[0].filter(function(x){ return !x.auto; }), T=F.concat(pfAutos(r[2], r[3], r[4], mes, F)); return { todas:T, del:fotoRegDelMes(T, mes), L:r[1] }; });
 }
 function _fotFig(x){
   var d=x.d, de=/^rep:/.test(d.de) ? 'De un reporte' : (/^buena:/.test(d.de) ? 'De una buena práctica' : (/^fotos:/.test(d.de) ? 'De fotos de obra' : (/^insp:/.test(d.de) ? 'De una inspección' : '')));
@@ -163,7 +137,7 @@ function _fotPanelPintar(filas, L){
       _fotMeses().map(function(m){ return '<option value="'+m+'"'+(m===FRW.mes ? ' selected' : '')+'>'+esc(mesLargo(m))+'</option>'; }).join('')+'</select></div>'+
     '<div class="fr-chips">'+P.map(function(g){ return '<button type="button" class="fr-chip'+(g.fotos.length ? '' : ' cero')+'" data-ir="pf-'+g.s.k+'"><b>'+g.fotos.length+'</b> '+esc(g.s.n)+'</button>'; }).join('')+'</div>'+
     '<p class="ayuda" style="margin:0; flex:1 1 100%">Así sale el panel fotográfico del informe: en el Excel de las 8 carpetas (a–e en el de SST y f en el de medio ambiente) y en el anexo del PDF, de a dos fotos por fila con su número y su descripción. '+
-      'Se suben aquí o con «Enviar al Panel Fotográfico» en la app.</p><p class="msg" id="pf-msg" role="status" style="margin:0;flex:1 1 100%"></p></div></div>';
+      'Se suben aquí o con «Enviar al Panel Fotográfico» en la app; las de tus reportes, buenas prácticas y cierres de ATS entran solas.</p><p class="msg" id="pf-msg" role="status" style="margin:0;flex:1 1 100%"></p></div></div>';
   P.forEach(function(g){
     h+='<div class="tarj fr-cat" id="fr-c-pf-'+g.s.k+'"><div class="tarj-cab"><div><h2>'+esc(g.s.n)+'<small>'+(g.fotos.length ? g.fotos.length+(g.fotos.length===1 ? ' foto' : ' fotos') : '')+'</small></h2><p class="sub">'+esc(g.s.d)+'</p></div>'+
       '<div class="acciones"><button type="button" class="bt sec chico" data-subsec="'+g.s.k+'">＋ Subir</button></div></div><div class="tarj-cuerpo">'+
@@ -179,8 +153,8 @@ function _fotPanelPintar(filas, L){
     fuera.map(function(x){ return '<figure class="fr-f" data-id="'+esc(x.id)+'"><span class="fr-img" style="display:block;aspect-ratio:4/3"><img loading="lazy" src="'+esc(x.url)+'" alt=""></span><figcaption>'+
       (x.d.desc ? '<span>'+esc(x.d.desc)+'</span>' : '<small>Sin descripción</small>')+'<button type="button" class="bt sec chico fr-ed" data-pf="poner">Volver a ponerla</button></figcaption></figure>'; }).join('')+'</div></div></div>';
   v.innerHTML=h;
-  $('fr-mes').onchange=function(){ FRW.mes=this.value; _fotPintar(FRW.filas, FRW.L); };
-  var fila=function(el){ var f=el.closest('[data-id]'), id=f && f.getAttribute('data-id'); return (FRW.filas||[]).filter(function(y){ return String(y.id)===id; })[0] || null; };
+  $('fr-mes').onchange=function(){ FRW.mes=this.value; if(typeof VISTA.recargar==='function') VISTA.recargar(); };
+  var fila=function(el){ var f=el.closest('[data-id]'), id=f && f.getAttribute('data-id'); return (FRW.vista||[]).filter(function(y){ return String(y.id)===id; })[0] || null; };
   v.onclick=function(ev){
     var ir=ev.target.closest('[data-ir]'), ss=ev.target.closest('[data-subsec]'), b=ev.target.closest('button');
     if(ir){ var t=$('fr-c-'+ir.getAttribute('data-ir')); if(t) t.scrollIntoView({ behavior:'smooth', block:'start' }); return; }
@@ -190,10 +164,10 @@ function _fotPanelPintar(filas, L){
     if(b.getAttribute('data-pf')==='quitar'){ _fotPfGuardar(x, Object.assign({}, x.d, { off:1 }), 'Quitada del panel: está abajo, en «Quitadas».'); return; }
     if(b.getAttribute('data-pf')==='poner'){ var dn=Object.assign({}, x.d); delete dn.off; _fotPfGuardar(x, dn, 'De vuelta en el panel.'); return; }
     if(b.hasAttribute('data-mv')){
-      var g=pfPanel(fotoRegDelMes(FRW.filas, FRW.mes), L).filter(function(q){ return q.s.k===pfSecDe(x.d, L); })[0], A=g ? g.fotos : [], i=A.indexOf(x), j=i+(+b.getAttribute('data-mv')), y=A[j];
+      var g=pfPanel(fotoRegDelMes(FRW.vista, FRW.mes), L).filter(function(q){ return q.s.k===pfSecDe(x.d, L); })[0], A=g ? g.fotos : [], i=A.indexOf(x), j=i+(+b.getAttribute('data-mv')), y=A[j];
       if(i<0 || !y) return;
       var oa=pfOrdenDe(x), ob=pfOrdenDe(y); if(oa===ob) ob=oa+(j>i ? 1 : -1);
-      Promise.all([_fotPfGuardar(x, Object.assign({}, x.d, { o:ob }), null, true), _fotPfGuardar(y, Object.assign({}, y.d, { o:oa }), null, true)]).then(function(){ _fotPintar(FRW.filas, FRW.L); });
+      Promise.all([_fotPfGuardar(x, Object.assign({}, x.d, { o:ob }), null, true), _fotPfGuardar(y, Object.assign({}, y.d, { o:oa }), null, true)]).then(function(){ _fotPintar(FRW.vista, FRW.L); });
     }
   };
   v.onchange=function(ev){
@@ -205,9 +179,11 @@ function _fotPanelPintar(filas, L){
 }
 function _fotPfGuardar(x, d, txt, sinPintar){
   var n=fotoRegLimpia(d), m=$('pf-msg'); if(m){ m.className='msg gris'; m.textContent='Guardando…'; }
-  return sbPatch('sst_doc?id=eq.'+encodeURIComponent(x.id), { nombre:String(n.desc || pfSecc(pfSecDe(n, FRW.L)).n).slice(0, 180), nota:JSON.stringify(n) }).then(function(rows){
+  var nom=String(n.desc || pfSecc(pfSecDe(n, FRW.L)).n).slice(0, 180);
+  /* la que entró sola queda en el panel recién al tocarla */
+  return (x.auto ? sbPostP('sst_doc', { empresa:YO.obra.id, hoja:FOTO_HOJA, nombre:nom, url:x.url, nota:JSON.stringify(n) }).then(function(q){ if(q && q[0] && q[0].id){ x.id=q[0].id; delete x.auto; FRW.t=0; } return q; }) : sbPatch('sst_doc?id=eq.'+encodeURIComponent(x.id), { nombre:nom, nota:JSON.stringify(n) })).then(function(rows){
     if(Array.isArray(rows) && !rows.length) return Promise.reject({portal:'Esta cuenta no puede cambiarla en esta obra.'});
-    x.d=n; if(!sinPintar) _fotPintar(FRW.filas, FRW.L);
+    x.d=n; if(!sinPintar) _fotPintar(FRW.vista, FRW.L);
     var m2=$('pf-msg'); if(m2 && txt){ m2.className='msg ok'; m2.textContent=txt; }
   }).catch(function(e){ var m3=$('pf-msg'); if(m3){ m3.className='msg mal'; m3.textContent='No se guardó. '+porQueFallo(e); } });
 }
@@ -224,26 +200,26 @@ function fotColaHoja(files, cat){
     if(mesDe(fe)!==FRW.mes) fe=(FRW.mes===MES) ? hoy : obsMesFin(FRW.mes);
     return { f:f, i:i, cat:cat || '', sec:FRW.secSubir || (cat ? pfSecDe({ cat:cat }, L) : ''), fecha:fe, desc:'', url:URL.createObjectURL(f), estado:'' };
   });
-  var opts=function(sel){ return '<option value="">'+(FRW.modo==='panel' ? 'El de su sección' : 'Elige el tema…')+'</option>'+L.map(function(c){ return '<option value="'+esc(c.k)+'"'+(c.k===sel ? ' selected' : '')+'>'+esc(c.n)+'</option>'; }).join(''); };
+  var opts=function(sel){ return '<option value="">Lo que sea de medio ambiente</option>'+L.filter(function(c){ return /^amb_/.test(c.k); }).map(function(c){ return '<option value="'+esc(c.k)+'"'+(c.k===sel ? ' selected' : '')+'>'+esc(c.n)+'</option>'; }).join(''); };
   /* 24/11/2026 · PANEL-FOTOS · la sección del panel fotográfico (a-f) de cada foto */
   var optS=function(sel){ return '<option value="">Elige la sección…</option>'+PF_SECC.map(function(x){ return '<option value="'+x.k+'"'+(x.k===sel ? ' selected' : '')+'>'+esc(x.n)+'</option>'; }).join(''); };
   var h='<p class="ayuda" style="margin:0 0 10px">Cada foto con su sección del panel fotográfico, su descripción y su fecha (del periodo del informe): así sale en el Excel y en el PDF. Se achican a 1600 px antes de subir.</p>'+
     '<div class="fila-c"><div class="campo"><label for="frq-stodas">Poner a todas la sección</label><select id="frq-stodas">'+optS(FRW.secSubir || '')+'</select></div>'+
-    '<div class="campo"><label for="frq-todas">Tema del registro <span class="tenue">· opcional</span></label><select id="frq-todas">'+opts(cat || '')+'</select></div></div><div class="fila-c">'+
     '<div class="campo"><label for="frq-frente">Frente <span class="tenue">· opcional, para todas</span></label><input id="frq-frente" maxlength="80" autocomplete="off"></div></div>'+
     '<div class="fr-cola">'+FRW.cola.map(function(q){
       return '<div class="fr-q" data-q="'+q.i+'"><img src="'+q.url+'" alt="">'+
         '<div><div class="fila-c"><div class="campo"><label for="frq-s-'+q.i+'">Sección del panel</label><select id="frq-s-'+q.i+'" data-k="sec">'+optS(q.sec)+'</select></div>'+
-        '<div class="campo"><label for="frq-c-'+q.i+'">Tema <span class="tenue">· opcional</span></label><select id="frq-c-'+q.i+'" data-k="cat">'+opts(q.cat)+'</select></div></div><div class="fila-c">'+
+        '<div class="campo" data-amb="'+q.i+'"'+(q.sec==='f' ? '' : ' hidden')+'><label for="frq-c-'+q.i+'">¿Qué muestra?</label><select id="frq-c-'+q.i+'" data-k="cat">'+opts(q.cat)+'</select></div></div><div class="fila-c">'+
         '<div class="campo"><label for="frq-f-'+q.i+'">Fecha</label><input type="date" id="frq-f-'+q.i+'" data-k="fecha" max="'+hoy+'" value="'+q.fecha+'"></div></div>'+
         '<div class="campo"><label for="frq-d-'+q.i+'">Descripción / pie de foto</label><input id="frq-d-'+q.i+'" data-k="desc" maxlength="200" placeholder="Charla de inicio de jornada sobre trabajos en altura" autocomplete="off"></div>'+
         '<div class="fr-q-est" id="frq-e-'+q.i+'">'+esc(q.f.name || '')+'</div></div></div>';
     }).join('')+'</div><div class="msg" id="frq-msg" role="status"></div>';
-  abrirHoja('Subir '+FRW.cola.length+(FRW.cola.length===1 ? ' foto' : ' fotos')+' al registro', mesLargo(FRW.mes), h,
+  abrirHoja('Subir '+FRW.cola.length+(FRW.cola.length===1 ? ' foto' : ' fotos')+' al panel', mesLargo(FRW.mes), h,
     '<button type="button" class="bt sec" id="frq-no">Cancelar</button><button type="button" class="bt ok" id="frq-ok">Subir '+FRW.cola.length+(FRW.cola.length===1 ? ' foto' : ' fotos')+'</button>', { ancha:true, sinFoco:true });
   $('frq-no').onclick=function(){ _fotColaSoltar(); cerrarHoja(); };
-  $('frq-todas').onchange=function(){ var v=this.value; FRW.cola.forEach(function(q){ var s=$('frq-c-'+q.i); if(s && v) s.value=v; }); };
-  $('frq-stodas').onchange=function(){ var v=this.value; FRW.cola.forEach(function(q){ var s=$('frq-s-'+q.i); if(s && v) s.value=v; }); };
+  var ambV=function(){ FRW.cola.forEach(function(q){ var s=$('frq-s-'+q.i), a=document.querySelector('[data-amb="'+q.i+'"]'); if(s && a){ a.hidden=s.value!=='f'; if(a.hidden) $('frq-c-'+q.i).value=''; } }); };
+  FRW.cola.forEach(function(q){ $('frq-s-'+q.i).onchange=ambV; });
+  $('frq-stodas').onchange=function(){ var v=this.value; FRW.cola.forEach(function(q){ var s=$('frq-s-'+q.i); if(s && v) s.value=v; }); ambV(); };
   $('frq-ok').onclick=_fotColaSubir;
 }
 function _fotColaSoltar(){ (FRW.cola||[]).forEach(function(q){ try{ URL.revokeObjectURL(q.url); }catch(e){} }); }
@@ -270,7 +246,7 @@ function _fotColaSubir(){
   }
   una(0).then(function(){
     FRW.t=0;
-    if(!fallas){ _fotColaSoltar(); toast(n===1 ? 'Foto en el registro.' : n+' fotos en el registro.'); cerrarHoja(); if(typeof VISTA.recargar==='function' && VISTA.actual==='fotoreg') VISTA.recargar(); return; }
+    if(!fallas){ _fotColaSoltar(); toast(n===1 ? 'Foto en el panel.' : n+' fotos en el panel.'); cerrarHoja(); if(typeof VISTA.recargar==='function' && VISTA.actual==='fotoreg') VISTA.recargar(); return; }
     b.disabled=false; $('frq-no').disabled=false; b.textContent='Reintentar las que fallaron';
     m.className='msg mal'; m.textContent=(n ? n+' subidas; ' : '')+fallas+(fallas===1 ? ' no subió.' : ' no subieron.')+' Revisa tu conexión y reintenta.';
   });
@@ -328,35 +304,29 @@ function fotDeRegistrosHoja(mes){
   ]).then(function(r){
     var C=[], ya={};
     (r[4]||[]).forEach(function(x){ ya[x.url]=1; });
-    (r[0]||[]).forEach(function(x){
-      var t=(x.clase==='acto' ? 'Acto inseguro' : 'Condición insegura'), f=String(x.fecha || x.creado || '').slice(0, 10);
-      if(_fotEsImg(x.foto_url)) C.push({ de:'rep:'+x.id, url:x.foto_url, tit:t+' · así se encontró', desc:x.descripcion || '', fecha:f, frente:x.lugar || '', cat:'' });
-      if(_fotEsImg(x.foto_cierre)) C.push({ de:'rep:'+x.id+':c', url:x.foto_cierre, tit:t+' · así quedó', desc:x.descripcion ? 'Levantado: '+x.descripcion : '', fecha:f, frente:x.lugar || '', cat:'' });
-    });
-    (r[1]||[]).forEach(function(x){ if(_fotEsImg(x.foto_url)) C.push({ de:'buena:'+x.id, url:x.foto_url, tit:'Buena práctica', desc:x.titulo || x.descripcion || '', fecha:String(x.fecha || '').slice(0, 10), frente:x.lugar || '', cat:'' }); });
     (r[2]||[]).forEach(function(x){ if(_fotEsImg(x.url)) C.push({ de:'fotos:'+x.id, url:x.url, tit:'Foto de obra', desc:'', fecha:String(x.creado || '').slice(0, 10), frente:(typeof x.nota==='string' && x.nota.charAt(0)!=='{') ? x.nota.slice(0, 80) : '', cat:'' }); });
     (r[3]||[]).forEach(function(x){ if(_fotEsImg(x.foto_url)) C.push({ de:'insp:'+x.id, url:x.foto_url, tit:'Inspección · '+(x.tipo || ''), desc:x.tipo ? 'Inspección de '+x.tipo : '', fecha:String(x.fecha || '').slice(0, 10), frente:'', cat:'' }); });
     FRW.de=C;
     var L=r[5], b=$('hoja-cuerpo'); if(!b) return;
-    if(!C.length){ b.innerHTML='<div class="vacio"><b>Sin fotos en tus registros de '+esc(mesLargo(mes))+'</b>Ni en los reportes, ni en las buenas prácticas, ni en las fotos de obra, ni en las inspecciones.</div>'; return; }
+    if(!C.length){ b.innerHTML='<div class="vacio"><b>Sin fotos en tus registros de '+esc(mesLargo(mes))+'</b>Ni en las fotos de obra ni en las inspecciones. Las de reportes, buenas prácticas y cierres de ATS ya entran solas al panel.</div>'; return; }
     var nuevas=C.filter(function(x){ return !ya[x.url]; }).length;
-    b.innerHTML='<p class="ayuda" style="margin:0 0 12px">'+C.length+(C.length===1 ? ' foto' : ' fotos')+' en tus registros de '+esc(mesLargo(mes))+(nuevas<C.length ? ' ('+(C.length-nuevas)+' ya están en el registro)' : '')+'. Elige el tema de las que quieras sumar: no se vuelven a subir.</p>'+
+    b.innerHTML='<p class="ayuda" style="margin:0 0 12px">'+C.length+(C.length===1 ? ' foto' : ' fotos')+' en tus registros de '+esc(mesLargo(mes))+(nuevas<C.length ? ' ('+(C.length-nuevas)+' ya están en el registro)' : '')+'. Elige la sección de las que quieras sumar: no se vuelven a subir.</p>'+
       '<div class="fr-de">'+C.map(function(x, i){
         var en=!!ya[x.url];
         return '<figure class="fr-f"><span class="fr-img" style="display:block;aspect-ratio:4/3"><img loading="lazy" src="'+esc(x.url)+'" alt=""></span><figcaption><b>'+esc(x.tit)+'</b><small>'+esc(_fotFecha(x.fecha))+(x.frente ? ' · '+esc(x.frente) : '')+'</small>'+(x.desc ? '<span>'+esc(x.desc)+'</span>' : '')+
-          (en ? '<span class="pill ok" style="align-self:flex-start;margin-top:6px">✓ En el registro</span>'
-              : '<div class="campo"><label for="frd-c-'+i+'" class="tenue">Tema</label><select id="frd-c-'+i+'"><option value="">Elige…</option>'+L.map(function(c){ return '<option value="'+esc(c.k)+'">'+esc(c.n)+'</option>'; }).join('')+'</select></div>'+
-                '<button type="button" class="bt chico fr-ed" data-sumar="'+i+'">Sumar al registro</button>')+'</figcaption></figure>';
+          (en ? '<span class="pill ok" style="align-self:flex-start;margin-top:6px">✓ En el panel</span>'
+              : '<div class="campo"><label for="frd-c-'+i+'" class="tenue">Sección del panel</label><select id="frd-c-'+i+'">'+PF_SECC.map(function(c){ return '<option value="'+c.k+'"'+(c.k==='b' ? ' selected' : '')+'>'+esc(c.n)+'</option>'; }).join('')+'</select></div>'+
+                '<button type="button" class="bt chico fr-ed" data-sumar="'+i+'">Sumar al panel</button>')+'</figcaption></figure>';
       }).join('')+'</div>';
     b.onclick=function(ev){
       var s=ev.target.closest('[data-sumar]'); if(!s) return;
       var i=+s.getAttribute('data-sumar'), x=FRW.de[i], cat=$('frd-c-'+i).value;
-      if(!cat){ toast('Elige el tema de la foto.'); try{ $('frd-c-'+i).focus(); }catch(e){} return; }
+      if(!cat){ toast('Elige la sección de la foto.'); try{ $('frd-c-'+i).focus(); }catch(e){} return; }
       s.disabled=true; s.textContent='Sumando…';
-      var d=fotoRegLimpia({ cat:cat, fecha:x.fecha, desc:x.desc, frente:x.frente, de:x.de, por:(YO.nombre || quienSoy() || ''), t:Date.now() });
+      var d=fotoRegLimpia({ cat:PF_SEC_CAT[cat]||'otros', sec:cat, fecha:x.fecha, desc:x.desc, frente:x.frente, de:x.de, por:(YO.nombre || quienSoy() || ''), t:Date.now() });
       _fotNueva(x.url, d, d.desc || x.tit).then(function(){
         var cap=s.parentNode; s.remove(); var c=$('frd-c-'+i); if(c && c.parentNode) c.parentNode.remove();
-        cap.insertAdjacentHTML('beforeend', '<span class="pill ok" style="align-self:flex-start;margin-top:6px">✓ En el registro · '+esc(fotoCatDe(L, cat).n)+'</span>');
+        cap.insertAdjacentHTML('beforeend', '<span class="pill ok" style="align-self:flex-start;margin-top:6px">✓ En el panel · '+esc(pfSecc(cat).n)+'</span>');
         if(typeof VISTA.recargar==='function' && VISTA.actual==='fotoreg') VISTA.recargar();
       }, function(e){ s.disabled=false; s.textContent='Sumar al registro'; toast('No se pudo sumar. '+porQueFallo(e)); });
     };
