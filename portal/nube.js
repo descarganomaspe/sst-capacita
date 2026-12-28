@@ -21,7 +21,7 @@ function nubePuede(){ if(NUBE.puede) return Promise.resolve(NUBE.puede); if(nube
 
 /* ══ la hoja ══ */
 function nubeHoja(){
-  _gesCss(); abrirHoja('Guardar en mi OneDrive o Drive', 'Lo aprobado se guarda solo en tu carpeta, ordenado por carpeta, año y mes', '<div class="vacio">Cargando…</div>', '', { ancha:true, id:'nube' });
+  _gsdCss(); abrirHoja('Guardar en mi OneDrive o Drive', 'Lo aprobado se guarda solo en tu carpeta, ordenado por carpeta, año y mes', '<div class="vacio">Cargando…</div>', '', { ancha:true, id:'nube' });
   var emp = nubeEmp();
   Promise.all([nubePuede(), sbRpc('sst_nube_ver', { p:{ emp:emp } }).catch(function(){ return {}; }), nubePcLeer(emp)]).then(function(R){
     if(!HOJA.abierta || HOJA.id !== 'nube') return; NUBE.ver = R[1] || {}; NUBE.pc = R[2]; nubePinta(R[0]); });
@@ -113,7 +113,7 @@ function nubePcCopia(aviso){
       var r = pc.r, H = r.hechas || {}, F = []; (A.lista || []).forEach(function(x){ if(!(x.st === 'ok' || (x.enc && x.st === 'rev'))) return; (x.x || []).forEach(function(f){ var k = f.p || f.u; if(k && k !== 'demo' && !H[k]) F.push({ k:k, d:x.d, n:nubeNombre(x, f), f:f }); }); });
       /* los check list diarios con sus tres firmas: su PDF se arma aquí mismo (el servidor guarda los datos, no miles de archivos) */
       var ci = (A.carpetas || []).filter(function(c){ return c.k === 'inspecciones'; })[0] || { n:'Inspecciones y permisos', mes:true };
-      (R[2] || []).filter(function(x){ return !H['iq:' + x.id]; }).slice(0, 60).forEach(function(x){ var q = String(x.fecha).split('-'); F.push({ k:'iq:' + x.id, gen:x.id, d:ci.n + '/' + q[0] + (ci.mes ? '/' + q[1] + ' ' + GES_MES[+q[1] - 1] : '') + '/Diarias', n:nubeLimpio(q[2] + '-' + q[1] + ' ' + (x.eq.codigo || '') + ' ' + (x.eq.tipo || '') + ' - ' + (x.op_nombre || '')) + '.pdf', f:{}, eq:x.eq }); });
+      (R[2] || []).filter(function(x){ return !H['iq:' + x.id]; }).slice(0, 60).forEach(function(x){ var q = String(x.fecha).split('-'); F.push({ k:'iq:' + x.id, gen:x.id, d:ci.n + '/' + q[0] + (ci.mes ? '/' + q[1] + ' ' + GSD_MES[+q[1] - 1] : '') + '/Diarias', n:nubeLimpio(q[2] + '-' + q[1] + ' ' + (x.eq.codigo || '') + ' ' + (x.eq.tipo || '') + ' - ' + (x.op_nombre || '')) + '.pdf', f:{}, eq:x.eq }); });
       /* 30/12/2026 · los legajos de los supervisores, por subcontrata y por persona, con el PDF de su entrevista y de su última evaluación */
       (R[3] || []).filter(function(x){ return !H[x.k]; }).slice(0, 120).forEach(function(x){ F.push({ k:x.k, d:'Legajos de supervisores/' + x.d, n:x.n, f:{}, b:x.b }); });
       var n = 0, no = 0, total = F.length;

@@ -185,7 +185,7 @@ var EQ_LISTAS = [
     ['Chasis', 'El chasis y las patas no están doblados, rajados ni con soldaduras rotas.'],
     ['Pernos', 'Tiene todos sus pernos, ajustados.'],
     ['Limpia y guardada', 'Está limpia, sin concreto pegado, y se guarda en su lugar.']] },
-  { k:'herramienta-manual', n:'Otra herramienta manual', t:['Otra herramienta manual'], p:[EQL_COD,
+  { k:'herramienta-manual', n:'Otra herramienta manual', t:['Otra herramienta manual', 'Lote de herramientas manuales'], p:[EQL_COD,
     ['La que corresponde', 'Es la herramienta que corresponde al trabajo: no está improvisada ni modificada.'],
     ['Mango', 'El mango está firme, sin rajaduras, astillas ni cinta que tape un defecto.'],
     ['Parte útil', 'La cabeza o la parte útil no está deformada, con rebabas ni con el filo mellado.'],

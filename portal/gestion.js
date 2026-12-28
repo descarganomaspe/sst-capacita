@@ -196,6 +196,8 @@ function gesDecodificar(buf){
   try{ return new TextDecoder('utf-8', {fatal:true}).decode(b); }catch(e){}
   try{ return new TextDecoder('windows-1252').decode(b); }catch(e2){ return new TextDecoder('utf-8').decode(b); }
 }
+/* 25/12/2026 · la lista, también de un Word o de un PDF: sus tablas (gestion-doc.js las lee) */
+function _gesDeDoc(file){ return gdoCarga('gdoLeer', file).then(function(R){ var H=((R && R.hojas)||[]).filter(function(h){ return h.v && h.v.length>1; }).map(function(h, i){ return { n:h.n || 'Tabla '+(i+1), filas:h.v.map(function(f, j){ var g=f.map(function(c){ return String(c || '').replace(/\s+/g, ' ').trim(); }); g.r=j+1; return g; }).filter(function(f){ return f.some(Boolean); }) }; }); return H.length ? { hojas:H } : Promise.reject('sin_tabla'); }); }
 function gesLeerArchivo(file){
   return new Promise(function(res, rej){
     if(!file) return rej('sin_archivo');
@@ -204,10 +206,10 @@ function gesLeerArchivo(file){
     fr.onerror=function(){ rej('no_se_leyo'); };
     fr.onload=function(){
       var buf=fr.result, b=new Uint8Array(buf), nom=String(file.name||'').toLowerCase();
-      if(b.length>=4 && b[0]===0x50 && b[1]===0x4B){ gesLeerXlsx(buf).then(res, rej); return; }
+      if(b.length>=4 && b[0]===0x50 && b[1]===0x4B){ gesLeerXlsx(buf).then(res, function(e){ if(/\.docx$/.test(nom)) _gesDeDoc(file).then(res, function(){ rej('sin_tabla'); }); else rej(e); }); return; }
       if(b.length>=4 && b[0]===0xD0 && b[1]===0xCF && b[2]===0x11 && b[3]===0xE0) return rej('xls_viejo');
       if(/\.(xlsx|xlsm|xls|ods)$/.test(nom)) return rej(/\.xls$/.test(nom) ? 'xls_viejo' : 'no_es_excel');
-      if(b.length>=5 && b[0]===0x25 && b[1]===0x50 && b[2]===0x44 && b[3]===0x46) return rej('es_pdf');
+      if(b.length>=5 && b[0]===0x25 && b[1]===0x50 && b[2]===0x44 && b[3]===0x46){ _gesDeDoc(file).then(res, function(e){ rej(e==='pdf_sin_texto' ? 'pdf_foto' : 'es_pdf'); }); return; }
       var filas=gesLeerTexto(gesDecodificar(buf));
       res({ hojas:filas.length ? [{ n:'', filas:filas }] : [] });
     };
@@ -218,7 +220,7 @@ var GES_NO_LEYO = {
   xls_viejo:'Ese archivo es de Excel antiguo (.xls). Ábrelo y guárdalo como «Libro de Excel (.xlsx)», o copia las filas y pégalas aquí abajo.',
   no_es_excel:'No se pudo abrir ese archivo. Tiene que ser un Excel (.xlsx) o un .csv; también puedes copiar las filas y pegarlas aquí abajo.',
   sin_descompresor:'Este navegador no puede abrir el Excel directamente. Guarda la hoja como CSV, o copia las filas y pégalas aquí abajo.',
-  es_pdf:'Eso es un PDF: de un PDF no se puede sacar la lista. Usa el Excel, o copia las filas y pégalas aquí abajo.',
+  es_pdf:'No encontramos una tabla en ese PDF. Prueba con el Excel o el Word, o copia las filas y pégalas aquí abajo.', pdf_foto:'Ese PDF es un escaneo: es una imagen y no trae letras que leer. Usa el Excel o el Word, o pega las filas aquí abajo.', sin_tabla:'No encontramos una tabla en ese Word. Prueba con el Excel, o copia las filas y pégalas aquí abajo.',
   muy_grande:'Ese archivo pesa más de 12 MB. Deja solo la hoja con la lista y vuelve a intentarlo.',
   no_se_leyo:'No se pudo leer el archivo. Inténtalo otra vez.', sin_archivo:'No llegó ningún archivo.'
 };
@@ -341,7 +343,7 @@ function _gpPintarArchivo(aviso){
   var h=(aviso ? '<div class="aviso mal" id="gp-aviso" role="alert">'+esc(aviso)+'</div>' : '')+
     '<p style="margin:0 0 14px">Sube la relación de tu personal tal como la tienes: cada persona en una fila. Antes de guardar nada vas a ver cómo queda.</p>'+
     '<label class="ges-zona" id="gp-zona" tabindex="0"><span class="ges-ic" aria-hidden="true">⬆</span><b>Suelta aquí tu Excel o tócalo para elegirlo</b>'+
-      '<span>Excel (.xlsx) o .csv · una fila por persona</span><input type="file" id="gp-file" accept=".xlsx,.xlsm,.csv,.txt,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"></label>'+
+      '<span>Excel (.xlsx) o .csv · una fila por persona</span><input type="file" id="gp-file" accept=".xlsx,.xlsm,.docx,.pdf,.csv,.txt,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"></label>'+
     '<div class="ges-o">o</div>'+
     '<div class="campo"><label for="gp-pega">Copia las filas de tu Excel y pégalas aquí</label>'+
       '<textarea id="gp-pega" rows="5" spellcheck="false" placeholder="Apellidos y nombres&#9;'+esc(per)+'&#9;Puesto&#10;Quispe Rojas, Ana&#9;…&#9;Operaria"></textarea></div>'+
@@ -2546,7 +2548,7 @@ var CAPF = { f:null, el:null, ev:null, plan:null, guardando:false };
 function capForm(f, pre){
   _gesCss(); _yaCss(); _hhCss();
   var d=(f && f.d) || pre || {}, nuevo=!f, hoy=hoyISO();
-  CAPF.f=f||null; CAPF.el=null; CAPF.ev=null; CAPF.guardando=false;
+  CAPF.f=f||null; CAPF.pre=pre||null; CAPF.el=null; CAPF.ev=null; CAPF.guardando=false;
   abrirHoja(nuevo ? 'Registrar una capacitación realizada' : (d.tema||'Capacitación'), nuevo ? 'Una que ya se dio: queda con su día, sus asistentes y su lista firmada' : capTipoN(d.tipo)+' · '+fechaLarga(d.fecha),
     '<div class="vacio" id="capf-carga">Trayendo el personal de la obra…</div>',
     (nuevo ? '' : '<button type="button" class="bt mal" id="capf-quitar">Quitar</button>')+'<button type="button" class="bt" id="capf-ok" disabled>'+(nuevo ? 'Guardar la capacitación' : 'Guardar los cambios')+'</button>',
@@ -2669,6 +2671,8 @@ function _capfGuardar(){
   /* lo que puso la app (la hoja escaneada): se conserva */
   if(f && f.d.app) d.app=f.d.app;
   if(f && f.d.esc) d.esc=f.d.esc;
+  /* 28/12/2026 · la fila del programa anual de la que sale (y su mes, si se completa después) */
+  var _pg=(f && f.d) || CAPF.pre || {}; if(_pg.prog) d.prog=String(_pg.prog).slice(0, 40); if(/^20\d\d-\d\d$/.test(_pg.pm||'') && _pg.pm!==String(fe).slice(0, 7)) d.pm=_pg.pm;
   if(f) d.cambio=new Date().toISOString();
   /* ¿ya está registrada? (el mismo tema, el mismo día): se pregunta antes de contarla dos veces */
   var otra=(CAPW.filas||[]).filter(function(x){ return (!f || x.id!==f.id) && x.d.fecha===fe && nrm(x.d.tema)===nrm(tema) && x.d.tipo===tipo; })[0];
@@ -2785,7 +2789,7 @@ function _csPintarArchivo(aviso){
   var h=(aviso ? '<div class="aviso mal" id="cs-aviso" role="alert">'+esc(aviso)+'</div>' : '')+
     '<p style="margin:0 0 14px">Sube el control de capacitaciones que ya llevas. Sirve de dos formas: una fila por persona y capacitación (con su tema y su fecha), o tu matriz (las personas en filas, los temas en columnas y la fecha en cada celda). Antes de guardar vas a ver cómo queda.</p>'+
     '<label class="ges-zona" id="cs-zona" tabindex="0"><span class="ges-ic" aria-hidden="true">⬆</span><b>Suelta aquí tu Excel o tócalo para elegirlo</b>'+
-      '<span>Excel (.xlsx) o .csv</span><input type="file" id="cs-file" accept=".xlsx,.xlsm,.csv,.txt,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"></label>'+
+      '<span>Excel (.xlsx) o .csv</span><input type="file" id="cs-file" accept=".xlsx,.xlsm,.docx,.pdf,.csv,.txt,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"></label>'+
     '<div class="ges-o">o</div>'+
     '<div class="campo"><label for="cs-pega">Copia las filas de tu Excel (con sus títulos) y pégalas aquí</label>'+
       '<textarea id="cs-pega" rows="5" spellcheck="false" placeholder="'+esc(per)+'&#9;Apellidos y nombres&#9;Tema&#9;Fecha&#10;…&#9;Quispe Rojas, Ana&#9;Trabajos en altura&#9;12/03/2026"></textarea></div>'+
@@ -3713,7 +3717,8 @@ function gesVistaCargar(caja){
       traer('sst_doc', '&select=id,nota&hoja=eq.ges-prog&order=creado.desc', 400).catch(nada),
       traer('sst_doc', '&select=id,nota&hoja=eq.ges-objetivos&order=creado.desc', 50).catch(nada),
       traer('sst_doc', '&select=id,nota,creado&hoja=eq.foto-reg&order=creado.desc', 4000).catch(nada),
-      traer('sst_doc', '&select=id,nota,creado&hoja=eq.amb-reg&order=creado.desc', 4000).catch(nada)
+      traer('sst_doc', '&select=id,nota,creado&hoja=eq.amb-reg&order=creado.desc', 4000).catch(nada),
+      cargarProgramas().then(cargarPsu).catch(nada)
     ]).then(function(r){
       if(n!==CARW.n || VISTA.actual!=='cargar') return;
       var trab=r[0], hht=r[1], acc=r[2], act=r[3]||[], insp=r[4], rep=r[5];
@@ -3742,8 +3747,10 @@ function gesVistaCargar(caja){
         n:activos===null ? '' : (activos ? '<b>'+activos+'</b> '+(activos===1 ? 'trabajador activo' : 'trabajadores activos') : 'Todavía nadie cargado'),
         en:'En el informe: el personal del mes (en obra, cesados, trasladados)',
         bts:[['car-per', '⬆ Subir mi lista', function(){ ir(idPer, function(){ gesPersonalSubir(); }); }], ['car-per-ver', 'Ver el personal', function(){ ir(idPer); }, true]] });
+      tarj({ id:'frentes', ic:'🚧', t:'Frentes de trabajo', d:'Las estaciones, tramos o bloques de tu obra, cada uno con su responsable de Producción, el de SST y su maestro. Si alguno no está en tu personal, se agrega ahí mismo.', n:'', en:'En la apertura del día, la gente por frente, el análisis de EPP y los carteles',
+        bts:[['car-fre', 'Poner mis frentes', function(){ ir('frentes'); }]] });
       /* ── 2 · los programas del año ── */
-      grupo('car-g2', 'Tus programas del año', 'El punto de partida del informe del mes: mide el avance de cada uno contra lo programado. Ármalos aquí o pega el de tu Excel; lo ejecutado se cuenta solo con lo que registras.');
+      grupo('car-g2', 'Tus programas del año', 'El punto de partida del informe del mes: mide el avance de cada uno contra lo programado. Sube los tuyos en Excel, Word o PDF, en tu mismo formato o en el de OBRASST, o ármalos aquí; lo ejecutado se cuenta solo con lo que registras.');
       if(hay('programas')){
         var orden=_dcOrdenPlan();
         g.lista=CAR_PROGS.map(function(p){
@@ -3751,9 +3758,9 @@ function gesVistaCargar(caja){
           return { k:k, ic:p[1], t:p[2], d:p[4], falta:falta, lleno:!!(P && P.n),
             est:falta ? '🔒 Se abre con el plan <b>'+esc(falta.n)+'</b>' : (P ? (P.n ? '<span class="ok">✓</span> '+nb(P.n, 'actividad programada', 'actividades programadas')+' en '+ANIO : 'Empezado, sin actividades programadas') : 'Sin armar para '+ANIO),
             bts:falta ? [['car-pg-'+k, 'Ver qué trae', function(){ ir('programas'); }, true]]
-              : [['car-pg-'+k, P ? 'Abrir' : 'Armar', function(){ ir('programas', function(){ progIr('progAbrir', k, ANIO); }); }], ['car-pg-'+k+'-xls', '📋 Pegar de mi Excel', function(){ ir('programas', function(){ progIr('progAbrir', k, ANIO, { pegar:true }); }); }, true]] };
+              : [['car-pg-'+k, P ? 'Abrir' : 'Armar', function(){ ir('programas', function(){ progIr('progAbrir', k, ANIO); }); }], ['car-pg-'+k+'-xls', '⬆ Subir el mío', function(){ psuIr('psuAbrir', k, ANIO, null, { al:function(){ if(VISTA.recargar) VISTA.recargar(true); } }); }, true]] };
         });
-        if(hay('objetivos')) g.lista.push({ k:'obj', ic:'🎯', t:'Objetivos y metas', d:'Los objetivos del año con su meta y su indicador: se sacan del programa anual de SST, se pegan de tu Excel o se sube tu documento.', lleno:!!(OB && OB.n),
+        if(hay('objetivos')) g.lista.push({ k:'obj', ic:'🎯', t:'Objetivos y metas', d:'Los objetivos del año con su meta y su indicador: se sacan del programa anual de SST o se sube tu documento.', lleno:!!(OB && OB.n),
           est:OB && OB.n ? '<span class="ok">✓</span> '+nb(OB.n, 'objetivo', 'objetivos')+' en '+ANIO : 'Sin objetivos para '+ANIO, bts:[['car-obj', OB && OB.n ? 'Abrir' : 'Armar', function(){ ir('objetivos'); }]] });
       }
       /* ── 3 · lo que ya se hizo este año ── */
@@ -3805,7 +3812,7 @@ function gesVistaCargar(caja){
         en:'En el informe de medio ambiente, con sus papeles en los anexos',
         bts:[['car-amb', '＋ Registrar', function(){ ir('ambiente', function(){ ambIr('ambFormHoja', 'res'); }); }], ['car-amb-ver', 'Ver medio ambiente', function(){ ir('ambiente'); }, true]] });
       tarj({ id:'docs', ic:'☰', t:'Documentos', d:'El reglamento interno, las políticas, los procedimientos, la matriz IPERC, los planes: arrástralos y cada uno va a su carpeta (y a su cartel QR).',
-        n:'', en:'En sus carteles QR, para consultarlos en la obra', bts:[['car-docs', 'Ir a Documentos', function(){ ir('docs'); }]] });
+        n:'', en:'En sus carteles QR, para consultarlos en la obra', bts:[['car-leer', '📥 Leer, revisar y publicar', function(){ gdoCarga('gdoIr', ''); }], ['car-docs', 'Ir a Documentos', function(){ ir('docs'); }, true]] });
       G=G.filter(function(x){ return x.T.length || (x.lista && x.lista.length); });
       var tarjHTML=function(o){
         var falta=(typeof planWebFalta==='function') ? planWebFalta(o.id) : null, P=falta ? planWebPlan(falta.desde) : null;
@@ -3825,10 +3832,12 @@ function gesVistaCargar(caja){
           return '<li><button type="button" data-ir="'+x.id+'"'+(c.n && c.si===c.n ? ' class="listo"' : '')+'><span class="car-nn">'+(c.n && c.si===c.n ? '✓' : (i+1))+'</span><span><b>'+esc(x.t)+'</b><small>'+c.si+' de '+c.n+' con datos</small></span></button></li>'; }).join('')+'</ol>'+
         G.map(function(x, i){
           return '<section class="car-g" id="'+x.id+'"><header><span class="car-nn" aria-hidden="true">'+(i+1)+'</span><div><h2>'+esc(x.t)+'</h2><p>'+esc(x.d)+'</p></div></header>'+
+            (x.lista && typeof psuZona==='function' ? psuZona('car-suelta', 'Suelta aquí todos tus programas', 'En Excel, Word o PDF, como los tengas: OBRASST reconoce cuál es cada uno.', 'fila') : '')+
             (x.lista ? '<div class="car-progs">'+x.lista.map(filaHTML).join('')+'</div>' : '')+
             (x.T.length ? '<div class="ges-hub"'+(x.lista ? ' style="margin-top:14px"' : '')+'>'+x.T.map(tarjHTML).join('')+'</div>' : '')+'</section>';
         }).join('');
       caja.innerHTML=h;
+      if($('car-suelta')) psuZonaOn('car-suelta', function(L){ psuAbrir('', ANIO, L, { al:function(){ if(VISTA.recargar) VISTA.recargar(true); } }); });
       G.forEach(function(x){ (x.lista || []).concat(x.T).forEach(function(o){ o.bts.forEach(function(b){ var e=$(b[0]); if(e) e.onclick=b[2]; }); }); });
       Array.prototype.forEach.call(caja.querySelectorAll('[data-ver]'), function(b){ b.onclick=function(){ navegar(b.getAttribute('data-ver')); }; });
       Array.prototype.forEach.call(caja.querySelectorAll('[data-ir]'), function(b){ b.onclick=function(){ var s=$(b.getAttribute('data-ir')); if(s) try{ s.scrollIntoView({ behavior:'smooth', block:'start' }); }catch(e){ s.scrollIntoView(); } }; });

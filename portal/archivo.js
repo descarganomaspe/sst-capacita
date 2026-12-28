@@ -351,6 +351,7 @@ function _arcSub(f){
   if(I.fecha) p.push(fechaLarga(I.fecha));
   p.push(ARC_TIPO_ET[I.tipo]||'Archivo');
   var nt=_arcNotaCorta(f); if(nt) p.push(nt);
+  if(I.inf && I.inf.de && I.inf.c==='otros'){ var dn=_arcInfDe(I.inf.de); if(dn) p.push('estaba en '+dn); }
   return p.join(' · ');
 }
 /* la nota de un documento, si es corta y es para leer («Versión 2», el lugar de la foto, «Unión de 5 documentos…») */
@@ -2278,17 +2279,21 @@ function arcOrdenTraer(){
 var ARC_MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Setiembre','Octubre','Noviembre','Diciembre'];
 function _arcInfPartes(h){
   var p=String(h||'').slice(ARC_INF_PRE.length).split(':');
-  return /^\d{4}-\d{2}$/.test(p[0]||'') ? { ym:p[0], c:p[1]||'', i:p[2]||'' } : null;
+  if(!/^\d{4}-\d{2}$/.test(p[0]||'')) return null;
+  /* 25/12/2026 · en su lugar de la estructura que manda hoy (mciLugar): el archivo no se mueve ni se copia */
+  if(p[1] && typeof inf8Lugar==='function' && INFMC.obra===(YO.obra||{}).id){ var q=inf8Lugar(p[1], p[2]||''); if(q[2]) return { ym:p[0], c:q[0], i:q[1], de:[p[1], p[2]||''] }; }
+  return { ym:p[0], c:p[1]||'', i:p[2]||'' };
 }
-function _arcInf8(){
-  var L=(typeof INF8!=='undefined' && Array.isArray(INF8)) ? INF8 : []; if(!L.length || typeof INF8_BASE==='undefined' || L===INF8_BASE) return L;
-  /* 30/12/2026 · con la estructura de la obra: si quedó algo subido en una carpeta de las de antes, esa carpeta se sigue viendo al final */
-  var x=INF8_BASE.filter(function(c){ return !L.some(function(q){ return q.k===c.k; }) && (DC.filas||[]).some(function(f){ return new RegExp('^inf8:\\d{4}-\\d{2}:'+c.k+'(:|$)').test(String(f.hoja||'')); }); });
-  return x.length ? L.concat(x) : L;
-}
+function _arcInf8(){ return (typeof INF8!=='undefined' && Array.isArray(INF8)) ? INF8 : []; }
 function _arcInfCarp(ck){ var r=null, n=0; _arcInf8().forEach(function(c, i){ if(c.k===ck){ r=c; n=i+1; } }); return r ? { c:r, n:n } : null; }
 function _arcInfCarpT(ck){ var x=_arcInfCarp(ck); return x ? x.n+'. '+x.c.n : (ck || ''); }
 function _arcInfSubT(ck, ik){ var x=_arcInfCarp(ck), t=ik; if(x) x.c.items.forEach(function(it){ if(it[0]===ik) t=it[1]; }); return t; }
+/* cómo se llamaba la carpeta donde se subió, si la estructura de hoy no la tiene */
+function _arcInfDe(d){
+  var r=((typeof INFMC!=='undefined' && INFMC.M && INFMC.M.nombres) || {})[d[0]+(d[1] ? ':'+d[1] : '')] || '';
+  if(!r && typeof INF8_BASE!=='undefined') INF8_BASE.forEach(function(c){ if(c.k!==d[0]) return; r=c.n; c.items.forEach(function(it){ if(it[0]===d[1]) r+=' › '+it[1]; }); });
+  return r ? '«'+r+'»' : '';
+}
 function _arcMesEt(ym){ return ARC_MESES[(+String(ym).slice(5, 7) || 1)-1]+' '+String(ym).slice(0, 4); }
 function _arcInfoInf(f, I){
   if(!_arcInf8().length && typeof cargarInforme==='function') ARC.infFalta=true;
@@ -2333,7 +2338,7 @@ function _arcInfExplorador(){
     cargarInforme().then(function(){ (DC.filas||[]).forEach(function(f){ if(String(f.hoja||'').indexOf(ARC_INF_PRE)===0) delete f._arc; }); if(_arcEnInf()) arcPintar(); }, function(){ c.innerHTML='<p class="ayuda">No se pudieron abrir las carpetas del informe. Revisa tu conexión.</p>'; });
     return;
   }
-  var cuenta=function(pre){ return (DC.filas||[]).filter(function(f){ return String(f.hoja||'')===pre || String(f.hoja||'').indexOf(pre+':')===0; }).length; };
+  var cuenta=function(pre){ return (DC.filas||[]).filter(function(f){ if(String(f.hoja||'').indexOf(ARC_INF_PRE)!==0) return false; var q=_arcInfPartes(f.hoja); if(!q) return false; var hh=_arcInfHoja(q.ym, [q.c, q.i]); return hh===pre || hh.indexOf(pre+':')===0; }).length; };
   /* 23/11/2026 · lo llenado en papel y escaneado con la app: en su carpeta del mes, junto con lo digital (sin copia) */
   var papel=function(ck, ik, todo){ return ym ? _arcInfPapel(ym, ck, ik, todo) : []; };
   var P=[['g:'+ARC_INF_G, '📁 '+ARC_INF_G], ['inf:'+k.slice(0, 4), '📂 '+k.slice(0, 4)]];
@@ -2356,6 +2361,7 @@ function _arcInfExplorador(){
   if(hijas.length) h+='<div class="arc-subs">'+hijas.map(function(x){
     return '<div class="arc-sub-c"><button type="button" class="arc-sub-a" data-ik="'+esc(x.ik)+'" data-ir="'+esc(JSON.stringify(x.ir))+'"'+(x.ayuda ? ' title="'+esc(x.ayuda)+'"' : '')+'><span>📂 '+esc(x.t)+'</span>'+
       '<small>'+(x.n ? x.n+' '+(x.n===1 ? 'archivo' : 'archivos') : (x.auto && x.auto.length ? '' : 'vacía'))+(x.auto && x.auto.length ? (x.n ? ' · ' : '')+'<span class="arc-auto-b">✓ OBRASST</span>' : '')+'</small></button></div>'; }).join('')+'</div>';
+  if(ym && !r[0]) h+=_arcInfMarco(ym, L, papel);
   if(ym && r[0]){
     var au=_arcInfAuto(r[0], r[1]||'', false);
     if(au.length) h+='<div class="arc-auto"><b>✓ Esto lo pone OBRASST al bajar el informe en carpetas</b><small>Sale de lo que la obra registró en la app y en la web; no se guarda una copia aparte (así no hay dos versiones).</small>'+
@@ -2389,6 +2395,25 @@ function _arcInfExplorador(){
   if($('arc-dia')){ diaTarjAl($('arc-dia'), ym, arcPintar); if(!diaYa(ym)) diaMes(ym).then(function(j){ if(j && $('arc-dia')) arcPintar(); }); }
   if($('arc-inf-zip')) $('arc-inf-zip').onclick=function(){ arcInfZip(ym, this); };
   if($('arc-inf-armar')) $('arc-inf-armar').onclick=function(){ window.INFW_PIDE={ mes:ym, tipo:'sst' }; navegar('informe'); };
+}
+/* 25/12/2026 · Marcelo: «flujos concretos, limpios y ordenados para que esas carpetas se llenen». De quién es la estructura, lo que se acomodó solo
+   cuando cambió, y quién llena cada carpeta (OBRASST, el papel escaneado o tú) */
+function _arcInfMarco(ym, L, papel){
+  var M=(typeof INFMC!=='undefined' && INFMC.obra===(YO.obra||{}).id && INFMC.M) || {}, C=typeof _infMcC==='function' ? _infMcC() : null, t='', d='';
+  if(C && M.lado==='arriba'){ t='Estas carpetas las pide '+(M.de || 'tu principal'); d='«'+(M.nombre || 'Informe mensual')+'». Si las cambia, lo que ya subiste se acomoda solo: no hay que volver a cargarlo.'; }
+  else if(C){ t='Estas carpetas son de tu estructura'; d='«'+(M.nombre || 'Informe mensual')+'». Si la cambias, o tu principal manda la suya, lo que ya subiste se acomoda solo.'; }
+  else { t='Las 8 carpetas de OBRASST, mientras no haya otra estructura'; d='Avanza tranquilo: si tu principal pide otras carpetas, lo que ya subiste pasa solo a las nuevas. No se borra ni se duplica nada.'; }
+  var pas=0, sin=0, sub={};
+  (DC.filas||[]).forEach(function(f){ var P=String(f.hoja||'').indexOf(ARC_INF_PRE)===0 ? _arcInfPartes(f.hoja) : null; if(!P || P.ym!==ym || !P.c) return; var k=P.c+'|'+P.i; sub[k]=(sub[k]||0)+1; if(P.de){ if(P.c==='otros') sin++; else pas++; } });
+  var fu={}; (C||[]).forEach(function(c){ (c.items||[]).forEach(function(i){ if(i.tipo==='app') fu[c.k+'|'+i.k]='✓ OBRASST, con lo registrado en la app'; else if(i.tipo==='fotos') fu[c.k+'|'+i.k]='📸 Las de tu panel fotográfico'; }); });
+  var fila=function(c, ci, it){
+    var ik=it ? it[0] : '', k=c.k+'|'+ik, au=_arcInfAuto(c.k, ik, false), np=papel(c.k, ik).length, ns=sub[k]||0; if(!it && !au.length && !np && !ns) return '';
+    var q=[]; if(au.length) q.push('✓ OBRASST: '+au.join(', ')); else if(fu[k]) q.push(fu[k]); if(np) q.push('📄 '+np+' en papel'); if(ns) q.push('⬆ '+ns+(ns===1 ? ' subido' : ' subidos'));
+    return '<tr><td>'+(it ? esc(it[1]) : '<i>En la carpeta</i>')+'</td><td class="'+(q.length ? 'ya' : 'fa')+'">'+(q.length ? esc(q.join(' · ')) : 'Lo subes tú, o lo escaneas con la app')+'</td><td><button type="button" class="bt sec chico" data-ik="inf:'+esc(ym)+'" data-ir="'+esc(JSON.stringify(ik ? [c.k, ik] : [c.k]))+'">Abrir</button></td></tr>'; };
+  return '<div class="arc-marco"><b>'+esc(t)+'</b><small>'+esc(d)+'</small>'+
+    (pas ? '<p>✓ '+(pas===1 ? '1 archivo que estaba en otra estructura ya está en su lugar nuevo.' : pas+' archivos que estaban en otra estructura ya están en su lugar nuevo.')+'</p>' : '')+
+    (sin ? '<p>'+(sin===1 ? '1 archivo no tiene' : sin+' archivos no tienen')+' un lugar en esta estructura: '+(sin===1 ? 'está' : 'están')+' en <button type="button" class="arc-link" data-ik="inf:'+esc(ym)+'" data-ir="[&quot;otros&quot;]">«'+esc((_arcInfCarp('otros')||{c:{n:'Lo demás de OBRASST'}}).c.n)+'»</button>. Déjalo ahí o muévelo.</p>' : '')+
+    '<details'+(ARC.infMapa ? ' open' : '')+' ontoggle="ARC.infMapa=this.open"><summary>¿Quién llena cada carpeta?</summary><div class="arc-mapa"><table>'+L.map(function(c, ci){ return '<tr><th colspan="3">'+(ci+1)+'. '+esc(c.n)+'</th></tr>'+fila(c, ci, null)+c.items.map(function(it){ return fila(c, ci, it); }).join(''); }).join('')+'</table></div></details></div>';
 }
 /* los escaneos en papel de un mes que van a una carpeta del informe (inf8PapelDe, de informe.js) */
 function _arcInfPapel(ym, ck, ik, todo){
@@ -2648,10 +2673,11 @@ function _arcInfAuto(ck, ik, todo){
   var out=[], S=(typeof INF8_SECC!=='undefined') ? INF8_SECC : {}, nom={};
   if(typeof INF_SECC!=='undefined') INF_SECC.forEach(function(x){ nom[x.k]=x.n; });
   Object.keys(S).forEach(function(k){ var d=S[k]; if(d[0]!==ck) return; if(todo ? true : (d[1]||'')===ik) if(nom[k]) out.push(nom[k]+' (PDF)'); });
-  Object.keys(ARC_INF_EXTRA).forEach(function(q){ var p=q.split('|'); if(p[0]===ck && (todo || p[1]===ik)) out=out.concat(ARC_INF_EXTRA[q]); });
+  Object.keys(ARC_INF_EXTRA).forEach(function(q){ var p=q.split('|'); if(typeof inf8Tr==='function') p=inf8Tr(p[0], p[1]); if(p[0]===ck && (todo || p[1]===ik)) out=out.concat(ARC_INF_EXTRA[q]); });
   return out.filter(function(t, i){ return out.indexOf(t)===i; });
 }
-var _ARC_CSS_AUTO='.arc-auto{margin:10px 0 0; padding:10px 12px; border:1px solid #CFE8D8; background:#F3FBF6; border-radius:10px; font-size:13px}'+
+var _ARC_CSS_AUTO='@media(max-width:420px){.acciones{flex-wrap:wrap}.acciones .bt{max-width:100%;white-space:normal}}.arc-marco{margin:12px 0 0;padding:12px 14px;border:1px solid var(--linea,#dfe6ea);border-radius:12px;background:var(--papel,#fff);font-size:14px}.arc-marco>small{display:block;color:var(--gris);font-size:13px;margin:2px 0 0}.arc-marco p{margin:6px 0 0}.arc-marco summary{cursor:pointer;font-weight:600;padding:8px 0 0}.arc-mapa{overflow-x:auto;margin-top:8px}.arc-mapa table{width:100%;border-collapse:collapse}.arc-mapa th{text-align:left;padding:10px 6px 4px;font-size:13.5px}.arc-mapa td{padding:6px;border-top:1px solid var(--linea,#e6ecef);vertical-align:middle}.arc-mapa td:last-child{width:1%;white-space:nowrap}.arc-mapa .ya{color:#17683B}.arc-mapa .fa{color:var(--gris)}.arc-link{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}@media(max-width:560px){.arc-mapa tr{display:flex;flex-wrap:wrap}.arc-mapa td:first-child{flex:1 1 100%;font-weight:600}.arc-mapa td:nth-child(2){flex:1;border-top:0}.arc-mapa td:last-child{border-top:0}}'+
+  '.arc-auto{margin:10px 0 0; padding:10px 12px; border:1px solid #CFE8D8; background:#F3FBF6; border-radius:10px; font-size:13px}'+
   '.arc-auto b{display:block; color:#17683B} .arc-auto small{display:block; color:var(--gris); margin:2px 0 4px}'+
   '.arc-auto ul{margin:4px 0 0; padding-left:18px} .arc-auto li{margin:2px 0}'+
   '.arc-auto-b{color:#17683B; font-weight:600}';

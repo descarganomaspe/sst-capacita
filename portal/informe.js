@@ -779,7 +779,7 @@ function inf8PapelDe(f){
   if(!f) return null;
   /* lo subido a mano a una carpeta de registros del mes (04 › 4. ATS…) también es papel y cuenta */
   var m=String(f.hoja||'').match(/^inf8:(\d{4}-\d{2}):([a-z0-9_]+):([a-z0-9_]+)$/);
-  if(m){ var cl=''; Object.keys(INF8_PAPEL_CUENTA).forEach(function(k){ var R=INF8_PAPEL[k], Q=inf8Tr(R[0], R[1]); if((R[0]===m[2] && R[1]===m[3]) || (Q[1] && Q[0]===m[2] && Q[1]===m[3])) cl=k; }); return cl ? { ym:m[1], ck:m[2], ik:m[3], clase:cl, subido:true } : null; }
+  if(m){ var lp=inf8Lugar(m[2], m[3]); m[2]=lp[0]; m[3]=lp[1]; var cl=''; Object.keys(INF8_PAPEL_CUENTA).forEach(function(k){ var R=INF8_PAPEL[k], Q=inf8Tr(R[0], R[1]); if((R[0]===m[2] && R[1]===m[3]) || (Q[1] && Q[0]===m[2] && Q[1]===m[3])) cl=k; }); return cl ? { ym:m[1], ck:m[2], ik:m[3], clase:cl, subido:true } : null; }
   if(f.hoja && f.hoja!=='asistencia') return null;
   var p=String(f.nota||'').split('|'), k=p[1]||'otro', R=INF8_PAPEL[k]; if(!R) return null;
   var ym=/^\d{4}-\d{2}/.test(p[0]||'') ? p[0].slice(0, 7) : String(f.creado||'').slice(0, 7);
@@ -2787,14 +2787,14 @@ function _infOcho(D, R){
       /* el informe guardado del mes («00 Informe…», arriba de las 8 carpetas) no va: este ZIP ya lleva el informe recién armado */
       return (rows || []).filter(function(f){ return f && f.url && !/^data:/i.test(f.url) && !/^informe:/.test(String(f.nota || '')) && String(f.hoja).split(':').length > 2; }).reduce(function(cad, f){
         return cad.then(function(){
-          var p = String(f.hoja).slice(5 + ym.length + 1).split(':'), ck = p[0] || 'otros', ik = p[1] || '';
+          var p = String(f.hoja).slice(5 + ym.length + 1).split(':'), lg = inf8Lugar(p[0] || 'otros', p[1] || ''), ck = lg[0], ik = lg[1];
           return fetch(f.url, { credentials:'omit' }).then(function(r){ return r.ok ? r.arrayBuffer() : null; }).then(function(ab){
             if(!ab) return;
             var ext = (String(f.url).split(/[?#]/)[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1] || '';
             var n = String(f.nombre || 'documento').replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || 'documento';
             if(ext && !new RegExp('\\.' + ext + '$', 'i').test(n)) n += '.' + ext;
             var k = _inf8Dir(ck, ik) + '/' + n, q = 1; while(usados[k]){ q++; k = _inf8Dir(ck, ik) + '/' + n.replace(/(\.[^.]+)?$/, ' (' + q + ')$1'); } usados[k] = 1;
-            out.push({ n:k, b:new Uint8Array(ab) }); var q8 = inf8Tr(ck, ik); ck = q8[0]; ik = q8[1]; lleno[ck + '|' + ik] = (lleno[ck + '|' + ik] || 0) + 1; if(ik) lleno[ck + '|'] = lleno[ck + '|'] || 0;
+            out.push({ n:k, b:new Uint8Array(ab) }); lleno[ck + '|' + ik] = (lleno[ck + '|' + ik] || 0) + 1; if(ik) lleno[ck + '|'] = lleno[ck + '|'] || 0;
           }, function(){});
         });
       }, Promise.resolve());
@@ -3362,6 +3362,22 @@ function mciDestino(C, ck, ik){
   if(!r && !ik && MCI_CARP[ck]) r = (busca(function(i){ return i.tipo === 'app' && MCI_CARP[ck].test(i.fuente || ''); }) || [null])[0] ? [busca(function(i){ return i.tipo === 'app' && MCI_CARP[ck].test(i.fuente || ''); })[0], ''] : null;
   return r || ['otros', ''];
 }
+/* 25/12/2026 · Marcelo: «si el principal pide distinto, ¿tendrá que dejar esas carpetas? Flujos concretos, limpios y ordenados». Lo subido no se mueve ni se
+   copia: se LEE en su lugar dentro de la estructura que manda hoy. Por su carpeta, por lo que es (MCI_SITIO) o por cómo se llamaba (nombres, de
+   sst_inf_marco); lo que no tiene sitio va a «Lo demás de OBRASST». Si la estructura vuelve a cambiar, se acomoda otra vez. → [carpeta, pedido, ¿cambió?] */
+function _mciN(t){ t = String(t || ''); try{ t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }catch(_n){} return t.toLowerCase().replace(/^\s*[\d.]+\s*/, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+function mciLugar(C, ck, ik, nombres){
+  C = C || []; ik = ik || ''; if(!ck) return ['', '', false];
+  var hay = null, r = null, nk = String((nombres || {})[ck + (ik ? ':' + ik : '')] || '').split(' › '), cn = _mciN(nk[0]), nn = _mciN(nk[1]);
+  C.forEach(function(c){ if(c.k === ck && (!ik || (c.items || []).some(function(i){ return i.k === ik && i.tipo !== 'dato'; }))) hay = 1; });
+  if(hay || (ck === 'otros' && !ik)) return [ck, ik, false];
+  if(nn) C.forEach(function(c){ (c.items || []).forEach(function(i){ if(i.tipo !== 'dato' && _mciN(i.n) === nn && (!r || _mciN(c.n) === cn)) r = [c.k, i.k]; }); });
+  if(!r && !ik && cn) C.forEach(function(c){ if(!r && _mciN(c.n) === cn) r = [c.k, '']; });
+  if(!r){ r = mciDestino(C, ck, ik); if(r[0] === 'otros') r = null; }
+  if(!r && nk[1]) Object.keys(MCI_SITIO).forEach(function(s){ var q = MCI_SITIO[s]; if(!r && q.n && q.n.test(nk[1]) && !(q.no && q.no.test(nk[1]))){ var d = mciDestino(C, '', s); if(d[0] !== 'otros') r = d; } });
+  if(!r) C.forEach(function(c){ if(!r && (c.k === ck || (cn && _mciN(c.n) === cn))) r = [c.k, '']; });
+  return r ? [r[0], r[1] || '', true] : ['otros', '', true];
+}
 /* la lista de lo que falta, con las carpetas de la estructura: L, lo que ya se sabe del mes (infbPartes) · S, sus números ·
    sub, cuántos archivos se adjuntaron en cada pedido ({ 'carpeta:pedido':n }) */
 function mciLista(C, L, S, sub){
@@ -3403,6 +3419,12 @@ function _infMcPoner(){
   var C=_infMcC();
   INF8=C ? mciCarpetas(C) : INF8_BASE; INF8_SECC=INF8_SECC_BASE;
   if(C){ INF8_SECC={}; Object.keys(INF8_SECC_BASE).forEach(function(k){ var d=INF8_SECC_BASE[k]; INF8_SECC[k]=mciDestino(C, d[0], d[1]); }); }
+}
+/* dónde se ve hoy un archivo subido en ck › ik: en la estructura que manda, o en las 8 de OBRASST si ya no hay ninguna */
+var _INF8_BC=null;
+function inf8Lugar(ck, ik){
+  if(!_INF8_BC) _INF8_BC=INF8_BASE.map(function(c){ return { k:c.k, n:c.n, items:c.items.map(function(i){ return { k:i[0], n:i[1], tipo:'archivos' }; }) }; });
+  return mciLugar(_infMcC() || _INF8_BC, ck, ik, (INFMC.M || {}).nombres);
 }
 function inf8Tr(ck, ik){ var C=_infMcC(); return C ? mciDestino(C, ck, ik) : [ck, ik || '']; }
 function infMarcoCargar(fresco){
@@ -3510,7 +3532,7 @@ function _infPidePintar(){
   var MC=(INFW.tipo==='sst') ? _infMcC() : null, G=null;
   if(MC){
     if(!INF_PIDE.sub || INF_PIDE.subK!==INF_PIDE.k){ INF_PIDE.subK=INF_PIDE.k; INF_PIDE.sub={}; var _pk=INF_PIDE.k, _ym=String(INFW.mes).slice(0, 7);
-      sbGet('sst_doc?empresa=eq.'+_enc(YO.obra.id)+'&hoja=like.'+_enc('inf8:'+_ym+':*')+'&select=hoja&limit=1000').then(function(r){ if(INF_PIDE.k!==_pk) return; (r||[]).forEach(function(f){ var h=String(f.hoja).slice(13); INF_PIDE.sub[h]=(INF_PIDE.sub[h]||0)+1; }); if((r||[]).length) _infPidePintar(); }, function(){}); }
+      sbGet('sst_doc?empresa=eq.'+_enc(YO.obra.id)+'&hoja=like.'+_enc('inf8:'+_ym+':*')+'&select=hoja&limit=1000').then(function(r){ if(INF_PIDE.k!==_pk) return; (r||[]).forEach(function(f){ var hp=String(f.hoja).slice(13).split(':'), hl=inf8Lugar(hp[0], hp[1]), h=hl[0]+(hl[1] ? ':'+hl[1] : ''); INF_PIDE.sub[h]=(INF_PIDE.sub[h]||0)+1; }); if((r||[]).length) _infPidePintar(); }, function(){}); }
     G=mciLista(MC, L, _infS(INF_PIDE.D), INF_PIDE.sub); L=[]; G.forEach(function(c){ L=L.concat(c.items); }); K=infbCuenta(L);
   }
   var falta=Math.max(0, K.tot-K.ok);

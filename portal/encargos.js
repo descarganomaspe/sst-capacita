@@ -23,7 +23,7 @@ var ENC_PLANT = [
 function encMot(j, x){ var k = (j && j.motivo) || ''; return ENC_MOT[k] || gesMotivo(j, x); }
 function encEmp(){ return (YO.obra || {}).id; }
 /* el periodo en palabras: «24/12», «semana 52», «diciembre 2026» */
-function encPer(p){ p = String(p || ''); var m; if(/^\d{4}-\d{2}-\d{2}$/.test(p)) return gesF(p); if((m = /^(\d{4})-S(\d+)$/.exec(p))) return 'semana ' + (+m[2]) + ' de ' + m[1]; if((m = /^(\d{4})-(\d{2})$/.exec(p))) return GES_MES[+m[2] - 1] + ' ' + m[1]; return ''; }
+function encPer(p){ p = String(p || ''); var m; if(/^\d{4}-\d{2}-\d{2}$/.test(p)) return gesF(p); if((m = /^(\d{4})-S(\d+)$/.exec(p))) return 'semana ' + (+m[2]) + ' de ' + m[1]; if((m = /^(\d{4})-(\d{2})$/.exec(p))) return GSD_MES[+m[2] - 1] + ' ' + m[1]; return ''; }
 function encPlazo(c){ return c.cada === 'una' ? 'hasta el ' + gesF(c.vence) : ENC_CADA[c.cada].toLowerCase(); }
 /* cómo va una persona en el periodo de hoy: [texto, color, detalle, entrega] */
 function encEst(c, g, hoy){
@@ -34,14 +34,14 @@ function encEst(c, g, hoy){
   if(e.estado === 'observado') return ['Observado', 'obs', 'lo está corrigiendo', e];
   return ['Aprobado', 'ok', mal, e];
 }
-function encPintar(caja){ _gesCss(); _encCss(); ENC.caja = caja; encTraer(true); }
+function encPintar(caja){ _gsdCss(); _encCss(); ENC.caja = caja; encTraer(true); }
 function encTraer(limpia){
   var c = ENC.caja, n = ++ENC.pide; if(!c) return Promise.resolve();
   if(limpia) c.innerHTML = '<div class="vacio">Cargando…</div>';
   var mal = function(j, e){ if(n === ENC.pide && c.isConnected) c.innerHTML = '<div class="vacio"><b>No se pudo cargar</b>' + esc(encMot(j, e)) + '</div>'; };
   return sbRpc('sst_enc_lista', { p:{ emp:encEmp() } }).then(function(j){
     if(n !== ENC.pide || !c.isConnected) return; if(!j || !j.ok) return mal(j);
-    ENC.j = j; if(!GES.j) GES.j = { hoy:j.hoy }; GES.j.carpetas = j.carpetas; GES.j.hoy = j.hoy; encTodo(); }, function(e){ mal(null, e); });
+    ENC.j = j; if(!GSD.j) GSD.j = { hoy:j.hoy }; GSD.j.carpetas = j.carpetas; GSD.j.hoy = j.hoy; encTodo(); }, function(e){ mal(null, e); });
 }
 function encTodo(){
   var c = ENC.caja, j = ENC.j, M = j.mios || [], E = j.equipo || [], act = E.filter(function(x){ return x.estado !== 'cerrado'; }), cer = E.filter(function(x){ return x.estado === 'cerrado'; }), h = '';
@@ -79,7 +79,7 @@ function encNuevo(de){
   var h = '<div class="ges-chips" id="en-pl" role="group" aria-label="Plantillas">' + ENC_PLANT.map(function(x, i){ return '<button type="button" data-ep="' + i + '" aria-pressed="false">' + esc(x.n) + '</button>'; }).join('') + '</div>' +
     '<div class="campo"><label for="en-t">Qué le encargas</label><input id="en-t" maxlength="120" placeholder="Inspección de andamios de la torre B"></div>' +
     '<div class="campo"><label>Los puntos que debe llenar</label><ul class="enc-ps" id="en-ps"></ul><div class="ges-bts"><button type="button" class="bt sec chico" id="en-mas">＋ Agregar un punto</button><button type="button" class="bt sec chico" id="en-pega">Pegar una lista</button></div><div id="en-pz" hidden><textarea id="en-pt" rows="5" aria-label="Un punto por línea" placeholder="Un punto por línea: cópialos de tu Excel o de tu Word"></textarea><button type="button" class="bt chico" id="en-ps-si">Agregarlos</button></div></div>' +
-    '<fieldset class="ges-fs"><legend>A quién</legend><div class="ges-emps" style="padding-left:0">' + G.map(function(g){ return '<label class="ges-op-n"><input type="checkbox" data-eg="' + esc(g.uid) + '"' + (de && (de.gente || []).some(function(z){ return z.uid === g.uid; }) ? ' checked' : '') + '><span>' + esc(g.nombre) + (g.yo ? ' (yo)' : '') + ' <small>' + esc({ gerente:'gerente', jefe:'jefe' }[g.rango] || 'supervisor') + '</small></span></label>'; }).join('') + '</div></fieldset>' +
+    '<fieldset class="ges-fs"><legend>A quién</legend><div class="ges-emps" style="padding-left:0">' + G.map(function(g){ return '<label class="gsd-op-n"><input type="checkbox" data-eg="' + esc(g.uid) + '"' + (de && (de.gente || []).some(function(z){ return z.uid === g.uid; }) ? ' checked' : '') + '><span>' + esc(g.nombre) + (g.yo ? ' (yo)' : '') + ' <small>' + esc({ gerente:'gerente', jefe:'jefe' }[g.rango] || 'supervisor') + '</small></span></label>'; }).join('') + '</div></fieldset>' +
     '<div class="ges-dos"><div class="campo"><label for="en-c">Cada cuánto</label><select id="en-c">' + Object.keys(ENC_CADA).map(function(k){ return '<option value="' + k + '">' + ENC_CADA[k] + '</option>'; }).join('') + '</select></div><div class="campo" id="en-hz"><label for="en-h">Hasta cuándo</label><input type="date" id="en-h" min="' + esc(j.hoy) + '" value="' + esc(gesMas(2)) + '"></div></div>' +
     '<div class="ges-dos"><div class="campo"><label>En qué carpeta queda</label>' + gesCarpSel('id="en-k"', 'inspecciones', 'Carpeta') + '</div><div class="campo"><label for="en-d">Indicación <small>(opcional)</small></label><input id="en-d" maxlength="400" placeholder="Empieza por el frente norte"></div></div><p class="msg" id="en-m" role="status"></p>';
   abrirHoja('Encargar un informe', 'Le llega el aviso al celular y lo llena desde la app', h, '<button type="button" class="bt" id="en-si">Encargar</button>', { ancha:true, id:'enc-nuevo' });
@@ -111,7 +111,7 @@ function encFoto(p){
   return ENC.url[p].catch(function(){ delete ENC.url[p]; return ''; });
 }
 function encVer(id){
-  _gesCss(); _encCss(); abrirHoja('Informe', 'Cargando…', '<div class="vacio">Cargando…</div>', '', { ancha:true, id:'enc-' + id });
+  _gsdCss(); _encCss(); abrirHoja('Informe', 'Cargando…', '<div class="vacio">Cargando…</div>', '', { ancha:true, id:'enc-' + id });
   sbRpc('sst_enc_ver', { p:{ id:id } }).then(function(j){
     if(!HOJA.abierta || HOJA.id !== 'enc-' + id) return;
     if(!j || !j.ok){ $('hoja-cuerpo').innerHTML = '<div class="aviso mal">' + esc(encMot(j)) + '</div>'; return; }
@@ -128,7 +128,7 @@ function encVer(id){
     Array.prototype.forEach.call(document.querySelectorAll('[data-ea]'), function(b){ b.onclick = function(){ gesAbrirArch({ p:b.getAttribute('data-ea'), n:nom(b.getAttribute('data-ea')) }); }; });
     if(!j.revisa) return;
     $('hoja').insertAdjacentHTML('beforeend', '<div class="hoja-pie" id="hoja-pie"><button type="button" class="bt" id="ev-ok">Aprobar</button><button type="button" class="bt sec" id="ev-no">Pedir que lo corrija</button></div>');
-    var rev = function(p, t){ p.id = id; p.n = cadYo(); return sbRpc('sst_enc_revisar', { p:p }).then(function(r){ if(!r || !r.ok){ toast(encMot(r)); if($('ev-ok')) $('ev-ok').disabled = false; return; } if(typeof nubeYa === 'function') nubeYa(); var Q = (ENC.cola || []).filter(function(x){ return x !== id; }); ENC.cola = Q; if(ENC.caja && ENC.caja.isConnected) encTraer(); if(GES.caja && GES.caja.isConnected && GES.vista === 'carp') gesCarpetas($('ges-c'), GES.j, GES.lado === 'abajo'); if(Q.length){ toast(t + ' Siguiente informe.'); encVer(Q[0]); } else { cerrarHoja(); toast(t); } }, function(x){ toast(encMot(null, x)); if($('ev-ok')) $('ev-ok').disabled = false; }); };
+    var rev = function(p, t){ p.id = id; p.n = cadYo(); return sbRpc('sst_enc_revisar', { p:p }).then(function(r){ if(!r || !r.ok){ toast(encMot(r)); if($('ev-ok')) $('ev-ok').disabled = false; return; } if(typeof nubeYa === 'function') nubeYa(); var Q = (ENC.cola || []).filter(function(x){ return x !== id; }); ENC.cola = Q; if(ENC.caja && ENC.caja.isConnected) encTraer(); if(GSD.caja && GSD.caja.isConnected && GSD.vista === 'carp') gesCarpetas($('ges-c'), GSD.j, GSD.lado === 'abajo'); if(Q.length){ toast(t + ' Siguiente informe.'); encVer(Q[0]); } else { cerrarHoja(); toast(t); } }, function(x){ toast(encMot(null, x)); if($('ev-ok')) $('ev-ok').disabled = false; }); };
     $('ev-ok').onclick = function(){ this.disabled = true; rev({ ok:true }, 'Aprobado: quedó en su carpeta.'); };
     $('ev-no').onclick = function(){ preguntar('Pedir que lo corrija', 'Le llega al celular. Corrige solo lo que falta y lo vuelve a enviar.', { etiqueta:'Qué debe corregir', maximo:300, minimo:8, corto:ENC_MOT.nota }, { si:'Enviar' }).then(function(v){ if(v) rev({ ok:false, nota:v }, 'Listo: ya le avisamos.'); }); };
   }, function(x){ if(HOJA.abierta && HOJA.id === 'enc-' + id) $('hoja-cuerpo').innerHTML = '<div class="aviso mal">' + esc(encMot(null, x)) + '</div>'; });

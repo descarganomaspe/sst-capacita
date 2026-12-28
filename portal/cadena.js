@@ -552,7 +552,7 @@ function cadToca(abajo, arriba, c){
     d.innerHTML = '<div class="tarj cad-toca"><h2>Lo que te toca hoy</h2><div>' + L.map(function(x, i){ return '<button type="button" data-t="' + i + '"><b>' + x[0] + '</b><span>' + esc(x[1]) + '</span><i aria-hidden="true">›</i></button>'; }).join('') + '</div></div>';
     Array.prototype.forEach.call(d.querySelectorAll('[data-t]'), function(b){ b.onclick = function(){ var x = L[+b.getAttribute('data-t')];
       if(x[2] === 'cad-obs') CAD.f = { lado:'arriba', est:'validar', enlace:'', riesgo:'' };
-      if(x[2] === 'cad-ges') cargarGes().then(function(){ GES.lado = x[3]; navegar('cad-ges'); }); else if(x[2] === 'cad-inf') cargarInfSub().then(function(){ ISW.tab = x[3]; ISW.cual = 'inf'; ISW.pant = 'lista'; ISW.p = {}; ISW.hist = []; navegar('cad-inf'); }); else navegar(x[2]); }; });
+      if(x[2] === 'cad-ges') cargarGes().then(function(){ GSD.lado = x[3]; navegar('cad-ges'); }); else if(x[2] === 'cad-inf') cargarInfSub().then(function(){ ISW.tab = x[3]; ISW.cual = 'inf'; ISW.pant = 'lista'; ISW.p = {}; ISW.hist = []; navegar('cad-inf'); }); else navegar(x[2]); }; });
   });
 }
 /* ══ 29/10/2026 · ESTADO 3.0 · LO QUE TE PIDE QUIEN TE SUPERVISA ══════════════════════════════════════════════════

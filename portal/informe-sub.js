@@ -533,7 +533,7 @@ function iswLista(c){
     ISW.tab = t;
     var h = '';
     /* 30/12/2026 · la semana de cada subcontrata sale sola: no es un pedido, es una pestaña */
-    var sem = !!j.puede_pedir && typeof cargarSemSub === 'function', S = [].concat(pido ? [['pido', 'Lo que pido']] : [], sem ? [['semana', 'La semana: gente y horas']] : [], piden ? [['piden', 'Lo que me piden']] : [], soySub && typeof cargarLegajos === 'function' ? [['sups', 'Mis supervisores']] : []); if(ISW.tab === 'sups' && soySub) t = 'sups'; if(t === 'semana' && !sem) t = ISW.tab = 'pido';
+    var sem = !!j.puede_pedir && typeof cargarSemSub === 'function', S = [].concat(pido ? [['pido', 'Lo que pido']] : [], sem ? [['semana', 'Gente y horas']] : [], piden ? [['piden', 'Lo que me piden']] : [], soySub && typeof cargarLegajos === 'function' ? [['sups', 'Mis supervisores']] : []); if(ISW.tab === 'sups' && soySub) t = 'sups'; if(t === 'semana' && !sem) t = ISW.tab = 'pido';
     if(S.length > 1) h += '<div class="seg isw-seg" role="tablist" aria-label="Qué ver">' + S.map(function(s){ return '<button type="button" role="tab" data-isw-tab="' + s[0] + '" aria-selected="' + (t === s[0]) + '" class="' + (t === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div>';
     h += '<div id="isw-l"></div>';
     c.innerHTML = h;
@@ -1334,6 +1334,7 @@ function iswItemVer(e, cp, it, x, A, bloqueada){
     h += '</div>';
   }
   if(it.tipo !== 'dato') h += iswArchHtml(e, it, A, abre);   /* 10/11/2026 · PANEL-SUB */
+  if(abre && it.tipo !== 'dato' && (it.tipo !== 'app' || it.papel !== false)) h += '<div data-dedoc="' + esc(it.k) + '"></div>';
   return h + '</div>';
 }
 /* las observaciones de siempre, a un toque: se suman al texto y se puede escribir más */
@@ -1353,10 +1354,41 @@ function iswColaHtml(e){
   var s = sg.filter(function(x){ return Q.indexOf(x) > i; })[0] || sg[0]; if(!s) return hecho && i > -1 ? '<div class="aviso ok" style="margin:0 0 14px">✓ <b>No te queda ninguno por revisar.</b></div>' : '';
   return '<div class="isw-cola"><span>' + (hecho ? '✓ <b>Listo.</b> ' : '') + 'Te ' + (sg.length === 1 ? 'queda 1' : 'quedan ' + sg.length) + ' por revisar' + (hecho ? '' : ' después de este') + '</span><button type="button" class="bt ' + (hecho ? '' : 'sec ') + 'chico" id="isw-sig" data-e="' + esc(s.entrega) + '">Siguiente: ' + esc(s.nombre) + ' ›</button></div>';
 }
+/* 25/12/2026 · Marcelo: «para no tener doble data». Lo que ya está en Documentos › Informe mensual de ese mes se ofrece en su pedido: no se sube dos veces */
+function iswDeDocs(c, e, rehacer, err){
+  if(!e.puede || !/^\d{4}-\d{2}$/.test(e.periodo || '') || !c.querySelector('[data-dedoc]')) return;
+  var id = (YO.obra || {}).id, D = ISW.dedoc && ISW.dedoc.k === e.id ? ISW.dedoc : null, norma = function(t){ return iswNorm(t).replace(/\.[a-z0-9]{2,5}$/, '').replace(/[^a-z0-9]+/g, ' ').trim(); };
+  function pinta(){
+    if(!document.body.contains(c)) return;
+    var ya = {}; (e.archivos || []).forEach(function(a){ if(a.o) ya[norma(a.o)] = 1; });
+    Array.prototype.forEach.call(c.querySelectorAll('[data-dedoc]'), function(q){
+      var k = q.getAttribute('data-dedoc'), L = (D.m[k] || []).filter(function(f){ return !ya[norma(f.nombre)]; }), it = iswItemDe(e, k) || {};
+      if(it.tipo === 'fotos') L = L.filter(function(f){ return /\.(jpe?g|png|webp)(\?|$)/i.test(f.url); }); else if(it.tipo === 'archivos') L = L.filter(function(f){ return isbFormatoOk(it.formatos, f.arch); });
+      if(!L.length){ q.innerHTML = ''; return; }
+      q.innerHTML = '<div class="isw-fila" style="margin:8px 0 0;align-items:center"><button type="button" class="bt chico">📂 Usar ' + (L.length === 1 ? 'el que ya está' : 'los ' + L.length + ' que ya están') + ' en Documentos</button><span class="isw-sub" style="display:inline">' + esc(L.slice(0, 3).map(function(f){ return f.nombre; }).join(' · ')) + (L.length > 3 ? ' y ' + (L.length - 3) + ' más' : '') + '</span></div>';
+      var b = q.querySelector('button'); b.onclick = function(){
+        var n = 0, ult = null; b.disabled = true;
+        L.reduce(function(cad, f){ return cad.then(function(){ b.textContent = 'Trayendo ' + (n + 1) + ' de ' + L.length + '…';
+          return fetch(f.url, { credentials:'omit' }).then(function(x){ return x.ok ? x.blob() : Promise.reject(); }).then(function(bl){ return iswSubirUno(e, k, new File([bl], f.arch, { type:bl.type || '', lastModified:Date.parse(f.creado) || Date.now() }), '', null); }).then(function(j){ n++; ult = j; }); }); }, Promise.resolve())
+          .then(function(){ rehacer(ult); toast(n === 1 ? 'Listo: 1 archivo de Documentos' : 'Listo: ' + n + ' archivos de Documentos'); }, function(x){ if(ult) rehacer(ult); else b.disabled = false; err(x && x.j, x && !x.j ? x : null); });
+      };
+    });
+  }
+  if(D && D.m){ pinta(); return; }
+  if(D) return;
+  D = ISW.dedoc = { k:e.id, m:null };
+  Promise.all([cargarInforme(), sbGet('sst_doc?empresa=eq.' + encodeURIComponent(id) + '&hoja=like.' + encodeURIComponent('inf8:' + e.periodo + ':*') + '&select=id,hoja,nombre,url,creado&order=creado.asc&limit=500')]).then(function(z){
+    var C = (e.estructura || {}).carpetas || [], nom = (typeof INFMC !== 'undefined' && INFMC.obra === id && INFMC.M && INFMC.M.nombres) || {}; D.m = {};
+    (z[1] || []).forEach(function(f){ if(!/^https?:/i.test(f.url || '')) return; var p = String(f.hoja).split(':'), q = mciLugar(C, p[2], p[3] || '', nom); if(!q[1]) return;
+      var x = (String(f.url).split(/[?#]/)[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1] || ''; f.arch = String(f.nombre || 'documento'); if(x && !new RegExp('\\.' + x + '$', 'i').test(f.arch)) f.arch += '.' + x; (D.m[q[1]] = D.m[q[1]] || []).push(f); });
+    pinta();
+  }, function(){ ISW.dedoc = null; });
+}
 function iswEntAtar(c, e){
   var sg = $('isw-sig'); if(sg) sg.onclick = function(){ ISW.p = { entrega:sg.getAttribute('data-e') }; iswRender(); };
   function rehacer(j){ if(j && j.ok && j.entrega){ ISW.ent = j.entrega; var y = window.scrollY; iswPintarEnt(c, j.entrega); try{ window.scrollTo(0, y); }catch(_e){} return true; } return false; }
   function err(j, x){ iswMsg('isw-emsg', iswMotivo(j, x), true); toast(iswMotivo(j, x)); }
+  iswDeDocs(c, e, rehacer, err);
   Array.prototype.forEach.call(c.querySelectorAll('[data-sube]'), function(inp){ inp.onchange = function(){
     var k = inp.getAttribute('data-sube'), ref = inp.getAttribute('data-ref') || null, fs = Array.prototype.slice.call(inp.files || []); if(!fs.length) return;
     var it = iswItemDe(e, k); if(!it) return;

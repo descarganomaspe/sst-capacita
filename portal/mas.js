@@ -24,6 +24,7 @@ function _masCss(){
   if($('mas-css')) return;
   var st=document.createElement('style'); st.id='mas-css';
   st.textContent=[
+    '#emp-sun-m:empty{display:none}',
     /* a quién: el elegido, con su ficha */
     '.mas-quien{display:flex;align-items:center;gap:11px;border:1px solid var(--raya);border-radius:10px;background:#F4F8FB;padding:9px 12px;margin:8px 0 0}',
     '.mas-quien b{display:block;color:var(--tinta);font-weight:600;overflow-wrap:anywhere}.mas-quien small{display:block;color:var(--gris);font-size:12.5px;line-height:1.35}',
@@ -446,7 +447,7 @@ function _ksPintarArchivo(aviso){
   var h=(aviso ? '<div class="aviso mal" id="ks-aviso" role="alert">'+esc(aviso)+'</div>' : '')+
     '<p style="margin:0 0 14px">Sube el kardex de EPP que ya llevabas: una fila por cada EPP entregado, con su fecha, a quién y cuánto. Antes de guardar vas a ver cómo queda.</p>'+
     '<label class="ges-zona" id="ks-zona" tabindex="0"><span class="ges-ic" aria-hidden="true">⬆</span><b>Suelta aquí tu Excel o tócalo para elegirlo</b>'+
-      '<span>Excel (.xlsx) o .csv</span><input type="file" id="ks-file" accept=".xlsx,.xlsm,.csv,.txt,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"></label>'+
+      '<span>Excel (.xlsx) o .csv</span><input type="file" id="ks-file" accept=".xlsx,.xlsm,.docx,.pdf,.csv,.txt,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"></label>'+
     '<div class="ges-o">o</div>'+
     '<div class="campo"><label for="ks-pega">Copia las filas de tu Excel (con sus títulos) y pégalas aquí</label>'+
       '<textarea id="ks-pega" rows="5" spellcheck="false" placeholder="Fecha&#9;'+esc(per)+'&#9;Apellidos y nombres&#9;EPP&#9;Cantidad&#10;12/03/2026&#9;…&#9;Quispe Rojas, Ana&#9;Guantes de cuero&#9;1"></textarea></div>'+
@@ -662,10 +663,36 @@ function masVistaEmpresa(caja){
       if(n!==EMPW.n || VISTA.actual!=='empresa') return;
       var L=_empLeer(rows);
       EMPW.d=L.d; EMPW.ids=L.ids; EMPW.logo=(/^data:image\//.test(String(L.d.logo||'')) ? L.d.logo : null); EMPW.sucio=false;
-      _empPintar();
+      _empPintar(); _empRucPinta();
     }, function(cod){ if(n!==EMPW.n || VISTA.actual!=='empresa') return; if(!silencio) fallo(caja, cod); });
   }
   VISTA.recargar=pinta; pinta();
+  /* 25/12/2026 · Marcelo: «cuando salí sin guardar no me apareció un aviso» */
+  salirPon('Datos y logo de la empresa', function(){ return !!($('emp-form') && EMPW.sucio); }, _empGuardar);
+}
+/* 25/12/2026 · el RUC de la cuenta, y lo que falte de la empresa traído solo de la SUNAT (razón social y domicilio fiscal). Lo ya escrito no se pisa */
+function _empRucPinta(){
+  var oid=YO.obra.id, L=$('emp-ruc'); if(!L) return;
+  var con=function(c){
+    EMPW.ruc=c; EMPW.rucDe=oid; L=$('emp-ruc'); if(!L) return; var pe=!!(c && c.pais==='pe' && /^\d{11}$/.test(c.ruc));
+    L.textContent=c && c.ruc ? c.ruc : '—'; $('emp-sun').hidden=!pe;
+    if(pe && (!$('emp-razon').value.trim() || !$('emp-dom').value.trim())) _empSunat(false);
+  };
+  if(EMPW.rucDe===oid && EMPW.ruc) con(EMPW.ruc); else empRucP(oid).then(function(c){ if((YO.obra||{}).id===oid) con(c); });
+}
+function _empSunat(todo){
+  var c=EMPW.ruc, m=$('emp-sun-m'), b=$('emp-sun'); if(!c || !m) return; var oid=YO.obra.id;
+  b.disabled=true; _masDice(m, 'Trayendo los datos de la SUNAT…', 'gris');
+  empSunPide(c.ruc).then(function(S){
+    if(!$('emp-form') || (YO.obra||{}).id!==oid) return; b=$('emp-sun'); m=$('emp-sun-m'); b.disabled=false;
+    if(!S.razon){ _masMal(m, 'Ese RUC no está en el padrón abierto de la SUNAT (pasa con las personas naturales y algunos consorcios): escríbelos a mano.'); return; }
+    var pon=function(id, v){ var e=$(id); if(v && (todo || !e.value.trim()) && e.value.trim()!==v){ e.value=v; return 1; } return 0; }, n=pon('emp-razon', S.razon)+pon('emp-dom', S.dom)+(todo ? 0 : pon('emp-act', EMP_ACT[sectorObraP()]||''));
+    var ojo=(S.estado && S.estado!=='ACTIVO') ? ' Ojo: figura '+S.estado+'.' : ((S.condicion && S.condicion!=='HABIDO') ? ' Ojo: figura '+S.condicion+'.' : '');
+    if(!n){ _masDice(m, 'Es lo mismo que figura en la SUNAT'+(S.al ? ' (padrón al '+fechaLarga(S.al)+')' : '')+'.'+ojo, 'ok'); return; }
+    EMPW.sucio=true; $('emp-form').oninput(); var dice='Traído de la SUNAT'+(S.al ? ' (padrón al '+fechaLarga(S.al)+')' : '')+'. El domicilio es el fiscal. La actividad económica no viene en el padrón: '+($('emp-act').value.trim() ? 'pusimos la de tu sector, cámbiala si es otra.' : 'elígela de la lista.')+ojo;
+    /* lo que estaba vacío se guarda solo; si se pidió con el botón, se revisa y se guarda */
+    if(!todo && !EMPW.d.razon && !EMPW.d.dom) _empGuardar().then(function(ok){ if($('emp-sun-m')) _masDice($('emp-sun-m'), dice+(ok ? ' Ya quedó guardado.' : ''), 'ok'); }); else _masDice(m, dice+' Revísalo y toca Guardar.', 'ok');
+  }, function(){ b=$('emp-sun'); if(!b) return; b.disabled=false; _masMal($('emp-sun-m'), 'No se pudo consultar la SUNAT ahora. Inténtalo en un momento o escríbelos a mano.'); });
 }
 /* el logo sin su marco blanco, para la cabecera de muestra: se pide una vez por logo; si no se puede (sin señal, una
    imagen que no abre), se queda el cuadrado y no se vuelve a pedir con cada letra que se escriba */
@@ -685,10 +712,11 @@ function _empPintar(){
   var vacio=!MAS_EMP_CAMPOS.some(function(k){ return !!d[k]; });
   var h='<div class="aviso" id="emp-que"><b>Esto es lo que sale en la cabecera de tus registros</b> —el kardex, las constancias, las amonestaciones, los carteles, los ATS—: se llena una vez y vale para toda la obra, aquí y en los celulares de tu equipo.'+
       (vacio ? ' <span id="emp-vacio">Todavía no hay nada cargado.</span>' : '')+'</div>'+
-    '<div class="tarj" id="emp-form"><div class="tarj-cab"><div><h2>La empresa</h2><p class="sub">El RUC no se cambia aquí: es el de la cuenta de la empresa.</p></div></div><div class="tarj-cuerpo">'+
+    '<div class="tarj" id="emp-form"><div class="tarj-cab"><div><h2>La empresa</h2><p class="sub">RUC <b id="emp-ruc">…</b> · es el de la cuenta de la empresa</p></div><button type="button" class="bt sec chico" id="emp-sun" hidden>Traer de la SUNAT</button></div><div class="tarj-cuerpo">'+
+      '<div class="msg" id="emp-sun-m" role="status" style="margin:0 0 10px"></div>'+
       '<div class="campo"><label for="emp-razon">Razón social o denominación social</label><input id="emp-razon" maxlength="160" autocomplete="organization" value="'+esc(d.razon||'')+'"></div>'+
       '<div class="campo"><label for="emp-dom">Domicilio <span class="tenue">· dirección, distrito, provincia, departamento</span></label><input id="emp-dom" maxlength="200" value="'+esc(d.dom||'')+'"></div>'+
-      '<div class="campo"><label for="emp-act">Actividad económica</label><input id="emp-act" maxlength="120" placeholder="CONSTRUCCIÓN" value="'+esc(d.act||'')+'"></div>'+
+      '<div class="campo"><label for="emp-act">Actividad económica</label><input id="emp-act" maxlength="120" list="emp-acts" autocomplete="off" placeholder="Elige o escribe" value="'+esc(d.act||'')+'"><datalist id="emp-acts">'+EMP_ACTS.map(function(a){ return '<option value="'+esc(a)+'"></option>'; }).join('')+'</datalist></div>'+
       '<div class="seccion"><h3>El logo</h3><p class="ayuda" style="margin:0 0 4px">Va en la esquina de cada formato y en los carteles. Cuadrado queda mejor; se guarda sobre fondo blanco.</p>'+
         '<div class="mas-logo"><div class="mas-logo-v" id="emp-logo-v"></div><div class="acciones"><label class="bt sec" for="emp-logo-f" id="emp-logo-bt">Elegir el logo</label><input type="file" id="emp-logo-f" accept="image/*" hidden>'+
         '<button type="button" class="bt-link" id="emp-logo-q" hidden>Quitar el logo</button></div></div></div>'+
@@ -725,7 +753,7 @@ function _empPintar(){
     this.value='';
   };
   $('emp-logo-q').onclick=function(){ EMPW.logo=null; EMPW.sucio=true; vista(); _masDice($('emp-msg'), 'Sin logo. No olvides Guardar.'); };
-  $('emp-ok').onclick=_empGuardar;
+  $('emp-ok').onclick=function(){ _empGuardar(); }; $('emp-sun').onclick=function(){ _empSunat(true); };
   vista();
 }
 /* como la app: se achica a 312 de lado y se centra en un cuadrado blanco de 312 × 312, en JPEG */
@@ -750,16 +778,16 @@ function masLogoDe(file){
   });
 }
 function _empGuardar(){
-  if(EMPW.guardando) return;
+  if(EMPW.guardando) return Promise.resolve(false);
   var m=$('emp-msg'), bt=$('emp-ok');
   var o={ v:1, t:Date.now() }, v=function(id, max){ return gesTxt($(id).value).slice(0, max); };
   var d={ razon:v('emp-razon', 160), dom:v('emp-dom', 200), act:v('emp-act', 120), formatoCod:v('emp-fcod', 40), formatoRev:v('emp-frev', 12), formatoFecha:v('emp-ffecha', 20), codKardex:v('emp-ckardex', 40), logo:EMPW.logo||'' };
-  if(d.razon && d.razon.length<3) return _masMal(m, 'La razón social es muy corta.', 'emp-razon');
+  if(d.razon && d.razon.length<3){ _masMal(m, 'La razón social es muy corta.', 'emp-razon'); return Promise.resolve(false); }
   MAS_EMP_CAMPOS.forEach(function(k){ if(d[k]) o[k]=d[k]; });
   EMPW.guardando=true; bt.disabled=true; _masDice(m, 'Guardando…');
   var texto=JSON.stringify(o), oid=YO.obra.id;
   /* sobre lo que el servidor tiene en ese momento: si ya hay fila (o más de una, de antes), se actualizan todas */
-  sbGet('sst_doc?empresa=eq.'+_enc(oid)+'&hoja=eq.empleador&select=id&order=id.desc&limit=6').then(function(rows){
+  return sbGet('sst_doc?empresa=eq.'+_enc(oid)+'&hoja=eq.empleador&select=id&order=id.desc&limit=6').then(function(rows){
     var ids=(rows||[]).map(function(r){ return r && r.id; }).filter(Boolean);
     if(!ids.length) return sbPostP('sst_doc', { empresa:oid, hoja:'empleador', nombre:'Datos de la empresa', nota:texto }).then(function(r){ if(Array.isArray(r) && !r.length) return Promise.reject(403); });
     return ids.reduce(function(p, id){ return p.then(function(){ return sbPatch('sst_doc?id=eq.'+_enc(id), { nota:texto }).then(function(r){ if(Array.isArray(r) && !r.length) return Promise.reject(403); }); }); }, Promise.resolve());
@@ -771,8 +799,8 @@ function _empGuardar(){
     try{ if(typeof PAP==='object' && PAP) PAP.ctx=null; }catch(e){}
     var ev=$('emp-vacio'); if(ev && MAS_EMP_CAMPOS.some(function(k){ return !!o[k]; })) ev.parentNode.removeChild(ev);
     _masDice(m, 'Guardado. Ya sale en tus registros, aquí y en los celulares de tu equipo.', 'ok');
-    toast('Datos de la empresa guardados.');
-  }, function(e){ EMPW.guardando=false; bt.disabled=false; _masMal(m, 'No se pudo guardar. '+porQueFallo(e)); });
+    toast('Datos de la empresa guardados.'); return true;
+  }, function(e){ EMPW.guardando=false; bt.disabled=false; _masMal(m, 'No se pudo guardar. '+porQueFallo(e)); return false; });
 }
 
 /* ══ 3 · LAS BUENAS PRÁCTICAS ═════════════════════════════════════════════════════════════════

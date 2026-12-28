@@ -15,7 +15,7 @@
      formato ya leído, con el que se inspecciona en el celular; vive en sst_estado «formatos», ver portal/insp-prog.js).
    · La matriz no se escribe a mano: junta los formatos propios, los códigos de los registros que emite OBRASST
      (sst_estado «formatos», los mismos que se ponen en la app) y los documentos de gestión guardados en la obra. */
-var FP = { lista:null, orden:'codigo', cola:[], caja:null, mat:null };
+var FPR = { lista:null, orden:'codigo', cola:[], caja:null, mat:null };
 var FP_HOJA = 'fmt-propio';
 var FP_DESDE = 4;   /* Gestión SST (DC_ORDEN_PLAN) */
 var FP_GRUPOS = ['Generales', 'Inducción y capacitación', 'Inspecciones y check list', 'Permisos de trabajo (PETAR)', 'Trabajos de alto riesgo',
@@ -38,7 +38,7 @@ var FP_OBRASST = [['constancia', 'Constancia de capacitación'], ['kardex', 'Ent
   ['tareo', 'Registro de tareo (asistencia y horas hombre)'], ['visitas', 'Registro de visitas'], ['recuento', 'Recuento de personal en una evacuación'],
   ['instructivo-puesto', 'Instructivo de riesgos del puesto'], ['rp-entrega', 'Registro de entrega del instructivo del puesto']];
 /* los documentos de gestión que se guardan en la obra (sst_doc) */
-var FP_GESTION = { politicas:'Política', risst:'Reglamento Interno de SST (RISST)', 'iperc-lb':'IPERC de línea base', 'pets-ob':'PETS', pets:'PETS',
+var FP_GESTION = { politicas:'Política', risst:'Reglamento Interno de SST (RISST)', 'iperc-lb':'IPERC de línea base', 'pets-ob':'PETS', iperc:'IPERC de línea base', pets:'PETS', estandares:'Estándar', procedim:'Procedimiento',
   'ges-prog':'Programa anual de SST', 'prog-anual':'Programa anual de SST', objetivos:'Objetivos y metas de SST', 'plan-emergencia':'Plan de respuesta ante emergencias',
   'mapa-riesgos':'Mapa de riesgos', comite:'Comité de SST', brigadistas:'Brigadas de emergencia', 'pol-hostigamiento':'Política contra el hostigamiento sexual', organigrama:'Organigrama' };
 
@@ -62,7 +62,7 @@ function _fpInspDe(d){
 /* leer los puntos del archivo y dejarlo listo para el celular; `f` es la fila ya guardada */
 function fpLeerInsp(f, file, sigue){
   var para = f.ip && f.ip !== '*' ? f.ip : '', D = { f:file, para:para, id:f.id, n:f.n, cod:f.c, rev:f.v }, fin = function(k, p){ f.ik = k; f.ip = p || '*'; _fpGuardarNota(f).then(function(){ fpPintar(); if(sigue) sigue(); }, function(){ fpPintar(); if(sigue) sigue(); }); };
-  var abre = function(r){ D.r = r; ipwRevisar(D, fin); };
+  var abre = function(r){ D.r = r; ipwRevisar(D, fin); }; if(ipwEsPapel(file)) return ipwPapel(file, para, {}, D, fin);
   return inspLeerArchivo(file).then(function(r){ if(r.n) return abre(r); toast('No encontramos puntos en «' + f.n + '»: escríbelos aquí una vez.'); abre({ nombre:f.n, bloques:[['', []]], ignorado:[] }); }, function(e){ toast(ipwMotivo(e)); abre({ nombre:f.n, bloques:[['', []]], ignorado:[] }); });
 }
 function fpPuntos(f){
@@ -88,15 +88,15 @@ function fpLeerNombre(nom){
 
 function fpTraer(){
   return traer('sst_doc', '&hoja=eq.' + FP_HOJA + '&select=id,nombre,url,nota,creado&order=creado.asc', 2000).then(function(L){
-    FP.lista = (L || []).map(function(d){ var o = _fpNota(d); o.id = d.id; o.url = d.url; o.creado = d.creado; if(!o.n) o.n = d.nombre || 'Formato'; return o; });
-    return FP.lista;
+    FPR.lista = (L || []).map(function(d){ var o = _fpNota(d); o.id = d.id; o.url = d.url; o.creado = d.creado; if(!o.n) o.n = d.nombre || 'Formato'; return o; });
+    return FPR.lista;
   });
 }
 function fpOrdenados(){
-  var L = (FP.lista || []).slice(), cmpC = function(a, b){ return String(a.c || '~').localeCompare(String(b.c || '~'), 'es', { numeric:true }) || String(a.n).localeCompare(String(b.n), 'es'); };
-  if(FP.orden === 'nombre') L.sort(function(a, b){ return String(a.n).localeCompare(String(b.n), 'es'); });
-  else if(FP.orden === 'manual') L.sort(function(a, b){ return ((a.o == null ? 1e9 : +a.o) - (b.o == null ? 1e9 : +b.o)) || cmpC(a, b); });
-  else if(FP.orden === 'grupo') L.sort(function(a, b){ var ga = FP_GRUPOS.indexOf(a.g), gb = FP_GRUPOS.indexOf(b.g); ga = ga < 0 ? 99 : ga; gb = gb < 0 ? 99 : gb; return (ga - gb) || String(a.g || '').localeCompare(String(b.g || ''), 'es') || cmpC(a, b); });
+  var L = (FPR.lista || []).slice(), cmpC = function(a, b){ return String(a.c || '~').localeCompare(String(b.c || '~'), 'es', { numeric:true }) || String(a.n).localeCompare(String(b.n), 'es'); };
+  if(FPR.orden === 'nombre') L.sort(function(a, b){ return String(a.n).localeCompare(String(b.n), 'es'); });
+  else if(FPR.orden === 'manual') L.sort(function(a, b){ return ((a.o == null ? 1e9 : +a.o) - (b.o == null ? 1e9 : +b.o)) || cmpC(a, b); });
+  else if(FPR.orden === 'grupo') L.sort(function(a, b){ var ga = FP_GRUPOS.indexOf(a.g), gb = FP_GRUPOS.indexOf(b.g); ga = ga < 0 ? 99 : ga; gb = gb < 0 ? 99 : gb; return (ga - gb) || String(a.g || '').localeCompare(String(b.g || ''), 'es') || cmpC(a, b); });
   else L.sort(cmpC);
   return L;
 }
@@ -115,7 +115,7 @@ function _fpCss(){
 
 /* ══ LA VISTA: FORMATOS DE MI EMPRESA ══════════════════════════════════════ */
 function fpVista(caja){
-  _fpCss(); FP.caja = caja;
+  _fpCss(); FPR.caja = caja;
   if(!_fpPlanOk()){
     caja.innerHTML = '<div class="tarj" style="padding:18px"><h3 style="margin-top:0">📂 Formatos de tu empresa</h3>' +
       '<p>Sube tus formatos (PDF, Word o Excel) con su código, y todo tu equipo los usa igual, desde la web y desde la app. ' +
@@ -129,14 +129,14 @@ function fpVista(caja){
   Promise.all([fpTraer(), pi]).then(function(){ fpPintar(); }, function(e){ fallo(caja, e); });
 }
 function fpPintar(){
-  var caja = FP.caja; if(!caja || !caja.isConnected) return;
+  var caja = FPR.caja; if(!caja || !caja.isConnected) return;
   var L = fpOrdenados(), ult = '';
   var filas = L.map(function(f, i){
     var h = '';
-    if(FP.orden === 'grupo' && f.g !== ult){ ult = f.g; h += '<tr class="fp-grupo"><td colspan="6">' + _fpE(f.g || 'Sin grupo') + '</td></tr>'; }
-    return h + '<tr data-id="' + _fpE(f.id) + '"><td class="fp-cod">' + _fpE(f.c || '—') + '</td><td><b>' + _fpE(f.n) + '</b>' + (FP.orden !== 'grupo' && f.g ? '<br><span class="tenue">' + _fpE(f.g) + '</span>' : '') + (f.ip ? '<br><span class="pill ' + (f.ik ? 'ok' : 'ojo') + '">' + (f.ip === '*' ? '⚡ Inspección no programada' : '📅 ' + _fpE(f.ip)) + (f.ik ? '' : ' · falta revisar sus puntos') + '</span>' : '') + '</td>' +
+    if(FPR.orden === 'grupo' && f.g !== ult){ ult = f.g; h += '<tr class="fp-grupo"><td colspan="6">' + _fpE(f.g || 'Sin grupo') + '</td></tr>'; }
+    return h + '<tr data-id="' + _fpE(f.id) + '"><td class="fp-cod">' + _fpE(f.c || '—') + '</td><td><b>' + _fpE(f.n) + '</b>' + (FPR.orden !== 'grupo' && f.g ? '<br><span class="tenue">' + _fpE(f.g) + '</span>' : '') + (f.ip ? '<br><span class="pill ' + (f.ik ? 'ok' : 'ojo') + '">' + (f.ip === '*' ? '⚡ Inspección no programada' : '📅 ' + _fpE(f.ip)) + (f.ik ? '' : ' · falta revisar sus puntos') + '</span>' : '') + '</td>' +
       '<td>' + _fpE(f.v || '01') + '</td><td>' + _fpE(_fpF(f.f)) + '</td><td><span class="fp-ext ' + _fpE(f.x || '') + '">' + _fpE(String(f.x || '').toUpperCase() || '—') + '</span></td>' +
-      '<td class="fp-acc">' + (FP.orden === 'manual' ? '<button type="button" class="bt sec chico" data-fp="sube" data-i="' + i + '" aria-label="Subir">↑</button><button type="button" class="bt sec chico" data-fp="baja" data-i="' + i + '" aria-label="Bajar">↓</button>' : '') +
+      '<td class="fp-acc">' + (FPR.orden === 'manual' ? '<button type="button" class="bt sec chico" data-fp="sube" data-i="' + i + '" aria-label="Subir">↑</button><button type="button" class="bt sec chico" data-fp="baja" data-i="' + i + '" aria-label="Bajar">↓</button>' : '') +
       (f.ip ? '<button type="button" class="bt ' + (f.ik ? 'sec ' : '') + 'chico" data-fp="puntos" data-id="' + _fpE(f.id) + '">' + (f.ik ? 'Sus puntos' : 'Revisar puntos') + '</button>' : '') +
       '<button type="button" class="bt chico" data-fp="bajar" data-id="' + _fpE(f.id) + '">⬇ Descargar</button>' +
       '<button type="button" class="bt sec chico" data-fp="editar" data-id="' + _fpE(f.id) + '">Editar</button></td></tr>';
@@ -150,7 +150,7 @@ function fpPintar(){
     '<div class="tarj"><div class="tarj-cab"><div><h2>Formatos de la empresa</h2><p class="sub">' + L.length + ' ' + (L.length === 1 ? 'formato' : 'formatos') + '</p></div></div>' +
     '<div class="tarj-cuerpo"><div class="fp-barra"><div class="seg" role="group" aria-label="Ordenar">' +
       [['codigo', 'Por código (A–Z)'], ['nombre', 'Por nombre'], ['grupo', 'Por grupo'], ['manual', 'Mi orden']].map(function(o){
-        return '<button type="button" data-ord="' + o[0] + '" class="' + (FP.orden === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+        return '<button type="button" data-ord="' + o[0] + '" class="' + (FPR.orden === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>' +
       '<input type="search" id="fp-q" placeholder="Buscar código o nombre" style="max-width:240px"></div>' +
     (L.length ? '<div class="tabla-caja"><table class="fp-tabla"><thead><tr><th>Código</th><th>Formato</th><th>Versión</th><th>Fecha</th><th>Tipo</th><th></th></tr></thead><tbody>' + filas + '</tbody></table></div>'
       : '<div class="vacio"><b>Todavía no hay formatos</b>Arrastra arriba los de tu sistema de gestión.</div>') + '</div></div>';
@@ -158,7 +158,7 @@ function fpPintar(){
   fpPintarCola();
 }
 function _fpEventos(){
-  var caja = FP.caja, inp = document.getElementById('fp-arch'), su = document.getElementById('fp-suelta');
+  var caja = FPR.caja, inp = document.getElementById('fp-arch'), su = document.getElementById('fp-suelta');
   inp.onchange = function(){ fpEncolar(inp.files); inp.value = ''; };
   ['dragenter', 'dragover'].forEach(function(t){ su.addEventListener(t, function(ev){ ev.preventDefault(); su.classList.add('sobre'); }); });
   ['dragleave', 'drop'].forEach(function(t){ su.addEventListener(t, function(ev){ ev.preventDefault(); su.classList.remove('sobre'); }); });
@@ -167,16 +167,16 @@ function _fpEventos(){
   q.oninput = function(){ var t = q.value.trim().toLowerCase();
     [].forEach.call(caja.querySelectorAll('.fp-tabla tbody tr[data-id]'), function(tr){ tr.hidden = !!t && tr.textContent.toLowerCase().indexOf(t) < 0; }); };
   caja.onclick = function(ev){
-    var o = ev.target.closest('[data-ord]'); if(o){ FP.orden = o.getAttribute('data-ord'); try{ localStorage.setItem('sstp_fp_orden', FP.orden); }catch(e){} fpPintar(); return; }
+    var o = ev.target.closest('[data-ord]'); if(o){ FPR.orden = o.getAttribute('data-ord'); try{ localStorage.setItem('sstp_fp_orden', FPR.orden); }catch(e){} fpPintar(); return; }
     var b = ev.target.closest('[data-fp]'); if(!b) return;
-    var a = b.getAttribute('data-fp'), id = b.getAttribute('data-id'), f = (FP.lista || []).filter(function(x){ return String(x.id) === String(id); })[0];
+    var a = b.getAttribute('data-fp'), id = b.getAttribute('data-id'), f = (FPR.lista || []).filter(function(x){ return String(x.id) === String(id); })[0];
     if(a === 'bajar' && f) return fpBajar(f);
     if(a === 'editar' && f) return fpEditar(f); if(a === 'puntos' && f) return fpPuntos(f);
     if(a === 'sube' || a === 'baja') return fpMover(+b.getAttribute('data-i'), a === 'sube' ? -1 : 1);
-    if(a === 'quitar-cola'){ FP.cola.splice(+b.getAttribute('data-i'), 1); fpPintarCola(); return; }
+    if(a === 'quitar-cola'){ FPR.cola.splice(+b.getAttribute('data-i'), 1); fpPintarCola(); return; }
     if(a === 'subir-cola') return fpSubirCola(b);
   };
-  caja.oninput = function(ev){ var t = ev.target, i = t.getAttribute('data-ci'), k = t.getAttribute('data-ck'); if(i != null && k && FP.cola[+i]){ FP.cola[+i][k] = t.value; if(k === 'ip' && t.value){ FP.cola[+i].g = 'Inspecciones y check list'; var g = caja.querySelector('[data-ci="' + i + '"][data-ck="g"]'); if(g) g.value = FP.cola[+i].g; } } };
+  caja.oninput = function(ev){ var t = ev.target, i = t.getAttribute('data-ci'), k = t.getAttribute('data-ck'); if(i != null && k && FPR.cola[+i]){ FPR.cola[+i][k] = t.value; if(k === 'ip' && t.value){ FPR.cola[+i].g = 'Inspecciones y check list'; var g = caja.querySelector('[data-ci="' + i + '"][data-ck="g"]'); if(g) g.value = FPR.cola[+i].g; } } };
   caja.onchange = caja.oninput;
 }
 function fpEncolar(files){
@@ -184,47 +184,47 @@ function fpEncolar(files){
   [].forEach.call(files || [], function(fl){
     if(!/\.(pdf|docx?|xlsx?|xlsm)$/i.test(fl.name || '')){ malos.push(fl.name + ' (no es PDF, Word ni Excel)'); return; }
     if(fl.size > 25 * 1024 * 1024){ malos.push(fl.name + ' (pesa más de 25 MB)'); return; }
-    var d = fpLeerNombre(fl.name); d.file = fl; d.ip = _fpInspDe(d); if(d.ip) d.g = 'Inspecciones y check list'; FP.cola.push(d);
+    var d = fpLeerNombre(fl.name); d.file = fl; d.ip = _fpInspDe(d); if(d.ip) d.g = 'Inspecciones y check list'; FPR.cola.push(d);
   });
-  FP.cola.sort(function(a, b){ return String(a.c || a.n).localeCompare(String(b.c || b.n), 'es', { numeric:true }); });
+  FPR.cola.sort(function(a, b){ return String(a.c || a.n).localeCompare(String(b.c || b.n), 'es', { numeric:true }); });
   fpPintarCola();
   _fpMsg(malos.length ? 'No se agregaron: ' + malos.join(', ') + '.' : '', !!malos.length);
 }
 function fpPintarCola(){
   var c = document.getElementById('fp-cola'); if(!c) return;
-  if(!FP.cola.length){ c.innerHTML = ''; return; }
+  if(!FPR.cola.length){ c.innerHTML = ''; return; }
   var opG = function(sel){ return FP_GRUPOS.map(function(g){ return '<option' + (g === sel ? ' selected' : '') + '>' + _fpE(g) + '</option>'; }).join(''); };
   c.innerHTML = '<div class="tarj"><div class="tarj-cab"><div><h2>Revisa antes de subir</h2><p class="sub">Ordenados por código. Corrige lo que haga falta: así quedan en la lista y en la matriz.</p></div></div>' +
     '<div class="tarj-cuerpo"><div class="tabla-caja"><table class="fp-cola"><thead><tr><th style="min-width:170px">Código</th><th style="min-width:220px">Nombre</th><th style="width:70px">Versión</th><th style="width:140px">Fecha</th><th style="min-width:170px">Grupo</th>' + (_fpInsp() ? '<th style="min-width:190px">¿Es de inspección?</th>' : '') + '<th>Archivo</th><th></th></tr></thead><tbody>' +
-    FP.cola.map(function(d, i){
+    FPR.cola.map(function(d, i){
       return '<tr><td><input data-ci="' + i + '" data-ck="c" value="' + _fpE(d.c) + '" placeholder="Sin código" aria-label="Código"></td>' +
         '<td><input data-ci="' + i + '" data-ck="n" value="' + _fpE(d.n) + '" aria-label="Nombre"></td><td><input data-ci="' + i + '" data-ck="v" value="' + _fpE(d.v) + '" aria-label="Versión"></td>' +
         '<td><input type="date" data-ci="' + i + '" data-ck="f" value="' + _fpE(d.f) + '" aria-label="Fecha"></td><td><select data-ci="' + i + '" data-ck="g" aria-label="Grupo">' + opG(d.g) + '</select></td>' + (_fpInsp() ? '<td><select data-ci="' + i + '" data-ck="ip" aria-label="¿Es de inspección?">' + _fpInspOp(d.ip) + '</select></td>' : '') +
         '<td><span class="fp-ext ' + _fpE(d.x) + '">' + _fpE(d.x.toUpperCase()) + '</span> <span class="tenue">' + _fpE(d.file.name) + '</span></td>' +
         '<td><button type="button" class="bt sec chico" data-fp="quitar-cola" data-i="' + i + '" aria-label="Quitar">✕</button></td></tr>';
     }).join('') + '</tbody></table></div>' +
-    '<div class="acciones" style="margin-top:10px"><button type="button" class="bt" data-fp="subir-cola">Subir ' + FP.cola.length + ' ' + (FP.cola.length === 1 ? 'formato' : 'formatos') + '</button></div></div></div>';
+    '<div class="acciones" style="margin-top:10px"><button type="button" class="bt" data-fp="subir-cola">Subir ' + FPR.cola.length + ' ' + (FPR.cola.length === 1 ? 'formato' : 'formatos') + '</button></div></div></div>';
 }
 function fpSubirCola(b){
-  if(!FP.cola.length) return;
-  var sinNom = FP.cola.filter(function(d){ return !String(d.n || '').trim(); });
+  if(!FPR.cola.length) return;
+  var sinNom = FPR.cola.filter(function(d){ return !String(d.n || '').trim(); });
   if(sinNom.length){ _fpMsg('Falta el nombre de ' + sinNom.length + ' formato(s).', true); return; }
-  var usados = {}; (FP.lista || []).forEach(function(f){ if(f.c) usados[String(f.c).toUpperCase()] = f; });
-  var rep = FP.cola.filter(function(d){ return d.c && usados[String(d.c).toUpperCase()]; });
+  var usados = {}; (FPR.lista || []).forEach(function(f){ if(f.c) usados[String(f.c).toUpperCase()] = f; });
+  var rep = FPR.cola.filter(function(d){ return d.c && usados[String(d.c).toUpperCase()]; });
   var sigue = !rep.length ? Promise.resolve(true) : confirmar('Ya hay formatos con ese código', 'Ya hay formatos con ' + (rep.length === 1 ? 'el código ' : 'los códigos ') + rep.map(function(d){ return d.c; }).join(', ') +
     '. Se suben igual, como otra versión: la anterior no se borra.', { si:'Subir igual', no:'Cancelar' });
   sigue.then(function(ok){ if(ok) _fpSubirCola2(b); });
 }
 function _fpSubirCola2(b){
   b.disabled = true;
-  var base = (FP.lista || []).reduce(function(m, f){ return Math.max(m, +f.o || 0); }, 0), ok = 0, mal = [], cola = FP.cola.slice(), leer = [];
+  var base = (FPR.lista || []).reduce(function(m, f){ return Math.max(m, +f.o || 0); }, 0), ok = 0, mal = [], cola = FPR.cola.slice(), leer = [];
   var paso = function(i){
     if(i >= cola.length) return Promise.resolve();
     var d = cola[i]; _fpMsg('Subiendo ' + (i + 1) + ' de ' + cola.length + ': ' + (d.c ? d.c + ' ' : '') + d.n + '…');
     return subirArchivoP('formatos', d.file).then(function(url){
       var nota = { c:String(d.c || '').trim(), n:String(d.n).trim(), v:String(d.v || '01').trim(), f:d.f || _fpHoy(), g:d.g, o:base + i + 1, x:d.x, t:d.file.size }; if(d.ip) nota.ip = d.ip;
       return sbPostP('sst_doc', { empresa:YO.obra.id, hoja:FP_HOJA, nombre:(nota.c ? nota.c + ' ' : '') + nota.n, url:url, nota:JSON.stringify(nota) });
-    }).then(function(r){ if(d.ip && r && r[0] && r[0].id) leer.push([r[0].id, d.file]); ok++; FP.cola.splice(FP.cola.indexOf(d), 1); }, function(e){ mal.push(d.n + (e === 'muy-grande' ? ' (muy grande)' : '')); })
+    }).then(function(r){ if(d.ip && r && r[0] && r[0].id) leer.push([r[0].id, d.file]); ok++; FPR.cola.splice(FPR.cola.indexOf(d), 1); }, function(e){ mal.push(d.n + (e === 'muy-grande' ? ' (muy grande)' : '')); })
       .then(function(){ return paso(i + 1); });
   };
   paso(0).then(function(){
@@ -233,7 +233,7 @@ function _fpSubirCola2(b){
       _fpMsg(ok + ' ' + (ok === 1 ? 'formato subido' : 'formatos subidos') + (mal.length ? '. No se pudieron subir: ' + mal.join(', ') + '. Revisa la conexión y vuelve a tocar «Subir».' : '.'), !!mal.length);
       if(ok && typeof toast === 'function') toast('Listo: ya los ve todo tu equipo');
       /* los de inspección, uno por uno: se leen y se revisan sus puntos */
-      var sig = function(){ var q = leer.shift(); if(!q) return; var f = (FP.lista || []).filter(function(x){ return String(x.id) === String(q[0]); })[0]; if(f) fpLeerInsp(f, q[1], sig); else sig(); };
+      var sig = function(){ var q = leer.shift(); if(!q) return; var f = (FPR.lista || []).filter(function(x){ return String(x.id) === String(q[0]); })[0]; if(f) fpLeerInsp(f, q[1], sig); else sig(); };
       if(_fpInsp()) sig();
     });
   });
@@ -291,12 +291,16 @@ function fpEditar(f){
 /* ══ LA MATRIZ DE DOCUMENTOS (para la auditoría) ═══════════════════════════════ */
 function fpMatrizDatos(){
   var o = YO.obra || {};
-  var pF = FP.lista ? Promise.resolve(FP.lista) : fpTraer().catch(function(){ return []; });
+  var pF = FPR.lista ? Promise.resolve(FPR.lista) : fpTraer().catch(function(){ return []; });
   var pR = (typeof estadoLeerP === 'function' ? estadoLeerP('formatos') : Promise.resolve(null)).catch(function(){ return null; });
   var hojas = Object.keys(FP_GESTION).join(',');
   var pG = traer('sst_doc', '&hoja=in.(' + hojas + ')&select=id,hoja,nombre,url,nota,creado&order=creado.desc', 500).catch(function(){ return []; });
-  return Promise.all([pF, pR, pG]).then(function(r){
-    var M = [];
+  var pX = traer('sst_doc', '&hoja=like.gst-*&select=id,hoja,nombre,url,nota,creado&order=creado.desc', 300).catch(function(){ return []; });
+  return Promise.all([pF, pR, pG, pX]).then(function(r){
+    var M = [], propios = {};
+    /* los tipos que agregó la empresa a su gestión; y lo armado aquí que ya se publicó entra una sola vez: por su PDF */
+    (r[3] || []).forEach(function(d){ if(d.hoja === 'gst-cfg') (_fpNota(d).tipos || []).forEach(function(x){ propios[x.k] = x.n; }); });
+    r[2] = (r[2] || []).concat((r[3] || []).filter(function(d){ return d.hoja !== 'gst-cfg' && d.url; })).filter(function(d){ return !(/^(iperc-lb|pets-ob)$/.test(d.hoja) && _fpNota(d).pub); });
     (r[0] || []).forEach(function(f){ M.push({ c:f.c || '', n:f.n, t:'Formato', g:f.g || 'Generales', v:f.v || '01', f:f.f || String(f.creado || '').slice(0, 10), o:'Formato de la empresa', url:f.url }); });
     var it = (r[1] && r[1].valor && r[1].valor.items) || {};
     FP_OBRASST.forEach(function(x){ var y = it[x[0]]; if(y && y.cod) M.push({ c:y.cod, n:x[1], t:'Registro', g:'Registros que emite OBRASST', v:y.rev || '00', f:String(y.fecha || '').slice(0, 10), o:'OBRASST (app y web)', url:'' }); });
@@ -306,7 +310,7 @@ function fpMatrizDatos(){
       var k = d.hoja + '|' + String(d.nombre || '').replace(/\s*·.*$/, '');
       if(vistos[k]){ vistos[k].previas++; return; }
       var mc = /\b([A-Z]{2,}[A-Z0-9]*(?:-[A-Z0-9]+)+)\b/.exec(String(d.nombre || '')), mv = /\bv(\d{1,3})\b/i.exec(String(d.nombre || ''));
-      var fila = { c:mc ? mc[1] : '', n:String(d.nombre || FP_GESTION[d.hoja]).replace(/\s*·\s*\d{1,2} de \w+ de \d{4}$/, ''), t:'Documento', g:'Documentos de gestión', v:mv ? ('0' + mv[1]).slice(-2) : '', f:String(d.creado || '').slice(0, 10), o:FP_GESTION[d.hoja] || d.hoja, url:d.url, previas:0 };
+      var fila = { c:mc ? mc[1] : '', n:String(d.nombre || FP_GESTION[d.hoja] || propios[d.hoja]).replace(/\s*·\s*\d{1,2} de \w+ de \d{4}$/, '').replace(/\s*·\s*v\d{1,3}$/i, '').replace(mc ? mc[1] + ' · ' : '\u0000', '').replace(mc ? ' · ' + mc[1] : '\u0000', ''), t:'Documento', g:'Documentos de gestión', v:mv ? ('0' + mv[1]).slice(-2) : '', f:String(d.creado || '').slice(0, 10), o:FP_GESTION[d.hoja] || propios[d.hoja] || d.hoja, url:d.url, previas:0 };
       vistos[k] = fila; M.push(fila);
     });
     M.sort(function(a, b){ return String(a.c || '~').localeCompare(String(b.c || '~'), 'es', { numeric:true }) || String(a.n).localeCompare(String(b.n), 'es'); });
@@ -322,7 +326,7 @@ function fpMatriz(caja){
   }
   cargando(caja);
   fpMatrizDatos().then(function(M){
-    FP.mat = M; if(!caja.isConnected) return;
+    FPR.mat = M; if(!caja.isConnected) return;
     var sinC = M.filter(function(x){ return !x.c; }).length;
     caja.innerHTML = '<div class="aviso">La lista maestra de documentos, como la pide la auditoría. Se llena sola con lo que hay en la obra: ' +
         'tus <a href="#fprop" onclick="ir(\'fprop\');return false">formatos</a>, los códigos de los registros que emite OBRASST (se ponen en la app, en «Códigos de tus formatos») y los documentos de gestión guardados (política, RISST, IPERC, PETS, programas…).</div>' +
@@ -338,7 +342,7 @@ function fpMatriz(caja){
 function _fpMatNombre(ext){ var o = YO.obra || {}; return 'Matriz_de_documentos_' + String(o.nombre || 'obra').replace(/[^A-Za-z0-9]+/g, '_').slice(0, 40) + '_' + _fpHoy().replace(/-/g, '') + '.' + ext; }
 /* Excel que abre bien en Excel: una tabla HTML con su tipo (sin librerías) */
 function fpMatrizExcel(){
-  var M = FP.mat || [], o = YO.obra || {};
+  var M = FPR.mat || [], o = YO.obra || {};
   var h = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>' +
     '<table border="1"><tr><th colspan="7" style="font-size:14pt">MATRIZ DE CONTROL DE DOCUMENTOS · ' + _fpE(o.nombre || '') + '</th></tr><tr><td colspan="7">Al ' + _fpE(_fpF(_fpHoy())) + ' · ' + M.length + ' documentos</td></tr>' +
     '<tr style="background:#0B2A3A;color:#fff"><th>N.°</th><th>Código</th><th>Nombre del documento</th><th>Tipo</th><th>Versión</th><th>Fecha</th><th>Origen</th></tr>' +
@@ -347,7 +351,7 @@ function fpMatrizExcel(){
   bajarBlob(new Blob(['\ufeff' + h], { type:'application/vnd.ms-excel' }), _fpMatNombre('xls'));
 }
 function fpMatrizPdf(){
-  var M = FP.mat || [], o = YO.obra || {};
+  var M = FPR.mat || [], o = YO.obra || {};
   var pJ = (window.jspdf && window.jspdf.jsPDF) ? Promise.resolve() : (typeof cargarEvPDF === 'function' ? cargarEvPDF() : Promise.reject('sin_lib'));
   pJ.then(function(){
     var J = window.jspdf.jsPDF, doc = new J({ unit:'mm', format:'a4', orientation:'landscape' }), W = 297, Mg = 12, y = 14;
@@ -368,5 +372,5 @@ function fpMatrizPdf(){
     bajarBlob(doc.output('blob'), _fpMatNombre('pdf'));
   }, function(){ if(typeof toast === 'function') toast('No se pudo armar el PDF. Descárgala en Excel.'); });
 }
-try{ FP.orden = localStorage.getItem('sstp_fp_orden') || 'codigo'; }catch(e){}
+try{ FPR.orden = localStorage.getItem('sstp_fp_orden') || 'codigo'; }catch(e){}
 window.fpVista = fpVista; window.fpMatriz = fpMatriz;

@@ -56,6 +56,16 @@ function freNuevoId(){
   for(var i = 0; i < 8; i++) s += a.charAt(Math.floor(Math.random() * a.length));
   return s;
 }
+/* 25/12/2026 · Marcelo: «esos frentes de trabajo deben de tener siempre dos responsables, el de producción y SST, y si tienen maestro, también».
+   eq: { prod, sst, mae } → { n, c (cargo), tel, w (su ficha en Personal) }. El de antes (resp, cargo, tel) sigue saliendo para lo que ya lo lee. */
+var FRE_EQ = [['prod', 'Responsable de Producción', 'Jefe de producción'], ['sst', 'Responsable de SST', 'Supervisor SST'], ['mae', 'Maestro de obra', 'Maestro de obra']];
+function freEqLimpio(o){
+  var e = (o.eq && typeof o.eq === 'object') ? o.eq : {}, out = {};
+  FRE_EQ.forEach(function(q){ var x = e[q[0]]; if(x && freTxt(x.n, 80)) out[q[0]] = { n:freTxt(x.n, 80), c:freTxt(x.c, 60), tel:freTel(x.tel), w:freTxt(x.w, 40) }; });
+  if(!o.eq && freTxt(o.resp, 80)) out[/sst|ssoma|segur|preven/i.test(String(o.cargo || '')) ? 'sst' : 'prod'] = { n:freTxt(o.resp, 80), c:freTxt(o.cargo, 60), tel:freTel(o.tel), w:'' };
+  return out;
+}
+function freResps(f){ var e = (f && f.eq) || {}; return FRE_EQ.filter(function(q){ return e[q[0]]; }).map(function(q){ return Object.assign({ k:q[0], t:q[1] }, e[q[0]]); }); }
 /* un frente, limpio: lo que se guarda y lo único que se lee */
 function freLimpio(o, idSi){
   o = (o && typeof o === 'object') ? o : {};
@@ -65,9 +75,10 @@ function freLimpio(o, idSi){
   var n = freTxt(o.n, 60), vistos = {}; vistos[freNorm(n)] = 1;
   var antes = (Array.isArray(o.antes) ? o.antes : []).map(function(x){ return freTxt(x, 60); })
     .filter(function(x){ var k = freNorm(x); if(!k || vistos[k]) return false; vistos[k] = 1; return true; }).slice(0, 5);
+  var eq = freEqLimpio(o), jf = eq.prod || eq.sst || eq.mae || {};
   var out = { v:1, id:/^f-[a-z0-9]{4,16}$/.test(String(o.id || '')) ? String(o.id) : (idSi || freNuevoId()),
            n:n, antes:antes, ref:freTxt(o.ref, 140), dep:freTxt(o.dep, 40), dist:freTxt(o.dist, 60),
-           resp:freTxt(o.resp, 80), cargo:freTxt(o.cargo, 60), tel:freTel(o.tel), punto:freTxt(o.punto, 140), nums:nums,
+           eq:eq, resp:jf.n || '', cargo:jf.c || '', tel:jf.tel || '', punto:freTxt(o.punto, 140), nums:nums,
            al:/^\d{4}-\d{2}-\d{2}$/.test(String(o.al || '')) ? String(o.al) : '', por:freTxt(o.por, 80) };
   /* 5/11/2026 · V7.10 · el GPS del frente (opcional): solo si está bien */
   var gps = freGpsLimpio(o.gps); if(gps) out.gps = gps;
@@ -182,6 +193,7 @@ function freFalta(f, porTipo, obra){
   /* 30/10/2026 · obra: lo de toda la obra (freDocsObra) también le sirve */
   FRE_DOCS.forEach(function(t){ if(t.pide && !((porTipo || {})[t.h] || []).length && !((obra || {})[t.h] || []).length) falta.push(t.t); });
   if(!(f && f.punto)) falta.push('Punto de reunión');
+  FRE_EQ.forEach(function(q){ if(q[0] !== 'mae' && !((f && f.eq) || {})[q[0]]) falta.push(q[1]); });
   return falta;
 }
 /* ¿en qué frente está hoy este trabajador? 29/10/2026 · por el «Frente de trabajo» de su ficha (la ubicación: la de su
@@ -224,7 +236,7 @@ function frePaquete(frentes, docs, brig, trabs){
       return !!(g && g.id === f.id);
     }).map(function(p){ var o = { n:p.n, c:p.c || '', tel:p.tel || '', roles:p.roles || [] }; if(p.f) o.f = p.f; return o; });
     var o = { id:f.id, n:f.n, ref:f.ref, dep:f.dep, dist:f.dist, punto:f.punto,
-              resp:f.resp ? { n:f.resp, cargo:f.cargo, tel:f.tel } : null, nums:f.nums, docs:d, brig:b };
+              resp:f.resp ? { n:f.resp, cargo:f.cargo, tel:f.tel } : null, eq:freResps(f).map(function(x){ return { t:x.t, n:x.n, cargo:x.c, tel:x.tel }; }), nums:f.nums, docs:d, brig:b };
     /* 5/11/2026 · V7.10 · el GPS del frente (dónde está, su radio y su horario), para el celular de quien dio su permiso */
     if(f.gps) o.g = f.gps;
     return o;
@@ -331,7 +343,7 @@ function freFichaPdf(J, f, ctx){
   titulo('A quién llamar');
   var nums = (f.nums || []).map(function(x){ return [x.t + ' (del frente)', x.tel]; })
     .concat((ctx.emergs || []).map(function(x){ return [x.t, x.tel]; }));
-  if(f.resp) nums.unshift(['Responsable del frente: ' + f.resp + (f.cargo ? ' · ' + f.cargo : ''), f.tel || '—']);
+  freResps(f).reverse().forEach(function(x){ nums.unshift([x.t + ': ' + x.n + (x.c && x.c !== x.t ? ' · ' + x.c : ''), x.tel || '—']); });
   if(!nums.length) linea('Todavía no hay números cargados.', { c:[180, 35, 26] });
   nums.slice(0, 14).forEach(function(n){
     if(y > 280){ doc.addPage(); y = 18; }
@@ -377,10 +389,11 @@ function freFichaPdf(J, f, ctx){
    él, sus brigadistas y su ficha en PDF para la caseta. Lo que ve la gente sale en «¿A quién acudo?» al publicarlo. */
 var FREW = { obra:null, lista:null, docs:null, gente:null, brig:null, t:0, caja:null, n:0, sube:'', msg:'', msgCl:'' };
 var FRE_HOJAS_IN = FRE_DOCS.map(function(t){ return t.h; }).join(',');
+var FRE_EQ_CSS='.frew-eq{border:1px solid var(--raya);border-radius:12px;padding:10px 14px 4px;margin:0 0 12px}.frew-eq legend{font-weight:600;color:var(--tinta);padding:0 6px;font-size:14px}.frew-ya{display:block;min-height:16px;color:var(--ok);font-size:12.5px;margin-top:3px}';
 function _freCssW(){
   if(document.getElementById('fre-css')) return;
   var st=document.createElement('style'); st.id='fre-css';
-  st.textContent=[
+  st.textContent=[ FRE_EQ_CSS,
     '.frew-cupo{display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--gris)}',
     '.frew-cupo b{font-variant-numeric:tabular-nums; color:var(--tinta); border:1px solid var(--raya2); border-radius:999px; padding:3px 10px; font-size:14px}',
     '.frew-g{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,.9fr); gap:18px}',
@@ -522,7 +535,7 @@ function _freTarjW(f){
   /* para una emergencia */
   h+='<div><h3>Para una emergencia</h3>'+
     '<div class="frew-d"><span class="ic">📍</span><span class="tx"><small>Punto de reunión</small>'+(f.punto ? '<b>'+esc(f.punto)+'</b>' : '<b class="frew-falta">Falta definirlo</b>')+'</span></div>'+
-    '<div class="frew-d"><span class="ic">👷</span><span class="tx"><small>Responsable del frente</small>'+(f.resp ? '<b>'+esc(f.resp)+'</b>'+(f.cargo || f.tel ? '<small>'+esc([f.cargo, f.tel].filter(Boolean).join(' · '))+'</small>' : '') : '<b class="frew-falta">Sin responsable</b>')+'</span></div>'+
+    FRE_EQ.map(function(q){ var x=(f.eq||{})[q[0]]; if(!x && q[0]==='mae') return ''; return '<div class="frew-d"><span class="ic">'+({ prod:'👷', sst:'🦺', mae:'🧱' })[q[0]]+'</span><span class="tx"><small>'+q[1]+'</small>'+(x ? '<b>'+esc(x.n)+'</b>'+(x.c || x.tel ? '<small>'+esc([x.c, x.tel].filter(Boolean).join(' · '))+'</small>' : '') : '<b class="frew-falta">Falta ponerlo</b>')+'</span></div>'; }).join('')+
     ((f.nums||[]).length ? (f.nums||[]).map(function(x){ return '<div class="frew-d"><span class="ic">☎️</span><span class="tx"><small>'+esc(x.t)+'</small><b>'+esc(x.tel)+'</b></span></div>'; }).join('')
       : '<p class="ayuda">Sin números propios: tu gente ve los de la obra.</p>')+
     (falta.length ? '<p class="ayuda" style="color:var(--mal)">Le falta: '+esc(falta.join(', '))+'.</p>' : '')+'</div>';
@@ -587,9 +600,9 @@ function freFormW(id){
     '<div class="campo"><label for="frew-dist">Distrito o ciudad</label><input id="frew-dist" maxlength="60" autocomplete="off" placeholder="San Juan de Lurigancho" value="'+esc(f.dist)+'"></div></div>'+
     '<div class="campo"><label for="frew-ref">Dirección o referencia</label><input id="frew-ref" maxlength="140" autocomplete="off" placeholder="Av. Próceres cuadra 12, frente al paradero" value="'+esc(f.ref)+'"></div>'+
     '<div class="campo"><label for="frew-punto">Punto de reunión</label><input id="frew-punto" maxlength="140" autocomplete="off" placeholder="Explanada frente a la caseta del frente" value="'+esc(f.punto)+'"></div>'+
-    '<div class="campo-dos"><div class="campo"><label for="frew-resp">Responsable del frente</label><input id="frew-resp" maxlength="80" autocomplete="off" value="'+esc(f.resp)+'"></div>'+
-    '<div class="campo"><label for="frew-cargo">Cargo</label><input id="frew-cargo" maxlength="60" autocomplete="off" placeholder="Jefe de frente" value="'+esc(f.cargo)+'"></div></div>'+
-    '<div class="campo"><label for="frew-tel">Su teléfono de trabajo (opcional)</label><input id="frew-tel" type="tel" maxlength="22" autocomplete="off" value="'+esc(f.tel)+'"></div>'+
+    '<p class="peq-lbl" style="margin:10px 0 4px">Quién lo dirige</p><p class="ayuda" style="margin:0 0 8px">Siempre dos: el de Producción y el de SST. El maestro, si el frente tiene uno. Elígelos de tu personal; si alguno no está, se agrega aquí mismo.</p>'+
+    '<datalist id="frew-gente">'+(FREW.gente||[]).filter(function(t){ return (t.estatus||'activo')==='activo'; }).slice(0, 1500).map(function(t){ return '<option value="'+esc(t.nombre)+'">'+esc(t.puesto||'')+'</option>'; }).join('')+'</datalist>'+
+    FRE_EQ.map(function(q){ return _freEqFormW(q, (f.eq||{})[q[0]]||{}); }).join('')+
     '<p class="peq-lbl" style="margin:6px 0 6px">Números propios del frente (hasta '+FRE_NUM_MAX+')</p><p class="ayuda" style="margin:0 0 8px">Los que cambian por estar en ese punto: la clínica o la comisaría más cercana, la central del cliente. Los de la obra ya salen en «¿A quién acudo?».</p>'+
     '<div id="frew-nums">'+nums.slice(0, FRE_NUM_MAX).map(function(x, i){ return _freNumW(x, i); }).join('')+'</div>'+
     (nums.length<FRE_NUM_MAX ? '<button type="button" class="bt sec chico" id="frew-num-mas" style="margin-top:8px">＋ Otro número</button>' : '')+
@@ -598,7 +611,7 @@ function freFormW(id){
     '<div class="msg" id="frew-f-msg" role="status" style="margin-top:12px"></div>';
   abrirHoja(f0 ? 'Editar el frente' : 'Un frente nuevo', f0 ? f0.n : 'Con lo suyo para una emergencia', cuerpo,
     '<button type="button" class="bt sec" id="frew-no">Cancelar</button><button type="button" class="bt" id="frew-ok">'+(f0 ? 'Guardar' : 'Agregar el frente')+'</button>');
-  $('frew-no').onclick=cerrarHoja;
+  $('frew-no').onclick=cerrarHoja; FRE_EQ.forEach(function(q){ $('frew-'+q[0]+'-n').oninput=function(){ _freEqMira(q[0], true); }; _freEqMira(q[0]); });
   var mas=$('frew-num-mas');
   if(mas) mas.onclick=function(){ var c=$('frew-nums'), n=c.querySelectorAll('.frew-nums').length; if(n<FRE_NUM_MAX) c.insertAdjacentHTML('beforeend', _freNumW({ t:'', tel:'' }, n)); if(n+1>=FRE_NUM_MAX) mas.remove(); };
   $('frew-ok').onclick=function(){ _freGuardarW(f, f0); };
@@ -623,6 +636,36 @@ function _freNumW(x, i){
     '<div class="campo"><label for="frew-nn-'+i+'">Número</label><input id="frew-nn-'+i+'" type="tel" maxlength="22" autocomplete="off" value="'+esc(x.tel)+'"></div><span></span></div>';
 }
 /* escribir la fila leyendo el porqué si el servidor dice que no (el cupo lo cuida también él) */
+/* cada responsable: su nombre (de Personal, o uno nuevo con su documento), su cargo y su teléfono */
+function _freEqFormW(q, x){
+  return '<fieldset class="frew-eq"><legend>'+({ prod:'👷', sst:'🦺', mae:'🧱' })[q[0]]+' '+q[1]+(q[0]==='mae' ? ' <span class="tenue">(si hay)</span>' : '')+'</legend>'+
+    '<div class="campo"><label for="frew-'+q[0]+'-n">Nombre y apellidos</label><input id="frew-'+q[0]+'-n" list="frew-gente" maxlength="80" autocomplete="off" value="'+esc(x.n||'')+'"><small class="frew-ya" id="frew-'+q[0]+'-ya"></small></div>'+
+    '<div class="campo-dos"><div class="campo"><label for="frew-'+q[0]+'-c">Cargo</label><input id="frew-'+q[0]+'-c" maxlength="60" autocomplete="off" placeholder="'+q[2]+'" value="'+esc(x.c||'')+'"></div>'+
+    '<div class="campo"><label for="frew-'+q[0]+'-t">Teléfono de trabajo (opcional)</label><input id="frew-'+q[0]+'-t" type="tel" maxlength="22" autocomplete="off" value="'+esc(x.tel||'')+'"></div></div>'+
+    '<div class="campo" id="frew-'+q[0]+'-dc" hidden><label for="frew-'+q[0]+'-d">Su DNI, para agregarlo a Personal</label><input id="frew-'+q[0]+'-d" maxlength="20" inputmode="numeric" autocomplete="off"></div></fieldset>';
+}
+function _freTrabDe(n){ var k=freNorm(n); return k ? (FREW.gente||[]).filter(function(t){ return freNorm(t.nombre)===k && (t.estatus||'activo')==='activo'; })[0]||null : null; }
+function _freEqMira(k, escribe){
+  var n=$('frew-'+k+'-n').value, t=_freTrabDe(n), ya=$('frew-'+k+'-ya'), c=$('frew-'+k+'-c');
+  $('frew-'+k+'-dc').hidden=!!t || freNorm(n).length<5; ya.textContent=t ? '✓ Está en Personal'+(t.puesto ? ' · '+t.puesto : '') : '';
+  if(t && escribe && !c.value && t.puesto) c.value=t.puesto;
+}
+/* lee los tres; al que no está en Personal y trae su documento, se le hace su ficha con este frente */
+function _freEqLeer(){
+  var v=function(id){ var x=$(id); return x ? String(x.value||'').replace(/\s+/g, ' ').trim() : ''; }, eq={}, nuevos=[], falta='';
+  FRE_EQ.forEach(function(q){ var n=v('frew-'+q[0]+'-n'); if(n.length<3){ if(q[0]!=='mae' && !falta) falta='Falta el '+q[1].charAt(0).toLowerCase()+q[1].slice(1)+'.'; return; }
+    var t=_freTrabDe(n), d=v('frew-'+q[0]+'-d').toUpperCase().replace(/[^A-Z0-9]/g, ''), x=eq[q[0]]={ n:t ? t.nombre : n, c:v('frew-'+q[0]+'-c'), tel:v('frew-'+q[0]+'-t'), w:t ? String(t.ext||'') : '' };
+    if(!t && d.length>=6 && !nuevos.some(function(y){ return y.dni===d; })) nuevos.push({ k:q[0], x:x, dni:d, puesto:x.c||q[2] }); else if(!t && d && d.length<6 && !falta) falta='El DNI de '+n+' está incompleto.'; });
+  return { eq:eq, nuevos:nuevos, falta:falta };
+}
+function _freEqCrear(L, frente){
+  return L.reduce(function(p, y){ return p.then(function(){
+    return sbGet('sst_trabajador?duenio=eq.'+_enc(YO.obra.id)+'&dni=eq.'+_enc(y.dni)+'&select=ext,nombre&limit=1').then(function(r){
+      if(r && r.length){ y.x.w=String(r[0].ext||''); y.x.n=r[0].nombre||y.x.n; return; }
+      var ext='t'+Date.now().toString(36)+Math.random().toString(36).slice(2, 5);
+      return sbPostP('sst_trabajador', { duenio:YO.obra.id, ext:ext, nombre:y.x.n, dni:y.dni, puesto:y.puesto, ubicacion:frente, estatus:'activo' }).then(function(z){ if(Array.isArray(z) && !z.length) return Promise.reject({ status:403 }); y.x.w=ext; y.hecho=1; });
+    }); }); }, Promise.resolve());
+}
 function _freEscribirW(met, ruta, obj){
   return sbFetch(SB.url+'/rest/v1/'+ruta, { method:met, body:JSON.stringify(obj), extra:{ 'Prefer':'return=representation' } }).then(function(r){
     if(r.ok) return r.json().catch(function(){ return []; });
@@ -645,8 +688,9 @@ function _freGuardarW(f, f0){
   if(gtx && !gp){ m.className='msg mal'; m.textContent='Las coordenadas no se leen bien: por ejemplo, -12.046374, -77.042793.'; return; }
   if(gp) gp=freGpsLimpio(Object.assign(gp, { r:v('frew-gr'), ini:v('frew-gi'), fin:v('frew-gf'), ai:v('frew-gai'), af:v('frew-gaf') }));
   if(gp && _freMin(gp.fin)<=_freMin(gp.ini)){ m.className='msg mal'; m.textContent='La salida tiene que ser después del ingreso.'; return; }
+  var E=_freEqLeer(); if(v('frew-n') && E.falta){ m.className='msg mal'; m.textContent=E.falta; return; }
   var x=freLimpio(Object.assign({}, f, { n:v('frew-n'), dep:v('frew-dep'), dist:v('frew-dist'), ref:v('frew-ref'), punto:v('frew-punto'),
-    resp:v('frew-resp'), cargo:v('frew-cargo'), tel:v('frew-tel'), nums:nums, al:hoyISO(), por:String((TOK && TOK.correo) || '').slice(0, 80), gps:gp }));
+    eq:E.eq, nums:nums, al:hoyISO(), por:String((TOK && TOK.correo) || '').slice(0, 80), gps:gp }));
   var L=FREW.lista||[];
   /* si cambia de nombre, el de antes queda como alias: la ficha de quien ya estaba ahí lo sigue encontrando */
   if(f0 && freNorm(f0.n)!==freNorm(x.n)) x=freLimpio(Object.assign({}, x, { antes:[f0.n].concat(f0.antes||[]) }));
@@ -655,8 +699,10 @@ function _freGuardarW(f, f0){
   if(L.some(function(y){ return y.id!==x.id && freNorm(y.n)===freNorm(x.n); })) return mal('Ya hay un frente con ese nombre en esta obra.');
   if(!f0 && L.length>=_freCupoW()) return mal('Tu plan ya no tiene cupo para otro frente.');
   b.disabled=true; m.className='msg'; m.textContent='Guardando…';
-  var paso=f0 ? _freEscribirW('PATCH', 'sst_doc?id=eq.'+_enc(f0._fila), { nombre:x.n, nota:freNota(x) })
-              : _freEscribirW('POST', 'sst_doc', { empresa:YO.obra.id, hoja:FRE_HOJA, nombre:x.n, url:null, nota:freNota(x) });
+  /* primero las fichas de los que no estaban en Personal: así el frente ya apunta a ellas. Si una no entra, el frente se guarda igual y se dice */
+  var sinFicha='', paso=_freEqCrear(E.nuevos, x.n).catch(function(e){ sinFicha=' No se pudo agregar a Personal a todos: '+porQueFallo(e); }).then(function(){ x=freLimpio(Object.assign({}, x, { eq:E.eq }));
+    return f0 ? _freEscribirW('PATCH', 'sst_doc?id=eq.'+_enc(f0._fila), { nombre:x.n, nota:freNota(x) })
+              : _freEscribirW('POST', 'sst_doc', { empresa:YO.obra.id, hoja:FRE_HOJA, nombre:x.n, url:null, nota:freNota(x) }); });
   paso.then(function(rows){
     if(f0 && Array.isArray(rows) && !rows.length) return Promise.reject({ status:403 });
     /* si cambió de nombre, sus documentos lo siguen (la nota y el nombre adelante) */
@@ -669,7 +715,7 @@ function _freGuardarW(f, f0){
       return cad.then(function(){ return sbPatch('sst_doc?id=eq.'+_enc(d.id), { nota:freNotaDoc(x), nombre:nn }).catch(function(){ return null; }); });
     }, Promise.resolve());
   }).then(function(){
-    cerrarHoja(); toast(f0 ? 'Frente guardado' : 'Frente agregado: súbele su plan de respuesta y sus mapas');
+    var hn=E.nuevos.filter(function(y){ return y.hecho; }).length; cerrarHoja(); toast((f0 ? 'Frente guardado.' : 'Frente agregado: súbele su plan de respuesta y sus mapas.')+(hn ? ' '+hn+(hn===1 ? ' persona agregada' : ' personas agregadas')+' a Personal.' : '')+sinFicha);
     return freTraerW(true).then(_frePintarW);
   }, function(e){ b.disabled=false; mal(_freMotivoW(e)); });
 }

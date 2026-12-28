@@ -6,13 +6,13 @@
    Cada entrega es una versión. La aprobada es la vigente y no se cambia: para cambiarla se sube otra, y la anterior sigue valiendo hasta
    que la principal apruebe la nueva. Los archivos van al espacio privado «gestion» (solo esa subcontrata y su principal los abren).
    Servidor: sql/2026-12-23n-gestion-documental.sql. Necesita portal/cadena.js (CAD_REQ_CAT, cadCorto). La versión la sella huellas.py (GESDOC_VER). */
-var GES = { caja:null, j:null, lado:'', filtro:'', busca:'', enlace:'', pide:0 };
+var GSD = { caja:null, j:null, lado:'', filtro:'', busca:'', enlace:'', pide:0 };
 var GES_OBS = ['Falta la firma', 'Falta la aprobación de la gerencia', 'No es de esta obra', 'No tiene fecha de elaboración', 'No se lee: vuelve a escanearlo', 'Está incompleto', 'Faltan actividades de la obra', 'Es una versión anterior'];
 var GES_MOTIVO = { archivo:'El archivo no subió bien: vuelve a intentarlo.', cambio:'Escribe qué cambió respecto de la versión que vale hoy.', fecha:'Revisa la fecha de elaboración: no puede ser de después de hoy.', plazo:'Revisa la fecha límite: desde hoy y hasta un año.',
   ya_vencido:'Con esa fecha de elaboración ya estaría vencido: sube la versión actualizada.', otra_version:'La subcontrata acaba de subir otra versión: míralo de nuevo.', no_entregado:'Ya no hay nada por revisar ahí.', nota:'Escribe el motivo (unas palabras).', carpeta:'Esa carpeta ya no está: elige otra.', carpeta_repetida:'Ya hay una carpeta con ese nombre.', nombre:'Ponle un nombre de 3 letras o más.',
   repetido:'Ese documento ya está en la lista: súbelo como versión nueva.', items:'Escribe el nombre del documento.', 'muy-grande':'El archivo pesa más de 25 MB: comprímelo.', tipo:'Ese tipo de archivo no va: usa PDF, Word, Excel o foto.' };
 function gesMotivo(j, x){ var k = (j && j.motivo) || (typeof x === 'string' ? x : ''); return GES_MOTIVO[k] || cadMotivo(j, x); }
-function gesHoy(){ return (GES.j && GES.j.hoy) || hoyISO(); }
+function gesHoy(){ return (GSD.j && GSD.j.hoy) || hoyISO(); }
 function gesF(d){ return d ? _cadFechaD(d) : ''; }
 function gesPill(t, c){ return '<span class="pill ' + (c || 'gris') + '">' + esc(t) + '</span>'; }
 /* el estado de un documento: [texto, color, detalle] */
@@ -35,41 +35,41 @@ var GES_CORTO = { iperc:'IPERC', pets:'PETS', politica:'Política', plan:'Plan d
   legal:'Requisitos legales', organigrama:'Organigrama y supervisor', hds:'HDS', equipos:'Certificados de equipos', emo:'Aptitud médica', sctr:'SCTR', epp:'Registro de EPP', capac:'Registro de capacitación', insp:'Registro de inspecciones', estad:'Estadística' };
 
 /* ══ la puerta ══ */
-function gesPintar(caja){ _gesCss(); GES.caja = caja; gesTraer(true); }
+function gesPintar(caja){ _gsdCss(); GSD.caja = caja; gesTraer(true); }
 function gesTraer(limpia){
-  var c = GES.caja, n = ++GES.pide; if(!c) return Promise.resolve();
+  var c = GSD.caja, n = ++GSD.pide; if(!c) return Promise.resolve();
   if(limpia) c.innerHTML = '<div class="vacio">Cargando…</div>';
   return sbRpc('sst_ges_lista', { p:{ emp:(YO.obra || {}).id } }).then(function(j){
-    if(n !== GES.pide || !c.isConnected) return;
+    if(n !== GSD.pide || !c.isConnected) return;
     if(!j || !j.ok){ c.innerHTML = '<div class="vacio"><b>No se pudo cargar</b>' + esc(gesMotivo(j)) + '</div>'; return; }
-    GES.j = j; gesTodo();
-  }, function(e){ if(n === GES.pide && c.isConnected) c.innerHTML = '<div class="vacio"><b>No se pudo cargar</b>' + esc(gesMotivo(null, e)) + '</div>'; });
+    GSD.j = j; gesTodo();
+  }, function(e){ if(n === GSD.pide && c.isConnected) c.innerHTML = '<div class="vacio"><b>No se pudo cargar</b>' + esc(gesMotivo(null, e)) + '</div>'; });
 }
 function gesTodo(){
-  var c = GES.caja, j = GES.j; if(!c || !c.isConnected || !j) return;
+  var c = GSD.caja, j = GSD.j; if(!c || !c.isConnected || !j) return;
   var hayAb = j.central || (j.abajo || []).length, hayAr = (j.arriba || []).length;
-  if(!GES.lado || (GES.lado === 'abajo' && !hayAr)) GES.lado = hayAb ? 'arriba' : 'abajo';
-  if(GES.lado === 'arriba' && !hayAb && hayAr) GES.lado = 'abajo';
-  _cadAcc(''); if(['estado', 'reg', 'carp'].indexOf(GES.vista) < 0) GES.vista = 'estado';
+  if(!GSD.lado || (GSD.lado === 'abajo' && !hayAr)) GSD.lado = hayAb ? 'arriba' : 'abajo';
+  if(GSD.lado === 'arriba' && !hayAb && hayAr) GSD.lado = 'abajo';
+  _cadAcc(''); if(['estado', 'reg', 'carp'].indexOf(GSD.vista) < 0) GSD.vista = 'estado';
   var nR = 0, nG = 0; (j.abajo || []).forEach(function(e){ (e.lista || []).forEach(function(q){ if(q.rev) gesEsReg(q) ? nR++ : nG++; }); });
-  var tab = function(k, t, n){ return '<button type="button" role="tab" data-ges-t="' + k + '" aria-selected="' + (GES.vista === k) + '" class="' + (GES.vista === k ? 'on' : '') + '">' + t + (n ? ' <small>' + n + '</small>' : '') + '</button>'; };
-  c.innerHTML = (hayAb && hayAr ? '<div class="seg ges-seg" role="tablist"><button type="button" role="tab" data-ges-l="arriba" aria-selected="' + (GES.lado === 'arriba') + '" class="' + (GES.lado === 'arriba' ? 'on' : '') + '">De mis subcontratas</button><button type="button" role="tab" data-ges-l="abajo" aria-selected="' + (GES.lado === 'abajo') + '" class="' + (GES.lado === 'abajo' ? 'on' : '') + '">Los míos, para mi principal</button></div>' : '') + '<div class="ges-tabs" role="tablist">' + (GES.lado === 'abajo' ? tab('estado', 'Lo que me piden') : tab('estado', 'Documentos de gestión', nG) + tab('reg', 'Registros y certificados', nR)) + tab('carp', '📁 Carpetas') + '</div><div id="ges-c"></div>';
-  if(GES.lado === 'abajo' && GES.vista === 'reg') GES.vista = 'estado';
-  Array.prototype.forEach.call(c.querySelectorAll('[data-ges-t]'), function(b){ b.onclick = function(){ GES.vista = b.getAttribute('data-ges-t'); if(GES.vista === 'carp' && GES.arb) GES.arb.ruta = []; gesTodo(); }; });
-  Array.prototype.forEach.call(c.querySelectorAll('[data-ges-l]'), function(b){ b.onclick = function(){ GES.lado = b.getAttribute('data-ges-l'); GES.filtro = ''; GES.arb = null; gesTodo(); }; });
-  if(GES.vista === 'carp'){ if(GES.lado !== 'abajo' && (j.abajo || []).length){ _cadAcc('<button type="button" class="bt" id="ges-pedir">＋ Pedir documentos</button>'); $('ges-pedir').onclick = function(){ gesPedir(); }; } gesCarpetas($('ges-c'), j, GES.lado === 'abajo'); return; }
-  if(GES.lado === 'abajo') gesAbajo($('ges-c'), j); else gesArriba($('ges-c'), j);
+  var tab = function(k, t, n){ return '<button type="button" role="tab" data-ges-t="' + k + '" aria-selected="' + (GSD.vista === k) + '" class="' + (GSD.vista === k ? 'on' : '') + '">' + t + (n ? ' <small>' + n + '</small>' : '') + '</button>'; };
+  c.innerHTML = (hayAb && hayAr ? '<div class="seg ges-seg" role="tablist"><button type="button" role="tab" data-ges-l="arriba" aria-selected="' + (GSD.lado === 'arriba') + '" class="' + (GSD.lado === 'arriba' ? 'on' : '') + '">De mis subcontratas</button><button type="button" role="tab" data-ges-l="abajo" aria-selected="' + (GSD.lado === 'abajo') + '" class="' + (GSD.lado === 'abajo' ? 'on' : '') + '">Los míos, para mi principal</button></div>' : '') + '<div class="ges-tabs" role="tablist">' + (GSD.lado === 'abajo' ? tab('estado', 'Lo que me piden') : tab('estado', 'Documentos de gestión', nG) + tab('reg', 'Registros y certificados', nR)) + tab('carp', '📁 Carpetas') + '</div><div id="ges-c"></div>';
+  if(GSD.lado === 'abajo' && GSD.vista === 'reg') GSD.vista = 'estado';
+  Array.prototype.forEach.call(c.querySelectorAll('[data-ges-t]'), function(b){ b.onclick = function(){ GSD.vista = b.getAttribute('data-ges-t'); if(GSD.vista === 'carp' && GSD.arb) GSD.arb.ruta = []; gesTodo(); }; });
+  Array.prototype.forEach.call(c.querySelectorAll('[data-ges-l]'), function(b){ b.onclick = function(){ GSD.lado = b.getAttribute('data-ges-l'); GSD.filtro = ''; GSD.arb = null; gesTodo(); }; });
+  if(GSD.vista === 'carp'){ if(GSD.lado !== 'abajo' && (j.abajo || []).length){ _cadAcc('<button type="button" class="bt" id="ges-pedir">＋ Pedir documentos</button>'); $('ges-pedir').onclick = function(){ gesPedir(); }; } gesCarpetas($('ges-c'), j, GSD.lado === 'abajo'); return; }
+  if(GSD.lado === 'abajo') gesAbajo($('ges-c'), j); else gesArriba($('ges-c'), j);
 }
 
 /* ══ 1 · LA PRINCIPAL: qué le toca revisar y el cuadro de todas ══ */
 function gesArriba(c, j){
   var S = j.abajo || [];
   if(S.length && (j.manda || j.central)) _cadAcc('<button type="button" class="bt" id="ges-pedir">＋ Pedir documentos</button>');
-  if($('ges-pedir')) $('ges-pedir').onclick = function(){ gesPedir('', GES.vista === 'reg' ? 'reg' : ''); };
+  if($('ges-pedir')) $('ges-pedir').onclick = function(){ gesPedir('', GSD.vista === 'reg' ? 'reg' : ''); };
   if(!S.length){ c.innerHTML = '<div class="tarj"><div class="tarj-cuerpo"><h2 style="margin-top:0">Los documentos de gestión de tus subcontratas</h2><p>Su IPERC, sus PETS, su política, sus programas. Cuando una subcontrata acepte tu invitación, se los pides aquí con un toque: ella los sube y tú los ves al instante.</p></div></div>'; return; }
   var K = {}, cols = [], n = { rev:0, mal:0, pv:0, obs:0, ab:0, ok:0 }, cola = [], tot = 0;
-  S.forEach(function(e){ (e.lista || []).forEach(function(q){ if(gesEsReg(q) && q.rev && GES.vista === 'reg') cola.push({ q:q, e:e }); }); });
-  if(GES.vista === 'reg'){ GES.cola = cola.map(function(x){ return { id:x.q.id, n:x.e.nombre, item:x.q.item }; }); gesRegs(c, j); return; }
+  S.forEach(function(e){ (e.lista || []).forEach(function(q){ if(gesEsReg(q) && q.rev && GSD.vista === 'reg') cola.push({ q:q, e:e }); }); });
+  if(GSD.vista === 'reg'){ GSD.cola = cola.map(function(x){ return { id:x.q.id, n:x.e.nombre, item:x.q.item }; }); gesRegs(c, j); return; }
   S.forEach(function(e){ e.m = {}; (e.lista || []).forEach(function(q){ if(gesEsReg(q)) return;
     var k = gesClave(q); if(!K[k]){ K[k] = { k:k, n:(q.cat && GES_CORTO[q.cat]) || q.item, t:q.item }; cols.push(K[k]); }
     e.m[k] = q; var s = gesEst(q); n[s[1]] = (n[s[1]] || 0) + 1; tot++; if(q.rev) cola.push({ q:q, e:e }); }); });
@@ -80,14 +80,14 @@ function gesArriba(c, j){
     $('ges-pedir2').onclick = function(){ gesPedir(); }; return;
   }
   cola.sort(function(a, b){ return String((a.q.nueva || a.q).entregado || '').localeCompare(String((b.q.nueva || b.q).entregado || '')); });
-  GES.cola = cola.map(function(x){ return { id:x.q.id, n:x.e.nombre, item:x.q.item }; });
-  var cif = function(k, et, v, pie, cl){ return '<button type="button" class="cifra ges-cf' + (cl ? ' ' + cl : '') + '" data-ges-f="' + k + '" aria-pressed="' + (GES.filtro === k) + '"' + (v ? '' : ' disabled') + '><span class="et">' + et + '</span><span class="v">' + v + '</span><span class="pie">' + pie + '</span></button>'; };
+  GSD.cola = cola.map(function(x){ return { id:x.q.id, n:x.e.nombre, item:x.q.item }; });
+  var cif = function(k, et, v, pie, cl){ return '<button type="button" class="cifra ges-cf' + (cl ? ' ' + cl : '') + '" data-ges-f="' + k + '" aria-pressed="' + (GSD.filtro === k) + '"' + (v ? '' : ' disabled') + '><span class="et">' + et + '</span><span class="v">' + v + '</span><span class="pie">' + pie + '</span></button>'; };
   var h = '<div class="ges-cifras" role="group" aria-label="Filtrar el cuadro">' + cif('rev', 'Te toca revisar', n.rev, n.rev ? 'acaban de subirlos' : 'nada por ahora', n.rev ? 'ojo' : '') + cif('mal', 'Vencidos o fuera de plazo', n.mal, n.mal ? 'recuérdales' : 'ninguno', n.mal ? 'mal' : '') +
     cif('pv', 'Vencen en 30 días', n.pv, n.pv ? 'pide su renovación' : 'ninguno', n.pv ? 'ojo' : '') + cif('ab', 'Faltan', n.ab, 'sin entregar', '') + cif('obs', 'Observados', n.obs, n.obs ? 'los corrige la subcontrata' : 'ninguno', '') + cif('ok', 'Vigentes', n.ok, 'de ' + tot + ' pedidos', '') + '</div>';
   if(cola.length) h += '<div class="tarj" id="ges-rev"><div class="tarj-cab"><div><h2>Te toca revisar</h2><p class="sub">Lo que subieron y espera tu respuesta. En las renovaciones, sigue valiendo la versión anterior.</p></div></div><ul class="ges-l">' + cola.slice(0, 12).map(function(x){
     var v = x.q.nueva || {}, vg = x.q.vigente;
     return '<li><div><b>' + esc(cadCorto(x.e.nombre)) + '</b> · ' + esc(x.q.item) + (vg ? ' ' + gesPill('Renovación: v' + vg.n + ' → v' + v.n, 'azul') : (x.q.origen === 'sub' ? ' ' + gesPill('Lo agregó ella', 'azul') : '')) + '<small>' + (v.emitido ? 'elaborado el ' + esc(gesF(v.emitido)) + ' · ' : '') + 'subido el ' + esc(_cadHora(v.entregado || x.q.entregado)) + (v.cambio ? ' · «' + esc(v.cambio) + '»' : '') + '</small></div><button type="button" class="bt chico" data-ges-ver="' + esc(x.q.id) + '">Revisar</button></li>'; }).join('') + '</ul></div>';
-  h += '<div class="tarj"><div class="tarj-cab"><div><h2>El cuadro de la obra</h2><p class="sub">Cada subcontrata ve solo lo suyo; tú, lo de todas. Toca un cuadro para abrirlo.</p></div><span class="ges-bts">' + (S.length > 6 ? '<input type="search" id="ges-q" placeholder="Buscar empresa" aria-label="Buscar empresa" value="' + esc(GES.busca) + '">' : '') +
+  h += '<div class="tarj"><div class="tarj-cab"><div><h2>El cuadro de la obra</h2><p class="sub">Cada subcontrata ve solo lo suyo; tú, lo de todas. Toca un cuadro para abrirlo.</p></div><span class="ges-bts">' + (S.length > 6 ? '<input type="search" id="ges-q" placeholder="Buscar empresa" aria-label="Buscar empresa" value="' + esc(GSD.busca) + '">' : '') +
     ((n.mal || n.ab || n.obs || n.pv) && j.manda ? '<button type="button" class="bt sec chico" id="ges-plazo">🔔 Poner fecha límite a lo que falta</button>' : '') + '<button type="button" class="bt sec chico" id="ges-xls">Excel</button></span></div>' +
     '<div class="tabla-caja"><table class="ges-mat"><thead><tr><th>Empresa</th>' + cols.map(function(k){ return '<th title="' + esc(k.t) + '">' + esc(k.n) + '</th>'; }).join('') + '</tr></thead><tbody>' + S.map(function(e){
       var est = {}, ok = 0, T = Object.keys(e.m).length;
@@ -97,16 +97,16 @@ function gesArriba(c, j){
     '<p class="ges-na" id="ges-nada" hidden style="padding:8px 18px">Ninguna empresa con eso. Toca la cifra otra vez para ver todas.</p></div>';
   c.innerHTML = h;
   gesAtarVer(c);
-  var filtra = function(){ var k = GES.filtro, t = gesNorm(GES.busca), v = 0;
+  var filtra = function(){ var k = GSD.filtro, t = gesNorm(GSD.busca), v = 0;
     Array.prototype.forEach.call(c.querySelectorAll('tr[data-nom]'), function(tr){ var ok = (!k || (' ' + tr.getAttribute('data-est') + ' ').indexOf(' ' + k + ' ') > -1) && (!t || tr.getAttribute('data-nom').indexOf(t) > -1); tr.hidden = !ok; if(ok) v++; });
     Array.prototype.forEach.call(c.querySelectorAll('.ges-cel'), function(b){ b.classList.toggle('tenue', !!k && !b.classList.contains(k)); });
     Array.prototype.forEach.call(c.querySelectorAll('.ges-cf'), function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-ges-f') === k ? 'true' : 'false'); }); $('ges-nada').hidden = v > 0; };
-  Array.prototype.forEach.call(c.querySelectorAll('.ges-cf'), function(b){ b.onclick = function(){ var k = b.getAttribute('data-ges-f'), r = $('ges-rev'); if(k === 'rev' && r){ try{ r.scrollIntoView({ behavior:'smooth', block:'start' }); }catch(_s){} return; } GES.filtro = GES.filtro === k ? '' : k; filtra(); }; });
-  if($('ges-q')) $('ges-q').oninput = function(){ GES.busca = this.value; filtra(); };
+  Array.prototype.forEach.call(c.querySelectorAll('.ges-cf'), function(b){ b.onclick = function(){ var k = b.getAttribute('data-ges-f'), r = $('ges-rev'); if(k === 'rev' && r){ try{ r.scrollIntoView({ behavior:'smooth', block:'start' }); }catch(_s){} return; } GSD.filtro = GSD.filtro === k ? '' : k; filtra(); }; });
+  if($('ges-q')) $('ges-q').oninput = function(){ GSD.busca = this.value; filtra(); };
   if($('ges-plazo')) $('ges-plazo').onclick = function(){ gesPlazo(S); };
   $('ges-xls').onclick = function(){ gesXls(S, cols); };
   Array.prototype.forEach.call(c.querySelectorAll('[data-ges-pide]'), function(b){ b.onclick = function(){ gesPedir(b.getAttribute('data-ges-pide')); }; });
-  if(GES.filtro || GES.busca) filtra();
+  if(GSD.filtro || GSD.busca) filtra();
 }
 function gesNorm(t){ return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 function gesAtarVer(c){ Array.prototype.forEach.call(c.querySelectorAll('[data-ges-ver]'), function(b){ b.onclick = function(){ gesVer(b.getAttribute('data-ges-ver')); }; }); }
@@ -122,15 +122,15 @@ function gesXls(S, cols){
 function gesMas(dias){ var d = new Date(gesHoy() + 'T12:00:00'); d.setDate(d.getDate() + dias); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 /* pedir: la gestión (los de inicio de año vienen marcados) o registros y certificados de un tema; con su carpeta, a todas o a algunas, con fecha límite */
 function gesPedir(solo, modo){
-  var S = (GES.j || {}).abajo || [], hoy = gesHoy(), y = +hoy.slice(0, 4), ay = +hoy.slice(5, 7) >= 11 ? y + 1 : y, X = [{ t:0 }];
+  var S = (GSD.j || {}).abajo || [], hoy = gesHoy(), y = +hoy.slice(0, 4), ay = +hoy.slice(5, 7) >= 11 ? y + 1 : y, X = [{ t:0 }];
   cadListaObra().then(function(G){
     var marca = {}; G.forEach(function(x){ marca[x.k || x.n] = x; });
     var L = CAD_REQ_CAT.map(function(x){ var m = marca[x.k]; return { k:x.k, n:x.n, mes:x.cada === 'mes', vig:m ? +m.vig || 0 : (x.vig || 0), ing:m ? !!m.ing : !!x.ing, on:G.length ? !!m : !!x.ini, ini:!!x.ini, c:(m && m.carpeta) || gesCarpDe(x.k) }; });
     G.forEach(function(x){ if(!x.k) L.push({ k:'', n:x.n, mes:x.cada === 'mes', vig:+x.vig || 0, ing:!!x.ing, on:true, c:x.carpeta || 'otros' }); });
-    var grupo = function(t, s, F){ return '<fieldset class="ges-fs"><legend>' + t + ' <small>' + s + '</small></legend>' + L.map(function(x, i){ return F(x) ? '<div class="ges-op"><label class="ges-op-n"><input type="checkbox" data-gp="' + i + '"' + (x.on ? ' checked' : '') + '><span>' + esc(x.n) + '</span></label>' + gesCarpSel('data-gc="' + i + '"', x.c, 'Carpeta de ' + x.n) + (x.mes ? '<em>cada mes</em>' : '<select data-gv="' + i + '" aria-label="Vigencia de ' + esc(x.n) + '">' + CAD_VIG.map(function(o){ return '<option value="' + o[0] + '"' + (x.vig === o[0] ? ' selected' : '') + '>' + (o[0] ? 'vale ' + o[1] : 'no vence') + '</option>'; }).join('') + '</select>') + '</div>' : ''; }).join('') + '</fieldset>'; };
+    var grupo = function(t, s, F){ return '<fieldset class="ges-fs"><legend>' + t + ' <small>' + s + '</small></legend>' + L.map(function(x, i){ return F(x) ? '<div class="gsd-op"><label class="gsd-op-n"><input type="checkbox" data-gp="' + i + '"' + (x.on ? ' checked' : '') + '><span>' + esc(x.n) + '</span></label>' + gesCarpSel('data-gc="' + i + '"', x.c, 'Carpeta de ' + x.n) + (x.mes ? '<em>cada mes</em>' : '<select data-gv="' + i + '" aria-label="Vigencia de ' + esc(x.n) + '">' + CAD_VIG.map(function(o){ return '<option value="' + o[0] + '"' + (x.vig === o[0] ? ' selected' : '') + '>' + (o[0] ? 'vale ' + o[1] : 'no vence') + '</option>'; }).join('') + '</select>') + '</div>' : ''; }).join('') + '</fieldset>'; };
     var h = '<div class="ges-tabs" role="tablist"><button type="button" role="tab" data-gm2="ges">Documentos de gestión</button><button type="button" role="tab" data-gm2="reg">Registros, certificados y otros</button></div>' +
       '<div class="ges-dos"><div class="campo"><label for="gp-plazo">Fecha límite</label><input type="date" id="gp-plazo" min="' + esc(hoy) + '" value="' + esc(gesMas(modo === 'reg' ? 3 : 15)) + '"></div><p class="sub">Se les recuerda solo: 7, 3 y 1 día antes, ese día y al siguiente.</p></div>' +
-      '<fieldset class="ges-fs"><legend>¿A quiénes?</legend><label class="ges-op"><input type="radio" name="gp-a" value="todas"' + (solo ? '' : ' checked') + '><span>A todas mis subcontratas (' + S.length + ')</span></label><label class="ges-op"><input type="radio" name="gp-a" value="algunas"' + (solo ? ' checked' : '') + '><span>Solo a algunas</span></label>' +
+      '<fieldset class="ges-fs"><legend>¿A quiénes?</legend><label class="gsd-op"><input type="radio" name="gp-a" value="todas"' + (solo ? '' : ' checked') + '><span>A todas mis subcontratas (' + S.length + ')</span></label><label class="gsd-op"><input type="radio" name="gp-a" value="algunas"' + (solo ? ' checked' : '') + '><span>Solo a algunas</span></label>' +
       '<div id="gp-emps"' + (solo ? '' : ' hidden') + ' class="ges-emps">' + S.map(function(e){ return '<label><input type="checkbox" data-ge="' + esc(e.enlace) + '"' + (solo === e.enlace ? ' checked' : '') + '> ' + esc(cadCorto(e.nombre)) + '</label>'; }).join('') + '</div></fieldset>' +
       '<div id="gp-ges"><h3 class="cad-h3">¿Qué documentos? <small class="sub">y a qué carpeta va cada uno</small></h3><div class="ges-bts" style="margin-bottom:10px"><button type="button" class="bt sec chico" data-gt="ini">Los de inicio de año</button><button type="button" class="bt sec chico" data-gt="todos">Marcar todos</button><button type="button" class="bt sec chico" data-gt="no">Ninguno</button><label class="chk">Para el año <select id="gp-anio">' + [y, y + 1].map(function(a){ return '<option' + (a === ay ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select></label></div>' +
       grupo('Inicio de año', 'la base del SIG y de la SST en la obra', function(x){ return x.ini; }) + grupo('Otros documentos', '', function(x){ return !x.ini && !x.mes; }) + grupo('Cada mes', 'se piden solos todos los meses', function(x){ return x.mes; }) +
@@ -161,8 +161,8 @@ function gesPedir(solo, modo){
       if(P.length > 40) return msg('Hasta 40 documentos por vez.'); if(!a.length) return msg('Elige al menos una empresa.');
       var pz = $('gp-plazo').value || null; if(pz && pz < hoy) return msg(GES_MOTIVO.plazo);
       $('gp-si').disabled = true; msg('');
-      if(M === 'ges' && (GES.j || {}).manda && a.length === S.length) cadListaGuardar(P).catch(function(){});
-      cadPedirLista(a, P, pz, M === 'ges' ? $('gp-anio').value : null).then(function(r){ cerrarHoja(); toast(r.nuevos || r.plazo ? 'Pedido a ' + r.emp + (r.emp === 1 ? ' empresa' : ' empresas') + ': les llega el aviso' : 'Ya tenían todo eso pedido'); GES.vista = M === 'reg' ? 'reg' : 'estado'; gesTraer(); }, function(e){ $('gp-si').disabled = false; msg(gesMotivo(e && e.motivo ? e : null, e)); });
+      if(M === 'ges' && (GSD.j || {}).manda && a.length === S.length) cadListaGuardar(P).catch(function(){});
+      cadPedirLista(a, P, pz, M === 'ges' ? $('gp-anio').value : null).then(function(r){ cerrarHoja(); toast(r.nuevos || r.plazo ? 'Pedido a ' + r.emp + (r.emp === 1 ? ' empresa' : ' empresas') + ': les llega el aviso' : 'Ya tenían todo eso pedido'); GSD.vista = M === 'reg' ? 'reg' : 'estado'; gesTraer(); }, function(e){ $('gp-si').disabled = false; msg(gesMotivo(e && e.motivo ? e : null, e)); });
     };
   });
 }
@@ -181,8 +181,8 @@ function gesPlazo(S){
 function gesAbajo(c, j){
   var A = j.arriba || []; _cadAcc(A.length ? '<button type="button" class="bt sec" id="ges-agrega">＋ Agregar un documento</button>' : '');
   if(!A.length){ c.innerHTML = '<div class="vacio"><b>Todavía no trabajas con una principal aquí</b>Cuando aceptes su invitación, aquí subes tu IPERC, tus PETS, tu política y tus programas.</div>'; return; }
-  if(!A.some(function(x){ return x.enlace === GES.enlace; })) GES.enlace = A[0].enlace;
-  var a = A.filter(function(x){ return x.enlace === GES.enlace; })[0], L = a.lista || [], nom = cadCorto(a.nombre);
+  if(!A.some(function(x){ return x.enlace === GSD.enlace; })) GSD.enlace = A[0].enlace;
+  var a = A.filter(function(x){ return x.enlace === GSD.enlace; })[0], L = a.lista || [], nom = cadCorto(a.nombre);
   if($('ges-agrega')) $('ges-agrega').onclick = function(){ gesSubir(null, a); };
   var toca = [], rev = [], val = [];
   L.forEach(function(q){ var d = q.dias == null ? 999 : +q.dias, nv = q.nueva || {};
@@ -200,12 +200,12 @@ function gesAbajo(c, j){
   if(val.length) h += '<div class="tarj"><div class="tarj-cab"><div><h2>Los que valen hoy en la obra (' + val.length + ')</h2><p class="sub">Aprobados por ' + esc(nom.replace(/\.$/, '')) + '. Renueva cualquiera cuando tu gestión cambie.</p></div></div><ul class="ges-l">' + val.map(function(q){ var v = q.vigente || {}; return '<li><div><b>' + esc(q.item) + '</b> ' + gesPill('versión ' + (v.n || 1), 'ok') + '<small>' + [v.emitido || q.emitido ? 'elaborado el ' + esc(gesF(v.emitido || q.emitido)) : '', q.vence ? 'vence el ' + esc(gesF(q.vence)) : 'no vence', v.revisado_nombre ? 'lo aprobó ' + esc(v.revisado_nombre) : ''].filter(Boolean).join(' · ') + '</small></div><span class="ges-bts"><button type="button" class="bt sec chico" data-ges-ver="' + esc(q.id) + '">Ver</button>' + (q.rev || q.cada === 'mes' ? '' : '<button type="button" class="bt sec chico" data-ges-sube="' + esc(q.id) + '">Renovar</button>') + '</span></li>'; }).join('') + '</ul></div>';
   if(!L.length) h += '<p class="sub">' + esc(nom) + ' todavía no te pide documentos. Igual puedes subir los tuyos con «Agregar un documento»: le llega el aviso.</p>';
   c.innerHTML = h; gesAtarVer(c);
-  if($('ges-pr')) $('ges-pr').onchange = function(){ GES.enlace = this.value; gesTodo(); };
+  if($('ges-pr')) $('ges-pr').onchange = function(){ GSD.enlace = this.value; gesTodo(); };
   Array.prototype.forEach.call(c.querySelectorAll('[data-ges-sube]'), function(b){ b.onclick = function(){ var q = L.filter(function(x){ return x.id === b.getAttribute('data-ges-sube'); })[0]; if(q) gesSubir(q, a); }; });
 }
 /* subir: jalando el archivo, adjuntándolo o de tus Documentos; con la fecha en que se elaboró */
 function gesSubir(q, a, listo){
-  _gesCss();
+  _gsdCss();
   var F = [], ren = !!(q && q.vigente && q.cada !== 'mes'), vig = q ? (q.cada === 'mes' ? 0 : +q.vig_meses || 0) : 12, nom = cadCorto(a.nombre);
   var ya = {}; ((a && a.lista) || []).forEach(function(x){ if(x.cat) ya[x.cat] = 1; });
   var h = (q ? '' : '<div class="ges-dos"><div class="campo"><label for="gs-cual">Qué documento es</label><select id="gs-cual">' + CAD_REQ_CAT.filter(function(x){ return x.cada !== 'mes' && !ya[x.k]; }).map(function(x){ return '<option value="' + x.k + '">' + esc(x.n) + '</option>'; }).join('') + '<optgroup label="Registros y certificados">' + GES_REG.map(function(x, i){ return x.k ? '<option value="r:' + i + '">' + esc(x.n) + '…</option>' : ''; }).join('') + '</optgroup><option value="">Otro…</option></select></div><div class="campo"><label for="gs-vig">Cuánto vale</label><select id="gs-vig">' + CAD_VIG.map(function(o){ return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select></div></div><div class="campo" id="gs-otro" hidden><label for="gs-nom">Su nombre</label><input id="gs-nom" maxlength="140" placeholder="Plan de manejo de tránsito"></div>') +
@@ -245,7 +245,7 @@ function gesSubir(q, a, listo){
     b.disabled = true; var A = [];
     F.reduce(function(p, f, i){ return p.then(function(){ msg('Subiendo ' + (i + 1) + ' de ' + F.length + '…'); return gesSubeArch(a.enlace, f).then(function(x){ A.push(x); }); }); }, Promise.resolve()).then(function(){
       var p = { archivos:A, emitido:emi || null, cambio:cam || null, n:cadYo() }; if(q) p.id = q.id; else { p.enlace = a.enlace; p.item = it; p.cat = cat; p.vig_meses = vig || null; if(rg){ p.clase = 'registro'; p.carpeta = rg.c; } }
-      return sbRpc(q ? 'sst_cad_req_entregar' : 'sst_ges_agregar', { p:p }).then(function(r){ if(!r || !r.ok) throw { j:r }; cerrarHoja(); toast('Subido: a ' + nom + ' ya le llegó el aviso'); if(listo) listo(r); if(GES.caja && GES.caja.isConnected) gesTraer(); });
+      return sbRpc(q ? 'sst_cad_req_entregar' : 'sst_ges_agregar', { p:p }).then(function(r){ if(!r || !r.ok) throw { j:r }; cerrarHoja(); toast('Subido: a ' + nom + ' ya le llegó el aviso'); if(listo) listo(r); if(GSD.caja && GSD.caja.isConnected) gesTraer(); });
     }).catch(function(x){ b.disabled = false; msg(gesMotivo(x && x.j, x && !x.j ? x : null), true); });
   };
 }
@@ -279,7 +279,7 @@ function gesFechaPdf(f){
 
 /* ══ 3 · UN DOCUMENTO: la que vale, la nueva y todas sus versiones ══ */
 function gesVer(id){
-  _gesCss(); abrirHoja('Documento', 'Cargando…', '<div class="vacio">Cargando…</div>', '', { ancha:true, id:'ges-' + id });
+  _gsdCss(); abrirHoja('Documento', 'Cargando…', '<div class="vacio">Cargando…</div>', '', { ancha:true, id:'ges-' + id });
   sbRpc('sst_ges_doc', { p:{ id:id } }).then(function(j){
     if(!HOJA.abierta || HOJA.id !== 'ges-' + id) return;
     if(!j || !j.ok){ $('hoja-cuerpo').innerHTML = '<div class="aviso mal">' + esc(gesMotivo(j)) + '</div>'; return; }
@@ -305,7 +305,7 @@ function gesVer(id){
     if(pie){ if(!$('hoja-pie')) $('hoja').insertAdjacentHTML('beforeend', '<div class="hoja-pie" id="hoja-pie"></div>'); $('hoja-pie').innerHTML = pie; }
     Array.prototype.forEach.call($('hoja-cuerpo').querySelectorAll('[data-ga]'), function(b){ b.onclick = function(){ var p = b.getAttribute('data-ga').split('|'), v = V.filter(function(x){ return String(x.n) === p[0]; })[0]; gesAbrirArch(v.archivos[+p[1]]); }; });
     var err = function(r, x){ $('gv-msg').textContent = gesMotivo(r, x); $('gv-msg').className = 'msg mal'; };
-    var fin = function(t, sigue){ if(typeof nubeYa === 'function') nubeYa(); if(GES.caja && GES.caja.isConnected) gesTraer(); var Q = (GES.cola || []).filter(function(x){ return x.id !== id; }); GES.cola = Q; if(sigue && Q.length){ toast(t + ' Siguiente: ' + cadCorto(Q[0].n)); gesVer(Q[0].id); } else { cerrarHoja(); toast(t); } };
+    var fin = function(t, sigue){ if(typeof nubeYa === 'function') nubeYa(); if(GSD.caja && GSD.caja.isConnected) gesTraer(); var Q = (GSD.cola || []).filter(function(x){ return x.id !== id; }); GSD.cola = Q; if(sigue && Q.length){ toast(t + ' Siguiente: ' + cadCorto(Q[0].n)); gesVer(Q[0].id); } else { cerrarHoja(); toast(t); } };
     var rev = function(p, t){ p.id = id; p.n = cadYo(); if(nv) p.v = nv.n; return sbRpc('sst_cad_req_revisar', { p:p }).then(function(r){ if(!r || !r.ok) return err(r); fin(t, true); }, function(x){ err(null, x); }); };
     if($('gv-ok')) $('gv-ok').onclick = function(){ confirmar('¿Apruebas ' + (nv ? 'la versión ' + nv.n : 'el documento') + '?', gesEsReg(q) ? 'Queda archivado en la carpeta «' + gesCarpN(q.carpeta) + '».' : 'Desde hoy es la que vale en la obra' + (vg ? '; la versión ' + vg.n + ' queda en el historial' : '') + '. Nadie la cambia sin que tú apruebes otra.', { si:'Aprobar' }).then(function(si){ if(si) rev({ ok:true }, 'Aprobado.'); }); };
     if($('gv-obs')) $('gv-obs').onclick = function(){ gesObservar(q, vg, function(n){ sbRpc('sst_cad_req_revisar', { p:{ id:id, ok:false, nota:n, n:cadYo(), v:nv ? nv.n : null } }).then(function(r){ if(!r || !r.ok){ toast(gesMotivo(r)); return; } fin('Observado: ya le avisamos.', true); }, function(x){ toast(gesMotivo(null, x)); }); }); };
@@ -330,10 +330,10 @@ var GES_REG = [
   { k:'homologa', n:'Homologación', c:'certificados', ph:'Soldadores, rigger' }, { k:'modulacion', n:'Modulación de andamio', c:'certificados', ph:'Andamio de la torre B' },
   { k:'insp', n:'Registro de inspección', c:'inspecciones', ph:'Herramientas del mes' }, { k:'permiso', n:'Permiso de trabajo (PETAR)', c:'inspecciones', ph:'Izaje de vigas' },
   { k:'epp', n:'Entrega de EPP', c:'personal', ph:'Arneses nuevos' }, { k:'', n:'Otro documento', c:'otros', ph:'Escribe qué necesitas' }];
-var GES_MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
+var GSD_MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
 function gesEsReg(q){ return q.clase === 'registro'; }
-function gesCarps(j){ return ((j || GES.j || {}).carpetas || []).filter(function(c){ return !c.oculta; }); }
-function gesCarpN(k, L){ var c = (L || (GES.j || {}).carpetas || []).filter(function(x){ return x.k === k; })[0]; return c ? c.n : 'Otros'; }
+function gesCarps(j){ return ((j || GSD.j || {}).carpetas || []).filter(function(c){ return !c.oculta; }); }
+function gesCarpN(k, L){ var c = (L || (GSD.j || {}).carpetas || []).filter(function(x){ return x.k === k; })[0]; return c ? c.n : 'Otros'; }
 /* a qué carpeta va cada documento de la lista (la misma regla que el servidor: _ges_carpeta_de) */
 function gesCarpDe(k){ return k === 'programa' || k === 'objetivos' || /^prog-/.test(k) ? 'programas' : ({ capac:'capacitacion', estad:'accidentes', equipos:'certificados', insp:'inspecciones', emo:'personal', sctr:'personal', epp:'personal' }[k] || (k ? 'gestion' : 'otros')); }
 function gesCarpSel(attr, k, et){ return '<select ' + attr + ' class="ges-csel" aria-label="' + esc(et || 'Carpeta') + '">' + gesCarps().map(function(c){ return '<option value="' + esc(c.k) + '"' + (c.k === k ? ' selected' : '') + '>📁 ' + esc(c.n) + '</option>'; }).join('') + '<option value="+">＋ Nueva carpeta…</option></select>'; }
@@ -343,7 +343,7 @@ function gesCarpAtar(caja){ Array.prototype.forEach.call(caja.querySelectorAll('
 function gesCarpNueva(fn){
   preguntar('Nueva carpeta', 'Se ordena sola por año y mes. La ves tú y la subcontrata que suba algo ahí.', { etiqueta:'Nombre de la carpeta', maximo:60, minimo:3, corto:'Ponle un nombre de 3 letras o más.' }, { si:'Crear' }).then(function(n){ if(n) gesCarpPoner({ nombre:n, mes:true }, fn); });
 }
-function gesCarpPoner(p, fn){ p.emp = (YO.obra || {}).id; return sbRpc('sst_ges_carpeta_poner', { p:p }).then(function(r){ if(!r || !r.ok){ toast(gesMotivo(r)); return; } if(GES.j) GES.j.carpetas = r.carpetas; if(GES.arch) GES.arch.carpetas = r.carpetas; if(fn) fn(r.k); }, function(e){ toast(gesMotivo(null, e)); }); }
+function gesCarpPoner(p, fn){ p.emp = (YO.obra || {}).id; return sbRpc('sst_ges_carpeta_poner', { p:p }).then(function(r){ if(!r || !r.ok){ toast(gesMotivo(r)); return; } if(GSD.j) GSD.j.carpetas = r.carpetas; if(GSD.arch) GSD.arch.carpetas = r.carpetas; if(fn) fn(r.k); }, function(e){ toast(gesMotivo(null, e)); }); }
 
 /* lo pedido una vez, agrupado: un registro a cuatro empresas es UN pedido con cuatro respuestas */
 function gesRegs(c, j){
@@ -362,17 +362,17 @@ function gesRegs(c, j){
 
 /* ══ 5 · LAS CARPETAS: todo lo subido, solo, por carpeta, año, mes y subcontrata ══ */
 function gesCarpetas(c, j, abajo){
-  var pinta = function(A){ GES.arch = A; gesArbol(c, abajo); };
+  var pinta = function(A){ GSD.arch = A; gesArbol(c, abajo); };
   c.innerHTML = '<div class="vacio">Abriendo las carpetas…</div>';
   sbRpc('sst_ges_archivo', { p:{ emp:(YO.obra || {}).id } }).then(function(A){ if(!c.isConnected) return; if(!A || !A.ok){ c.innerHTML = '<div class="vacio">' + esc(gesMotivo(A)) + '</div>'; return; } pinta(A); }, function(e){ if(c.isConnected) c.innerHTML = '<div class="vacio">' + esc(gesMotivo(null, e)) + '</div>'; });
 }
 function gesNiveles(o, C){ var m = { k:'k', a:'a', m:'m', e:'e' }; return o === 'sub' ? ['e', 'a', 'k', 'm'] : (o === 'anio' ? ['a', 'k', 'm', 'e'] : ['k', 'a', 'm', 'e']); }
 function gesArbol(c, abajo){
-  var A = GES.arch, T = GES.arb = GES.arb || { o:'carp', ruta:[], q:'', ant:false, de:0 }, pr = abajo ? (A.arriba || [])[T.de] || (A.arriba || [])[0] : null, L = abajo ? ((pr || {}).lista || []) : (A.lista || []), C = abajo ? ((pr || {}).carpetas || []) : (A.carpetas || []);
+  var A = GSD.arch, T = GSD.arb = GSD.arb || { o:'carp', ruta:[], q:'', ant:false, de:0 }, pr = abajo ? (A.arriba || [])[T.de] || (A.arriba || [])[0] : null, L = abajo ? ((pr || {}).lista || []) : (A.lista || []), C = abajo ? ((pr || {}).carpetas || []) : (A.carpetas || []);
   if(abajo && !pr){ c.innerHTML = '<div class="vacio"><b>Todavía no subes nada</b>Lo que subas queda aquí, ordenado en la carpeta que eligió tu principal.</div>'; return; }
   var CK = {}; C.forEach(function(x){ CK[x.k] = x; });
   var val = function(x, n){ return n === 'k' ? (CK[x.k] ? x.k : 'otros') : (n === 'a' ? String(x.a) : (n === 'm' ? ((CK[x.k] || {}).mes ? String(x.m) : '-') : x.e)); };
-  var nom = function(n, v){ return n === 'k' ? (CK[v] || { n:'Otros' }).n : (n === 'm' ? (v === '-' ? 'Todo el año' : ('0' + v).slice(-2) + ' ' + GES_MES[+v - 1]) : (n === 'e' ? cadCorto((L.filter(function(x){ return x.e === v; })[0] || {}).sub || '') : v)); };
+  var nom = function(n, v){ return n === 'k' ? (CK[v] || { n:'Otros' }).n : (n === 'm' ? (v === '-' ? 'Todo el año' : ('0' + v).slice(-2) + ' ' + GSD_MES[+v - 1]) : (n === 'e' ? cadCorto((L.filter(function(x){ return x.e === v; })[0] || {}).sub || '') : v)); };
   var NV = gesNiveles(T.o).filter(function(n){ return !(abajo && n === 'e'); }), t = gesNorm(T.q);
   var B = L.filter(function(x){ return (T.ant || x.st !== 'ant'); }), D = B.filter(function(x){ return T.ruta.every(function(r){ return val(x, r[0]) === r[1]; }) && (!t || gesNorm([x.item, x.sub, gesCarpN(x.k, C), x.a].join(' ') + ' ' + (x.x || []).map(function(f){ return f.n; }).join(' ')).indexOf(t) > -1); });
   var usados = T.ruta.map(function(r){ return r[0]; }), falta = NV.filter(function(n){ return usados.indexOf(n) < 0; });
@@ -399,43 +399,43 @@ function gesArbol(c, abajo){
   var re = function(){ gesArbol(c, abajo); }, cada = function(s, f){ Array.prototype.forEach.call(c.querySelectorAll(s), function(b){ b.onclick = function(){ f(b); }; }); };
   cada('[data-gm]', function(b){ T.ruta = T.ruta.slice(0, +b.getAttribute('data-gm')); T.q = ''; re(); }); cada('[data-gn]', function(b){ T.ruta.push(b.getAttribute('data-gn').split('|')); re(); });
   cada('[data-gx]', function(b){ var p = b.getAttribute('data-gx').split('|'); gesAbrirArch(L[+p[0]].x[+p[1]]); }); cada('[data-enc-v]', function(b){ cargarEnc().then(function(){ encVer(b.getAttribute('data-enc-v')); }, function(){ toast('No se pudo abrir. Revisa tu conexión.'); }); }); if($('ga-nube')) $('ga-nube').onclick = function(){ cargarNube().then(function(){ nubeHoja(); }, function(){ toast('No se pudo abrir. Revisa tu conexión.'); }); };
-  cada('[data-gmv]', function(b){ gesMover(L[+b.getAttribute('data-gmv')], function(){ gesCarpetas(c, GES.j, abajo); }); });
+  cada('[data-gmv]', function(b){ gesMover(L[+b.getAttribute('data-gmv')], function(){ gesCarpetas(c, GSD.j, abajo); }); });
   if($('ga-o')) $('ga-o').onchange = function(){ T.o = this.value; T.ruta = []; re(); }; if($('ga-de')) $('ga-de').onchange = function(){ T.de = +this.value; T.ruta = []; re(); };
   $('ga-q').oninput = function(){ T.q = this.value; clearTimeout(T._t); T._t = setTimeout(function(){ re(); var i = $('ga-q'); if(i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); }; $('ga-ant').onchange = function(){ T.ant = this.checked; re(); };
   if($('ga-nueva')) $('ga-nueva').onclick = function(){ gesCarpNueva(re); };
   if($('ga-nom')) $('ga-nom').onclick = function(){ preguntar('Cambiar el nombre', 'Lo que está adentro no se mueve.', { etiqueta:'Nombre de la carpeta', maximo:60, minimo:3, valor:enC.n }, { si:'Guardar' }).then(function(n){ if(n && n !== enC.n) gesCarpPoner({ k:enC.k, nombre:n }, re); }); };
   if($('ga-mes')) $('ga-mes').onclick = function(){ gesCarpPoner({ k:enC.k, mes:!enC.mes }, re); }; if($('ga-ocu')) $('ga-ocu').onclick = function(){ gesCarpPoner({ k:enC.k, oculta:true }, function(){ T.ruta = []; re(); }); };
-  if($('ga-zip')) $('ga-zip').onclick = function(){ gesZip(D, function(x){ return [nom('k', val(x, 'k')), String(x.a)].concat(val(x, 'm') === '-' ? [] : [nom('m', val(x, 'm'))], abajo ? [] : [cadCorto(x.sub)]); }, T.ruta.map(function(r){ return nom(r[0], r[1]); }).join(' - ')); };
+  if($('ga-zip')) $('ga-zip').onclick = function(){ gsdZip(D, function(x){ return [nom('k', val(x, 'k')), String(x.a)].concat(val(x, 'm') === '-' ? [] : [nom('m', val(x, 'm'))], abajo ? [] : [cadCorto(x.sub)]); }, T.ruta.map(function(r){ return nom(r[0], r[1]); }).join(' - ')); };
 }
-function gesZip(D, dir, nombre){
+function gsdZip(D, dir, nombre){
   var m = function(t, mal){ var x = $('ga-msg'); if(x){ x.textContent = t; x.className = 'msg' + (mal ? ' mal' : ''); } }, F = [], lim = function(t){ return String(t || '').replace(/[\\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80); }, u = {};
   D.forEach(function(x){ (x.x || []).forEach(function(f){ if(f.p || f.u) F.push({ d:dir(x).map(lim).join('/'), n:lim(x.item).slice(0, 60) + ' - v' + x.n + ' - ' + lim(f.n), f:f }); }); });
-  if(F.length > 400) return m('Son ' + F.length + ' archivos: entra a una carpeta y bájala por partes (hasta 400).', true); if(GES.zip) return; GES.zip = true; $('ga-zip').disabled = true;
+  if(F.length > 400) return m('Son ' + F.length + ' archivos: entra a una carpeta y bájala por partes (hasta 400).', true); if(GSD.zip) return; GSD.zip = true; $('ga-zip').disabled = true;
   var E = [], no = 0; cargarInfSub().then(function(){ return F.reduce(function(p, x, i){ return p.then(function(){ m('Bajando ' + (i + 1) + ' de ' + F.length + '…'); if(x.f.p === 'demo') return new TextEncoder().encode('Archivo de ejemplo');
       return (x.f.u ? fetch(x.f.u) : sbFetch(SB.url + '/storage/v1/object/authenticated/gestion/' + String(x.f.p).split('/').map(encodeURIComponent).join('/'), { method:'GET' })).then(function(r){ return r.ok ? r.arrayBuffer() : Promise.reject(r.status); }).then(function(b){ return new Uint8Array(b); }); })
       .then(function(b){ var n = x.d + '/' + x.n, k = 1; while(u[n.toLowerCase()]) n = x.d + '/' + (++k) + ' - ' + x.n; u[n.toLowerCase()] = 1; E.push({ nombre:n, datos:b }); }, function(){ no++; }); }, Promise.resolve()); })
-    .then(function(){ if(E.length) bajarBlob(isbZip(E), _cumLimpio('Documentos SST ' + (nombre || 'todas las carpetas') + ' ' + gesHoy()) + '.zip'); m(E.length ? 'Listo: ' + E.length + ' archivos' + (no ? ', ' + no + ' no se pudieron bajar' : '') + '.' : 'No se pudo bajar. Revisa tu conexión.', !E.length || no); }, function(){ m('No se pudo armar el ZIP. Revisa tu conexión.', true); }).then(function(){ GES.zip = false; if($('ga-zip')) $('ga-zip').disabled = false; });
+    .then(function(){ if(E.length) bajarBlob(isbZip(E), _cumLimpio('Documentos SST ' + (nombre || 'todas las carpetas') + ' ' + gesHoy()) + '.zip'); m(E.length ? 'Listo: ' + E.length + ' archivos' + (no ? ', ' + no + ' no se pudieron bajar' : '') + '.' : 'No se pudo bajar. Revisa tu conexión.', !E.length || no); }, function(){ m('No se pudo armar el ZIP. Revisa tu conexión.', true); }).then(function(){ GSD.zip = false; if($('ga-zip')) $('ga-zip').disabled = false; });
 }
 function _cumLimpio(t){ return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ._-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120); }
 function gesMover(x, fn){
   var y = +gesHoy().slice(0, 4), Y = []; for(var i = y + 1; i >= y - 5; i--) Y.push(i); if(Y.indexOf(+x.a) < 0) Y.push(+x.a);
-  abrirHoja('Mover a otra carpeta', x.item + ' · ' + cadCorto(x.sub), '<div class="campo"><label>Carpeta</label>' + gesCarpSel('id="gmv-k"', x.k, 'Carpeta') + '</div><div class="ges-dos"><div class="campo"><label for="gmv-a">Año</label><select id="gmv-a">' + Y.map(function(a){ return '<option' + (a === +x.a ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select></div><div class="campo"><label for="gmv-m">Mes</label><select id="gmv-m">' + GES_MES.map(function(m, k){ return '<option value="' + (k + 1) + '"' + (k + 1 === +x.m ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select></div></div><p class="sub">La subcontrata también lo verá en esa carpeta.</p><p class="msg mal" id="gmv-e" role="status"></p>', '<button type="button" class="bt" id="gmv-si">Mover</button>', { id:'ges-mover' });
+  abrirHoja('Mover a otra carpeta', x.item + ' · ' + cadCorto(x.sub), '<div class="campo"><label>Carpeta</label>' + gesCarpSel('id="gmv-k"', x.k, 'Carpeta') + '</div><div class="ges-dos"><div class="campo"><label for="gmv-a">Año</label><select id="gmv-a">' + Y.map(function(a){ return '<option' + (a === +x.a ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select></div><div class="campo"><label for="gmv-m">Mes</label><select id="gmv-m">' + GSD_MES.map(function(m, k){ return '<option value="' + (k + 1) + '"' + (k + 1 === +x.m ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select></div></div><p class="sub">La subcontrata también lo verá en esa carpeta.</p><p class="msg mal" id="gmv-e" role="status"></p>', '<button type="button" class="bt" id="gmv-si">Mover</button>', { id:'ges-mover' });
   gesCarpAtar($('hoja-cuerpo'));
   $('gmv-si').onclick = function(){ $('gmv-si').disabled = true; sbRpc('sst_ges_mover', { p:{ id:x.id, v:x.n, carpeta:$('gmv-k').value, anio:$('gmv-a').value, mes:$('gmv-m').value, n:cadYo() } }).then(function(r){ if(!r || !r.ok){ $('gmv-si').disabled = false; $('gmv-e').textContent = gesMotivo(r); return; } cerrarHoja(); toast('Movido.'); fn(); }, function(e){ $('gmv-si').disabled = false; $('gmv-e').textContent = gesMotivo(null, e); }); };
 }
-function _gesCss(){
-  if($('ges-css')) return; var s = document.createElement('style'); s.id = 'ges-css';
+function _gsdCss(){
+  if($('gsd-css')) return; var s = document.createElement('style'); s.id = 'gsd-css';
   s.textContent = [    '.ges-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 14px}.ges-tabs button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--raya2);background:var(--panel);color:inherit;border-radius:99px;padding:8px 16px;cursor:pointer}.ges-tabs button.on{background:#0B2A3A;border-color:#0B2A3A;color:#fff}.ges-tabs small{font-weight:700;margin-left:4px}.ges-csel{max-width:230px}',
     '.ges-ped{padding:14px 18px;margin-bottom:12px}.ges-ped.fin{opacity:.8}.ges-ped-c{display:flex;gap:14px;justify-content:space-between;align-items:flex-start}.ges-ped-c small{display:block;color:var(--gris);font-size:12.5px;margin-top:3px}.ges-ped-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:12px}.ges-prog{flex:none;text-align:right;font-size:13px}.ges-prog i{display:block;width:96px;height:6px;border-radius:9px;background:var(--fondo);overflow:hidden;margin-top:5px}.ges-prog u{display:block;height:100%;background:var(--ok)}',
     '.ges-arb-cab{flex-wrap:wrap;gap:10px}.ges-arb-cab select,.ges-arb-cab input{width:auto;max-width:220px;margin:0}.ges-miga{font-size:15px;font-weight:600}.ges-miga button{background:none;border:0;padding:2px 0;font:inherit;color:#1F5FA8;cursor:pointer}.ges-miga button[aria-current]{color:inherit;cursor:default}.ges-fols{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.ges-fol{display:flex;gap:12px;align-items:center;text-align:left;font:inherit;color:inherit;border:1px solid var(--raya);background:var(--panel);border-radius:12px;padding:13px 14px;cursor:pointer}.ges-fol:hover,.ges-fol:focus-visible{border-color:#0B2A3A}.ges-fol.vacia{opacity:.6}.ges-fol i{font-style:normal;font-size:24px}.ges-fol b{display:block;font-size:14px}.ges-fol small{color:var(--gris);font-size:12.5px}.ges-fol em{font-style:normal;color:var(--ojo);font-weight:600}',
     '.ges-docs{margin:-8px -18px}.ges-fs2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ges-fs2 button{font:inherit;font-size:12.5px;border:1px solid var(--raya);background:var(--fondo);color:inherit;border-radius:8px;padding:4px 9px;cursor:pointer;overflow-wrap:anywhere;text-align:left}.ges-arb-pie{padding:12px 18px;border-top:1px solid var(--raya)}.ges-arb-pie .chk{font-size:13px;margin:0}',
-    '.ges-rf{border:1px solid var(--raya);border-radius:12px;padding:12px 14px;margin-bottom:10px}.ges-rf-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px}.ges-rf .campo{margin-bottom:10px}.ges-rf-p{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between}@media(max-width:640px){.ges-rf-g{grid-template-columns:1fr;gap:0}.ges-op{flex-wrap:wrap}.ges-op .ges-csel{margin-left:28px}}',
+    '.ges-rf{border:1px solid var(--raya);border-radius:12px;padding:12px 14px;margin-bottom:10px}.ges-rf-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px}.ges-rf .campo{margin-bottom:10px}.ges-rf-p{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between}@media(max-width:640px){.ges-rf-g{grid-template-columns:1fr;gap:0}.gsd-op{flex-wrap:wrap}.gsd-op .ges-csel{margin-left:28px}}',
     '.ges-seg{margin-bottom:14px}.ges-cifras{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}.ges-cf{font:inherit;text-align:left;cursor:pointer;color:inherit}.ges-cf:disabled{cursor:default;opacity:.75}.ges-cf[aria-pressed="true"]{outline:2px solid #0B2A3A;outline-offset:-1px}',
     '.ges-l{list-style:none;margin:0;padding:0}.ges-l li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--raya)}.ges-l li:first-child{border-top:0}.ges-l small{display:block;color:var(--gris);font-size:12.5px;margin-top:2px}',
     '.ges-bts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ges-bts input[type=search]{width:170px}.ges-mat th{white-space:normal;min-width:118px;vertical-align:bottom;text-transform:none;letter-spacing:0;font-size:12px}.ges-mat td:first-child,.ges-mat th:first-child{position:sticky;left:0;background:var(--panel);z-index:1;min-width:170px}.ges-mat td small{display:block;color:var(--gris);font-size:12px;margin:2px 0 4px}',
     '.ges-cel{display:block;width:100%;min-width:112px;text-align:left;border:1px solid transparent;border-radius:9px;padding:7px 9px;font:inherit;font-size:12px;cursor:pointer;background:var(--fondo);color:var(--texto)}.ges-cel b{display:block;font-size:12.5px}.ges-cel:hover,.ges-cel:focus-visible{border-color:currentColor}.ges-cel.ok{background:var(--ok-f);color:var(--ok)}.ges-cel.rev{background:#0B2A3A;color:#fff}.ges-cel.pv,.ges-cel.obs{background:var(--ojo-f);color:var(--ojo)}.ges-cel.mal{background:var(--mal-f);color:var(--mal)}.ges-cel.tenue{opacity:.3}.ges-na{color:var(--gris);font-size:12px}.ges-mal{color:var(--mal)}',
     '.ges-pasos{margin:10px 0 16px;padding-left:20px;display:grid;gap:8px;max-width:72ch}.ges-h{font-size:18px;margin:14px 0 10px}.ges-regla{margin-bottom:4px}.ges-tjs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-bottom:16px}.ges-tj{padding:14px 16px;margin:0;display:flex;flex-direction:column}.ges-tj.mal{border-color:var(--mal)}.ges-tj p{margin:8px 0 12px;font-size:13.5px;color:var(--gris);flex:1}.ges-tj-c{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}',
-    '.ges-fs{border:0;padding:0;margin:0 0 14px}.ges-fs legend{font-weight:600;padding:0;margin-bottom:6px}.ges-fs legend small{font-weight:400;color:var(--gris)}.ges-op{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--raya);font-size:14px}.ges-op input{width:auto;flex:none}.ges-op span{flex:1}.ges-op-n{display:flex;gap:10px;align-items:center;flex:1;margin:0;font-weight:400;color:inherit;font-size:14px}.ges-op select{width:auto;font-size:13px}.ges-op em{font-style:normal;color:var(--gris);font-size:13px}.ges-emps{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;padding:8px 0 0 26px;font-size:14px}.ges-emps[hidden]{display:none}.ges-emps input{width:auto}',
+    '.ges-fs{border:0;padding:0;margin:0 0 14px}.ges-fs legend{font-weight:600;padding:0;margin-bottom:6px}.ges-fs legend small{font-weight:400;color:var(--gris)}.gsd-op{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--raya);font-size:14px}.gsd-op input{width:auto;flex:none}.gsd-op span{flex:1}.gsd-op-n{display:flex;gap:10px;align-items:center;flex:1;margin:0;font-weight:400;color:inherit;font-size:14px}.gsd-op select{width:auto;font-size:13px}.gsd-op em{font-style:normal;color:var(--gris);font-size:13px}.ges-emps{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;padding:8px 0 0 26px;font-size:14px}.ges-emps[hidden]{display:none}.ges-emps input{width:auto}',
     '.ges-dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:end}.ges-dos .sub,.ges-vence{margin:0 0 12px;font-size:13.5px}@media(max-width:640px){.ges-dos{grid-template-columns:1fr;gap:0}.ges-l li{flex-wrap:wrap}}.ges-ay{color:#1F5FA8;font-size:12.5px}',
     '.ges-drop{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;border:2px dashed var(--raya2);border-radius:14px;padding:26px 16px;cursor:pointer;background:var(--fondo)}.ges-drop i{font-style:normal;font-size:30px}.ges-drop b{font-size:16px}.ges-drop span{color:var(--gris);font-size:13px}.ges-drop.sobre,.ges-drop:hover,.ges-drop:focus-visible{border-color:#0B2A3A;background:var(--panel)}',
     '.ges-arch,.ges-dl{list-style:none;margin:10px 0;padding:0}.ges-arch li{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid var(--raya);font-size:14px;overflow-wrap:anywhere}.ges-dl{max-height:220px;overflow:auto}.ges-dl button{width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--raya);padding:8px 4px;font:inherit;font-size:14px;color:inherit;cursor:pointer}.ges-dl button:hover{background:var(--fondo)}',

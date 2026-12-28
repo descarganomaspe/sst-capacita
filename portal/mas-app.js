@@ -680,6 +680,17 @@ function freGpsLimpio(g){
            ini:_freHora(g.ini, '07:30'), fin:_freHora(g.fin, '17:00'), ai:_freHora(g.ai, '12:30'), af:_freHora(g.af, '13:30') };
 }
 function _freHora(v, def){ var m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(v || '').trim()); return m ? (m[1].length < 2 ? '0' + m[1] : m[1]) + ':' + m[2] : def; }
+/* 25/12/2026 · Marcelo: «esos frentes de trabajo deben de tener siempre dos responsables, el de producción y SST, y si tienen maestro, también».
+   eq: { prod, sst, mae } → { n, c (cargo), tel, w (su ficha en Personal) }. El de antes (resp, cargo, tel) sigue saliendo para lo que ya lo lee. */
+var FRE_EQ = [['prod', 'Responsable de Producción', 'Jefe de producción'], ['sst', 'Responsable de SST', 'Supervisor SST'], ['mae', 'Maestro de obra', 'Maestro de obra']];
+function freEqLimpio(o){
+  var e = (o.eq && typeof o.eq === 'object') ? o.eq : {}, out = {};
+  FRE_EQ.forEach(function(q){ var x = e[q[0]]; if(x && freTxt(x.n, 80)) out[q[0]] = { n:freTxt(x.n, 80), c:freTxt(x.c, 60), tel:freTel(x.tel), w:freTxt(x.w, 40) }; });
+  if(!o.eq && freTxt(o.resp, 80)) out[/sst|ssoma|segur|preven/i.test(String(o.cargo || '')) ? 'sst' : 'prod'] = { n:freTxt(o.resp, 80), c:freTxt(o.cargo, 60), tel:freTel(o.tel), w:'' };
+  return out;
+}
+function freResps(f){ var e = (f && f.eq) || {}; return FRE_EQ.filter(function(q){ return e[q[0]]; }).map(function(q){ return Object.assign({ k:q[0], t:q[1] }, e[q[0]]); }); }
+/* un frente, limpio: lo que se guarda y lo único que se lee */
 function freLimpio(o, idSi){
   o = (o && typeof o === 'object') ? o : {};
   var nums = (Array.isArray(o.nums) ? o.nums : []).map(function(x){ return { t:freTxt(x && x.t, 28), tel:freTel(x && x.tel) }; })
@@ -688,9 +699,10 @@ function freLimpio(o, idSi){
   var n = freTxt(o.n, 60), vistos = {}; vistos[freNorm(n)] = 1;
   var antes = (Array.isArray(o.antes) ? o.antes : []).map(function(x){ return freTxt(x, 60); })
     .filter(function(x){ var k = freNorm(x); if(!k || vistos[k]) return false; vistos[k] = 1; return true; }).slice(0, 5);
+  var eq = freEqLimpio(o), jf = eq.prod || eq.sst || eq.mae || {};
   var out = { v:1, id:/^f-[a-z0-9]{4,16}$/.test(String(o.id || '')) ? String(o.id) : (idSi || freNuevoId()),
            n:n, antes:antes, ref:freTxt(o.ref, 140), dep:freTxt(o.dep, 40), dist:freTxt(o.dist, 60),
-           resp:freTxt(o.resp, 80), cargo:freTxt(o.cargo, 60), tel:freTel(o.tel), punto:freTxt(o.punto, 140), nums:nums,
+           eq:eq, resp:jf.n || '', cargo:jf.c || '', tel:jf.tel || '', punto:freTxt(o.punto, 140), nums:nums,
            al:/^\d{4}-\d{2}-\d{2}$/.test(String(o.al || '')) ? String(o.al) : '', por:freTxt(o.por, 80) };
   /* 5/11/2026 · V7.10 · el GPS del frente (opcional): solo si está bien */
   var gps = freGpsLimpio(o.gps); if(gps) out.gps = gps;
@@ -764,7 +776,7 @@ function frePaquete(frentes, docs, brig, trabs){
       return !!(g && g.id === f.id);
     }).map(function(p){ var o = { n:p.n, c:p.c || '', tel:p.tel || '', roles:p.roles || [] }; if(p.f) o.f = p.f; return o; });
     var o = { id:f.id, n:f.n, ref:f.ref, dep:f.dep, dist:f.dist, punto:f.punto,
-              resp:f.resp ? { n:f.resp, cargo:f.cargo, tel:f.tel } : null, nums:f.nums, docs:d, brig:b };
+              resp:f.resp ? { n:f.resp, cargo:f.cargo, tel:f.tel } : null, eq:freResps(f).map(function(x){ return { t:x.t, n:x.n, cargo:x.c, tel:x.tel }; }), nums:f.nums, docs:d, brig:b };
     /* 5/11/2026 · V7.10 · el GPS del frente (dónde está, su radio y su horario), para el celular de quien dio su permiso */
     if(f.gps) o.g = f.gps;
     return o;
