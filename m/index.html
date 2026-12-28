@@ -179,7 +179,7 @@ body.ver .marca{margin:14px 0 10px}
       'El mural todavía no está activo en el servidor. Avísale a tu supervisor.':"The board isn't active on the server yet. Tell your supervisor.",
       'Reglamento Interno de SST':'Internal H&S rules','Matriz IPERC':'IPERC matrix','Hojas MSDS':'Safety data sheets','Plan anual de SST':'Annual H&S plan','Objetivos y metas':'H&S objectives and targets',
       'Mapa de riesgos':'Risk map','Plan de emergencia':'Emergency plan','Política de SST':'H&S policy','Política contra el hostigamiento sexual':'Sexual harassment prevention policy',
-      'Organigrama':'Organization chart','Comité de SST':'H&S committee','Brigadistas':'Emergency team','Contactos de emergencia':'Emergency contacts','Documentos':'Documents','Archivo':'File',
+      'Organigrama':'Organization chart','Comité de SST':'H&S committee','Brigadistas':'Emergency team','Contactos de emergencia':'Emergency contacts','Mapa de evacuación':'Evacuation map','Mapa de protecciones colectivas':'Collective protection map','Estándares':'Standards','Procedimientos':'Procedures','Documentos':'Documents','Archivo':'File',
       'Volver':'Back','Descargar':'Download','Trayendo el documento…':'Getting the document…','Preparando el documento…':'Preparing the document…',
       'Este celular no pudo mostrarlo aquí.':"This phone couldn't show it here.",'Abrir el documento':'Open the document','1 página':'1 page','{0} páginas':'{0} pages',
       'No se pudo traer el documento. Revisa tu señal e inténtalo otra vez.':"Couldn't get the document. Check your signal and try again.",
@@ -197,7 +197,7 @@ body.ver .marca{margin:14px 0 10px}
       'El mural todavía no está activo en el servidor. Avísale a tu supervisor.':'O mural ainda não está ativo no servidor. Avise o seu supervisor.',
       'Reglamento Interno de SST':'Regulamento Interno de SST','Matriz IPERC':'Matriz IPERC','Hojas MSDS':'Fichas FDS (MSDS)','Plan anual de SST':'Plano anual de SST','Objetivos y metas':'Objetivos e metas de SST',
       'Mapa de riesgos':'Mapa de riscos','Plan de emergencia':'Plano de emergência','Política de SST':'Política de SST','Política contra el hostigamiento sexual':'Política contra o assédio sexual',
-      'Organigrama':'Organograma','Comité de SST':'Comitê de SST','Brigadistas':'Brigadistas','Contactos de emergencia':'Contatos de emergência','Documentos':'Documentos','Archivo':'Arquivo',
+      'Organigrama':'Organograma','Comité de SST':'Comitê de SST','Brigadistas':'Brigadistas','Contactos de emergencia':'Contatos de emergência','Mapa de evacuación':'Mapa de evacuação','Mapa de protecciones colectivas':'Mapa de proteções coletivas','Estándares':'Padrões','Procedimientos':'Procedimentos','Documentos':'Documentos','Archivo':'Arquivo',
       'Volver':'Voltar','Descargar':'Baixar','Trayendo el documento…':'Trazendo o documento…','Preparando el documento…':'Preparando o documento…',
       'Este celular no pudo mostrarlo aquí.':'Este celular não conseguiu mostrá-lo aqui.','Abrir el documento':'Abrir o documento','1 página':'1 página','{0} páginas':'{0} páginas',
       'No se pudo traer el documento. Revisa tu señal e inténtalo otra vez.':'Não foi possível trazer o documento. Verifique o sinal e tente de novo.',
@@ -215,7 +215,7 @@ body.ver .marca{margin:14px 0 10px}
       'El mural todavía no está activo en el servidor. Avísale a tu supervisor.':'Le panneau n’est pas encore actif sur le serveur. Prévenez votre superviseur.',
       'Reglamento Interno de SST':'Règlement intérieur SST','Matriz IPERC':'Matrice IPERC','Hojas MSDS':'Fiches FDS','Plan anual de SST':'Plan annuel SST','Objetivos y metas':'Objectifs et cibles SST',
       'Mapa de riesgos':'Carte des risques','Plan de emergencia':"Plan d'urgence",'Política de SST':'Politique SST','Política contra el hostigamiento sexual':'Politique contre le harcèlement sexuel',
-      'Organigrama':'Organigramme','Comité de SST':'Comité SST','Brigadistas':"Équipiers d'urgence",'Contactos de emergencia':"Contacts d'urgence",'Documentos':'Documents','Archivo':'Fichier',
+      'Organigrama':'Organigramme','Comité de SST':'Comité SST','Brigadistas':"Équipiers d'urgence",'Contactos de emergencia':"Contacts d'urgence",'Mapa de evacuación':"Plan d'évacuation",'Mapa de protecciones colectivas':'Plan des protections collectives','Estándares':'Standards','Procedimientos':'Procédures','Documentos':'Documents','Archivo':'Fichier',
       'Volver':'Retour','Descargar':'Télécharger','Trayendo el documento…':'Récupération du document…','Preparando el documento…':'Préparation du document…',
       'Este celular no pudo mostrarlo aquí.':'Ce téléphone n’a pas pu l’afficher ici.','Abrir el documento':'Ouvrir le document','1 página':'1 page','{0} páginas':'{0} pages',
       'No se pudo traer el documento. Revisa tu señal e inténtalo otra vez.':'Impossible de récupérer le document. Vérifiez le réseau et réessayez.',
@@ -228,7 +228,8 @@ body.ver .marca{margin:14px 0 10px}
   try{ document.documentElement.lang=L; document.title=t('Periódico mural')+' · OBRASST'; }catch(_d){}
   var NOMBRE={risst:'Reglamento Interno de SST', pets:'PETS', iperc:'Matriz IPERC', msds:'Hojas MSDS', plan:'Plan anual de SST', objetivos:'Objetivos y metas',
               mapa:'Mapa de riesgos', emergencia:'Plan de emergencia', politica:'Política de SST', hostigamiento:'Política contra el hostigamiento sexual',
-              organigrama:'Organigrama', comite:'Comité de SST', brigadistas:'Brigadistas', contactos:'Contactos de emergencia'};
+              organigrama:'Organigrama', comite:'Comité de SST', brigadistas:'Brigadistas', contactos:'Contactos de emergencia',
+              evacuacion:'Mapa de evacuación', protecciones:'Mapa de protecciones colectivas', estandares:'Estándares', procedim:'Procedimientos'};
   var MES_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   function fecha(f){ var p=String(f||'').slice(0,10).split('-'); if(p.length!==3) return ''; return L==='en' ? (MES_EN[(+p[1]||1)-1]+' '+(+p[2])+', '+p[0]) : (p[2]+'/'+p[1]+'/'+p[0]); }
   function web(u){ return /^https?:\/\//i.test(String(u||'')); }
