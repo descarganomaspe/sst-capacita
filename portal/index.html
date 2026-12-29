@@ -22033,7 +22033,7 @@ function prodwXls(nombre, F){ cargarEvPDF().then(function(){ var X=RCAP.xlsx, E=
     var sT=E.xf({ b:1, sz:14, c:C.petroleo }), sS=E.xf({ sz:10, c:C.gris }), sC=E.xf({ b:1, sz:9, c:C.blanco, f:C.petroleo, h:'center', v:'center', wrap:1, borde:true }), sX=E.xf({ sz:10, c:C.tinta, borde:true, wrap:1, v:'top' }), sN=E.xf({ sz:10, c:C.tinta, h:'right', borde:true, fmt:'#,##0.##' });
     h.unir(0, 1, n-1, 1, nombre, sT); h.altos[1]=22; h.unir(0, 2, n-1, 2, String(nombreObraP()||''), sS); F[0].forEach(function(t, i){ h.celda(i, 4, /^\d{4}-/.test(t) ? t.split('-').reverse().slice(0, 2).join('/') : t, sC); h.anchos[i]=Math.min(44, Math.max(9, F.reduce(function(m, r){ return Math.max(m, String(r[i]==null ? '' : r[i]).length+2); }, 0))); });
     F.slice(1).forEach(function(r, k){ r.forEach(function(v, i){ h.celda(i, 5+k, /^\d{4}-\d\d-\d\d$/.test(v) ? v.split('-').reverse().join('/') : v, typeof v==='number' ? sN : sX); }); }); h.congelar={ c:0, r:4 }; bajarBlob(X.libro([h], E, nombre), nombreArchivo(nombre+' - '+(nombreObraP()||''))+'.xlsx'); }).catch(function(){ toast('No se pudo armar el Excel. Revisa tu conexión.'); }); }
-var CALCO_VER='c14319c312';   /* lo pone herr/huellas.py: el md5 de portal/calco.js */
+var CALCO_VER='1b8020fc2a';   /* lo pone herr/huellas.py: el md5 de portal/calco.js */
 /* 29/12/2026 · la presentación de la empresa (PowerPoint o PDF) y proyectarla en grupo: portal/ppt-lee.js, portal/proyectar.js y portal/laminas.js (las láminas de los temas) */
 var PPTLEE_VER='adf272cb6a';   /* lo pone herr/huellas.py */
 var PROYECTAR_VER='d42be56baf';   /* lo pone herr/huellas.py */
@@ -22043,7 +22043,7 @@ function cargarPryP(){ return typeof PRY==='object' ? Promise.resolve(true) : _c
 var CALCASIS_VER='1f748627d2';   /* lo pone herr/huellas.py · la hoja de asistencia de la empresa ('calco-asis.js?v='+CALCASIS_VER), la carga cap-prog.js */
 function cargarCalcoP(){ return typeof calcoRevisar==='function' ? Promise.resolve(true) : _cargarJS('calco.js?v='+(CALCO_VER||'0'), function(){ return typeof calcoRevisar==='function'; }); }
 /* 29/12/2026 · el formato de la empresa se lee solo (portal/formato-lee.js), con el lector de Excel y Word de prog-subir.js */
-var FORMLEE_VER='b36410baa0';   /* lo pone herr/huellas.py */
+var FORMLEE_VER='2a2ea265ad';   /* lo pone herr/huellas.py */
 function cargarFml(){ return typeof fmlLee==='function' ? Promise.resolve(true) : cargarCalcoP().then(cargarProgramas).then(cargarPsu).then(function(){ return _cargarJS('formato-lee.js?v='+(FORMLEE_VER||'0'), function(){ return typeof fmlLee==='function'; }); }); }
 /* 25/12/2026 · los check list de un equipo, en el papel de su empresa: { k:formato } para los que lo tienen; null si no se sabe */
 var CALCO_PRO={ obra:null, p:null };
