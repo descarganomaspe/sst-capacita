@@ -62,7 +62,11 @@ function _fpInspDe(d){
 /* leer los puntos del archivo y dejarlo listo para el celular; `f` es la fila ya guardada */
 function fpLeerInsp(f, file, sigue){
   var para = f.ip && f.ip !== '*' ? f.ip : '', D = { f:file, para:para, id:f.id, n:f.n, cod:f.c, rev:f.v }, fin = function(k, p){ f.ik = k; f.ip = p || '*'; _fpGuardarNota(f).then(function(){ fpPintar(); if(sigue) sigue(); }, function(){ fpPintar(); if(sigue) sigue(); }); };
-  var abre = function(r){ D.r = r; ipwRevisar(D, fin); }; if(ipwEsPapel(file)) return ipwPapel(file, para, {}, D, fin);
+  var abre = function(r){ D.r = r; ipwRevisar(D, fin); };
+  /* 29/12/2026 · se lee solo, en su misma hoja; si no se pudo, el camino de antes */
+  return ipwLee(file, D, fin).then(function(si){ if(si) return; if(ipwEsPapel(file)) return ipwPapel(file, para, {}, D, fin); return _fpLeeAntes(file, f, abre); });
+}
+function _fpLeeAntes(file, f, abre){
   return inspLeerArchivo(file).then(function(r){ if(r.n) return abre(r); toast('No encontramos puntos en «' + f.n + '»: escríbelos aquí una vez.'); abre({ nombre:f.n, bloques:[['', []]], ignorado:[] }); }, function(e){ toast(ipwMotivo(e)); abre({ nombre:f.n, bloques:[['', []]], ignorado:[] }); });
 }
 function fpPuntos(f){
@@ -289,14 +293,19 @@ function fpEditar(f){
 }
 
 /* ══ LA MATRIZ DE DOCUMENTOS (para la auditoría) ═══════════════════════════════ */
+/* 30/12/2026 · Marcelo: «se ha creado un Programa de Inspección, pero su código no aparece en la Matriz». El código se buscaba solo en el título del archivo; en lo que se
+   arma aquí (programas del año, objetivos, IPERC, PETS…) vive en su ficha, con su versión y su aprobación: de ahí sale primero */
+function _fpFicha(d){ var n = _fpNota(d), t = function(v){ return String(v == null || typeof v === 'object' ? '' : v).trim(); }; return { c:t(n.cod || n.codigo).slice(0, 60), v:t(n.ver || n.rev).slice(0, 12), f:/^\d{4}-\d\d-\d\d/.test(t(n.aprob || n.fecha)) ? t(n.aprob || n.fecha).slice(0, 10) : '', tipo:n.k === 'prog' ? t(n.tipo) : '', anio:t(n.anio) }; }
+var FP_PROG = { sst:'Programa anual de SST', cap:'Programa de capacitación', insp:'Programa de inspecciones', sim:'Programa de simulacros', camp:'Programa de campañas', mon:'Programa de monitoreo ocupacional', aud:'Programa de auditorías' };
 function fpMatrizDatos(){
   var o = YO.obra || {};
   var pF = FPR.lista ? Promise.resolve(FPR.lista) : fpTraer().catch(function(){ return []; });
   var pR = (typeof estadoLeerP === 'function' ? estadoLeerP('formatos') : Promise.resolve(null)).catch(function(){ return null; });
-  var hojas = Object.keys(FP_GESTION).join(',');
+  var hojas = Object.keys(FP_GESTION).concat('ges-objetivos').join(',');
+  var pI = typeof cargarInspProg === 'function' ? cargarInspProg().then(function(){ return IPW.obra === (YO.obra || {}).id && IPW.fmt ? 1 : (IPW.anio = IPW.anio || _fpHoy().slice(0, 4), ipwTraer(true)); }).catch(function(){}) : null;
   var pG = traer('sst_doc', '&hoja=in.(' + hojas + ')&select=id,hoja,nombre,url,nota,creado&order=creado.desc', 500).catch(function(){ return []; });
   var pX = traer('sst_doc', '&hoja=like.gst-*&select=id,hoja,nombre,url,nota,creado&order=creado.desc', 300).catch(function(){ return []; });
-  return Promise.all([pF, pR, pG, pX]).then(function(r){
+  return Promise.all([pF, pR, pG, pX, pI]).then(function(r){
     var M = [], propios = {};
     /* los tipos que agregó la empresa a su gestión; y lo armado aquí que ya se publicó entra una sola vez: por su PDF */
     (r[3] || []).forEach(function(d){ if(d.hoja === 'gst-cfg') (_fpNota(d).tipos || []).forEach(function(x){ propios[x.k] = x.n; }); });
@@ -304,16 +313,25 @@ function fpMatrizDatos(){
     (r[0] || []).forEach(function(f){ M.push({ c:f.c || '', n:f.n, t:'Formato', g:f.g || 'Generales', v:f.v || '01', f:f.f || String(f.creado || '').slice(0, 10), o:'Formato de la empresa', url:f.url }); });
     var it = (r[1] && r[1].valor && r[1].valor.items) || {};
     FP_OBRASST.forEach(function(x){ var y = it[x[0]]; if(y && y.cod) M.push({ c:y.cod, n:x[1], t:'Registro', g:'Registros que emite OBRASST', v:y.rev || '00', f:String(y.fecha || '').slice(0, 10), o:'OBRASST (app y web)', url:'' }); });
+    /* los formatos de inspección con código: los de la empresa y los de OBRASST a los que se les puso el suyo */
+    var FI = (r[1] && r[1].valor && r[1].valor.insp) || {}, PR = (r[1] && r[1].valor && r[1].valor.propias) || [], ya = {}; (r[0] || []).forEach(function(f){ if(f.ik) ya[f.ik] = 1; });
+    Object.keys(FI).forEach(function(k){ var y = FI[k] || {}, x = PR.filter(function(p){ return p && p.k === k; })[0], c = typeof IPW === 'object' && (IPW.cat || []).filter(function(q){ return q.k === k; })[0]; if(!y.cod || ya[k] || (/^mi-/.test(k) && !x)) return;
+      M.push({ c:y.cod, n:x ? x.n : (c ? c.n : k.replace(/^chk-/, 'Check list de ').replace(/-/g, ' ').replace(/^./, function(q){ return q.toUpperCase(); })), t:'Formato', g:'Inspecciones y check list', v:y.rev || '00', f:String(y.fecha || (x && x.creado) || '').slice(0, 10), o:x ? 'Formato de la empresa' : 'OBRASST (app y web)', url:'' }); });
+    /* los programas del año: uno por tipo y año, con el código de su ficha; su PDF publicado es el mismo documento, no otro */
+    var pub = {}; (r[2] || []).forEach(function(d){ var m = d.hoja === 'prog-anual' && /^Armado en OBRASST · programa (\w+) (\d{4})/.exec(String(d.nota || '')); if(m && !pub[m[1] + m[2]]) pub[m[1] + m[2]] = d; });
+    var prog = {}; (r[2] || []).forEach(function(d){ if(d.hoja !== 'ges-prog') return; var F = _fpFicha(d), k = F.tipo + F.anio; if(!F.tipo || prog[k]) return; prog[k] = 1; var P = pub[k];
+      M.push({ c:F.c, n:(FP_PROG[F.tipo] || 'Programa') + ' ' + F.anio, t:'Programa', g:'Documentos de gestión', v:F.v || '01', f:F.f || String(d.creado || '').slice(0, 10), o:'Programas del año', url:P ? P.url : '', previas:0, prog:[F.tipo, F.anio] }); });
+    r[2] = (r[2] || []).filter(function(d){ if(d.hoja === 'ges-prog') return !_fpFicha(d).tipo; var m = d.hoja === 'prog-anual' && /^Armado en OBRASST · programa (\w+) (\d{4})/.exec(String(d.nota || '')); return !(m && prog[m[1] + m[2]]); });
     /* de los documentos de gestión, la última versión de cada tipo (y su historia, contada) */
     var vistos = {};
     (r[2] || []).forEach(function(d){
-      var k = d.hoja + '|' + String(d.nombre || '').replace(/\s*·.*$/, '');
+      var k = d.hoja + '|' + String(d.nombre || '').replace(/\s*·.*$/, ''), Q = _fpFicha(d);
       if(vistos[k]){ vistos[k].previas++; return; }
       var mc = /\b([A-Z]{2,}[A-Z0-9]*(?:-[A-Z0-9]+)+)\b/.exec(String(d.nombre || '')), mv = /\bv(\d{1,3})\b/i.exec(String(d.nombre || ''));
-      var fila = { c:mc ? mc[1] : '', n:String(d.nombre || FP_GESTION[d.hoja] || propios[d.hoja]).replace(/\s*·\s*\d{1,2} de \w+ de \d{4}$/, '').replace(/\s*·\s*v\d{1,3}$/i, '').replace(mc ? mc[1] + ' · ' : '\u0000', '').replace(mc ? ' · ' + mc[1] : '\u0000', ''), t:'Documento', g:'Documentos de gestión', v:mv ? ('0' + mv[1]).slice(-2) : '', f:String(d.creado || '').slice(0, 10), o:FP_GESTION[d.hoja] || propios[d.hoja] || d.hoja, url:d.url, previas:0 };
+      var fila = { c:Q.c || (mc ? mc[1] : ''), n:String(d.nombre || FP_GESTION[d.hoja] || propios[d.hoja]).replace(/\s*·\s*\d{1,2} de \w+ de \d{4}$/, '').replace(/\s*·\s*v\d{1,3}$/i, '').replace(mc ? mc[1] + ' · ' : '\u0000', '').replace(mc ? ' · ' + mc[1] : '\u0000', ''), t:'Documento', g:'Documentos de gestión', v:Q.v || (mv ? ('0' + mv[1]).slice(-2) : ''), f:Q.f || String(d.creado || '').slice(0, 10), o:FP_GESTION[d.hoja] || propios[d.hoja] || (d.hoja === 'ges-objetivos' ? 'Objetivos y metas de SST' : d.hoja), url:d.url, previas:0 };
       vistos[k] = fila; M.push(fila);
     });
-    M.sort(function(a, b){ return String(a.c || '~').localeCompare(String(b.c || '~'), 'es', { numeric:true }) || String(a.n).localeCompare(String(b.n), 'es'); });
+    M.sort(function(a, b){ return (a.c ? 0 : 1) - (b.c ? 0 : 1) || String(a.c).localeCompare(String(b.c), 'es', { numeric:true }) || String(a.n).localeCompare(String(b.n), 'es'); });
     return M;
   });
 }
@@ -333,10 +351,10 @@ function fpMatriz(caja){
       '<div class="tarj"><div class="tarj-cab"><div><h2>Matriz de documentos</h2><p class="sub">' + M.length + ' documentos' + (sinC ? ' · ' + sinC + ' sin código' : '') + ' · al ' + _fpE(_fpF(_fpHoy())) + '</p></div>' +
         '<div class="acciones"><button type="button" class="bt sec chico" data-m="xls">⬇ Excel</button><button type="button" class="bt chico" data-m="pdf">⬇ PDF</button></div></div>' +
       (M.length ? '<div class="tabla-caja"><table><thead><tr><th>N.°</th><th>Código</th><th>Nombre del documento</th><th>Tipo</th><th>Versión</th><th>Fecha</th><th>Origen</th></tr></thead><tbody>' +
-        M.map(function(x, i){ return '<tr><td>' + (i + 1) + '</td><td class="fp-cod">' + (x.c ? _fpE(x.c) : '<span class="pill ojo">Sin código</span>') + '</td><td>' + (x.url ? '<a href="' + _fpE(x.url) + '" target="_blank" rel="noopener">' + _fpE(x.n) + '</a>' : _fpE(x.n)) +
+        M.map(function(x, i){ return '<tr><td>' + (i + 1) + '</td><td class="fp-cod">' + (x.c ? _fpE(x.c) : '<span class="pill ojo">Sin código</span>' + (x.prog ? ' <button type="button" class="bt-link" data-mp="' + x.prog.join('|') + '">Ponerlo</button>' : '')) + '</td><td>' + (x.url ? '<a href="' + _fpE(x.url) + '" target="_blank" rel="noopener">' + _fpE(x.n) + '</a>' : _fpE(x.n)) +
           (x.previas ? ' <span class="tenue">(+' + x.previas + ' anteriores)</span>' : '') + '</td><td>' + _fpE(x.t) + '</td><td>' + _fpE(x.v || '—') + '</td><td>' + _fpE(_fpF(x.f) || '—') + '</td><td>' + _fpE(x.o) + '</td></tr>'; }).join('') +
         '</tbody></table></div>' : '<div class="tarj-cuerpo"><div class="vacio"><b>Todavía no hay documentos</b>Sube tus formatos o pon los códigos de los registros de OBRASST.</div></div>') + '</div>';
-    caja.onclick = function(ev){ var b = ev.target.closest('[data-m]'); if(!b) return; if(b.getAttribute('data-m') === 'xls') fpMatrizExcel(); else fpMatrizPdf(); };
+    caja.onclick = function(ev){ var q = ev.target.closest('[data-mp]'), z; if(q){ z = q.getAttribute('data-mp').split('|'); cargarProgramas().then(function(){ progAbrir(z[0], z[1]); }, function(){ toast('No se pudo abrir. Revisa tu conexión.'); }); return; } var b = ev.target.closest('[data-m]'); if(!b) return; if(b.getAttribute('data-m') === 'xls') fpMatrizExcel(); else fpMatrizPdf(); };
   }, function(e){ fallo(caja, e); });
 }
 function _fpMatNombre(ext){ var o = YO.obra || {}; return 'Matriz_de_documentos_' + String(o.nombre || 'obra').replace(/[^A-Za-z0-9]+/g, '_').slice(0, 40) + '_' + _fpHoy().replace(/-/g, '') + '.' + ext; }

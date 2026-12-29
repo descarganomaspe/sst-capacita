@@ -216,7 +216,7 @@ function _cadMsEnt(j){
     if(!a || !a.tema) return;
     var hs = (parseFloat(a.minutos) || 0) / 60, dia = (typeof _diaLima === 'function') ? _diaLima(a.inicio) : String(a.inicio || '').slice(0, 10);
     (a.m || []).forEach(function(m){ if(!m || !m.nombre) return;
-      cons.push({ fecha:dia, trabajador:m.nombre, dni:m.doc || '', cargo:'', tema:a.tema, tipo:(a.tipo === 'taller' ? 'taller' : 'asistencia'), resultado:'completado',
+      cons.push({ fecha:dia, trabajador:m.nombre, dni:m.doc || '', cargo:'', tema:a.tema, tipo:(a.tipo === 'taller' ? 'taller' : 'asistencia'), clase:a.tipo, resultado:'completado',
         folio:'AS-' + String(a.id).replace(/[^A-Za-z0-9]/g, '').slice(-6).toUpperCase(), ev:a.dicta || '', hs:hs || null, detalle:{ evaluador:a.dicta || '', horas:hs || null, via:'asistencia' } }); });
   });
   return {
@@ -253,14 +253,8 @@ function cadMatsegPintar(){
   }
   Array.prototype.forEach.call(c.querySelectorAll('[data-ms-per]'), function(b){ b.onclick = function(){ CAD_MS.per = b.getAttribute('data-ms-per'); cadMatsegPintar(); }; });
   var pie = $('hoja-pie'); if(!pie){ $('hoja').insertAdjacentHTML('beforeend', '<div class="hoja-pie" id="hoja-pie"></div>'); pie = $('hoja-pie'); }
-  pie.innerHTML = '<button type="button" class="bt" id="cad-ms-xls">Descargar su matriz (Excel)</button>';
-  $('cad-ms-xls').onclick = function(){
-    try{
-      var R = RCAP.armar(_cadMsEnt(CAD_MS.j));
-      bajarBlob(R.blob, RCAP.nombreArchivo(cadCorto(CAD_MS.j.nombre || 'subcontrata'), RCAP.rango(CAD_MS.per, HOY), HOY));
-      toast('Listo: su matriz, con ' + R.numeros.kpi.personas + ' personas y ' + R.numeros.kpi.capacitaciones + ' capacitaciones.');
-    }catch(e){ toast('No se pudo armar el Excel: ' + ((e && e.message) || e)); }
-  };
+  pie.innerHTML = '<button type="button" class="bt" id="cad-ms-xls">⬇ Excel de seguimiento…</button>';
+  $('cad-ms-xls').onclick = function(){ rgfElegir(_cadMsEnt(CAD_MS.j), RCAP.nombreArchivo(cadCorto(CAD_MS.j.nombre || 'subcontrata'), RCAP.rango(CAD_MS.per, HOY), HOY)); };
 }
 /* los documentos que se le piden a una empresa (portal/arriba.js, arrDocs) */
 function cadDocsDe(enlace){
@@ -677,7 +671,7 @@ function cadInvitar(){
     '<label class="cad-op"><input type="radio" name="cad-i-clase" value="supervision"><b>Quien te supervisa</b><small>Tu cliente, la supervisión o el regulador. Ve tus cifras sin pedirte reportes.</small></label></div>';
   h += '<div id="cad-i-sub"' + (clase === 'subcontrata' ? '' : ' hidden') + '>' +
     '<p class="ayuda cad-ay">Entra gratis: lo cubre el Control de contratistas de esta obra. Su empresa recibe su propio espacio para <b>' + esc(obra) + '</b>, con todas las herramientas de OBRASST mientras dure. ' +
-    'Tú ves sus cifras del día, su personal y sus ATS.' + (quedan !== null ? ' Te ' + (quedan === 1 ? 'queda 1 lugar' : 'quedan ' + quedan + ' lugares') + ' de ' + cen.tope + '.' : '') + '</p></div>' +
+    'Tú ves sus cifras del día, su personal y sus ATS.' + (quedan !== null ? ' Te ' + (quedan === 1 ? 'queda 1 lugar' : 'quedan ' + quedan + ' lugares') + ' de ' + cen.tope + '.' : '') + '</p>' + ENTW.camino('p') + '</div>' +
     '<div id="cad-i-sup"' + (clase === 'supervision' ? '' : ' hidden') + '>' +
     '<div class="campo"><label for="cad-i-papel">Quién es</label><select id="cad-i-papel"><option value="cliente">El cliente (el dueño de la obra)</option><option value="supervision">La supervisión de la obra</option><option value="regulador">Una entidad que regula o fiscaliza</option></select></div>' +
     '<div class="campo"><label>Qué puede hacer</label><div class="cad-ops"><label class="cad-op"><input type="radio" name="cad-i-modo" value="lectura" checked><b>Solo mirar</b><small>Ve tu tablero. No escribe nada.</small></label>' +
@@ -685,7 +679,7 @@ function cadInvitar(){
     '<div class="campo"><label>Qué ve de tu empresa</label><div class="cad-ops"><label class="cad-op"><input type="radio" name="cad-i-ve" value="cifras" checked><b>Solo cifras</b><small>Gente, capacitación, ATS del día, observaciones. Y cómo supervisas a tus subcontratas, en números.</small></label>' +
     '<label class="cad-op"><input type="radio" name="cad-i-ve" value="detalle"><b>Cifras y detalle</b><small>Además, la lista de tu personal con su capacitación y tus ATS de las dos últimas semanas.</small></label></div></div>' +
     '<p class="ayuda cad-ay">Nunca ve el detalle de tus subcontratas: de ellas ve solo los números. Puedes cambiar esto o terminar el enlace cuando quieras.</p></div>' +
-    '<div class="campo"><label for="cad-i-ruc"><span id="cad-i-ruc-l">' + esc(doc) + ' de la empresa</span></label><input id="cad-i-ruc" inputmode="numeric" maxlength="20" autocomplete="off"></div>' +
+    '<div class="campo"><label for="cad-i-ruc"><span id="cad-i-ruc-l">' + esc(doc) + ' de la empresa</span></label><input id="cad-i-ruc" inputmode="numeric" maxlength="20" autocomplete="off"><small class="ayuda" id="cad-i-ruc-s"> </small></div>' +
     '<div class="campo"><label for="cad-i-nombre">Razón social o nombre</label><input id="cad-i-nombre" maxlength="140" autocomplete="off"></div>' +
     '<div class="cad-dos"><div class="campo"><label for="cad-i-contacto">A quién le llega (su nombre)</label><input id="cad-i-contacto" maxlength="80" autocomplete="off"></div>' +
     '<div class="campo"><label for="cad-i-cel">Su celular (para mandárselo por WhatsApp)</label><input id="cad-i-cel" inputmode="tel" maxlength="20" autocomplete="off"></div></div>' +
@@ -698,6 +692,7 @@ function cadInvitar(){
   };
   Array.prototype.forEach.call(document.querySelectorAll('input[name="cad-i-clase"]'), function(r){ r.onchange = pone; });
   pone();
+  $('cad-i-ruc').oninput = function(){ ENTW.sunat(this.value, String((YO.obra || {}).pais || 'pe').toLowerCase(), $('cad-i-ruc-s'), $('cad-i-nombre')); };   /* 30/12/2026 · la razón social, de SUNAT, como en «Sumar gente» */
   $('cad-i-no').onclick = cerrarHoja;
   $('cad-i-ok').onclick = function(){
     var m = $('cad-i-msg'), bt = $('cad-i-ok'); m.textContent = '';
@@ -1225,7 +1220,7 @@ function cadInvitacionHTML(j){
   else h += '<li><b>Ves su tablero</b>: ' + (j.ve === 'detalle' ? 'sus cifras del día, su personal con su capacitación y sus ATS' : 'sus cifras del día (gente, capacitación, ATS, observaciones)') + ', y cómo supervisa a sus subcontratas, en números.</li>' +
     '<li>' + (j.modo === 'observa' ? '<b>Le dejas observaciones</b> con foto, riesgo y plazo; ella las levanta con foto y tú validas. Lo que vence sube solo.' : '<b>Solo lectura</b>: miras, no escribes. Si después te dan permiso de observar, aparece el botón.') + '</li>' +
     '<li><b>Es sin costo para ti.</b> Tu equipo puede entrar a tu espacio (hasta 6 personas).</li>';
-  return h + '</ul></div>';
+  return h + '</ul></div>' + (sub ? '<h3 style="margin:16px 0 8px">Cómo sigue</h3>' + ENTW.camino('s') : '');
 }
 /* lo mismo que dice la app (cadReqLlegoHtml): quién te va a supervisar, por qué y qué ve; o que te incluye como su supervisora */
 function cadReqLlegoHTML(j){

@@ -1725,9 +1725,9 @@ var RCAP = (function(){
     H.unir(cR, 4, ult, 5, 'CUMPLIMIENTO', S.bandaFija);
     D.ses.forEach(function(s, i){
       var tema = s.tema.length > 90 ? s.tema.slice(0, 88) + '…' : s.tema;
-      H.unir(c0 + i * NSUB, 5, c0 + i * NSUB + NSUB - 1, 5, tema + '  (' + dma(s.dia) + ')', S.cabSes);
+      H.unir(c0 + i * NSUB, 5, c0 + i * NSUB + NSUB - 1, 5, tema + '  (' + dma(s.dia) + ')' + (s.evaluador ? '\nEvaluó: ' + s.evaluador : ''), S.cabSes);   /* 30/12/2026 · quién la evaluó, también aquí */
     });
-    H.altos[5] = 40;
+    H.altos[5] = 52;
     fijas.forEach(function(t, i){ H.celda(i, 6, t, i === 1 ? S.cabIzq : S.cab); });
     D.ses.forEach(function(s, i){ SUB.forEach(function(t, j){ H.celda(c0 + i * NSUB + j, 6, t, S.cab); }); });
     ['Programadas', 'Rendidas', 'Aprobadas', 'Cumplimiento', 'Promedio'].forEach(function(t, i){ H.celda(cR + i, 6, t, S.cabRes); });

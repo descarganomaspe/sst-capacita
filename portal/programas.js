@@ -210,9 +210,9 @@ function progLimpio(n){
   d.base=(n.base!==false);
   return d;
 }
-/* en las capacitaciones: { d:con qué tema de la app se da ('no': solo asistencia), t:[cómo se llama ese tema], f:solo ese frente, p:80 (basta con ese %), u:1 con darla una vez }.
-   Vacío: cuando la reciban todos a los que va dirigida. Sin «al» (las de antes): con darla una vez, como siempre. */
-function progAl(a){ var o={}; if(Array.isArray(a.t)) o.t=a.t.map(String).filter(Boolean).slice(0, 40); if(a.f) o.f=String(a.f).slice(0, 60); if(a.u) o.u=1; if(a.d) o.d=String(a.d).slice(0, 60); if(+a.p>=50 && +a.p<100) o.p=+a.p; return o; }
+/* en las capacitaciones: { d:con qué tema de la app se da ('no': solo asistencia), t:[cómo se llama ese tema], f:solo ese frente, p:90 (la tiene que recibir ese %), mat:{u,n,pg} la presentación de la empresa }.
+   29/12/2026 · sin «p», sale ejecutada con darla una vez (Marcelo: «que no sea obligatorio ejecutar 10 para que recién se marque»). */
+function progAl(a){ var o={}; if(Array.isArray(a.t)) o.t=a.t.map(String).filter(Boolean).slice(0, 40); if(a.f) o.f=String(a.f).slice(0, 60); if(a.u) o.u=1; if(a.d) o.d=String(a.d).slice(0, 60); if(+a.p>=50 && +a.p<=100) o.p=+a.p; if(a.mat && /^https?:/.test(a.mat.u||'')) o.mat={ u:String(a.mat.u).slice(0, 400), n:String(a.mat.n||'').slice(0, 90), pg:+a.mat.pg||0 }; return o; }
 function progVacio(tipo, anio, des){
   var T=progTipo(tipo), obra=String(nombreObraP()||'');
   return progLimpio({ tipo:T.k, anio:String(anio), cod:'', ver:'01', aprob:'', acta:'', obj:T.obj, alc:obra ? 'Todo el personal de '+obra+', propio y de las empresas contratistas.' : 'Todo el personal de la obra, propio y de las empresas contratistas.',
@@ -243,7 +243,7 @@ function progHechos(anio, fresco){
     traerTodo('sst_asist', '&estado=eq.cerrada&select=tipo,tema,temas,inicio&inicio=gte.'+anio+'-01-01T05:00:00Z&inicio=lt.'+sig+'-01-01T05:00:00Z&order=inicio.desc', 20000).catch(nada),
     /* 28/12/2026 · Marcelo: «hasta inspeccionar todos los extintores que tengo en mi frente, recién ahí saldrá ejecutado»: esa cuenta la hace el servidor */
     sbRpc('sst_prog_insp', { p:{ emp:oid, anio:+anio } }).then(function(j){ return (j && j.ok && j.items) || null; }, function(){ return null; }),
-    /* 28/12/2026 · «misma metodología para el programa de capacitaciones»: ejecutada cuando la recibieron todos a los que va dirigida */
+    /* 28/12/2026 · «misma metodología para el programa de capacitaciones»: con darla una vez sale ejecutada (o cuando la reciban los que la obra pidió) */
     sbRpc('sst_prog_cap', { p:{ emp:oid, anio:+anio } }).then(function(j){ return (j && j.ok && j.items) || null; }, function(){ return null; })
   ]).then(function(r){
     var H={ cap:{}, insp:{}, sim:{}, camp:{}, sst:{}, mon:{}, aud:{}, prog:{ cap:{}, sim:{}, camp:{}, mon:{}, aud:{} }, nom:{ cap:{}, insp:{}, sim:{}, camp:{}, sst:{}, mon:{}, aud:{} } }, cat=r[4]||{};
@@ -822,7 +822,7 @@ function _pgfFilaHTML(it, i){
 }
 function _pgfActs(){
   var d=PGF.d, t=PGF.tipo, T=progTipo(t), C=_pgfCols(t), H=PGF.H||{}, cat=_pgfCatLista();
-  var h=t==='insp' ? '<p class="ayuda" style="margin:0 0 10px">Una fila por inspección. <b>Toca los meses</b> en que se programa (P). Lo ejecutado (E) sale solo: cuando en la app se inspeccionaron todos los equipos de esa fila. Con qué formato se hace y qué equipos cuentan se elige en el paso «Formatos».</p>' : t==='cap' ? '<p class="ayuda" style="margin:0 0 10px">Una fila por capacitación. <b>Toca los meses</b> en que se programa (P). Lo ejecutado (E) sale solo: cuando la recibieron todos los de «Dirigido a». Con qué se da cada una y a cuántos se les pide se elige en el paso «Cómo se da».</p>' : '<p class="ayuda" style="margin:0 0 10px">Una fila por '+T.una+'. En los meses: <b>un toque</b> lo deja programado (P); <b>otro toque</b>, ejecutado a mano (E); el tercero lo limpia. '+
+  var h=t==='insp' ? '<p class="ayuda" style="margin:0 0 10px">Una fila por inspección. <b>Toca los meses</b> en que se programa (P). Lo ejecutado (E) sale solo: cuando en la app se inspeccionaron todos los equipos de esa fila. Con qué formato se hace y qué equipos cuentan se elige en el paso «Formatos».</p>' : t==='cap' ? '<p class="ayuda" style="margin:0 0 10px">Una fila por capacitación. <b>Toca los meses</b> en que se programa (P). Lo ejecutado (E) sale solo, apenas se da. Con qué se da cada una se elige en el paso «Cómo se da», o al programarla.</p>' : '<p class="ayuda" style="margin:0 0 10px">Una fila por '+T.una+'. En los meses: <b>un toque</b> lo deja programado (P); <b>otro toque</b>, ejecutado a mano (E); el tercero lo limpia. '+
     (t==='sst' ? 'Las filas de los otros programas se llenan solas con lo que digan ellos.' : 'Lo que la obra ya registró en OBRASST con ese mismo nombre se cuenta solo.')+'</p>';
   h+='<div class="pg-herr"><button type="button" class="bt chico" data-que="mas">＋ Agregar una fila</button>'+
       (cat.length ? '<button type="button" class="bt sec chico" data-que="cat" id="pgf-bt-cat">'+(t==='sst' ? 'Lo sugerido…' : 'Elegir de la lista…')+'</button>' : '')+

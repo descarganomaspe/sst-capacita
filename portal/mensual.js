@@ -1987,17 +1987,17 @@ function imdPDF(hojas, op){
 }
 /* <<< IMD-MOTOR-FIN >>> */
 /* ── la mensual armada con las diarias, en la web: «Inspecciones» › «🗓 Mensual con las diarias» (el mismo IMD-MOTOR) ── */
-var IMDW = { mes:'', hojas:null, n:0 };
+var IMDW = { per:'mes', sem:0, mes:'', hojas:null, n:0 };   /* 30/12/2026 · también por semana: una hoja horizontal con sus siete días (portal/chk-semana.js) */
 function _imdwMeses(){ var a=[], y=+String(MES).slice(0, 4), m=+String(MES).slice(5, 7); for(var i=0;i<4;i++){ a.push(y+'-'+dos(m)); m--; if(m<1){ m=12; y--; } } return a; }
 function imdwAbrir(){
   if(!IMDW.mes) IMDW.mes=MES;
-  abrirHoja('Check list mensual con las diarias', 'Una hoja por tipo de equipo, con las inspecciones diarias del mes', '<div id="imdw-c"></div>',
+  abrirHoja('Check list con las diarias', 'Una hoja por tipo de equipo, con las inspecciones diarias del mes o de la semana', '<div id="imdw-c"></div>',
     '<button type="button" class="bt" id="imdw-todo" disabled>⬇ Todas en un PDF</button>', { sinFoco:true });
   _imdwPinta(); _imdwTraer();
   $('imdw-todo').onclick=function(){ imdwBajar(-1, this); };
 }
 function _imdwTraer(){
-  var mes=IMDW.mes, n=++IMDW.n, d0=mes+'-01', d1=menUltDia(mes);
+  var mes=IMDW.mes, n=++IMDW.n, d0=mes+'-01', d1=menUltDia(mes), S=IMDW.per==='sem' && typeof CHS==='object' ? CHS.semanas(HOY, 4)[IMDW.sem] : null; if(S){ d0=S.ini; d1=S.fin; }
   IMDW.hojas=null; _imdwPinta();
   Promise.all([
     traerTodo('sst_inspeccion', '&fecha=gte.'+d0+'&fecha=lte.'+d1+'&select=tipo,fecha,inspector,items&order=fecha.asc', 20000),
@@ -2007,17 +2007,24 @@ function _imdwTraer(){
     if(n!==IMDW.n) return;
     var eq={}; (R[2]||[]).forEach(function(x){ eq[x.id]=x; });
     var qr=(R[1]||[]).map(function(i){ var x=eq[i.equipo]; return { fecha:i.fecha, op_nombre:i.op_nombre, formato_n:i.formato_n, puntos:i.puntos, codigo:x ? x.codigo : '', tipo:x ? x.tipo : '' }; });
-    IMDW.hojas=imdArmar(R[0]||[], qr); _imdwPinta();
+    IMDW.hojas=S ? CHS.armar(R[0]||[], qr, S) : imdArmar(R[0]||[], qr); _imdwPinta();
   }, function(){ if(n!==IMDW.n) return; IMDW.hojas=[]; IMDW.err=true; _imdwPinta(); });
 }
 function _imdwPinta(){
-  var c=$('imdw-c'); if(!c) return;
+  var c=$('imdw-c'); if(!c) return; var SM=IMDW.per==='sem' && typeof CHS==='object';
   var h='<p class="ayuda" style="margin:0 0 10px">Junta las inspecciones diarias de cada equipo —de todos los que inspeccionaron, en la app o con su QR— en una hoja por tipo, con sus checks ya puestos y lo que no cumplió (día, qué y quién). No mezcla tipos: herramientas, escaleras, grúas y extintores van cada uno en su hoja.</p>'+
-    '<div class="seg" id="imdw-mes" role="group" aria-label="Mes" style="margin:0 0 12px">'+_imdwMeses().map(function(m){
-      return '<button type="button" data-v="'+m+'" class="'+(m===IMDW.mes ? 'on' : '')+'" aria-pressed="'+(m===IMDW.mes)+'">'+esc(menMesTxt(m))+'</button>'; }).join('')+'</div>';
+    '<div class="seg" id="imdw-per" role="group" aria-label="Por mes o por semana" style="margin:0 0 10px"><button type="button" data-p="mes" class="'+(SM ? '' : 'on')+'" aria-pressed="'+!SM+'">Por mes</button><button type="button" data-p="sem" class="'+(SM ? 'on' : '')+'" aria-pressed="'+SM+'">Por semana (horizontal)</button></div>'+
+    (SM ? '<div class="seg" id="imdw-sem" role="group" aria-label="Semana" style="margin:0 0 12px">'+CHS.semanas(HOY, 4).map(function(S, i){ return '<button type="button" data-v="'+i+'" class="'+(i===IMDW.sem ? 'on' : '')+'" aria-pressed="'+(i===IMDW.sem)+'">'+S.ini.slice(8)+'/'+S.ini.slice(5, 7)+' – '+S.fin.slice(8)+'/'+S.fin.slice(5, 7)+'</button>'; }).join('')+'</div>' : '<div class="seg" id="imdw-mes" role="group" aria-label="Mes" style="margin:0 0 12px">'+_imdwMeses().map(function(m){
+      return '<button type="button" data-v="'+m+'" class="'+(m===IMDW.mes ? 'on' : '')+'" aria-pressed="'+(m===IMDW.mes)+'">'+esc(menMesTxt(m))+'</button>'; }).join('')+'</div>');
   var bt=$('imdw-todo');
-  if(!IMDW.hojas){ c.innerHTML=h+'<p class="ayuda">Juntando las inspecciones del mes…</p>'; if(bt) bt.disabled=true; }
-  else if(!IMDW.hojas.length){ c.innerHTML=h+'<div class="vacio">'+(IMDW.err ? 'No se pudieron traer. Revisa tu conexión.' : 'Este mes no hay inspecciones diarias de equipos o herramientas (con sus unidades) para juntar.')+'</div>'; if(bt) bt.disabled=true; IMDW.err=false; }
+  if(!IMDW.hojas){ c.innerHTML=h+'<p class="ayuda">Juntando las inspecciones…</p>'; if(bt) bt.disabled=true; }
+  else if(!IMDW.hojas.length){ c.innerHTML=h+'<div class="vacio">'+(IMDW.err ? 'No se pudieron traer. Revisa tu conexión.' : SM ? 'Esa semana no hay inspecciones diarias de herramientas o equipos para juntar. Los vehículos y las grúas no van en la hoja semanal.' : 'Este mes no hay inspecciones diarias de equipos o herramientas (con sus unidades) para juntar.')+'</div>'; if(bt) bt.disabled=true; IMDW.err=false; }
+  else if(SM){
+    h+='<div class="imdw-l">'+IMDW.hojas.map(function(H, i){ var m=H.filas.reduce(function(a, f){ return a+f.d.filter(function(x){ return CHS.malos(x).length; }).length; }, 0);
+      return '<div class="imdw-f" style="flex-wrap:wrap"><div style="min-width:200px"><b>'+esc(H.n)+'</b><small>'+H.filas.length+' '+(H.filas.length===1 ? 'equipo' : 'equipos')+' · '+H.ins+' '+(H.ins===1 ? 'inspección' : 'inspecciones')+(m ? ' · ⚠️ '+m+' '+(m===1 ? 'observada' : 'observadas') : ' · ✅ todo conforme')+'</small></div><button type="button" class="bt sec" data-i="'+i+'" data-m="varios">⬇ Todos en una hoja</button><button type="button" class="bt sec" data-i="'+i+'" data-m="uno">⬇ Uno por hoja</button></div>'; }).join('')+'</div>';
+    c.innerHTML=h; if(bt) bt.disabled=IMDW.hojas.length<2;
+    [].slice.call(c.querySelectorAll('.imdw-f [data-i]')).forEach(function(b){ b.onclick=function(){ imdwSemPdf(+b.getAttribute('data-i'), b.getAttribute('data-m'), b); }; });
+  }
   else {
     h+='<div class="imdw-l">'+IMDW.hojas.map(function(H, i){ var C=imdCuenta(H);
       return '<div class="imdw-f"><div><b>'+esc(H.n)+'</b><small>'+C.eq+' '+(C.eq===1 ? 'equipo' : 'equipos')+' · '+H.ins+' '+(H.ins===1 ? 'inspección' : 'inspecciones')+' · '+C.dias+' '+(C.dias===1 ? 'día' : 'días')+
@@ -2029,9 +2036,19 @@ function _imdwPinta(){
     s.textContent='.imdw-l{display:flex;flex-direction:column;gap:6px}.imdw-f{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--raya);border-radius:10px}'+
       '.imdw-f>div{flex:1;min-width:0}.imdw-f b{display:block;font-size:14px}.imdw-f small{display:block;color:var(--gris);font-size:12.5px;margin-top:2px}.imdw-f .bt{margin:0}.imdw-l[hidden]{display:none !important}';
     document.head.appendChild(s); }
+  var sp=$('imdw-per'); if(sp) sp.onclick=function(ev){ var b=ev.target.closest('[data-p]'), p=b && b.getAttribute('data-p'); if(!p || p===IMDW.per) return; cargarChs().then(function(){ IMDW.per=p; _imdwTraer(); }, function(){ toast('No se pudo abrir. Revisa tu conexión.'); }); };
+  var ss=$('imdw-sem'); if(ss) ss.onclick=function(ev){ var b=ev.target.closest('[data-v]'); if(!b) return; IMDW.sem=+b.getAttribute('data-v'); _imdwTraer(); };
   var sg=$('imdw-mes'); if(sg) sg.onclick=function(ev){ var b=ev.target.closest('[data-v]'); if(!b) return; IMDW.mes=b.getAttribute('data-v'); _imdwTraer(); };
 }
+function imdwSemPdf(i, modo, boton){
+  var L=i<0 ? (IMDW.hojas||[]) : [(IMDW.hojas||[])[i]]; if(!L[0]) return; if(boton) boton.disabled=true;
+  Promise.resolve(typeof cargarFormatos==='function' ? cargarFormatos() : null).then(_fmtwCtxSeg).then(function(C){ var IT=_fmtwItems(); C.de=function(h){ return _fmtwCodH(IT.filter(function(x){ return x.n===h.n; })[0]); };
+    var d=CHS.pdf(L, modo, C); bajarBlob(d.output('blob'), nombreArchivo(CHS.nombre(L.length>1 ? null : L[0], modo, L[0].sem).replace(/\.pdf$/, ''))+'.pdf'); if(boton) boton.disabled=false;
+  }).catch(function(){ if(boton) boton.disabled=false; toast('No se pudo armar el PDF. Revisa tu conexión e inténtalo otra vez.'); });
+}
+function _fmtwCtxSeg(){ var o=(YO.obra||{}).id; if(FMTW.obra!==o){ FMTW.obra=o; FMTW.fm=null; FMTW.emp=null; FMTW.logo=null; } return _fmtwCtx(); }
 function imdwBajar(i, boton){
+  if(IMDW.per==='sem') return imdwSemPdf(i, 'varios', boton);
   var L=i<0 ? (IMDW.hojas||[]) : [(IMDW.hojas||[])[i]]; if(!L[0]) return;
   if(boton) boton.disabled=true;
   Promise.all([cargarEvPDF(), empleadorP().catch(function(){ return {}; })]).then(function(r){

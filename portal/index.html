@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script>/* 01/12/2026 · la obra de ejemplo completa (portal/demo-obra.js): se carga antes que todo, solo con ?demo=obra */var DEMOOBR_VER='2f9d1041e8';if(/[?&]demo=(obra|central|mandante|estado|fiscalizacion)(&|$)/.test(location.search))document.write('<script src="demo-obra.js?v='+DEMOOBR_VER+'"><\/script>');</script>
+<script>/* 01/12/2026 · la obra de ejemplo completa (portal/demo-obra.js): se carga antes que todo, solo con ?demo=obra */var DEMOOBR_VER='96205ba43f';if(/[?&]demo=(obra|central|mandante|estado|fiscalizacion)(&|$)/.test(location.search))document.write('<script src="demo-obra.js?v='+DEMOOBR_VER+'"><\/script>');</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>/* 29/12/2026 · ENTRAR · el enlace de los trabajadores (?obra=) siempre se abre en la app; el del equipo (?e=), si es un celular */
 (function(){var q=location.search||'',o=/[?&]obra=([A-Za-z0-9-]{6,7})(&|$)/.exec(q),e=/[?&]e=(INV-?[A-Za-z0-9]{6})(&|$)/i.exec(q),cel=/Android|iPhone|iPod/i.test(navigator.userAgent)&&Math.min(screen.width,screen.height)<620,
@@ -871,6 +871,7 @@ textarea::placeholder{color:var(--gris2)}
 .mpw-ok{display:flex; align-items:center; gap:4px; font-weight:600; color:var(--gris); cursor:pointer; white-space:nowrap}
 .mpw-vf{display:flex; gap:16px; align-items:center; margin:8px 0 4px; flex-wrap:wrap}
 .mpw-x{width:100%; margin-top:8px; font-size:13px}
+.mpw-mz{display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; border:1px dashed var(--raya2); border-radius:12px; padding:10px 12px} .mpw-mz>span{flex:1 1 180px; min-width:0; color:var(--gris)} .mpw-mz label.bt{margin:0; cursor:pointer} .mpw-mz input[type=file]{position:absolute; opacity:0; width:1px; height:1px} .mpw-mz label.bt:focus-within{outline:2px solid var(--azul); outline-offset:2px} #mpw-pz{margin-top:8px} #mpw-pz textarea{width:100%; margin-bottom:6px}
 .mpw-raw{margin:0 0 4px; color:var(--texto)}
 .mat-tc{cursor:pointer} .mat-tc:hover{background:var(--azul-f)} .mat-tc:focus-visible{outline:2px solid var(--azul); outline-offset:-2px}
 .mat-nom{text-align:left; padding:0; color:var(--tinta)} .mat-nom:hover b{text-decoration:underline}
@@ -2541,6 +2542,11 @@ if(!(g&&g.k==='app'&&g.h>h))document.documentElement.className+=' app-barra-on';
               <input id="c-clave" name="new-password" type="password" autocomplete="new-password" maxlength="72" aria-describedby="c-clave-a">
               <p class="ayuda" id="c-clave-a">8 caracteres o más, con letras y números.</p>
             </div>
+            <!-- 30/12/2026 · Marcelo: la contraseña dos veces, con «ver» y su mensaje si no es la misma (portal/clave.js) -->
+            <div class="campo">
+              <label for="c-clave2">Repite la contraseña</label>
+              <input id="c-clave2" name="new-password2" type="password" autocomplete="new-password" maxlength="72">
+            </div>
             <!-- 9/11/2026 · el código de aliado, plegado: se abre si lo tocan (con el enlace del aliado, el código va solo) -->
             <details class="acc-aliado" id="c-aliado-d">
               <summary>¿Te recomendaron OBRASST? Pon el código</summary>
@@ -2568,7 +2574,7 @@ if(!(g&&g.k==='app'&&g.h>h))document.documentElement.className+=' app-barra-on';
               <input id="rec-clave" name="new-password" type="password" autocomplete="new-password" placeholder="8 caracteres o más, con letras y números" required>
             </div>
             <div class="campo">
-              <label for="rec-clave2">Repítela</label>
+              <label for="rec-clave2">Repite la contraseña</label>
               <input id="rec-clave2" name="new-password2" type="password" autocomplete="new-password" placeholder="La misma" required>
             </div>
             <div id="rec-error" class="error" hidden role="alert"></div>
@@ -4856,7 +4862,7 @@ var AREAS = [
   { id:'a-ambiente', n:'Medio ambiente',         ic:'🌱', v:['ambiente', 'huella'] },
   /* 19/12/2026 · «Escaneos y fotos está por gusto: lo veo en Documentos»; los carteles QR van a Gestión SIG; boletines y noticias, a Comunicación */
   /* 23/12/2026 · «Formatos de mi empresa» (los propios, con su código) y la matriz de documentos para la auditoría */
-  { id:'a-docs',     n:'Documentos',             ic:'☰',  v:['docs', 'fprop', 'docmatriz', 'k3', 'formatos', 'senales', 'normas'] },
+  { id:'a-docs',     n:'Documentos',             ic:'☰',  v:['docs', 'envios', 'fprop', 'docmatriz', 'k3', 'formatos', 'senales', 'normas'] },
   /* 19/12/2026 · Marcelo: «Programas e indicadores básicamente es tu gestión SIG: estadística, programas, objetivos, horas hombre;
      ahí debería ir Política, IPERC, PETS, ordenado, cada uno una pestaña, y una pestaña de resumen». Y el mapa de obra y los carteles QR */
   { id:'a-sig',      n:'Gestión SIG',            ic:'🧭', v:['sig-res', 'sig-doc', 'politica', 'risst', 'iperc-lb', 'pets', 'estandares', 'procedim', 'sig-otros', 'mapas', 'programas', 'objetivos', 'est-sst', 'hh', 'acc', 'qr', 'docmatriz'] },
@@ -4876,7 +4882,7 @@ var PESTANAS = {
   aud:'Carpeta de auditoría', cert:'Certificaciones', 'aud-sala':'Sala con tu consultor', 'aud-sim':'Simulemos una auditoría', 'aud-int':'Auditoría interna', 'aud-acc':'Hallazgos y acciones', 'aud-rev':'Revisión por la dirección',
   comite:'Comité de SST', cargos:'Brigada y carteles', quien:'¿A quién acudo?', frentes:'Frentes de trabajo', simulacros:'Simulacros',
   docs:'Documentos', formatos:'Formatos', escaneos:'Escaneos y fotos', util:'Utilitarios', qr:'Carteles QR', senales:'Señalética', boletines:'Boletines', noticias:'Noticias', normas:'Normas',
-  informe:'SST', 'inf-amb':'Medio ambiente', 'inf-salud':'Salud ocupacional', fotoreg:'Panel fotográfico', acc:'Accidentabilidad', 'est-sst':'Estadística de SST', hh:'Horas hombre', programas:'Programas del año', objetivos:'Objetivos y metas', 'sig-res':'Resumen', 'sig-doc':'Subir mis documentos', estandares:'Estándares', procedim:'Procedimientos', 'sig-otros':'Otros documentos', politica:'Política', risst:'RISST', fprop:'Formatos de la empresa', docmatriz:'Matriz de documentos', k3:'Expediente K.3',
+  informe:'SST', 'inf-amb':'Medio ambiente', 'inf-salud':'Salud ocupacional', fotoreg:'Panel fotográfico', acc:'Accidentabilidad', 'est-sst':'Estadística de SST', hh:'Horas hombre', programas:'Programas del año', objetivos:'Objetivos y metas', 'sig-res':'Resumen', 'sig-doc':'Subir mis documentos', estandares:'Estándares', procedim:'Procedimientos', 'sig-otros':'Otros documentos', politica:'Política', risst:'RISST', fprop:'Formatos de la empresa', docmatriz:'Matriz de documentos', envios:'Enviar documentos', k3:'Expediente K.3',
   empresa:'Datos y logo', equipo:'Obras y equipo', plan:'Mi plan', cargar:'Cargar mi gestión', llamada:'Videollamada', chat:'Chat de la obra', instructivo:'Instructivo del puesto',
   cad:'Empresas de la obra', 'hoy-obra':'Hoy en la obra', 'cad-staff':'Staff y coordinación', 'cad-obs':'Observaciones', 'cad-equipo':'Rangos del equipo',
   'cad-ges':'Documentos de gestión', 'cad-enc':'Encargos a mi equipo', 'cad-inf':'Informes', 'cad-est':'Difusión de documentos',
@@ -5166,6 +5172,21 @@ function navegar(id, desdeHistoria){
   v.pintar($('vista'));
   try{ digAvisoWeb(id); }catch(_dg){}   /* 23/12/2026 · si en esta obra va en papel, se dice arriba */
   try{ wmVista(); }catch(_wm){}   /* 9/11/2026 · lo que trae la sección entra (MOVIMIENTO) */
+  try{ mapaW(id); }catch(_mw){}
+}
+/* 30/12/2026 · EL MAPA DE CADA FUNCIÓN (portal/mapas.js, el mismo de la app). Marcelo: «un icono flotante dentro de cada función… visible únicamente para Supervisor SST y Jefe SST» */
+var MAPAF_VER='7bb7b778cc', MAPAW=null;   /* lo pone herr/huellas.py */
+function mapaW(id){
+  var toca=false; try{ toca=cargowAplica() && /^(jefe|sup)$/.test(cargowDe()); }catch(_c){}
+  if(!toca){ if(typeof MAPAS==='object') MAPAS.boton(null); return; }
+  if(!MAPAW) MAPAW=_cargarJS('mapas.js?v='+(MAPAF_VER||'0'), function(){ return typeof MAPAS==='object'; });
+  MAPAW.then(function(){ if(VISTA.actual!==id) return; MAPAS.boton(planWebFalta(id) ? null : MAPAS.deWeb(id), mapaAbrirW, null, $('portal'));
+    var b=$('mpa-bt'), n=$('p-abajo'), d=document.getElementById('demo-cinta'); if(b) b.style.setProperty('--mpa-b', (n && !n.hidden && getComputedStyle(n).display!=='none' ? 78 : 18)+(d ? 62 : 0)+'px'); }, function(){ MAPAW=null; });
+}
+function mapaAbrirW(m){
+  var hay={}; vistasDe().forEach(function(v){ hay[v.id]=1; });
+  abrirHoja(m.n, 'Cómo funciona y a dónde llega lo que registras', MAPAS.html(m, { web:true, ancho:window.innerWidth>=900, puede:function(x){ return !!hay[x] && !planWebFalta(x); } }), '', { ancha:true, sinFoco:true });
+  Array.prototype.forEach.call(document.querySelectorAll('.mpa [data-ir]'), function(b){ b.onclick=function(){ var x=b.getAttribute('data-ir'); cerrarHoja(); if(x!==VISTA.actual) navegar(x); }; });
 }
 window.addEventListener('popstate', function(){
   if(!YO.obra || !TOK) return;
@@ -5548,7 +5569,7 @@ function cargowDe(){
   var v = ''; try{ v = localStorage.getItem(_cargowClave()) || ''; }catch(_e){}
   return (v && cargowPosibles().indexOf(v) > -1) ? v : cargowServidor();
 }
-function cargowPoner(k){ try{ localStorage.setItem(_cargowClave(), k); }catch(_e){} cerrarHoja(); pintarRail(); toast('Listo: arriba va lo de ' + CARGOW[k].n); }
+function cargowPoner(k){ try{ localStorage.setItem(_cargowClave(), k); }catch(_e){} cerrarHoja(); pintarRail(); try{ mapaW(VISTA.actual); }catch(_m){} toast('Listo: arriba va lo de ' + CARGOW[k].n); }
 function cargowElegir(){
   var act = cargowDe(), P = cargowPosibles();
   abrirHoja('¿Cuál es tu trabajo aquí?', 'Arriba del menú sale primero lo de ese cargo. No cambia tus permisos y todo lo demás sigue en su sitio.',
@@ -5595,7 +5616,7 @@ var BUS_SIN = {
   epp:'casco guantes lentes botas arnes kardex entrega almacen', kardex:'casco guantes lentes botas arnes kardex entrega almacen', eppan:'analisis consumo gasto quien consume mas frente supervisor trabajador perdida costo', eppobra:'stock almacen inventario casco', pedidos:'pedido trabajador casco', reqs:'compra solicitud pedido requerimiento firma', ats:'analisis trabajo seguro permiso petar iperc continuo', quimicos:'msds hoja seguridad sga matpel pintura solvente',
   insp:'inspeccion checklist check list programa observacion', antesdespues:'observacion levantamiento foto antes despues', equipos:'herramienta amoladora extintor andamio escalera botiquin qr padron estacion emergencia', inspeq:'pre uso check list diario', bloqueos:'loto candado tarjeta electrico', reportes:'acto condicion insegura hallazgo observacion peligro',
   buenas:'felicitar practica', denuncias:'acoso hostigamiento queja', pulso:'encuesta clima', comite:'csst eleccion acta reunion subcomite representantes votacion', cargos:'brigadista brigada emergencia organigrama', quien:'telefono emergencia ambulancia bomberos contacto', frentes:'zona frente area', auxilios:'botiquin herida emergencia', simulacros:'sismo evacuacion incendio alarma',
-  ambiente:'residuos agua ruido polvo ambiental', huella:'co2 emisiones', docs:'archivo carpeta pdf subir documento', fprop:'formato propio codigo version', docmatriz:'lista maestra version codigo', k3:'licitacion postor', formatos:'plantilla blanco imprimir registro', senales:'senaletica letrero cartel aviso', normas:'ley 29783 g050 reglamento',
+  ambiente:'residuos agua ruido polvo ambiental', huella:'co2 emisiones', docs:'archivo carpeta pdf subir documento', fprop:'formato propio codigo version', docmatriz:'lista maestra version codigo', envios:'wetransfer mandar compartir correo enlace temporal adjunto', k3:'licitacion postor', formatos:'plantilla blanco imprimir registro', senales:'senaletica letrero cartel aviso', normas:'ley 29783 g050 reglamento',
   'sig-res':'sistema gestion', 'sig-doc':'subir excel word pdf importar migrar cargar gestion iperc pets', estandares:'estandar altura izaje excavacion', procedim:'procedimiento instructivo', 'sig-otros':'manual plan emergencia calidad', politica:'politica alcohol drogas', risst:'reglamento interno', 'iperc-lb':'matriz riesgos linea base peligro', pets:'procedimiento escrito trabajo seguro', mapas:'mapa riesgos evacuacion plano croquis', programas:'programa anual capacitacion inspecciones plan', objetivos:'metas indicadores kpi', 'est-sst':'indice frecuencia severidad estadistica', hh:'horas hombre trabajadas', acc:'accidente incidente investigacion', qr:'cartel codigo panel informativo mural',
   aud:'auditoria inspector sunafil fiscalizacion', cert:'iso 45001 14001 leed homologacion', 'aud-sala':'consultor asesor', 'aud-sim':'simulacro auditoria', 'aud-int':'iso auditoria', 'aud-acc':'no conformidad accion correctiva hallazgo', 'aud-rev':'gerencia revision', empresa:'logo ruc razon social', equipo:'obra nueva proyecto codigo invitar supervisor', plan:'pago precio renovar', cargar:'subir excel migrar importar',
   'cad-ges':'pedir documentos subcontrata pendiente aprobar', 'cad-enc':'encargo tarea supervisor equipo delegar', 'cad-obs':'observacion subcontrata levantar vencida', 'cen-obs':'observacion subcontrata levantar vencida', 'cen-infsub':'informe mensual subcontrata carpetas pedir', 'cad-inf':'informe mensual subcontrata carpetas pedir', 'cen-estsub':'estandar boletin difusion', 'cad-est':'estandar boletin difusion',
@@ -9079,8 +9100,8 @@ function vistaProgramadas(caja){
         {k:'_acc', t:'', acc:true, h:function(f){ return f.est==='pasada' ? '<button type="button" class="bt sec chico" data-acc="ver">Quién la rindió</button>'
           : '<button type="button" class="bt chico" data-acc="qr" title="Para quien no tiene cuenta: escanea, pone su DNI y rinde">QR</button> <button type="button" class="bt sec chico" data-acc="cambiar">Cambiar</button> <button type="button" class="bt mal chico" data-acc="quitar">Quitar</button>'; }}
       ];
-      if(!$('t-prog')) caja.innerHTML='<div class="aviso" style="margin:0 0 16px">Prográmala aquí con «＋ Programar capacitación» o en la app, en «Capacitación por tema» › «Programar capacitación»: es la misma lista. Ese día, a la gente elegida le aparece «Iniciar capacitación» en su celular. Toca una fila para ver quién la rindió, quién falta y reprogramarla a los que faltaron. <b>¿Gente sin cuenta?</b> Con «QR» la rinden escaneando: ponen su DNI y sus nombres, y por su DNI entran solos a la matriz.'+
-        (vistasDe().some(function(v){ return v.id==='caphechas'; }) ? ' ¿Ya se dio y solo quieres dejarla registrada? Eso va en <button type="button" class="bt-link" id="pc-ir-hechas">Capacitaciones realizadas</button>.' : '')+'</div><div id="cpp-mes" style="margin:0 0 16px"></div><div class="tarj" id="t-prog"></div>';
+      if(!$('t-prog')) caja.innerHTML='<div class="aviso" style="margin:0 0 16px">Las de tu programa se programan abajo, cada una en su fila. ¿Una que no está en el programa? <b>«＋ Programar capacitación»</b>. Ese día le sale a tu gente en su celular, o la proyectas y la rinden con el QR, sin cuenta.'+
+        (vistasDe().some(function(v){ return v.id==='caphechas'; }) ? ' <button type="button" class="bt-link" id="pc-ir-hechas">Ver las realizadas</button>' : '')+'</div><div id="cpp-mes" style="margin:0 0 16px"></div><div class="tarj" id="t-prog"></div>';
       /* 28/12/2026 · las del programa anual, arriba: lo que toca, a quiénes les falta y cómo se da */
       if($('cpp-mes')) cargarCapProg().then(function(){ if($('cpp-mes')) cppProgramadas($('cpp-mes'), silencio); }, function(){});
       if($('pc-ir-hechas')) $('pc-ir-hechas').onclick=function(){ navegar('caphechas'); };
@@ -9089,7 +9110,7 @@ function vistaProgramadas(caja){
         accion:function(acc, f){
           if(acc==='qr') abrirQRCapP(f);   /* 13/12/2026 · CAP-QR */
           else if(acc==='quitar') quitarProgramadaP(f);
-          else if(acc==='cambiar') abrirProgramar({ pg:f.o.pg, pm:f.o.pm, tema:f.o.d, tn:f.o.tn, para:f.o.para, 'in':f.o['in'], dia:f.fe, reemplaza:f.id, qr:f.o.qr, qv:f.o.qv, fr:f.o.fr, titulo:'Cambiar la capacitación', sub:'«'+f.tema+'» · '+fechaLarga(f.fe) });
+          else if(acc==='cambiar') abrirProgramar({ mat:f.o.mat, pg:f.o.pg, pm:f.o.pm, tema:f.o.d, tn:f.o.tn, para:f.o.para, 'in':f.o['in'], dia:f.fe, reemplaza:f.id, qr:f.o.qr, qv:f.o.qv, fr:f.o.fr, titulo:'Cambiar la capacitación', sub:'«'+f.tema+'» · '+fechaLarga(f.fe) });
           else abrirSeguimientoP(f); }});
     }).catch(function(cod){ if(!silencio) fallo(caja, cod); });
   }
@@ -9139,7 +9160,7 @@ function _pregCons(){
 function _pregEnt(){
   var r = PREG.r, rg = RCAP.rango(PREG.per, HOY), o = YO.obra || {}, d = new Date();
   return {
-    empresa:{ razon:r.razon || o.razon || '', ruc:o.ruc || '', obra:o.nombre || '', responsable:YO.nombre || '' },
+    empresa:{ razon:r.razon || o.razon || empresaDeObraP(o) || '', ruc:o.ruc || '', obra:nombreObraP(o), responsable:YO.nombre || '' },   /* 30/12/2026 · el proyecto es la obra; antes salía el nombre de la empresa */
     trabajadores:(r.trab || []).map(function(t){
       return { id:t.id, nombre:t.nombre, dni:t.dni, cargo:t.puesto, empresa:t.contrata, frente:t.area, estatus:t.estatus || 'activo',
                desde:t.estatus_desde || '', ingreso:t.ingreso || '', hist:Array.isArray(t.historial) ? t.historial : [], ubicacion:t.ubicacion || '' };
@@ -9435,6 +9456,13 @@ function vistaRegistro(caja, vista){
   }
   VISTA.recargar = pinta; pinta();
 }
+/* 30/12/2026 · Marcelo: «crear 3 formatos adicionales para que el usuario pueda elegir el diseño que prefiera» (portal/registro-formatos.js) */
+var RGFORM_VER='11bd10152c';   /* lo pone herr/huellas.py */
+function cargarRgf(){ return typeof RGF==='object' ? Promise.resolve(true) : _cargarJS('registro-formatos.js?v='+(RGFORM_VER||'0'), function(){ return typeof RGF==='object'; }); }
+function rgfElegir(ent, nombre){
+  cargarRgf().then(function(){ abrirHoja('Excel de seguimiento', 'Elige cómo lo quieres. Los cuatro traen el tema, la fecha, la nota, quién evaluó, el frente y el proyecto', '<div id="rgf-c"></div><p class="ayuda" style="margin-top:12px">Se actualiza solo con cada capacitación. Los talleres y las inducciones no entran: tienen su propio registro.</p>', '', { sinFoco:true });
+    var pon=function(k){ try{ var R=RGF.armar(k, ent), K=R.numeros.kpi; bajarBlob(R.blob, RGF.nombre(k, nombre)); toast(K.capacitaciones ? 'Listo: '+K.personas+' personas y '+K.capacitaciones+(K.capacitaciones===1 ? ' capacitación' : ' capacitaciones')+' en el Excel.' : 'Salió, pero en este periodo todavía no hay capacitaciones.'); RGF.tarjetas($('rgf-c'), pon); }catch(e){ toast('No se pudo armar el Excel: '+((e && e.message) || e)); } }; RGF.tarjetas($('rgf-c'), pon); }, function(){ toast('No se pudo abrir. Revisa tu conexión.'); });
+}
 function pintarRegistroP(caja){
   /* 14/12/2026 · al repintarse solo (Realtime), la página y la tabla se quedan donde estaban */
   var _vs = document.querySelector('#t-reg-grid .seg-caja'), _sp = _vs ? [_vs.scrollTop, _vs.scrollLeft] : null, _wy = window.scrollY;
@@ -9458,7 +9486,7 @@ function pintarRegistroP(caja){
   h += '<div class="aviso">La <b>matriz de seguimiento</b> es el Excel de control del programa: una fila por trabajador y una columna por capacitación, con su nota de 0 a 20 y su fecha. ' +
        '<b>F</b> = le tocaba y no la rindió; quien cesó o se trasladó deja de contar desde ese día. Trae tres hojas: Resumen, Seguimiento y Detalle; cada nota abre aquí su evaluación resuelta.' +
        (PREG.r.sinProg ? ' <b>No se pudo leer lo programado:</b> esta vez no salen las F.' : '') +
-       '<div class="acciones" style="justify-content:flex-start;flex-wrap:wrap;margin-top:10px"><button type="button" class="bt" id="preg-bajar">Descargar la matriz de seguimiento (Excel)</button>' +
+       '<div class="acciones" style="justify-content:flex-start;flex-wrap:wrap;margin-top:10px"><button type="button" class="bt" id="preg-bajar">⬇ Excel de seguimiento…</button>' +
        '<button type="button" class="bt sec" id="preg-zip-cap">Evaluaciones resueltas · una por capacitación (ZIP)</button>' +
        '<button type="button" class="bt sec" id="preg-zip-per">Evaluaciones resueltas · una por trabajador (ZIP)</button>' +
        '<button type="button" class="bt sec" id="preg-zip-fre">Evaluaciones resueltas · una por frente de trabajo (ZIP)</button></div>' +
@@ -9495,13 +9523,7 @@ function pintarRegistroP(caja){
   $('preg-zip-cap').onclick = function(){ bajarEvsZipP(rg.desde, rg.hasta, 'cap', this); };
   $('preg-zip-per').onclick = function(){ bajarEvsZipP(rg.desde, rg.hasta, 'persona', this); };
   $('preg-zip-fre').onclick = function(){ bajarEvsZipP(rg.desde, rg.hasta, 'frente', this); };
-  $('preg-bajar').onclick = function(){
-    try{
-      var R = RCAP.armar(_pregEnt());
-      bajarBlob(R.blob, RCAP.nombreArchivo(nombreObraP(), RCAP.rango(PREG.per, HOY), HOY));
-      toast('Listo: ' + R.numeros.kpi.personas + ' personas y ' + R.numeros.kpi.capacitaciones + ' capacitaciones en el Excel.');
-    }catch(e){ toast('No se pudo armar el Excel: ' + (e && e.message || e)); }
-  };
+  $('preg-bajar').onclick = function(){ rgfElegir(_pregEnt(), RCAP.nombreArchivo(nombreObraP(), RCAP.rango(PREG.per, HOY), HOY)); };
   var ses = X.porSes.map(function(x){
     return { fecha:x.s.dia, tema:x.s.tema, taller:x.s.tipo === 'taller', ev:x.s.evaluador || '', prog:x.programados, rend:x.rend, falt:x.falt, apr:x.apr,
              asist:x.cumpl, prom:x.prom, porVenir:(!x.rend && x.s.dia >= HOY) };
@@ -9631,7 +9653,7 @@ function abrirDenuncia(d){
    Las listas no traen las imágenes de las firmas: solo «firmado» (la
    hora en que llegó). Las firmas se piden cuando se abre una evaluación
    o se arma un PDF. */
-var EVPDF_VER='87ffcf4d1f';
+var EVPDF_VER='1dfe4bca1a';
 var PCONS = { vista:'todas', fir:null, det:null, filas:[], encs:null, pais:{}, fmt:{} };
 var _EVPDF_CARGA = null;
 function cargarEvPDF(){
@@ -9967,8 +9989,8 @@ function ofCol(ref){ var m = /^([A-Z]+)/.exec(ref || ''), n = 0; if(!m) return -
 function ofLeerXlsx(u8, idx){
   var por = {}; idx.forEach(function(x){ por[x.n] = x; });
   var leer = function(n){ return por[n] ? ofZipDato(u8, por[n]).then(ofXml) : Promise.resolve(null); };
-  return Promise.all([leer('xl/workbook.xml'), leer('xl/_rels/workbook.xml.rels'), leer('xl/sharedStrings.xml')]).then(function(r){
-    var wb = r[0], rel = r[1], ss = r[2]; if(!wb) throw 'xlsx';
+  return Promise.all([leer('xl/workbook.xml'), leer('xl/_rels/workbook.xml.rels'), leer('xl/sharedStrings.xml'), leer('xl/styles.xml')]).then(function(r){
+    var wb = r[0], rel = r[1], ss = r[2], fmt = ofFmts(r[3]); if(!wb) throw 'xlsx';
     var S = ss ? ofHijos(ss.documentElement, 'si').map(function(si){ return ofTags(si, 't').map(function(t){ return t.textContent; }).join(''); }) : [];
     var R = {}; if(rel) ofTags(rel, 'Relationship').forEach(function(x){ R[x.getAttribute('Id')] = x.getAttribute('Target') || ''; });
     var H = ofTags(wb, 'sheet').slice(0, 12).map(function(h){
@@ -9977,11 +9999,16 @@ function ofLeerXlsx(u8, idx){
       return { n:h.getAttribute('name') || 'Hoja', ruta:t };
     });
     return H.reduce(function(cad, h){ return cad.then(function(out){
-      return leer(h.ruta).then(function(x){ out.push({ n:h.n, filas:x ? ofFilas(x, S) : [] }); return out; });
+      return leer(h.ruta).then(function(x){ out.push({ n:h.n, filas:x ? ofFilas(x, S, fmt) : [] }); return out; });
     }); }, Promise.resolve([])).then(function(L){ return { tipo:'xlsx', hojas:L }; });
   });
 }
-function ofFilas(x, S){
+/* 30/12/2026 · en la vista previa las fechas salían como número (46225) y los porcentajes como 0.56: se miran los formatos de celda */
+function ofFmts(st){
+  if(!st) return []; var N = {}; ofTags(st, 'numFmt').forEach(function(n){ N[n.getAttribute('numFmtId')] = n.getAttribute('formatCode') || ''; }); var cx = ofTags(st, 'cellXfs')[0];
+  return cx ? ofHijos(cx, 'xf').map(function(f){ var id = +f.getAttribute('numFmtId') || 0, c = String(N[id] || '').replace(/"[^"]*"|\[[^\]]*\]|\\./g, ''); return (id >= 14 && id <= 17) || id === 22 || /[dy]/i.test(c) ? 'f' : (id === 9 || id === 10 || /%/.test(c) ? 'p' : ''); }) : [];
+}
+function ofFilas(x, S, fmt){
   var F = [];
   ofTags(x, 'row').slice(0, 300).forEach(function(r, k){
     var fila = [], ri = (+r.getAttribute('r') || (k + 1));
@@ -9991,6 +10018,8 @@ function ofFilas(x, S){
       if(t === 's') val = S[+val] || '';
       else if(t === 'inlineStr') val = ofTags(c, 't').map(function(z){ return z.textContent; }).join('');
       else if(t === 'b') val = val === '1' ? 'VERDADERO' : 'FALSO';
+      else if(val !== '' && t !== 'str' && t !== 'e' && fmt && fmt[+c.getAttribute('s')] === 'f' && +val > 59 && +val < 2958466){ var _d = new Date(Math.round((+val - 25569) * 864e5)); val = ('0' + _d.getUTCDate()).slice(-2) + '/' + ('0' + (_d.getUTCMonth() + 1)).slice(-2) + '/' + _d.getUTCFullYear(); }
+      else if(val !== '' && t !== 'str' && t !== 'e' && fmt && fmt[+c.getAttribute('s')] === 'p' && isFinite(+val)) val = (Math.round(+val * 1000) / 10) + '%';
       else if(/^-?\d+\.\d{5,}$/.test(val)) val = String(Math.round(+val * 10000) / 10000);
       fila[ci] = val;
     });
@@ -12187,7 +12216,7 @@ function _pcSinCuenta(t){ return ('usuario' in t) && !t.usuario; }
 function _pcPropios(){
   return sbRpc('sst_temas_propios', {p_emp:YO.obra.id}).then(function(r){
     if(!r || !r.ok || r.puede!==true || !Array.isArray(r.lista)) return [];
-    return r.lista.filter(function(x){ return x && x.id && x.titulo; }).map(function(x){ return { id:'P-'+x.id, titulo:String(x.titulo).slice(0,120) }; });
+    return r.lista.filter(function(x){ return x && x.id && x.titulo; }).map(function(x){ return { id:'P-'+x.id, titulo:String(x.titulo).slice(0,120), mat:(x.mat && x.mat.u) ? x.mat : null, asis:x.asis || '' }; });
   }, function(){ return []; });
 }
 function _pcPuede(id){
@@ -12221,7 +12250,7 @@ function _pcListaHTML(){
       var tx=nrm([t[1], t[2], (CATALOGO.familias||{})[t[4]]||'', sectorNombreP(t[3]), t[0]].join(' '));
       return pal.every(function(p){ return tx.indexOf(p)>-1; });
     });
-    var props=PCAP.propios.filter(function(x){ var tx=nrm(x.titulo); return pal.every(function(p){ return tx.indexOf(p)>-1; }); });
+    var props=PCAP.propios.filter(function(x){ var tx=nrm(x.titulo); if(x.asis) return false; return pal.every(function(p){ return tx.indexOf(p)>-1; }); });
     if(!hall.length && !props.length) return '<p class="tl-nada">Ningún tema dice «'+esc(PCAP.q.trim())+'». Prueba con otra palabra.</p>';
     h+=props.map(function(x){ return _pcFila(x.id, 'Tema propio'); }).join('');
     hall.slice(0,60).forEach(function(t){
@@ -12232,7 +12261,7 @@ function _pcListaHTML(){
   }
   /* 14/12/2026 · MP-WEB: armar uno aquí mismo */
   h+='<div class="tl-g">Tus temas propios</div><button type="button" class="tl-f tl-mp mpw-abrir">＋ Crear un tema con mis preguntas<small>Tus preguntas y respuestas: se rinden en la app y por el QR</small></button>'+
-     PCAP.propios.map(function(x){ return _pcFila(x.id, 'Tema propio'); }).join('');
+     PCAP.propios.filter(function(x){ return !x.asis; }).map(function(x){ return _pcFila(x.id, x.mat ? 'Tema propio · con tu presentación' : 'Tema propio'); }).join('');
   /* por bloque, en el orden del catálogo de la app */
   var grupos={};
   vis.forEach(function(t){ var b=t[5] || '~'; (grupos[b]=grupos[b]||[]).push(t); });
@@ -12367,8 +12396,8 @@ function mpwNueva(k){ k = k || 'una'; return k === 'vf' ? { k:'vf', e:'', v:true
 function mpwAbrir(op){
   op = op || {};
   var n = ++MPW.n;
-  MPW.id = op.id || null; MPW.version = null; MPW.titulo = String(op.titulo || '').slice(0, 120); MPW.desc = ''; MPW.ps = []; MPW.volver = op.volver || null;
-  abrirHoja(op.id ? 'Editar mis preguntas' : 'Un tema con mis preguntas', 'Tus propias preguntas y respuestas: se rinden en la app y por el QR, como cualquier capacitación',
+  MPW.id = op.id || null; MPW.version = null; MPW.titulo = String(op.titulo || '').slice(0, 120); MPW.desc = ''; MPW.ps = []; MPW.volver = op.volver || null; MPW.mat = op.mat || null; MPW.asis = '';
+  abrirHoja(op.id ? 'Editar mis preguntas' : 'Un tema con mis preguntas', 'Tu presentación y tus preguntas: se ven y se rinden en el celular, y se proyectan desde aquí',
     '<div id="mpw-cuerpo"><div class="vacio">Preparando…</div></div>',
     '<button type="button" class="bt sec" id="mpw-cancelar">Volver</button><button type="button" class="bt" id="mpw-guardar" disabled>Guardar</button>', {sinFoco:true});
   $('mpw-cancelar').onclick = function(){ if(MPW.volver) MPW.volver(null); else cerrarHoja(); };
@@ -12384,7 +12413,7 @@ function mpwAbrir(op){
       if(!t || !t.ok){ $('mpw-cuerpo').innerHTML = '<div class="aviso ojo">Ese tema ya no existe o no se pudo leer.</div>'; return; }
       if(t.mio === false){ $('mpw-cuerpo').innerHTML = '<div class="aviso ojo">Este tema lo armó otra persona de tu empresa: solo ella (o el dueño de la cuenta) lo cambia. Puedes programarlo igual.</div>'; return; }
       var c = t.contenido || {};
-      MPW.version = t.version || null; MPW.titulo = t.titulo || ''; MPW.desc = c.desc || '';
+      MPW.version = t.version || null; MPW.titulo = t.titulo || ''; MPW.desc = c.desc || ''; MPW.mat = (c.mat && c.mat.u) ? c.mat : null; MPW.asis = c.asis || '';
       MPW.ps = (Array.isArray(c.preguntas) ? c.preguntas : []).map(function(p){
         if(p && (p.k === 'una' || p.k === 'varias')) return { k:p.k, e:p.e || '', o:(Array.isArray(p.o) ? p.o.slice(0, 6) : []).concat(['', '']).slice(0, Math.max(2, Math.min(6, (p.o || []).length))), c:Array.isArray(p.c) ? p.c.slice() : [], x:p.x || '', foto:p.foto };
         if(p && p.k === 'vf') return { k:'vf', e:p.e || '', v:p.v !== false, x:p.x || '', foto:p.foto };
@@ -12414,7 +12443,12 @@ function mpwPintar(){
   var c = $('mpw-cuerpo'); if(!c) return;
   var h = '<div class="campo"><label for="mpw-tit">Título del tema</label><input id="mpw-tit" maxlength="120" placeholder="Ej.: Uso del arnés en la torre grúa de la obra" value="' + esc(MPW.titulo) + '"></div>' +
     '<div class="campo"><label for="mpw-desc">De qué trata <span class="sub">(opcional)</span></label><input id="mpw-desc" maxlength="200" placeholder="Ej.: Procedimiento propio de la obra Las Gardenias" value="' + esc(MPW.desc) + '"></div>' +
-    '<p class="ayuda">Aprueba quien acierta el 70 % o más. Marca la respuesta correcta de cada pregunta: el trabajador no la ve hasta el final.</p>';
+    /* 29/12/2026 · la presentación de la empresa y las preguntas que ya tiene en Word, Excel o PDF (portal/ppt-lee.js) */
+    '<div class="campo mpw-m"><label>Tu presentación <span class="sub">(opcional)</span></label><div class="mpw-mz"><span id="mpw-mat">' + (MPW.mat ? '📽 <b>' + esc(MPW.mat.n || 'Tu presentación') + '</b> · ' + MPW.mat.pg + (MPW.mat.pg === 1 ? ' lámina' : ' láminas') : 'PowerPoint (.pptx) o PDF') + '</span>' +
+      '<label class="bt sec chico">' + (MPW.mat ? 'Cambiarla' : '⬆ Subirla') + '<input type="file" id="mpw-matf" accept=".pptx,.ppt,.pdf,application/pdf"></label>' + (MPW.mat ? '<button type="button" class="bt sec chico" id="mpw-matq">Quitarla</button>' : '') + '</div></div>' +
+    '<div class="campo mpw-m"><label>Tus preguntas</label><div class="mpw-mz"><span>Tráelas como las tengas, o escríbelas abajo.</span><label class="bt sec chico">⬆ De Word, Excel o PDF<input type="file" id="mpw-pf" accept=".docx,.xlsx,.pdf,.doc,.xls,.txt"></label><button type="button" class="bt sec chico" id="mpw-pg">Pegarlas</button></div>' +
+      '<div id="mpw-pz" hidden><textarea id="mpw-pt" rows="7" placeholder="1. ¿Qué se revisa antes de subir al andamio?&#10;a) El color&#10;*b) La tarjeta verde&#10;c) La marca&#10;&#10;2. El arnés se revisa antes de cada uso.&#10;Respuesta: V"></textarea><button type="button" class="bt sec chico" id="mpw-po">Agregarlas</button></div><p class="ayuda" id="mpw-pm" role="status">' + esc(MPW.aviso || '') + '</p></div>' +
+    '<p class="ayuda">Aprueba quien acierta el 70 % o más. Marca la respuesta correcta de cada pregunta: el trabajador no la ve hasta el final.' + (MPW.mat ? ' Si no pones preguntas, solo confirman que vieron la presentación y firman.' : '') + '</p>';
   MPW.ps.forEach(function(p, i){
     h += '<div class="mpw-p" data-i="' + i + '"><div class="mpw-cab"><b>Pregunta ' + (i + 1) + '</b>';
     if(p.raw){
@@ -12430,7 +12464,7 @@ function mpwPintar(){
       '<textarea id="mpw-e-' + i + '" rows="2" maxlength="600" placeholder="Escribe la pregunta">' + esc(p.e) + '</textarea>';
     if(p.k === 'vf'){
       h += '<div class="mpw-vf"><label class="check"><input type="radio" name="mpw-v-' + i + '" value="1"' + (p.v ? ' checked' : '') + '><span>Verdadero</span></label>' +
-           '<label class="check"><input type="radio" name="mpw-v-' + i + '" value="0"' + (!p.v ? ' checked' : '') + '><span>Falso</span></label><span class="sub">← la correcta</span></div>';
+           '<label class="check"><input type="radio" name="mpw-v-' + i + '" value="0"' + (p.v === false ? ' checked' : '') + '><span>Falso</span></label><span class="sub">← la correcta</span></div>';
     } else {
       h += '<div class="mpw-ops">';
       p.o.forEach(function(o, j){
@@ -12446,7 +12480,14 @@ function mpwPintar(){
   });
   h += (MPW.ps.length < 60 ? '<button type="button" class="bt sec" id="mpw-mas">＋ Agregar pregunta</button>' : '') +
        '<div class="msg" id="mpw-msg" role="status"></div>';
-  c.innerHTML = h;
+  c.innerHTML = h; MPW.aviso = '';
+  var _pm = function(t, k){ var e = $('mpw-pm'); if(e){ e.className = k || 'ayuda'; e.textContent = t; } }, _sum = function(L){ mpwLeer(); if(MPW.ps.length === 1 && !MPW.ps[0].raw && !String(MPW.ps[0].e || '').trim()) MPW.ps = []; var n = 0; L.forEach(function(p){ if(MPW.ps.length >= 60) return; n++; MPW.ps.push(/^(una|varias|vf)$/.test(p.k) ? Object.assign(mpwNueva(p.k), { e:p.e, x:p.x || '' }, p.k === 'vf' ? { v:p.falta ? null : p.v } : { o:p.o, c:p.c }) : { k:p.k, raw:{ k:p.k, e:p.e, acepta:p.acepta, x:p.x || '' } }); }); var f = pregFaltan(L);
+    MPW.aviso = (n === 1 ? 'Listo: 1 pregunta.' : 'Listo: ' + n + ' preguntas.') + (f ? ' A ' + f + (f === 1 ? ' le falta' : ' les falta') + ' su respuesta correcta: márcala abajo.' : ' Todas con su respuesta: dales una mirada.'); if(!n) MPW.ps = [mpwNueva('una')]; mpwPintar(); };
+  $('mpw-matf').onchange = function(){ var f = this.files && this.files[0], e = $('mpw-mat'), g = $('mpw-guardar'), n0 = MPW.n; if(!f) return; if(g) g.disabled = true; cargarCapProg().then(function(){ return cppMatSube(f, function(t){ e.textContent = t; }); }).then(function(R){ if(MPW.n !== n0) return; if(g) g.disabled = false; mpwLeer(); MPW.mat = R; if(!MPW.titulo.trim()) MPW.titulo = R.n; mpwPintar(); }, function(x){ if(MPW.n !== n0) return; if(g) g.disabled = false; e.textContent = typeof x === 'string' ? x : 'No se pudo subir. Revisa tu conexión.'; }); };
+  if($('mpw-matq')) $('mpw-matq').onclick = function(){ mpwLeer(); MPW.mat = null; mpwPintar(); };
+  $('mpw-pf').onchange = function(){ var f = this.files && this.files[0], n0 = MPW.n; this.value = ''; if(!f) return; _pm('Leyendo tus preguntas…'); cargarPptP().then(function(){ return pregArchivo(f, pdfjsP); }).then(function(L){ if(MPW.n === n0) _sum(L); }, function(e){ _pm((e && e.t) || 'No se pudo leer. Revisa tu conexión.', 'msg mal'); }); };
+  $('mpw-pg').onclick = function(){ var z = $('mpw-pz'); z.hidden = !z.hidden; if(!z.hidden) $('mpw-pt').focus(); };
+  $('mpw-po').onclick = function(){ var t = $('mpw-pt').value; cargarPptP().then(function(){ var L = pregLeer(t); if(L.length) _sum(L); else _pm('No se encontró ninguna pregunta: sepáralas con una línea en blanco.', 'msg mal'); }, function(){ _pm('No se pudo. Revisa tu conexión.', 'msg mal'); }); };
   var m = $('mpw-mas'); if(m) m.onclick = function(){ mpwLeer(); var k = (MPW.ps[MPW.ps.length - 1] || {}).k; MPW.ps.push(mpwNueva(k === 'vf' || k === 'varias' ? k : 'una')); mpwPintar();
     var e = $('mpw-e-' + (MPW.ps.length - 1)); if(e) try{ e.focus(); }catch(_f){} };
   c.onchange = function(ev){ var s = ev.target.closest('select[data-a="tipo"]'); if(!s) return; var i = +s.closest('.mpw-p').getAttribute('data-i');
@@ -12472,6 +12513,7 @@ function mpwContenido(){
     if(p.raw){ ps.push(p.raw); return; }
     var e = String(p.e || '').replace(/\s+/g, ' ').trim(), x = String(p.x || '').trim();
     if(!e){ malas.push('la ' + (i + 1) + ' no tiene pregunta'); return; }
+    if(p.k === 'vf' && p.v == null){ malas.push('en la ' + (i + 1) + ' marca si es verdadero o falso'); return; }
     if(p.k === 'vf'){ var q = { k:'vf', e:e, v:!!p.v }; if(x) q.x = x; if(p.foto) q.foto = p.foto; ps.push(q); return; }
     var o = [], c = [];
     p.o.forEach(function(t, j){ t = String(t || '').trim(); if(!t) return; if(p.c.indexOf(j) > -1) c.push(o.length); o.push(t); });
@@ -12480,7 +12522,10 @@ function mpwContenido(){
     if(p.k === 'una' && c.length !== 1){ malas.push('la ' + (i + 1) + ' es de una sola correcta'); return; }
     var q2 = { k:p.k, e:e, o:o, c:c }; if(x) q2.x = x; if(p.foto) q2.foto = p.foto; ps.push(q2);
   });
-  return { malas:malas, c:{ desc:String(MPW.desc || '').trim().slice(0, 200), preguntas:ps } };
+  /* solo la presentación: confirman que la vieron */
+  if(MPW.mat && !ps.length && MPW.ps.every(function(p){ return !p.raw && !String(p.e || '').trim() && !(p.o || []).some(function(o){ return String(o || '').trim(); }); })){ malas = []; ps = [{ k:'vf', e:'Vi la presentación completa y entendí lo que se explicó.', v:true }]; }
+  var cc = { desc:String(MPW.desc || '').trim().slice(0, 200), preguntas:ps }; if(MPW.mat) cc.mat = { u:MPW.mat.u, n:MPW.mat.n, pg:MPW.mat.pg }; if(MPW.asis) cc.asis = MPW.asis;
+  return { malas:malas, c:cc };
 }
 function mpwGuardar(){
   mpwLeer();
@@ -12498,7 +12543,7 @@ function mpwGuardar(){
                  (mo === 'no_es_tuyo' ? 'Este tema lo armó otra persona: solo ella lo cambia.' : (mo === 'tope' ? 'Llegaste a 300 temas propios: borra alguno en la app.' : 'No se pudo guardar. Inténtalo otra vez.'))));
     }
     toast(r.nuevo ? 'Tema guardado: ya está en la app y en «Programar»' : 'Cambios guardados');
-    if(MPW.volver) MPW.volver('P-' + r.id, tit); else cerrarHoja();
+    if(MPW.volver) MPW.volver('P-' + r.id, tit, MPW.mat); else cerrarHoja();
   }, function(){ mal('No se pudo guardar. Revisa tu conexión.'); });
 }
 /* el botón de los temas propios en «Programar capacitación» (crear o, si el elegido es propio, editarlo) */
@@ -12601,6 +12646,8 @@ function _pcProgramar(){
             'in':parseInt($('pc-int').value,10)||1 };
     /* un tema propio viaja con su nombre: el trabajador lo ve antes de bajar las preguntas */
     if(/^P-/.test(id)) o.tn=nombre.slice(0,120);
+    /* 29/12/2026 · y con su presentación, si tiene */
+    var _pp=PCAP.propios.filter(function(x){ return x.id===id; })[0], _mt=(_pp && _pp.mat) || (pre.tema===id && pre.mat) || null; if(_mt) o.mat={ u:_mt.u, n:_mt.n, pg:_mt.pg };
     o.v=fe; o.para=para; o.pid=_pid();
     var fr=String(($('pc-fr')||{}).value||'').replace(/\s+/g,' ').trim().slice(0,80); if(fr) o.fr=fr; else if(para.k==='lugar' && para.v && para.v.length===1) o.fr=String(para.v[0]).slice(0,80);
     /* 13/12/2026 · al cambiarla, su QR sigue sirviendo (CAP-QR): el impreso no se pierde */
@@ -12701,7 +12748,8 @@ function _cqPintarP(f, o){
                     : '<button type="button" class="bt sec chico" id="cq-cerrar" style="margin:6px 0 10px">Cerrar el QR ahora</button>')+
         '<div class="acciones" style="justify-content:flex-start;flex-wrap:wrap">'+
           '<button type="button" class="bt" id="cq-imp">Imprimir el cartel</button>'+
-          '<button type="button" class="bt sec" id="cq-grande">Mostrar en pantalla grande</button>'+
+          '<button type="button" class="bt sec" id="cq-pry">▶ Proyectar la capacitación</button>'+
+          '<button type="button" class="bt sec" id="cq-grande">Solo el QR en grande</button>'+
           '<button type="button" class="bt sec" id="cq-png">Descargar imagen</button>'+
           '<button type="button" class="bt sec" id="cq-copiar">Copiar enlace</button>'+
           '<button type="button" class="bt sec" id="cq-reg">Registro con firmas</button></div>'+
@@ -12728,6 +12776,8 @@ function _cqPintarP(f, o){
   $('cq-png').onclick=function(){ var a=document.createElement('a'); a.href=_cqQrURL(url, 1200); a.download='QR capacitacion - '+String(f.tema).replace(/[^\wÁÉÍÓÚÑáéíóúñ -]+/g,'').slice(0,60)+' - '+fe+'.png'; document.body.appendChild(a); a.click(); a.remove(); };
   $('cq-imp').onclick=function(){ _cqImprimirP(f, o, url); };
   $('cq-grande').onclick=function(){ _cqGrandeP(f, o, url); };
+  /* 29/12/2026 · en grupo: las láminas (las de la empresa o las del tema) y al final este QR */
+  $('cq-pry').onclick=function(){ var b=this; b.disabled=true; cargarPryP().then(function(){ b.disabled=false; PRY.abrir({ titulo:f.tema, mat:o.mat||null, tema:o.np || o.mat ? '' : o.d, temaN:f.tema, quien:o.ev, empresa:o.em, sector:o.s, f:f, asis:!!o.as }); }, function(){ b.disabled=false; toast('No se pudo abrir. Revisa tu conexión.'); }); };
   $('cq-nuevo').onclick=function(){
     confirmar('¿Hacer un QR nuevo?', 'El QR anterior de esta capacitación deja de servir. Lo que ya rindieron se queda guardado.', {si:'Sí, uno nuevo', mal:true}).then(function(si){
       if(!si) return;
@@ -16770,7 +16820,7 @@ function vistaInspEq(caja){
     for(var k=0;k<12;k++){ var d=new Date(+HOY.slice(0,4), +HOY.slice(5,7)-1-k, 1); meses.push(d.getFullYear()+'-'+dos(d.getMonth()+1)); }
     ac.innerHTML='<button type="button" class="bt sec" id="piq-arch" title="Lo liberado, por tipo de equipo y por mes">🗂️ Archivo</button>'+   /* 9/11/2026 */
       '<select id="piq-mes" aria-label="Mes del Excel" style="width:auto">'+meses.map(function(m){ return '<option value="'+m+'">'+esc(_edMesL(m))+'</option>'; }).join('')+'</select>'+
-      '<button type="button" class="bt sec" id="insp-imd">🗓 Check list mensual</button>'+   /* 26/11/2026 · la mensual armada con las diarias (IMD-MOTOR, portal/mensual.js) */
+      '<button type="button" class="bt sec" id="insp-imd">🗓 Check list del mes o la semana</button>'+   /* 26/11/2026 · la mensual armada con las diarias (IMD-MOTOR, portal/mensual.js) */
       '<button type="button" class="bt sec" id="piq-hm">📄 Hoja del mes (A4)</button>'+   /* 4/11/2026 · V7.9k */
       '<button type="button" class="bt" id="piq-xlsx">⬇ Excel del mes</button>';
     $('piq-xlsx').onclick=piqExcel; $('insp-imd').onclick=function(){ if(typeof menIr==='function') menIr('imdwAbrir'); };
@@ -20855,6 +20905,9 @@ var V = {
   /* 23/12/2026 · el expediente K.3 para licitaciones de obra (portal/k3.js): constancia de uso verificable por QR */
   k3:{id:'k3', g:'Documentos', ic:'🏛', n:'Expediente K.3 (licitaciones)', s:'Sustento de la práctica K.3 «Uso de tecnología para la seguridad» con los registros de tu obra: constancia con QR que el comité comprueba, ficha técnica, reporte por mes y plan de uso para firmar',
            pintar:function(caja){ k3Ir(caja); }, tablas:[]},
+  /* 30/12/2026 · los envíos con un enlace que vence solo (portal/envios.js) */
+  envios:{id:'envios', g:'Documentos', ic:'📤', n:'Enviar documentos', s:'Mándalos a quien quieras con un enlace que se cierra solo en los días que tú digas: no necesita cuenta para abrirlos',
+           pintar:function(caja){ cargando(caja); enviosIr(caja); }, tablas:[]},
   docmatriz:{id:'docmatriz', g:'Documentos', ic:'🗂', n:'Matriz de documentos', s:'La lista maestra para la auditoría: código, nombre, versión y fecha de cada documento, armada sola con lo que hay en la obra',
            pintar:function(caja){ fpIr('fpMatriz', caja); }, tablas:['sst_doc']},
   /* 08/10/2026 · los objetivos y metas del año, sacados del programa anual de SST (portal/programas.js) */
@@ -21042,7 +21095,7 @@ var VISTAS_LIDER = [
   V.chat, V.llamada,
   {id:'equipo',  g:'Empresa', ic:'⚑', n:'Obras y equipo', s:'Tus obras, tus supervisores, y quién pidió entrar', pintar:vistaEquipo, tablas:[]},
   conGrupo(V.prod, 'Empresa'), conGrupo(V.parte, 'Empresa'),
-  V.empresa, V.cargar, V.informe, V.infAmb, V.infSal, V.fotoreg, V.sigRes, V.sigDoc, V.politica, V.risst, V.estandares, V.procedim, V.sigOtros, V.fprop, V.docmatriz, V.k3, V.programas, V.objetivos,
+  V.empresa, V.cargar, V.informe, V.infAmb, V.infSal, V.fotoreg, V.sigRes, V.sigDoc, V.politica, V.risst, V.estandares, V.procedim, V.sigOtros, V.envios, V.fprop, V.docmatriz, V.k3, V.programas, V.objetivos,
   V.aud, V.cert, V.audSala, V.audSim, V.audInt, V.audAcc, V.audRev,
   V.estsst, V.acc, V.hh,
   {id:'epp',     g:'Indicadores', ic:'⛑', n:'Entrega de EPP', s:'El kardex con la firma de quien recibió, y cuánto sale mes a mes', pintar:vistaEPP, tablas:['sst_kardex']},
@@ -21071,7 +21124,7 @@ var VISTAS_SUP = [
   conGrupo(V.chat, 'Mi obra'), conGrupo(V.llamada, 'Mi obra'),
   V.prod, V.parte,
   V.cargos, V.comite, V.quien, V.frentes, V.auxilios, V.tdm,
-  conGrupo(V.empresa, 'Mi obra'), conGrupo(V.cargar, 'Mi obra'), conGrupo(V.informe, 'Mi obra'), conGrupo(V.infAmb, 'Mi obra'), conGrupo(V.infSal, 'Mi obra'), conGrupo(V.fotoreg, 'Mi obra'), conGrupo(V.sigRes, 'Mi obra'), conGrupo(V.sigDoc, 'Mi obra'), conGrupo(V.politica, 'Mi obra'), conGrupo(V.risst, 'Mi obra'), conGrupo(V.estandares, 'Mi obra'), conGrupo(V.procedim, 'Mi obra'), conGrupo(V.sigOtros, 'Mi obra'), conGrupo(V.fprop, 'Mi obra'), conGrupo(V.docmatriz, 'Mi obra'), conGrupo(V.k3, 'Mi obra'), conGrupo(V.programas, 'Mi obra'), conGrupo(V.objetivos, 'Mi obra'),
+  conGrupo(V.empresa, 'Mi obra'), conGrupo(V.cargar, 'Mi obra'), conGrupo(V.informe, 'Mi obra'), conGrupo(V.infAmb, 'Mi obra'), conGrupo(V.infSal, 'Mi obra'), conGrupo(V.fotoreg, 'Mi obra'), conGrupo(V.sigRes, 'Mi obra'), conGrupo(V.sigDoc, 'Mi obra'), conGrupo(V.politica, 'Mi obra'), conGrupo(V.risst, 'Mi obra'), conGrupo(V.estandares, 'Mi obra'), conGrupo(V.procedim, 'Mi obra'), conGrupo(V.sigOtros, 'Mi obra'), conGrupo(V.envios, 'Mi obra'), conGrupo(V.fprop, 'Mi obra'), conGrupo(V.docmatriz, 'Mi obra'), conGrupo(V.k3, 'Mi obra'), conGrupo(V.programas, 'Mi obra'), conGrupo(V.objetivos, 'Mi obra'),
   conGrupo(V.aud, 'Mi obra'), conGrupo(V.cert, 'Mi obra'), conGrupo(V.audSala, 'Mi obra'), conGrupo(V.audSim, 'Mi obra'), conGrupo(V.audInt, 'Mi obra'), conGrupo(V.audAcc, 'Mi obra'), conGrupo(V.audRev, 'Mi obra'),
   V.matriz, V.reg, V.prog, V.caphechas, V.charlas,
   {id:'constancias', g:'Capacitación', ic:'✔', n:'Constancias', s:'Cada evaluación con su nota y su firma · una por una o todas las de una capacitación', tablas:['sst_constancia'],
@@ -21494,7 +21547,7 @@ function gesCapDeFilas(rows, soloFecha){
       (Array.isArray(d.gente) ? d.gente : []).forEach(function(g){
         if(!g || !g.n) return;
         var con=(d.sobre && g.nota!=null && g.nota!=='');
-        out.push({ fecha:fe, trabajador:g.n, dni:g.d||'', cargo:g.p||'', tema:d.tema, tipo:'registro', folio:fol,
+        out.push({ fecha:fe, trabajador:g.n, dni:g.d||'', cargo:g.p||'', tema:d.tema, tipo:'registro', clase:d.tipo, folio:fol,
           resultado:con ? (+g.nota>=(+d.minimo||0) ? 'aprobado' : 'desaprobado') : (g.r==='d' ? 'desaprobado' : 'completado'),
           puntaje:con ? +g.nota : null, total:con ? +d.sobre : null, minimo:con ? +d.minimo : null, ev:d.dicta||'', hs:hs||null,
           detalle:{ evaluador:d.dicta||'', horas:hs||null }, _web:r.id });
@@ -21541,7 +21594,7 @@ function _asisComoCons(soloFecha){
       R.forEach(function(M){ (M || []).forEach(function(m){
         var a = por[m.sesion]; if(!a || !m.nombre) return;
         var hs = (parseFloat(a.minutos) || 0) / 60;
-        out.push({ fecha:_diaLima(a.inicio), trabajador:m.nombre, dni:m.doc || '', cargo:'', tema:a.tema, tipo:(a.tipo === 'taller' ? 'taller' : 'asistencia'),
+        out.push({ fecha:_diaLima(a.inicio), trabajador:m.nombre, dni:m.doc || '', cargo:'', tema:a.tema, tipo:(a.tipo === 'taller' ? 'taller' : 'asistencia'), clase:a.tipo,
                    resultado:'completado', folio:'AS-' + String(a.id).replace(/[^A-Za-z0-9]/g, '').slice(-6).toUpperCase(), ev:a.dicta || '', hs:hs || null,
                    detalle:{ evaluador:a.dicta || '', horas:hs || null, via:'asistencia' }, _asis:a.id });
       }); });
@@ -21576,7 +21629,7 @@ var PAPAPP_VER='b79cf84901';   /* lo pone armar.py: el hash de portal/papeles-ap
 var PAPELES_VER='2adea30117';   /* lo pone armar.py: el hash de portal/papeles.js */
 var _PAP_CARGA=null;
 /* 07/10/2026 · los programas del año: portal/programas.js llega después de lo de los papeles (usa su dibujo de hojas) */
-var PROGRAMAS_VER='52f24a5eec';   /* lo pone armar.py: el hash de portal/programas.js */
+var PROGRAMAS_VER='3b46759210';   /* lo pone armar.py: el hash de portal/programas.js */
 var _PROG_CARGA=null;
 function cargarProgramas(){
   if(typeof progVista==='function') return Promise.resolve(true);
@@ -21586,7 +21639,7 @@ function cargarProgramas(){
   return _PROG_CARGA;
 }
 /* 25/12/2026 · subir el programa como lo tenga: portal/prog-subir.js (se pide después de programas.js) */
-var PSU_VER='8bdf55223f';   /* lo pone herr/huellas.py */
+var PSU_VER='c903acb51c';   /* lo pone herr/huellas.py */
 function cargarPsu(){ return typeof psuAbrir==='function' ? Promise.resolve(true) : _cargarJS('prog-subir.js?v='+(PSU_VER||'0'), function(){ return typeof psuAbrir==='function'; }); }
 function psuIr(fn){ var a=Array.prototype.slice.call(arguments, 1); return cargarProgramas().then(cargarPsu).then(function(){ return window[fn].apply(null, a); }, function(){ toast('No se pudo abrir esta parte. Revisa tu conexión e inténtalo otra vez.'); }); }
 function progIr(fn){
@@ -21610,7 +21663,7 @@ function cargarSenales(){
   return _SEN_CARGA;
 }
 /* 9/11/2026 · los formatos en blanco: formatos.js (el motor de la app, sus datos y la pantalla). Se pide con el jsPDF */
-var FORMATOS_VER='1ac757c0a1';   /* lo pone herr/huellas.py: el hash de portal/formatos.js */
+var FORMATOS_VER='59270127bf';   /* lo pone herr/huellas.py: el hash de portal/formatos.js */
 var _FMT_CARGA=null;
 function cargarFormatos(){
   if(typeof fmtVista==='function' && typeof FMT==='object') return Promise.resolve(true);
@@ -21662,7 +21715,13 @@ function epwIr(fn){
 }
 /* 07/10/2026 · la inspección mensual de equipos (portal/mensual.js): la hoja del mes con todos los equipos de la obra.
    Usa el dibujante de los papeles (papeles.js), el buscador de gestion.js y los tipos y colores de equipos.js */
-var MENSUAL_VER='44baf97309';   /* lo pone armar.py: el hash de portal/mensual.js */
+/* 30/12/2026 · enviar documentos con un enlace que vence solo (portal/envios.js) */
+var ENVIOS_VER='45a7bb89fe';   /* lo pone herr/huellas.py */
+function enviosIr(caja){ (typeof envVista==='function' ? Promise.resolve(true) : _cargarJS('envios.js?v='+(ENVIOS_VER||'0'), function(){ return typeof envVista==='function'; })).then(function(){ if(VISTA.actual==='envios') envVista(caja); }, function(){ caja.innerHTML='<div class="vacio">No se pudo abrir. Revisa tu conexión.</div>'; }); }
+/* 30/12/2026 · el check list de la semana, en horizontal (portal/chk-semana.js, el mismo de la app) */
+var CHSEM_VER='18e2199865';   /* lo pone herr/huellas.py */
+function cargarChs(){ return typeof CHS==='object' ? Promise.resolve(true) : _cargarJS('chk-semana.js?v='+(CHSEM_VER||'0'), function(){ return typeof CHS==='object'; }); }
+var MENSUAL_VER='335af7cd72';   /* lo pone armar.py: el hash de portal/mensual.js */
 var _MEN_CARGA=null;
 function cargarMensual(){
   if(typeof menAbrir==='function') return Promise.resolve(true);
@@ -21936,7 +21995,7 @@ function audIr(fn){
                                function(){ if(a[0] && a[0].nodeType===1) fallo(a[0], 0); else toast('No se pudo abrir esta parte. Revisa tu conexión e inténtalo otra vez.'); });
 }
 /* 23/12/2026 · los formatos de la empresa y la matriz de documentos (portal/formatos-propios.js) */
-var FPROP_VER='7d9655f856';   /* lo pone herr/huellas.py */
+var FPROP_VER='e683de71f8';   /* lo pone herr/huellas.py */
 var _FP_CARGA=null;
 function fpIr(fn, caja){
   cargando(caja);
@@ -21946,13 +22005,13 @@ function fpIr(fn, caja){
 }
 /* 25/12/2026 · inspecciones programadas, no programadas y sus formatos (portal/insp-prog.js); usa gestion.js y programas.js */
 /* 28/12/2026 · las capacitaciones del programa: con qué se dan, a cuántos les llegó y lo que toca este mes (portal/cap-prog.js) */
-var CAPPROG_VER='3b27a0b713';   /* lo pone herr/huellas.py */
+var CAPPROG_VER='e95150294a';   /* lo pone herr/huellas.py */
 var _CPP_CARGA=null;
 function cargarCapProg(){
   if(typeof cppTraer==='function') return Promise.resolve(true);
   return _CPP_CARGA || (_CPP_CARGA=cargarProgramas().then(function(){ return _cargarJS('cap-prog.js?v='+(CAPPROG_VER||'0'), function(){ return typeof cppTraer==='function'; }); }).catch(function(e){ _CPP_CARGA=null; throw e; }));
 }
-var INSPROG_VER='8b554ebf95';
+var INSPROG_VER='32b54247cb';
 var _IPW_CARGA=null;
 /* 25/12/2026 · PRODUCCIÓN CON SST: portal/produccion.js y lo que la une con la web */
 var PRODUCCION_VER='9494d92034';   /* lo pone herr/huellas.py */
@@ -21972,9 +22031,18 @@ function prodwXls(nombre, F){ cargarEvPDF().then(function(){ var X=RCAP.xlsx, E=
     var sT=E.xf({ b:1, sz:14, c:C.petroleo }), sS=E.xf({ sz:10, c:C.gris }), sC=E.xf({ b:1, sz:9, c:C.blanco, f:C.petroleo, h:'center', v:'center', wrap:1, borde:true }), sX=E.xf({ sz:10, c:C.tinta, borde:true, wrap:1, v:'top' }), sN=E.xf({ sz:10, c:C.tinta, h:'right', borde:true, fmt:'#,##0.##' });
     h.unir(0, 1, n-1, 1, nombre, sT); h.altos[1]=22; h.unir(0, 2, n-1, 2, String(nombreObraP()||''), sS); F[0].forEach(function(t, i){ h.celda(i, 4, /^\d{4}-/.test(t) ? t.split('-').reverse().slice(0, 2).join('/') : t, sC); h.anchos[i]=Math.min(44, Math.max(9, F.reduce(function(m, r){ return Math.max(m, String(r[i]==null ? '' : r[i]).length+2); }, 0))); });
     F.slice(1).forEach(function(r, k){ r.forEach(function(v, i){ h.celda(i, 5+k, /^\d{4}-\d\d-\d\d$/.test(v) ? v.split('-').reverse().join('/') : v, typeof v==='number' ? sN : sX); }); }); h.congelar={ c:0, r:4 }; bajarBlob(X.libro([h], E, nombre), nombreArchivo(nombre+' - '+(nombreObraP()||''))+'.xlsx'); }).catch(function(){ toast('No se pudo armar el Excel. Revisa tu conexión.'); }); }
-var CALCO_VER='67a46bd2f0';   /* lo pone herr/huellas.py: el md5 de portal/calco.js */
+var CALCO_VER='41402de502';   /* lo pone herr/huellas.py: el md5 de portal/calco.js */
+/* 29/12/2026 · la presentación de la empresa (PowerPoint o PDF) y proyectarla en grupo: portal/ppt-lee.js, portal/proyectar.js y portal/laminas.js (las láminas de los temas) */
+var PPTLEE_VER='adf272cb6a';   /* lo pone herr/huellas.py */
+var PROYECTAR_VER='d42be56baf';   /* lo pone herr/huellas.py */
+var LAMINAS_VER='522a76c48a';   /* lo pone herr/huellas.py · 'laminas.js?v='+LAMINAS_VER, lo pide proyectar.js */
+function cargarPptP(){ return typeof matPreparar==='function' ? Promise.resolve(true) : cargarCalcoP().then(cargarProgramas).then(cargarPsu).then(function(){ return _cargarJS('ppt-lee.js?v='+(PPTLEE_VER||'0'), function(){ return typeof matPreparar==='function'; }); }); }
+function cargarPryP(){ return typeof PRY==='object' ? Promise.resolve(true) : _cargarJS('proyectar.js?v='+(PROYECTAR_VER||'0'), function(){ return typeof PRY==='object'; }); }
 var CALCASIS_VER='1f748627d2';   /* lo pone herr/huellas.py · la hoja de asistencia de la empresa ('calco-asis.js?v='+CALCASIS_VER), la carga cap-prog.js */
 function cargarCalcoP(){ return typeof calcoRevisar==='function' ? Promise.resolve(true) : _cargarJS('calco.js?v='+(CALCO_VER||'0'), function(){ return typeof calcoRevisar==='function'; }); }
+/* 29/12/2026 · el formato de la empresa se lee solo (portal/formato-lee.js), con el lector de Excel y Word de prog-subir.js */
+var FORMLEE_VER='b3d52b16c1';   /* lo pone herr/huellas.py */
+function cargarFml(){ return typeof fmlLee==='function' ? Promise.resolve(true) : cargarCalcoP().then(cargarProgramas).then(cargarPsu).then(function(){ return _cargarJS('formato-lee.js?v='+(FORMLEE_VER||'0'), function(){ return typeof fmlLee==='function'; }); }); }
 /* 25/12/2026 · los check list de un equipo, en el papel de su empresa: { k:formato } para los que lo tienen; null si no se sabe */
 var CALCO_PRO={ obra:null, p:null };
 function calcoPropiasP(){ if(CALCO_PRO.obra!==(YO.obra||{}).id || !CALCO_PRO.p){ CALCO_PRO.obra=(YO.obra||{}).id; CALCO_PRO.p=estadoLeerP('formatos').then(function(r){ return ((r && r.valor && r.valor.propias)||[]).filter(function(x){ return x && x.cal && x.cal.url; }); }, function(){ CALCO_PRO.p=null; return []; }); setTimeout(function(){ CALCO_PRO.p=null; }, 60000); } return CALCO_PRO.p; }
@@ -24050,6 +24118,8 @@ function _crearError(t, campo){
   if(t && campo){ try{ $(campo).focus(); }catch(_e){} }
 }
 var CREANDO=false, CREAR_CORREO_VISTO='';
+var CLAVE_VER='0060fbe006';   /* lo pone herr/huellas.py */
+(function(){ _cargarJS('clave.js?v='+(CLAVE_VER||'0'), function(){ return typeof CLV==='object'; }).then(function(){ CLV.ojo('e-clave'); CLV.par('c-clave', 'c-clave2'); CLV.par('rec-clave', 'rec-clave2'); }, function(){}); })();
 function crearCuentaWeb(){
   if(CREANDO) return;
   /* 9/11/2026 · el registro en dos pasos: la cuenta nace con el correo y la contraseña (y si quiere promociones) */
@@ -24059,6 +24129,7 @@ function crearCuentaWeb(){
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)){ _crearError('Escribe un correo válido.', 'c-correo'); return; }
   if(clave.length<8){ _crearError('La contraseña necesita 8 caracteres o más.', 'c-clave'); return; }
   if(!(/[0-9]/.test(clave) && /[a-zA-Z]/.test(clave))){ _crearError('La contraseña necesita letras y números.', 'c-clave'); return; }
+  if($('c-clave2').value!==clave){ _crearError($('c-clave2').value ? 'No es la misma contraseña: escríbela igual en las dos casillas.' : 'Repite la contraseña en la segunda casilla.', 'c-clave2'); return; }
   if(!$('c-legal-1').checked || !$('c-legal-2').checked){ _crearError('Para crear la cuenta hay que marcar las dos casillas: los términos y el tratamiento de los datos.', $('c-legal-1').checked ? 'c-legal-2' : 'c-legal-1'); return; }
   /* el correo es la única llave para recuperar la contraseña: se pregunta una vez, como en la app */
   var sug = (CREAR_CORREO_VISTO!==correo) ? quizaQuisoDecir(correo) : null;
@@ -24092,7 +24163,7 @@ function crearCuentaWeb(){
     }).then(function(emps){
       listo();
       if(emps===null) return;
-      $('c-clave').value='';
+      $('c-clave').value=''; $('c-clave2').value='';
       if(emps.length) mostrarPortal(); else mostrarAlta(true);
     }).catch(function(e){
       listo();
@@ -24822,13 +24893,13 @@ function mostrarRecuperarClave(){
 }
 function guardarClaveNuevaWeb(ev){
   if(ev) ev.preventDefault();
-  var a = String(($('rec-clave')||{}).value||'').trim();
-  var b = String(($('rec-clave2')||{}).value||'').trim();
+  var a = String(($('rec-clave')||{}).value||'');   /* tal cual: recortada no era la que la persona escribía después al entrar */
+  var b = String(($('rec-clave2')||{}).value||'');
   var err = $('rec-error'), msg = $('rec-msg'), bt = $('rec-bt');
   if(err) err.hidden = true; if(msg) msg.hidden = true;
   if(a.length < 8){ if(err){ err.hidden = false; err.textContent = 'La contraseña necesita 8 caracteres o más.'; } return; }
   if(!(/[0-9]/.test(a) && /[a-zA-Z]/.test(a))){ if(err){ err.hidden = false; err.textContent = 'La contraseña necesita letras y números.'; } return; }
-  if(a !== b){ if(err){ err.hidden = false; err.textContent = 'Las dos contraseñas no coinciden.'; } return; }
+  if(a !== b){ if(err){ err.hidden = false; err.textContent = b ? 'No es la misma contraseña: escríbela igual en las dos casillas.' : 'Repite la contraseña en la segunda casilla.'; } return; }
   if(!TOK || !TOK.access_token){ if(err){ err.hidden = false; err.textContent = 'El enlace ya venció o no es válido. Pide uno nuevo desde «¿Olvidaste tu contraseña?».'; } return; }
   if(bt){ bt.disabled = true; bt.textContent = 'Guardando…'; }
   fetch(SB.url + '/auth/v1/user', {
@@ -24874,7 +24945,7 @@ function cargarCentral(){
    Aquí va solo lo que hace falta desde el arranque: saber si esta obra tiene algo en la cadena (para el menú y sus
    contadores), y la invitación que llega en la dirección (…/?cad=<ficha>). Lo demás es portal/cadena.js, que se
    pide al abrir sus secciones. Sin el SQL en el servidor (sql/2026-10-25-cadena.sql), nada de esto aparece. */
-var CADENA_VER='9eedc660c6';   /* lo pone armar.py: el hash de portal/cadena.js */
+var CADENA_VER='00ec08568b';   /* lo pone armar.py: el hash de portal/cadena.js */
 var _CAD_CARGA=null;
 function cargarCadena(){
   if(typeof cadPintar==='function') return Promise.resolve(true);

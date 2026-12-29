@@ -194,6 +194,7 @@ $('e-olvido').onclick = function(){
     .then(function(r){ entrarMsg(r.ok ? 'Listo: revisa tu correo y crea una contraseña nueva. Después vuelve aquí y entra.' : 'No se pudo mandar el correo ahora. Escríbenos a info@obrasstapp.com.', r.ok); },
           function(){ entrarMsg('No hubo conexión. Inténtalo otra vez.'); });
 };
+if(typeof CLV === 'object'){ CLV.ojo('e-clave'); CLV.par('c-clave', 'c-clave2'); }   /* 30/12/2026 · ver / ocultar y si es la misma (clave.js) */
 $('f-crear').onsubmit = function(ev){
   ev.preventDefault();
   var m = $('c-msg'), mal = function(t, id){ m.className = 'msg mal'; m.textContent = t; if(id) $(id).focus(); };
@@ -201,6 +202,7 @@ $('f-crear').onsubmit = function(ev){
   if(nombre.length < 5 || nombre.split(' ').length < 2) return mal('Escribe tu nombre y apellido.', 'c-nombre');
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) return mal('Escribe un correo válido.', 'c-correo');
   if(clave.length < 8 || !(/[0-9]/.test(clave) && /[a-zA-Z]/.test(clave))) return mal('La contraseña necesita 8 caracteres o más, con letras y números.', 'c-clave');
+  if($('c-clave2').value !== clave) return mal($('c-clave2').value ? 'No es la misma contraseña: escríbela igual en las dos casillas.' : 'Repite la contraseña en la segunda casilla.', 'c-clave2');
   if(!$('c-legal-1').checked || !$('c-legal-2').checked) return mal('Para crear la cuenta hay que marcar las dos casillas.', $('c-legal-1').checked ? 'c-legal-2' : 'c-legal-1');
   var bt = $('c-bt'); bt.disabled = true; m.className = 'msg'; m.textContent = 'Creando tu cuenta…';
   authPost('signup', { email:correo, password:clave, data:{ nombre:nombre.split(' ')[0], cap:nombre, reg:new Date().toISOString(), reg_por:'erp' } }).then(function(j){
@@ -208,7 +210,7 @@ $('f-crear').onsubmit = function(ev){
     return authPost('token?grant_type=password', { email:correo, password:clave }).then(guardarToken);
   }).then(function(){
     sbFetch(SB.url + '/rest/v1/sst_consentimiento', { method:'POST', body:JSON.stringify({ version:LEGAL_VER_WEB, aceptado:new Date().toISOString() }) }).catch(function(){});
-    bt.disabled = false; $('c-clave').value = ''; m.textContent = ''; arrancar();
+    bt.disabled = false; $('c-clave').value = ''; $('c-clave2').value = ''; m.textContent = ''; arrancar();
   }, function(e){ bt.disabled = false; mal(authMsg(e)); });
 };
 function salir(){ borrarToken(); ERP.yo = null; ERP.cache = {}; if(ERP.reloj){ clearInterval(ERP.reloj); ERP.reloj = null; } mostrarEntrada(); }

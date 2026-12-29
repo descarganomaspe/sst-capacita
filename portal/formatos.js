@@ -1244,13 +1244,13 @@ function _fmtwCss(){
     '.fmtw-tabs button{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 10px;border-radius:12px;border:1px solid var(--raya);background:var(--panel);color:var(--tinta);font:inherit;font-size:13.5px;cursor:pointer;text-align:center}',
     '.fmtw-tabs button:hover{border-color:var(--raya2)}.fmtw-tabs button.on{border-color:var(--tinta);box-shadow:0 0 0 1px var(--tinta) inset;background:var(--fondo)}',
     '.fmtw-busca{display:flex;align-items:center;gap:8px;border:1px solid var(--raya);border-radius:11px;padding:0 12px;background:var(--panel)}.fmtw-busca input{border:0;outline:0;flex:1;padding:11px 0;font:inherit;background:none}',
-    '.fmtw-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;margin:14px 0 0}',
+    '.fmtw-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));align-items:start;gap:10px;margin:14px 0 0}',
     '.fmtw-f{display:flex;flex-direction:column;gap:8px;border:1px solid var(--raya);border-radius:13px;background:var(--panel);padding:13px 14px;transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease;cursor:pointer}',
     '.fmtw-f:hover{border-color:var(--raya2);box-shadow:0 6px 20px rgba(11,42,58,.07);transform:translateY(-1px)}',
-    '.fmtw-f .cab{display:flex;gap:11px;align-items:flex-start}.fmtw-f .ic{flex:0 0 auto;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--fondo);font-size:19px}',
+    '.fmtw-f .cab{display:flex;gap:11px;align-items:flex-start;justify-content:flex-start}.fmtw-f .ic{flex:0 0 auto;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--fondo);font-size:19px}',
     '.fmtw-f b{display:block;font-weight:600;color:var(--tinta);font-size:14.5px;line-height:1.3}.fmtw-f small{display:block;color:var(--gris);font-size:12.5px;line-height:1.45;margin-top:2px}',
     '.fmtw-cod{align-self:flex-start;font-size:12px;padding:3px 9px;border-radius:999px;background:var(--fondo);color:var(--tinta)}.fmtw-cod.sin{background:#FFF6DA;color:#8A6100}',
-    '.fmtw-acc{display:flex;gap:8px;margin-top:auto}.fmtw-acc .bt{flex:1}',
+    '.fmtw-acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}.fmtw-acc .bt{flex:1}',
     '.fmtw-ed{display:grid;grid-template-columns:2fr 1fr 1.5fr;gap:8px;border-top:1px dashed var(--raya);padding-top:10px;cursor:default}.fmtw-ed label{font-size:12px;color:var(--gris)}.fmtw-ed input{width:100%}',
     '.fmtw-epp{border-top:1px dashed var(--raya);padding-top:10px;cursor:default}.fmtw-epp small.g{display:block;font-size:12px;color:var(--gris);margin:8px 0 5px}',
     '.fmtw-chips{display:flex;flex-wrap:wrap;gap:6px}.fmtw-chip{appearance:none;-webkit-appearance:none;border:1px solid var(--raya);background:var(--panel);color:var(--tinta);border-radius:999px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer}',
@@ -1310,8 +1310,9 @@ function _fmtwListaHTML(){
     var h='<div class="fmtw-f" data-k="'+id+'" data-ver="'+id+'" tabindex="0" role="button" aria-label="Ver el formato"><div class="cab"><span class="ic" aria-hidden="true">'+it.ic+'</span><span><b>'+esc(it.n)+'</b>'+(it.d ? '<small>'+_fmtwDHtml(it.d)+'</small>' : '')+'</span></div>'+cod+
       '<div class="fmtw-acc">'+(esEpp ? '<button type="button" class="bt sec" data-epp="1">🦺 EPP</button>' : '')+
       (conFilas ? '<span class="fmtw-filas" role="group" aria-label="Filas de participantes"><small>Filas</small>'+it.f.filasOp.map(function(n){
-        return '<button type="button" class="bt sec'+(n===nF ? ' on' : '')+'" aria-pressed="'+(n===nF)+'" data-filas="'+n+'">'+n+'</button>'; }).join('')+'</span>' : '')+'<button type="button" class="bt sec" data-ed="'+id+'">✏️ Código</button><button type="button" class="bt" data-pdf="'+id+'">👁 Ver</button></div>';
+        return '<button type="button" class="bt sec'+(n===nF ? ' on' : '')+'" aria-pressed="'+(n===nF)+'" data-filas="'+n+'">'+n+'</button>'; }).join('')+'</span>' : '')+(typeof CHS==='object' && CHS.vaIt(it) ? '<button type="button" class="bt sec" data-sem="'+id+'" aria-expanded="'+(FMTW.sem===it.k)+'" title="Check list de la semana, en horizontal">🗓 Semanal</button>' : '')+'<button type="button" class="bt sec" data-ed="'+id+'">✏️ Código</button><button type="button" class="bt" data-pdf="'+id+'">👁 Ver</button></div>';
     if(esEpp && FMTW.epp) h+=_fmtwEppHTML();
+    if(FMTW.sem===it.k && typeof CHS==='object') h+='<div class="fmtw-epp" id="fmtw-sem-c"></div>';
     if(FMTW.ed===it.k) h+='<div class="fmtw-ed"><div><label for="fmtw-cod">Código</label><input id="fmtw-cod" maxlength="40" value="'+esc(C.cod)+'" placeholder="SSOMA-FR-001"></div>'+
       '<div><label for="fmtw-rev">Versión</label><input id="fmtw-rev" maxlength="10" value="'+esc(C.rev)+'" placeholder="00"></div>'+
       '<div><label for="fmtw-fec">Fecha de versión</label><input id="fmtw-fec" type="date" value="'+esc(C.fecha.slice(0, 10))+'"></div>'+
@@ -1326,9 +1327,10 @@ function _fmtwPintar(){
       return '<button type="button" role="tab" data-tab="'+t[0]+'" class="'+(on ? 'on' : '')+'" aria-selected="'+(on ? 'true' : 'false')+'"><span aria-hidden="true">'+t[1]+'</span>'+esc(t[2])+'</button>'; }).join('')+'</div>'+
     '<div class="fmtw-busca"><span aria-hidden="true">🔎</span><input id="fmtw-q" placeholder="Buscar: ATS, asistencia, inducción, EPP, permiso…" autocomplete="off" value="'+esc(FMTW.q)+'"></div>'+
     '<div class="fmtw-lista" id="fmtw-lista">'+_fmtwListaHTML()+'</div>';
-  caja.querySelector('.fmtw-tabs').onclick=function(ev){ var b=ev.target.closest ? ev.target.closest('button[data-tab]') : null; if(!b) return; FMTW.tab=b.getAttribute('data-tab'); FMTW.ed=''; FMTW.epp=null; _fmtwPintar(); };
-  $('fmtw-q').oninput=function(){ FMTW.q=this.value; var l=$('fmtw-lista'); if(l) l.innerHTML=_fmtwListaHTML(); };
-  var repinta=function(){ var l=$('fmtw-lista'); if(l) l.innerHTML=_fmtwListaHTML(); };
+  caja.querySelector('.fmtw-tabs').onclick=function(ev){ var b=ev.target.closest ? ev.target.closest('button[data-tab]') : null; if(!b) return; FMTW.tab=b.getAttribute('data-tab'); FMTW.ed=''; FMTW.sem=''; FMTW.epp=null; _fmtwPintar(); };
+  $('fmtw-q').oninput=function(){ FMTW.q=this.value; var l=$('fmtw-lista'); if(l) l.innerHTML=_fmtwListaHTML(); _fmtwSemPon(); };
+  var repinta=function(){ var l=$('fmtw-lista'); if(l) l.innerHTML=_fmtwListaHTML(); _fmtwSemPon(); }; _fmtwSemPon();
+  if(typeof CHS!=='object' && typeof cargarChs==='function') cargarChs().then(function(){ if($('fmtw-lista') && !FMTW.ed && !FMTW.epp) repinta(); }, function(){});
   $('fmtw-lista').onkeydown=function(ev){ if(ev.key!=='Enter') return; var c=ev.target && ev.target.getAttribute && ev.target.getAttribute('data-ver'); if(c) fmtWebBajar(c, null); };
   $('fmtw-lista').onclick=function(ev){
     var b=ev.target.closest ? ev.target.closest('button') : null;
@@ -1338,7 +1340,9 @@ function _fmtwPintar(){
       var c=ev.target.closest ? ev.target.closest('[data-ver]') : null; if(c) fmtWebBajar(c.getAttribute('data-ver'), null);
       return;
     }
-    if(b.getAttribute('data-ed')){ var k=b.getAttribute('data-ed'); FMTW.ed=(FMTW.ed===k) ? '' : k; FMTW.epp=null; repinta(); return; }
+    if(b.getAttribute('data-sem')){ var ks=b.getAttribute('data-sem'); FMTW.sem=(FMTW.sem===ks) ? '' : ks; FMTW.ed=''; FMTW.epp=null; repinta(); return; }
+    if(b.closest('.chs')) return;
+    if(b.getAttribute('data-ed')){ FMTW.sem=''; var k=b.getAttribute('data-ed'); FMTW.ed=(FMTW.ed===k) ? '' : k; FMTW.epp=null; repinta(); return; }
     if(b.getAttribute('data-pdf')){ fmtWebBajar(b.getAttribute('data-pdf'), b); return; }
     if(b.getAttribute('data-guarda')){ _fmtwGuardar(b.getAttribute('data-guarda'), b); return; }
     if(b.getAttribute('data-filas')){ _fmtwFilas(+b.getAttribute('data-filas'), b); return; }
@@ -1455,6 +1459,21 @@ function fmtWebBajar(k, bt){
     return true;
   }).then(null, function(){ suelta(); toast('No se pudo armar el PDF. Revisa tu conexión e inténtalo otra vez.'); return null; });
 }
+/* 30/12/2026 · la semanal, en horizontal (portal/chk-semana.js): herramientas y equipos, sin vehículos ni grúas */
+function _fmtwCtx(){
+  return Promise.all([cargarEvPDF(), cargarChs(), FMTW.fm ? FMTW.fm : estadoLeerP('formatos').then(function(r){ FMTW.fm=(r && r.valor) || {}; return FMTW.fm; }, function(){ return {}; }), FMTW.emp ? FMTW.emp : empleadorP().then(function(e){ FMTW.emp=e || {}; return FMTW.emp; }, function(){ return {}; })]).then(function(){
+    return _fmtwLogo((FMTW.emp||{}).logo).then(function(L){ return { razon:(FMTW.emp||{}).razon || '', obra:String(nombreObraP()||''), logo:L }; }); });
+}
+function _fmtwCodH(it){ var c=it ? _fmtwCodigo(it) : {}; return { cod:c.cod||'', rev:c.cod ? c.rev : '', fecha:c.fecha ? c.fecha.slice(0, 10).split('-').reverse().join('/') : '' }; }
+function fmtwSemPdf(k, modo, b){
+  var it=_fmtwItem(k); if(!it) return; if(b) b.disabled=true; var suelta=function(){ if(b) b.disabled=false; };
+  Promise.all([_fmtwCtx(), modo==='varios' ? traerTodo('sst_equipo_qr', '&select=*&order=codigo.asc', 5000).catch(function(){ return []; }) : null]).then(function(r){
+    var C=r[0], q=_fmtwCodH(it); C.cod=q.cod; C.rev=q.rev; C.fecha=q.fecha;
+    var H=CHS.blanco(CHS.tDe(it, FMT.LOTE), modo==='varios' ? CHS.delPadron(it.n, r[1]) : []), d=CHS.pdf([H], modo, C), n=CHS.nombre(H, modo), bl=d.output('blob'); suelta();
+    if(!docVerW(bl, n, { titulo:it.n, sub:'A4 horizontal · imprímelo al 100 %' })) bajarBlob(bl, n);
+  }).catch(function(){ suelta(); toast('No se pudo armar el PDF. Revisa tu conexión e inténtalo otra vez.'); });
+}
+function _fmtwSemPon(){ var c=$('fmtw-sem-c'); if(c && typeof CHS==='object') CHS.tarjetas(c, function(m, b){ fmtwSemPdf(FMTW.sem, m, b); }); }
 function _fmtwPorK(k){ return _fmtwItem(k) || { k:k, tipo:'reg' }; }
 /* 25/12/2026 · un reporte ya registrado, en el mismo formato: con su foto de antes y la de después */
 function fmtReportePdf(r, bt){
