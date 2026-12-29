@@ -2185,6 +2185,7 @@ html.t-alto .t-ind-op.on{background:#FFE17A;border-color:#000}
 .it-c{min-width:36px;height:34px;border-radius:8px;border:1px solid rgba(var(--w),.16);background:rgba(47,191,113,.16);color:var(--ok,#2FBF71);font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;padding:0 4px}
 .it-c.v-mal{background:var(--mal,#E5484D);border-color:var(--mal,#E5484D);color:#fff}
 .it-c.v-neu{background:rgba(var(--w),.06);color:var(--gris)}.it-c.v-med{background:rgba(201,138,18,.25);color:#c98a12}
+#insp-fm{position:fixed;inset:0;z-index:9990;background:rgba(6,20,30,.62);display:flex;align-items:flex-end;justify-content:center}.ifm{background:#fff;color:#0B2A3A;width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box;max-height:94vh;overflow:auto}.ifm h3{margin:2px 0 6px;font-size:21px;color:#0B2A3A;line-height:1.25}.ifm-n{margin:0;font-size:13px;color:#5b6b76}.ifm-r{margin:0 0 12px;font-size:14.5px;line-height:1.4;color:#33444f}.ifm-c{border:1.5px solid #cfd8de;border-radius:14px;overflow:hidden;background:#fff}.ifm-m{min-height:20px;margin:7px 0;font-size:14px;color:#b3261e}.ifm .btn.sec{background:#eef2f5;color:#0B2A3A;border-color:#d5dee4}.ifm .eq-link{color:#1b5fa8}@media(min-width:700px){#insp-fm{align-items:center}.ifm{border-radius:20px}}.it-fmok{border-color:#1c7a4c!important;background:rgba(28,122,76,.14)!important}
 .it-ok,.it-fo{min-width:34px;height:34px;border-radius:8px;border:1px solid rgba(var(--w),.18);background:rgba(var(--w),.05);color:inherit;font:inherit;font-size:12px;cursor:pointer;padding:0 5px}
 .it-tab tr.it-mal .it-u{box-shadow:inset 3px 0 0 var(--mal,#E5484D)}
 .it-obs{margin:6px 0 10px}.it-ob{padding:10px 12px;border-radius:12px;border:1px solid rgba(229,72,77,.5);background:rgba(229,72,77,.07);margin:0 0 8px}
@@ -37527,9 +37528,9 @@ function inspPropioArchivo(inp){
 }
 /* 25/12/2026 · su papel, tal cual (portal/calco.js): del PDF se leen sus puntos y dónde va cada cosa; del escaneado, se toca su primera casilla */
 function cargarCalco(){ if(typeof calcoRevisar === 'function') return Promise.resolve(true); if(IPA._cal) return IPA._cal; IPA._cal = new Promise(function(ok, mal){ var s = document.createElement('script'); s.src = 'portal/calco.js?v=' + CALCO_V; s.onload = function(){ typeof calcoRevisar === 'function' ? ok(true) : mal('calco'); }; s.onerror = function(){ mal('calco'); }; document.head.appendChild(s); }); IPA._cal.catch(function(){ IPA._cal = null; }); return IPA._cal; }
-var CALCO_V = 'c14319c312';   /* lo pone herr/huellas.py: el md5 de portal/calco.js */
+var CALCO_V = '1b8020fc2a';   /* lo pone herr/huellas.py: el md5 de portal/calco.js */
 /* 29/12/2026 · se lee solo, sin señalar nada (portal/formato-lee.js, el mismo de la web): su hoja con lo que se revisa ya marcado, en una pantalla */
-var FORMLEE_V = 'b36410baa0';   /* lo pone herr/huellas.py: el md5 de portal/formato-lee.js */
+var FORMLEE_V = '2a2ea265ad';   /* lo pone herr/huellas.py: el md5 de portal/formato-lee.js */
 function cargarFmlA(){ if(typeof fmlLee === 'function') return Promise.resolve(true); if(IPA._fml) return IPA._fml; IPA._fml = cargarCalco().then(cargarPsuA).then(function(){ return new Promise(function(ok, mal){ var s = document.createElement('script'); s.src = 'portal/formato-lee.js?v=' + FORMLEE_V; s.onload = function(){ typeof fmlLee === 'function' ? ok(true) : mal('fml'); }; s.onerror = function(){ mal('fml'); }; document.head.appendChild(s); }); }); IPA._fml.catch(function(){ IPA._fml = null; }); return IPA._fml; }
 function ippLee(f, hoja){
   return cargarFmlA().then(function(){ return fmlLee(f, hoja); }).then(function(R){ if(!IPP) return true; if(!fmlSirve(R)) return false; var M = R.M;
@@ -81864,7 +81865,7 @@ function htmlUnidad(ui, conCabecera){
        (INSP.unidades.length>1?'<button type="button" class="btn sec" style="width:auto;margin:0;padding:6px 10px" aria-label="Quitar esta unidad" onclick="quitarUnidad('+ui+')">✕</button>':'')+
        '</div>';
     if(typeof eqUniCab==='function') h+=eqUniCab(ui);
-    if(!t.mat) h+=inspCxHtml(ui); h+=inspGrupoSel(ui);
+    if(!t.mat) h+=inspCxHtml(ui); h+=inspGrupoSel(ui); if(inspFwHay()) h+='<div style="margin:0 0 10px">'+inspFmBoton(ui, true)+'</div>';
     (t.c||[]).forEach(function(campo,ci){
       h+='<label>'+esc(campo)+'</label><input value="'+escA(u.campos[campo]||'')+'" '+
          'oninput="INSP.unidades['+ui+'].campos['+JSON.stringify(campo).replace(/"/g,'&quot;')+']=this.value" placeholder="'+escA(campo)+'">';
@@ -81945,14 +81946,15 @@ function inspTablaBarra(){
 }
 function inspVista(tabla){ INSP.tabla=!!tabla; pintarCuerpoInspec(); }
 function inspTablaHtml(){
-  inspGrupoAuto(); var t=INSP.t, E=escalaDe(t), P=_itPuntos(), c0=(t.c||[])[0], h='';
+  inspGrupoAuto(); var _fw=inspFwHay(), t=INSP.t, E=escalaDe(t), P=_itPuntos(), c0=(t.c||[])[0], h='';
   /* los puntos, numerados (los mismos números de las columnas) */
   var bl=null;
   h+='<details class="it-ley"'+(INSP.unidades.length<2 ? ' open' : '')+'><summary><span>Los puntos</span> · <span data-sin-trad>'+P.length+'</span> <span>(el número es su columna)</span></summary><ol>';
   P.forEach(function(p){ if(p.b && p.b!==bl){ bl=p.b; h+='<li class="it-lb">'+esc(p.b)+'</li>'; } h+='<li>'+esc(p.t)+'</li>'; });
   h+='</ol></details>';
   h+='<p class="sub" style="margin:0 0 8px;font-size:12.5px"><span>Todo arranca en</span> <b data-sin-trad>'+esc(E.op[0][0])+'</b>: <span>toca solo el punto que falla (cambia a</span> <b data-sin-trad>'+esc(E.malo)+'</b><span>, y otra vez para</span> <b data-sin-trad>'+esc(E.op[E.op.length-1][0])+'</b><span>). «✓» deja toda la fila conforme; 📷, sus fotos.</span></p>';
-  h+='<div class="it-wrap"><table class="it-tab" id="it-tab"><thead><tr><th class="it-u">'+(INSP.eq ? 'Equipo' : esc(c0 || 'Unidad'))+'</th><th>✓</th><th>📷</th>'+
+  if(_fw) h+='<p class="sub" id="it-fmn" style="margin:0 0 8px">'+inspFmCuenta()+'</p>';
+  h+='<div class="it-wrap"><table class="it-tab" id="it-tab"><thead><tr><th class="it-u">'+(INSP.eq ? 'Equipo' : esc(c0 || 'Unidad'))+'</th><th>✓</th><th>📷</th>'+(_fw ? '<th aria-label="'+escA(trad('Firma'))+'">✍️</th>' : '')+
      P.map(function(p, i){ return '<th scope="col" title="'+escA(p.t)+'" data-sin-trad>'+(i+1)+'</th>'; }).join('')+'</tr></thead><tbody>';
   INSP.unidades.forEach(function(u, ui){
     var x=_itEq(ui), mal=P.some(function(p, i){ return u.estado[i]===E.malo; }), nf=(u.fe||[]).length;
@@ -81966,7 +81968,7 @@ function inspTablaHtml(){
     h+='<tr id="it-r'+ui+'" class="'+(mal ? 'it-mal' : '')+'"><th class="it-u" scope="row"><div style="display:flex;align-items:center;gap:2px"><div style="flex:1;min-width:0">'+lab+'</div>'+
        (INSP.unidades.length>1 ? '<button type="button" class="it-x" aria-label="Quitar" onclick="quitarUnidad('+ui+')">✕</button>' : '')+'</div></th>'+
        '<td><button type="button" class="it-ok" aria-label="Toda la fila conforme" onclick="inspTablaTodo('+ui+')">✓</button></td>'+
-       '<td><button type="button" class="it-fo" aria-label="Fotos" onclick="inspFeTomar('+ui+')">📷'+(nf ? '<span data-sin-trad>'+nf+'</span>' : '')+'</button></td>'+
+       '<td><button type="button" class="it-fo" aria-label="Fotos" onclick="inspFeTomar('+ui+')">📷'+(nf ? '<span data-sin-trad>'+nf+'</span>' : '')+'</button></td>'+(_fw ? '<td>'+inspFmBoton(ui)+'</td>' : '')+
        P.map(function(p, i){ if((u.fuera||{})[i]) return '<td data-sin-trad style="text-align:center;opacity:.35">–</td>'; var v=u.estado[i]||E.op[0][0];
          return '<td><button type="button" id="itc'+ui+'-'+i+'" class="'+_itCls(E, v)+'" title="'+escA(p.t)+'" onclick="inspTablaToca('+ui+','+i+')" data-sin-trad>'+esc(v)+'</button></td>'; }).join('')+'</tr>';
   });
@@ -82001,6 +82003,28 @@ function inspGrupoPon(ui, g, callado){
 }
 function inspGrupoAuto(){ var G=inspGrupos(INSP.t); if(!G) return; INSP.unidades.forEach(function(u, ui){ if(u.campos.Tabla && G.indexOf(u.campos.Tabla)>=0) return; var x=_itEq(ui), g=0; if(x && EQ_HERR_ELECTRICAS.indexOf(x.tipo)>=0) G.forEach(function(n, k){ if(!g && /poder|electric|eléctric/i.test(n)) g=k; }); inspGrupoPon(ui, g, true); }); }
 function inspGrupoSel(ui){ var G=inspGrupos(INSP.t); if(!G) return ''; var v=INSP.unidades[ui].campos.Tabla, pf=G.every(function(n){ return _insN(n).slice(0, 6)===_insN(G[0]).slice(0, 6); }), co=function(n){ var q=pf ? n.replace(/^\S+\s+(de\s+|del\s+)?/i, '') : n; return q ? q.charAt(0).toUpperCase()+q.slice(1).toLowerCase() : n; }; return '<div class="it-gr"><select class="it-tipo" data-sin-trad aria-label="'+escA(trad('En qué tabla va'))+'" onchange="inspGrupoPon('+ui+', this.value)">'+G.map(function(n, k){ return '<option value="'+k+'"'+(n===v ? ' selected' : '')+'>'+esc(co(n))+'</option>'; }).join('')+'</select></div>'; }
+/* 29/12/2026 · Marcelo: la firma de cada trabajador en el formato de EPP. Firma en el celular del que inspecciona, en su fila; vale para lo que se marcó: si después cambia su fila, firma otra vez */
+var INSP_FW={}, IFM={ ui:-1, pad:null };
+function inspFwHay(){ var m=(INSP.t||{}).mat; if(!m) return false; if(m.fw===undefined && INSP_FW[INSP.t.k]!==undefined) m.fw=INSP_FW[INSP.t.k]; if(m.fw===undefined) inspFwBusca(INSP.t.k); return !!(m.fw || (m.T||[]).some(function(t){ return t.fw; })); }
+function inspFwBusca(k){
+  if(INSP_FW[k]!==undefined) return Promise.resolve(INSP_FW[k]); if(INSP_FW['_'+k]) return INSP_FW['_'+k]; var x=inspPropias().filter(function(y){ return y.k===k; })[0]; if(!x || !x.cal || !x.cal.url || !x.cal.mat) return Promise.resolve(null); if(x.cal.mat.fw!==undefined) return Promise.resolve(INSP_FW[k]=x.cal.mat.fw);
+  return INSP_FW['_'+k]=cargarFmlA().then(function(){ return fmlFirmaCol(x); }).then(function(f){ INSP_FW[k]=f; if(f && INSP.t && INSP.t.k===k && $('it-cuerpo')) pintarCuerpoInspec(); return f; }, function(){ delete INSP_FW['_'+k]; return null; });
+}
+function _fmSello(u){ var E=escalaDe(INSP.t), c=(INSP.t.c||[])[0]; return _itPuntos().map(function(p, i){ return u.estado[i]||E.op[0][0]; }).join('')+'|'+_insN(c ? u.campos[c]||'' : ''); }
+function inspFmOk(u){ return !!(u && u.fm && u.fm.s===_fmSello(u)); }
+function inspFmBoton(ui, largo){ var u=INSP.unidades[ui], ok=inspFmOk(u); return '<button type="button" class="'+(largo ? 'btn sec' : 'it-fo')+(ok ? ' it-fmok' : '')+'" id="itfm'+(largo ? 'l' : '')+ui+'" aria-label="'+escA(trad(ok ? 'Ya firmó' : 'Firma del trabajador'))+'" onclick="inspFmAbre('+ui+')">'+(largo ? '✍️ <span>'+(ok ? 'Ya firmó' : 'Firma del trabajador')+'</span>' : (ok ? '✅' : '✍️'))+'</button>'; }
+function inspFmPinta(){ INSP.unidades.forEach(function(u, ui){ ['', 'l'].forEach(function(l){ var b=$('itfm'+l+ui); if(b) b.outerHTML=inspFmBoton(ui, !!l); }); }); var z=$('it-fmn'); if(z) z.innerHTML=inspFmCuenta(); }
+function inspFmCuenta(){ var n=INSP.unidades.filter(inspFmOk).length, t=INSP.unidades.length; return '✍️ <span>Firmaron</span> <b data-sin-trad>'+n+' / '+t+'</b>'+(n<t ? ' · <button type="button" class="eq-link" onclick="inspFmSigue(-1)">'+esc(trad(n ? 'Seguir firmando' : 'Que firmen uno por uno'))+'</button>' : ''); }
+function inspFmSigue(ui){ var U=INSP.unidades, i, k; for(i=1; i<=U.length; i++){ k=(ui+i+U.length)%U.length; if(k!==ui && !inspFmOk(U[k])) return inspFmAbre(k); } inspFmCierra(); if(typeof tostada==='function') tostada('Listo: firmaron todos.'); }
+function inspFmAbre(ui){
+  var u=INSP.unidades[ui], c=(INSP.t.c||[])[0], E=escalaDe(INSP.t); if(!u) return; var nom=c ? String(u.campos[c]||'').trim() : _itNombre(ui); if(c && !_itEq(ui) && nom.length<3){ aviso('Primero su nombre', 'Escribe quién es en su fila y después firma.', '✍️'); return; }
+  inspFmCierra(); IFM.ui=ui; var mal=_itPuntos().filter(function(p, i){ return u.estado[i]===E.malo; }), d=document.createElement('div'); d.id='insp-fm'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', trad('Firma del trabajador'));
+  d.innerHTML='<div class="ifm"><p class="ifm-n"><span>Fila</span> <span data-sin-trad>'+(ui+1)+' / '+INSP.unidades.length+'</span></p><h3 data-sin-trad>'+esc(nom || _itNombre(ui))+'</h3><p class="ifm-r">'+(mal.length ? '<b>Por corregir:</b> <span data-sin-trad>'+esc(mal.map(function(p){ return p.t; }).join(', '))+'</span>' : '<span>Todo conforme en su revisión.</span>')+'</p><div class="ifm-c"><canvas id="ifm-cv" style="display:block;touch-action:none"></canvas></div><p class="ifm-m" id="ifm-m" role="status"></p>'+
+    '<button type="button" class="btn" style="margin:0" onclick="inspFmGuarda(true)">Guardar y pasar al siguiente</button><div class="dos" style="margin-top:8px"><button type="button" class="btn sec" style="margin:0" onclick="inspFmGuarda()">Guardar y cerrar</button><button type="button" class="btn sec" style="margin:0" onclick="IFM.pad&&IFM.pad.limpiar()">Borrar y repetir</button></div><button type="button" class="eq-link" style="margin:12px auto 0;display:block" onclick="inspFmCierra()">Volver sin firmar</button></div>';
+  document.body.appendChild(d); setTimeout(function(){ if($('ifm-cv')) IFM.pad=iqPad('ifm-cv', 200); }, 40);
+}
+function inspFmCierra(){ var d=$('insp-fm'); if(d) d.remove(); IFM.pad=null; }
+function inspFmGuarda(sigue){ var u=INSP.unidades[IFM.ui], tr=IFM.pad && IFM.pad.trazo(), m=$('ifm-m'); if(!u) return inspFmCierra(); if(!tr){ m.textContent=trad('Falta la firma.'); return; } u.fm={ p:tr.p, h:tr.h, s:_fmSello(u), t:hoyISO()+' '+new Date().toTimeString().slice(0, 5) }; inspBorrToca(); inspFmPinta(); if(sigue) inspFmSigue(IFM.ui); else inspFmCierra(); }
 function inspTablaTipo(ui, v){
   var u=INSP.unidades[ui]; if(!u) return;
   inspNaTipo(INSP.t, u, v);
@@ -82018,7 +82042,7 @@ function inspTablaToca(ui, i){
   var b=$('itc'+ui+'-'+i); if(b){ b.className=_itCls(E, nv); b.textContent=nv; }
   var tr=$('it-r'+ui); if(tr) tr.className=_itPuntos().some(function(p, k){ return u.estado[k]===E.malo; }) ? 'it-mal' : '';
   var ob=$('it-obs'); if(ob) ob.innerHTML=inspTablaObsHtml();
-  inspResumen();
+  inspResumen(); if(u.fm) inspFmPinta();
   if(nv===E.malo){ var o=$('insp-o'+ui+'-'+i); if(o) try{ o.scrollIntoView({ block:'nearest', behavior:'smooth' }); }catch(_s){} }
 }
 function inspTablaTodo(ui){
@@ -82096,7 +82120,7 @@ function inspMarca(ui, i, v){
   });
   var x=$('insp-x'+ui+'-'+i); if(x) x.style.display=(v===E.malo)?'block':'none';
   var f=$('insp-f'+ui+'-'+i); if(f) f.className='insp-fila'+(v===E.malo?' ojo':'');
-  inspResumen();
+  inspResumen(); if(u.fm) inspFmPinta();
 }
 function fotoPunto(ui, i){
   tomarFoto({max:1200, calidad:0.82, titulo:'Foto del hallazgo'}).then(function(du){
@@ -83068,7 +83092,7 @@ function guardarInspeccion(exportar){
     nombreSsoma:INSP_FIRMAS.ssomaYo ? ($('i-inspector').value||'').trim() : (INSP_FIRMAS.nombreSsoma||'').trim(),
     cargoSsoma:INSP_FIRMAS.ssomaYo ? ($('i-cargo').value||'').trim() : (INSP_FIRMAS.cargoSsoma||'').trim(),
     vbFecha:INSP_FIRMAS.ssomaYo ? '' : (INSP_FIRMAS.vbFecha||''),
-    unidades:(modo==='lista'||modo==='observaciones')?[]:INSP.unidades.map(function(u,ui){ return {etq:etiquetaUnidad(t,u,ui), campos:u.campos}; }),
+    unidades:(modo==='lista'||modo==='observaciones')?[]:INSP.unidades.map(function(u,ui){ return {etq:etiquetaUnidad(t,u,ui), campos:u.campos, fm:inspFmOk(u) ? { p:u.fm.p, h:u.fm.h, t:u.fm.t } : undefined}; }),
     /* 26/11/2026 · las fotos de evidencia: por unidad (u: su etiqueta, la misma de sus puntos) */
     fe:(modo==='observaciones' || modo==='matriz') ? [] : INSP.unidades.map(function(u,ui){ return { u:etiquetaUnidad(t,u,ui), f:(u.fe||[]).slice(0, INSP_FE_MAX) }; }).filter(function(x){ return x.f.length; }),
     autoriza:INSP.autoriza,
@@ -83768,10 +83792,11 @@ function inspPdfHoja(r, emp, P, PR){
   var Q=inspFirmantes(r), U=[], uK={}, dma=function(f){ return /^\d{4}-/.test(f||'') ? f.slice(0, 10).split('-').reverse().join('/') : (f||''); }, pts=null, mat=(PR.cal||{}).mat;
   (r.puntos||[]).forEach(function(p){ var u=p.u||''; if(!uK[u]){ uK[u]={ u:u, p:[] }; U.push(uK[u]); } uK[u].p.push({ t:p.t, e:p.e, o:p.obs||'', v:p.v }); }); if(!U.length) return Promise.reject(0);
   var sig=function(q){ return q && q.img ? _cargarImagen(q.img).then(function(im){ return im ? _inspImgPng(im) : null; }, function(){ return null; }) : Promise.resolve(null); }, en=function(u){ return (r.hallazgos||[]).filter(function(h){ return !u || U.length<2 || String(h.t||'').indexOf(u+' — ')===0; }).map(function(h){ return { h:String(h.t||'').replace(u ? u+' — ' : '', '')+(h.obs ? ': '+h.obs : ''), a:h.levTexto||'', r:h.responsable||'', f:dma(h.fechaProg||h.fechaEjec||''), e:h.estado==='cerrado' ? 'Cerrado' : 'Pendiente' }; }); };
-  return cargarCalco().then(function(){ return Promise.all([calcoBytes(PR.cal.url), sig(Q.insp || Q.sst), sig(Q.area), sig(Q.sst), Promise.all((r.hallazgos||[]).reduce(function(a, h){ return a.concat(h.fotoAntes||null, h.fotoDespues||null); }, []).map(function(u){ return u ? _cargarImagen(u).then(null, function(){ return null; }) : null; }))]); }).then(function(Z){
+  var conFm=mat && mat.fw===undefined && (r.unidades||[]).some(function(u){ return u && u.fm; });
+  return cargarCalco().then(function(){ return conFm ? inspFwBusca(r.k).then(function(f){ mat.fw=f; }) : null; }).then(function(){ return Promise.all([calcoBytes(PR.cal.url), sig(Q.insp || Q.sst), sig(Q.area), sig(Q.sst), Promise.all((r.hallazgos||[]).reduce(function(a, h){ return a.concat(h.fotoAntes||null, h.fotoDespues||null); }, []).map(function(u){ return u ? _cargarImagen(u).then(null, function(){ return null; }) : null; }))]); }).then(function(Z){
     var _sub=!!(r.quien && r.quien.t==='sub'), by=Z[0], em={ obra:r.empresaNombre||nombreDeLaObra()||'', empresa:inspQuienTx(r, (emp && emp.razon)||r.empresaNombre||''), ruc:_sub ? '' : (emp && emp.ruc)||'', dir:_sub ? '' : (emp && emp.dom)||'', aeco:_sub ? '' : (emp && emp.act)||'' }, base=function(ui){ var C=(r.cx||[])[mat ? 0 : ui]||{}; return { fecha:r.fecha, hora:r.hora, op_nombre:r.inspector, op_cargo:r.cargo, op_firma:Z[1], prod:{ n:Q.area.n, c:Q.area.c, f:Z[2] }, sst:{ n:Q.sst.n, c:Q.sst.c, f:Z[3] }, nota:r.concl||'', causa:r.causa||'', cl:r.cl, cx:C, ox:C }; }, lugar=[r.area, r.ubica].filter(Boolean).join(' · ');
     pts=calcoPuntos(PR); var E=function(ui){ var x=(r.eqd||[])[ui]||{}, c=((r.unidades||[])[ui]||{}).campos||{}; return Object.assign({}, x, { codigo:x.codigo||c['Código']||'', tipo:x.tipo||c['Equipo']||'', ubicacion:lugar||x.ubicacion||'' }); }, uno=function(b, ui){ return calcoPdf(by.slice(0), PR.cal, pts, [Object.assign(base(ui), b)], E(ui), em); }, L;
-    if(mat) L=[uno({ hall:en(''), un:U.map(function(u, ui){ var x=(r.eqd||[])[ui]||{}; var cm=((r.unidades||[])[ui]||{}).campos||{}; return { g:Math.max(0, [mat.n||''].concat((mat.T||[]).map(function(q){ return q.n; })).indexOf(cm.Tabla||mat.n||'')), d:cm, v:Object.assign({}, x, { marca:[x.marca, mat.D.some(function(d){ return d.k==='modelo'; }) ? '' : x.modelo].filter(Boolean).join(' ') }), p:u.p }; }) }, 0)];
+    if(mat) L=[uno({ hall:en(''), un:U.map(function(u, ui){ var x=(r.eqd||[])[ui]||{}; var cm=((r.unidades||[])[ui]||{}).campos||{}; return { fm:((r.unidades||[])[ui]||{}).fm, g:Math.max(0, [mat.n||''].concat((mat.T||[]).map(function(q){ return q.n; })).indexOf(cm.Tabla||mat.n||'')), d:cm, v:Object.assign({}, x, { marca:[x.marca, mat.D.some(function(d){ return d.k==='modelo'; }) ? '' : x.modelo].filter(Boolean).join(' ') }), p:u.p }; }) }, 0)];
     else L=U.map(function(u, ui){ return uno({ puntos:u.p, hall:en(u.u) }, ui); });
     return Promise.all(L.concat([_inspPdfAnexo(r, emp, P, Z[4])])).then(function(H){ H=H.filter(Boolean); var nom=_nombreSano('Inspeccion - '+r.nombre+' - '+r.fecha)+'.pdf'; if(H.length===1) return { blob:new Blob([H[0]], { type:'application/pdf' }), nombre:nom };
       return PDFLib.PDFDocument.create().then(function(d){ return H.reduce(function(c, b){ return c.then(function(){ return PDFLib.PDFDocument.load(b, { ignoreEncryption:true }); }).then(function(q){ return d.copyPages(q, q.getPageIndices()); }).then(function(X){ X.forEach(function(p){ d.addPage(p); }); }); }, Promise.resolve()).then(function(){ return d.save(); }); }).then(function(b){ return { blob:new Blob([b], { type:'application/pdf' }), nombre:nom }; }); });
@@ -129389,11 +129414,11 @@ function diccionario(){
    con cualquier texto que no tiene traducción, nunca una llave ni un
    hueco. IDIOMA_PT_V e IDIOMA_FR_V los pone armar.py: cambian cuando
    cambia el archivo, y ningún cache viejo lo tapa. */
-var IDIOMA_PT_V = 'ffa6805b6c';
-var IDIOMA_FR_V = '436100a635';
+var IDIOMA_PT_V = 'b11e3bb770';
+var IDIOMA_FR_V = '3d525cff5b';
 /* 08/10/2026 · el inglés, igual: pesaba 760 KB dentro del index (que tiene tope de 10 MiB para subirlo) y solo lo usa
    quien eligió el inglés. Va en idioma-en.js, al lado del index; el service worker lo guarda al instalar. */
-var IDIOMA_EN_V = 'e2bcf89c30';
+var IDIOMA_EN_V = '43301f6c02';
 var _IDIOMA_APARTE = {
   en: { archivo:'idioma-en.js', v:function(){ return IDIOMA_EN_V; },
         dic:function(){ return (typeof TRAD_EN === 'object') ? TRAD_EN : null; } },
@@ -145910,7 +145935,7 @@ window.addEventListener('load', function(){ try{ pintarInstalar(); }catch(e){} }
    18/09/2026 al publicar el arreglo de las notificaciones.
    Los dos se cambian juntos, y `armar.py` lo verifica antes de dejar
    publicar. No se toca uno solo. */
-var SELLO_APP='1dba024250';
+var SELLO_APP='cbdda4b39b';
 var ACT_CADA=6*60*1000;
 var _ACT_LISTA=false, _ACT_PEDIDO=0, _ACT_SELLO_NUEVO='';
 var LS_ACT_RECARGA='sstc_recargada';
