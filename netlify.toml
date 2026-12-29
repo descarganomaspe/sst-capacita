@@ -45,6 +45,11 @@
   from = "/verificar"
   to = "/verificar.html"
   status = 200
+# 30/12/2026 · quien recibe un envío de documentos: obrasstapp.com/envio#… (portal/envio.html)
+[[redirects]]
+  from = "/envio"
+  to = "/envio.html"
+  status = 200
 # 03/12/2026 · el QR de las cartas a oficinas (plan empresa): obrasstapp.com/videopromocionalgerencia
 #   Abre el video gerencial (planes Central y Corporativo), alojado en sst-capacita/videos/obrasst-gerencia.mp4.
 [[redirects]]
@@ -243,6 +248,21 @@
   [headers.values]
     X-Frame-Options = "DENY"
     Cache-Control = "no-store"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://gwjjkknuiumgysezeatz.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+# 30/12/2026 · la página de quien recibe un envío: solo su propio código y Supabase, y no se guarda copia
+[[headers]]
+  for = "/envio.html"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://gwjjkknuiumgysezeatz.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+[[headers]]
+  for = "/envio"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
     Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://gwjjkknuiumgysezeatz.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
 # 2/11/2026 · V7 · la página pública de cada aliado (obrasstapp.com/a/CODIGO): sin scripts en línea, solo Supabase
 [[headers]]
