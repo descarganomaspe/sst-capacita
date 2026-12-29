@@ -7488,7 +7488,7 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
           onclick="elegirRol('emp')">
     <span class="ic">🦺</span>
     <span class="tx"><b>Soy staff de la obra</b>
-    <small>SST, producción, administración, residente o dueño. Entro con mi correo, no como trabajador.</small></span>
+    <small>SST, producción, administración, residente o dueño; de la principal o de una subcontrata. Entro con mi correo.</small></span>
     <span class="ch">›</span>
   </button>
 
@@ -10501,6 +10501,7 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
   <div class="marca">◆ OBRASST</div>
   <h1 id="cu-tit">Entra a tu<br>cuenta.</h1>
   <p class="sub" id="cu-sub">Tu correo y tu contraseña. Así la app sabe que eres tú, y nadie más ve la documentación de tu empresa.</p>
+  <div id="cu-ent"></div>
   <!-- 08/10/2026 · al crear la cuenta: nombres, apellidos y celular, los mismos que en la web (cuenta-datos.js) -->
   <div id="cu-reg" style="display:none">
     <div class="cu-dos">
@@ -10817,45 +10818,10 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
   <button class="btn sec" id="cn-volver" hidden onclick="CLAVE_CAMBIO=false;irAtras()">Cancelar</button>
 </section>
 
-<!-- ========== RUC YA REGISTRADO: pedir acceso a quien la tiene ========== -->
-<section class="pantalla" id="p-acceso">
-  <div class="barra"><span>Pedir acceso</span></div>
-  <h2>🔐 Esa empresa ya está registrada</h2>
-  <div id="ac-quien"></div>
-  <p class="sub">Manda tu solicitud. Le llega a quien tiene la empresa y, si te acepta, entras sin que nadie vuelva a cargar nada.</p>
-  <label>Tu nombre y apellido</label>
-  <input id="ac-nombre" placeholder="Nombre y apellido">
-  <label>Tu cargo</label>
-  <input id="ac-cargo" placeholder="Ingeniero SSOMA">
-  <label>Mensaje — opcional</label>
-  <input id="ac-mensaje" placeholder="Soy el nuevo prevencionista de la obra Torre Lima">
-  <div id="ac-msg" style="font-size:14px;margin:8px 0"></div>
-  <button class="btn" onclick="pedirAcceso()">Pedir acceso ▸</button>
-  <div id="ac-escala"></div>
-</section>
-
-<!-- ========== EL DUEÑO RESPONDE LAS SOLICITUDES ========== -->
-<section class="pantalla" id="p-solicitudes">
-  <div class="barra"><span>Solicitudes</span></div>
-  <h2>🙋 Quieren entrar a tu empresa</h2>
-  <p class="sub">Personas con cuenta que pidieron acceso. Si aceptas, entran como staff (cada una ocupa un puesto de gestión) y ven la documentación de la empresa.</p>
-  <div id="sol-lista"></div>
-</section>
-
-<!-- ================= EMPRESA: entrar con el código ================= -->
+<!-- ================= UNA SOLA ENTRADA (29/12/2026 · ENTRAR): lo que le pasaron —enlace, invitación, código de la empresa o de subcontrata— en una casilla ================= -->
 <section class="pantalla" id="p-emp-entrar">
-  <div class="barra"><span>Empresa</span></div>
-  <div class="marca">◆ OBRASST</div>
-  <h1>Entra a tu<br>empresa.</h1>
-  <p class="sub">Escribe el código que te pasó el dueño de la empresa. Entras como staff (SST, producción o administración) con tu propia cuenta: ves y cargas la documentación, firmas lo tuyo y ocupas un puesto de gestión del plan.</p>
-  <label>Código de la empresa</label>
-  <input id="emp-cod-in" placeholder="ABC-DEF" style="text-transform:uppercase;letter-spacing:.12em;font-weight:700">
-  <div id="emp-entrar-msg" style="font-size:14px;margin:8px 0"></div>
-  <button class="btn" onclick="entrarEmpresaCorreo()">Entrar ▸</button>
-  <div class="sec-tit" style="margin-top:18px">¿Primera vez?</div>
-  <button class="btn sec" onclick="ir('p-emp-crear')">Crear la empresa y su código</button>
-  <button class="btn sec" onclick="ir('p-invitacion')">🎟️ Me invitaron: tengo un código INV</button>
-  <div class="pie">Los planes de pago admiten 1, 2, 8 y 14 personas en la gestión, de <b>Prevencionista de Riesgo</b> a <b>Gestión SST</b>.</div>
+  <div class="barra"><span>Entrar</span></div>
+  <div id="ent-cuerpo"></div>
 </section>
 
 <section class="pantalla" id="p-emp-crear">
@@ -10864,6 +10830,8 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
   <!-- 09/10/2026 · Marcelo: «no te confundas entre empresa con obra y/o proyectos… es el proyecto el cual se clasifica».
        La empresa (su nombre y su RUC) por un lado; la obra o proyecto (su nombre, su sector y su lugar) por otro. -->
   <p class="sub">Con el RUC traemos de SUNAT el nombre de tu empresa. Tú eliges qué tipo de obra o centro de trabajo es: es un minuto.</p>
+  <!-- 29/12/2026 · la subcontrata que trabaja para una principal con OBRASST no se registra aparte: se une a su obra -->
+  <button type="button" class="cart-ir" id="emp-soy-sub" style="margin:0 0 14px" onclick="entOtro();ir('p-emp-entrar')"><span class="ic" aria-hidden="true">🤝</span><span class="tx"><b>¿Trabajas para una principal que ya usa OBRASST?</b><small>No te registres aparte: pon su enlace o el código de su obra y tu empresa queda unida, sin costo.</small></span><span class="ch" aria-hidden="true">›</span></button>
   <div id="emp-pais"></div>
   <div class="sec-tit emp-paso" style="margin-top:18px">1 · Tu empresa</div>
   <label id="emp-ruc-et" for="emp-ruc-in">RUC de la empresa</label>
@@ -10882,7 +10850,7 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
   <!-- 9/11/2026 · el lugar de la obra ya no se pide al crearla (antes: obra-ubicacion.js, #emp-ubi): queda en «Tu obra: n de 6 listos» -->
   <div id="emp-crear-msg" style="font-size:14px;margin:8px 0"></div>
   <button class="btn" onclick="crearEmpresaCorreo()">Crear ▸</button>
-  <div class="pie" id="emp-crear-pie">Si el RUC ya está registrado, la app no crea una segunda empresa: te lleva a pedirle el código a quien la tiene. Así no terminan dos obras iguales con la documentación partida.</div>
+  <div class="pie" id="emp-crear-pie">Si el RUC ya está registrado, la app no crea una segunda empresa: te lleva a pedir entrar a la que ya existe.</div>
 </section>
 
 <!-- ========== 09/10/2026 · UNA OBRA O PROYECTO MÁS DE LA EMPRESA (con su sector y su lugar) ========== -->
@@ -10933,88 +10901,10 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
   <div id="buena-ver-cuerpo"></div>
 </section>
 
-<!-- ========== EL LIDER NOMBRA A SUS SUPERVISORES ========== -->
+<!-- ========== SUMAR GENTE (29/12/2026 · ENTRAR): el equipo, los trabajadores y las subcontratas, y los que piden entrar ========== -->
 <section class="pantalla" id="p-invitar">
-  <div class="barra"><span>Tu equipo</span></div>
-  <h2>🤝 Nombrar supervisores</h2>
-  <p class="sub">Tu plan trae puestos de gestión. Cada persona que nombras entra con <b>su propia cuenta</b> a la obra que le encargues: registra kardex, inspecciones y reportes, y lo que hace se junta con lo tuyo.</p>
-
-  <div id="inv-puestos"></div>
-  <div class="aviso" id="inv-emp"></div>
-
-  <div class="paso" id="inv-p1">
-    <div class="paso-cab"><span class="paso-n">1</span><b>¿Quién entra?</b><span class="paso-est" id="inv-est1"></span></div>
-    <div class="paso-cu">
-      <label>Correo con el que va a entrar</label>
-      <input id="inv-correo" type="email" inputmode="email" autocomplete="off" placeholder="supervisor@empresa.com" oninput="invRevisar()">
-      <p class="sub" style="margin:-4px 0 8px;font-size:12.5px">El mismo de su cuenta OBRASST, letra por letra. Si todavía no tiene cuenta, la crea con ese correo.</p>
-      <label>Su documento</label>
-      <input id="inv-doc" placeholder="DNI o carné de extranjería" style="text-transform:uppercase" oninput="invRevisar()">
-      <label>Nombre y apellido</label>
-      <input id="inv-nombre" placeholder="Miguel Aguirre" oninput="invRevisar()">
-      <p class="sub" style="margin:-4px 0 8px;font-size:12.5px">Con este nombre entra también a tu <b>lista de trabajadores</b> como <b>Prevencionista de riesgos</b>, con su credencial. Antes lo nombrabas y no aparecía por ningún lado.</p>
-    </div>
-  </div>
-
-  <div class="paso" id="inv-p2">
-    <div class="paso-cab"><span class="paso-n">2</span><b>¿Qué va a ser?</b><span class="paso-est" id="inv-est2"></span></div>
-    <div class="paso-cu">
-      <div class="inv-papeles">
-        <button type="button" class="inv-papel on" id="inv-pap-gestor" onclick="invPonerPapel('gestor')">
-          <b>🦺 Supervisor de una obra</b>
-          <small>Trabaja la obra que le encargues: kardex, inspecciones, charlas, reportes. No ve los otros proyectos.</small>
-        </button>
-        <button type="button" class="inv-papel" id="inv-pap-colider" onclick="invPonerPapel('colider')">
-          <b>🎖️ Segundo líder</b>
-          <small>Ve la Torre de control con todos tus proyectos y puede nombrar supervisores, igual que tú.</small>
-        </button>
-      </div>
-      <input id="inv-papel" type="hidden" value="gestor">
-    </div>
-  </div>
-
-  <div class="paso" id="inv-p3">
-    <div class="paso-cab"><span class="paso-n">3</span><b>El encargo</b><span class="paso-est" id="inv-est3">opcional</span></div>
-    <div class="paso-cu">
-      <p class="sub" style="margin:-2px 0 8px;font-size:12.5px">Queda escrito qué obra le encargaste y desde cuándo. Es lo que un auditor pregunta cuando quiere saber quién responde por esa obra.</p>
-      <label>Proyecto u obra</label>
-      <select id="inv-proy-sel" onchange="invProyElegido()" style="display:none"></select>
-      <input id="inv-proy" placeholder="Obra Lurín — Etapa 2">
-      <div class="dos">
-        <div><label>Desde</label><input id="inv-desde" type="date"></div>
-        <div><label>Hasta — opcional</label><input id="inv-hasta" type="date"></div>
-      </div>
-      <label>El código vence en</label>
-      <select id="inv-dias">
-        <option value="7">7 días</option>
-        <option value="15" selected>15 días</option>
-        <option value="30">30 días</option>
-      </select>
-    </div>
-  </div>
-
-  <div id="inv-msg" style="font-size:14px;margin:12px 0"></div>
-  <button class="btn" id="inv-btn" onclick="generarInvitacion()">Generar el código ▸</button>
-  <div id="inv-hecho" style="margin-top:14px"></div>
-
-  <div class="sec-tit" style="margin-top:24px">Tu equipo</div>
-  <div id="inv-lista"></div>
-</section>
-
-<!-- ========== EL SUPERVISOR CANJEA SU INVITACION ========== -->
-<section class="pantalla" id="p-invitacion">
-  <div class="barra"><span>Invitación</span></div>
-  <div class="marca">◆ OBRASST</div>
-  <h1>Te invitaron<br>a una empresa.</h1>
-  <p class="sub">Escribe el código que te pasó tu líder y tu número de documento. La invitación es tuya y de nadie más: entra con el correo al que te la mandaron.</p>
-  <div class="aviso" id="canje-quien"></div>
-  <label>Código de invitación</label>
-  <input id="canje-cod" placeholder="INV-XXXXXX" style="text-transform:uppercase;letter-spacing:.12em;font-weight:700">
-  <label>Tu documento</label>
-  <input id="canje-doc" placeholder="DNI o carné de extranjería" style="text-transform:uppercase">
-  <div id="canje-msg" style="font-size:14px;margin:10px 0"></div>
-  <button class="btn" onclick="canjearInvitacion()">Entrar a la empresa ▸</button>
-  <div class="pie">¿No tienes invitación? También puedes <span onclick="ir('p-emp-entrar')" style="text-decoration:underline;cursor:pointer">entrar con el código de la empresa</span> y esperar a que te acepten.</div>
+  <div class="barra"><span>Sumar gente</span></div>
+  <div id="sum-cuerpo"></div>
 </section>
 
 <!-- ================= EMPRESA: inicio ordenado (menús anidados) ================= -->
@@ -11027,6 +10917,8 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
   <p class="sub" id="emp-home-sub"></p>
   </div>
   <!-- 24/12/2026 · lo de cada rol: jefe de la principal, supervisor de la principal, subcontrata (ROLA) -->
+  <!-- 29/12/2026 · alguien espera que lo acepten (ENTRAR) -->
+  <div id="emp-piden"></div>
   <div id="emp-rol"></div>
   <!-- 11/11/2026 · «⚡ Lo que toca hoy» (AUTO-PROC) -->
   <div id="emp-proc"></div>
@@ -11062,9 +10954,9 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
     <button class="grupo-cab" onclick="toggleGrupo(this)"><span class="ic">🏢</span><span class="tx">Mi empresa y mi equipo<small>Datos, código y quién entra</small></span><span class="fl">▾</span></button>
     <div class="grupo-cont">
       <button class="btn sec" onclick="ir('p-empleador')">Datos de mi empresa</button>
-      <button class="btn sec" onclick="compartirEmpCod()">Compartir el código de la obra</button>
+      <button class="btn sec" onclick="compartirEmpCod()">Compartir el código con mis trabajadores</button>
       <button class="btn sec" id="aj-pais" style="display:none" onclick="paisDesdeLaCasa()">🌎 País de la obra</button>
-      <button class="btn sec" id="aj-solic" onclick="ir('p-solicitudes')">Solicitudes de acceso</button>
+      <button class="btn sec" id="aj-solic" onclick="ir('p-invitar')">Sumar gente y pedidos de entrada</button>
       <button class="btn sec" id="aj-mando" onclick="abrirTraspasarMando()">Pasarle el mando a otro</button>
     </div>
   </div>
@@ -17541,10 +17433,9 @@ var PANT_LLAVE={
    dos pantallas al supervisor invitado, pero al DUEÑO le abría sin
    mirar el plan, y por ahí entró. Un tope de uno es un candado: si no
    hay un segundo puesto, no hay a quién nombrar.                     */
-var PANT_PUESTOS={
-  'p-invitar':'nombrar supervisores',
-  'p-solicitudes':'las solicitudes de acceso'
-};
+/* 29/12/2026 · «Sumar gente» ya no se cierra por el plan: ahí también entran los trabajadores y se responden los
+   pedidos. Si el equipo está completo, lo dice ella misma. */
+var PANT_PUESTOS={};
 function hayPuestosEnElPlan(){
   var n = 1;
   try{ n = planActual().gestores || 1; }catch(_e){ n = 1; }
@@ -17860,6 +17751,8 @@ var SIN_CUENTA={'p-rol':1,'p-cuenta':1,'p-clave-nueva':1,'p-sector':1,'p-aparien
   /* la puerta de gestion se elige ANTES de la cuenta: es lo que decide
      que se le pide despues */
   'p-gestion-quien':1,
+  /* 29/12/2026 · la invitación se ve antes de crear la cuenta: a qué empresa y a qué área (ENTRAR) */
+  'p-emp-entrar':1,
   /* lo legal se lee SIEMPRE, con cuenta o sin ella: si para leer la
      politica de privacidad hay que crearse una cuenta, la politica no
      sirve — y Google Play tampoco la acepta asi. */
@@ -17886,7 +17779,7 @@ var SIN_CUENTA={'p-rol':1,'p-cuenta':1,'p-clave-nueva':1,'p-sector':1,'p-aparien
 /* 11/11/2026 · también la cámara con sello, el escáner y lo que abre «Leer un QR» sin cuenta (el químico y la
    credencial ya se abrían sin aceptar nada cuando llegaban por enlace) */
 var ZONA_PREVIA={'p-camara':1,'p-scan':1,'p-scan-pdf':1,'p-sello':1,'p-quimico':1,'p-verificar':1,'p-cartel':1,'p-doc-ver':1,'p-falla':1,'p-rol':1,'p-consentir':1,'p-idioma':1,'p-legal':1,'p-privacidad':1,'p-terminos':1,'p-aviso-trab':1,'p-misdatos':1,'p-clave-nueva':1};
-var SIN_EMPRESA={'p-cartel':1,'p-doc-ver':1,'p-bienvenida':1,'p-mis-empresas':1,'p-emp-entrar':1,'p-emp-crear':1,'p-acceso':1,'p-invitacion':1,'p-verificar':1,'p-quimico':1,'p-compartido':1,
+var SIN_EMPRESA={'p-cad-inv':1,'p-cartel':1,'p-doc-ver':1,'p-bienvenida':1,'p-mis-empresas':1,'p-emp-entrar':1,'p-emp-crear':1,'p-acceso':1,'p-invitacion':1,'p-verificar':1,'p-quimico':1,'p-compartido':1,
   /* 19/12/2026 · Marcelo: «un usuario que no tiene empresa… ¿qué funciones le podemos dar?». Lo que sirve sin obra ni
      trabajadores (no deja registro de nadie): cámara con sello, escáner, calculadoras de alto riesgo, primeros auxilios,
      normas, charlas para leer y señalética. Lo de obra (ATS, EPP, inspecciones, personal) pide su empresa, que es gratis. */
@@ -17927,6 +17820,9 @@ function quitarArranque(porTiempo){
   try{ requestAnimationFrame(function(){ requestAnimationFrame(fuera); }); }catch(_r){ fuera(); }
 }
 function _ir(p){
+  /* 29/12/2026 · las puertas de antes son una sola (ENTRAR); los avisos y los enlaces viejos siguen sirviendo */
+  if(p==='p-acceso' || p==='p-invitacion') p='p-emp-entrar';
+  if(p==='p-solicitudes') p='p-invitar';
   var _vieneDe = (document.querySelector('.pantalla.activa')||{}).id || '';
   /* 9/11/2026 · al salir de «Mis datos» sin guardar (por «Atrás» también), se olvida a dónde iba («Antes de firmar») */
   if(_vieneDe === 'p-mis-datos' && p !== 'p-mis-datos' && typeof CD === 'object' && CD){ CD.trasGuardar = null; CD.porFirma = false; CD.porPlazo = false; }
@@ -18232,13 +18128,13 @@ function _ir(p){
   if(p==='p-normas'){ pintarNormas(); try{ refrescarNormasPDF(); }catch(_n){} }
   if(p==='p-bienvenida')pintarBienvenida();
   if(p==='p-apertura'){ try{ pintarApertura(); }catch(_ap){} }
-  if(p==='p-emp-home'){ pintarEmpHome(); try{ aperturaHomeAviso(); }catch(_ah){} try{ digaInicio(); }catch(_di){} try{ fallaAvisoAdmin(); }catch(_fa){} try{ recIntentarPendiente(); }catch(_rp){} } if(p==='p-doc')pintarDoc();
+  if(p==='p-emp-home'){ pintarEmpHome(); try{ sumCasa(); }catch(_sc){} try{ aperturaHomeAviso(); }catch(_ah){} try{ digaInicio(); }catch(_di){} try{ fallaAvisoAdmin(); }catch(_fa){} try{ recIntentarPendiente(); }catch(_rp){} } if(p==='p-doc')pintarDoc();
   if(p==='p-encuesta')pintarEncuesta(); if(p==='p-encuestas')pintarEncuestas();
   if(p==='p-almacen')pintarAlmacen();
   if(p==='p-rol'){ try{pintarRol();}catch(e){} }
   if(p==='p-prov' && typeof provPintar==='function') provPintar();   /* 12/11/2026 · el proveedor en la app */
   if(p==='p-mis-empresas')cargarMisEmpresas(); if(p==='p-cuenta')prepCuenta(); if(p==='p-mis-datos')mdPintar();
-  if(p==='p-solicitudes')cargarSolicitudes();
+  if(p==='p-emp-entrar') entEntrar();
   if(p==='p-trabajadores')pintarTrabajadores(); if(p==='p-trab-nuevo')prepTrabajador(); if(p==='p-trab-traer')prepTraerTrab();
   if(p==='p-kardex'){ pintarKardex(); try{ if(typeof eppKardexTarj==='function') eppKardexTarj(); }catch(_ek){} } if(p==='p-kardex-nuevo'){ prepKardex(); prepFotoKardex(); }
   if(p==='p-pedir-epp') pintarPedirEpp(); if(p==='p-epp-pedidos') pintarEppPedidos(); if(p==='p-epp-obra' && typeof pintarEppObra==='function') pintarEppObra(); if(p==='p-epp-an') pintarEppAn();
@@ -18275,7 +18171,7 @@ function _ir(p){
   if(p==='p-comite-ver')pintarComiteVer();
   if(p==='p-comite-elec' && typeof pintarComiteElec==='function') pintarComiteElec();
   if(p==='p-lider-no')pintarLiderNo();
-  if(p==='p-invitar'){ prepInvitar(); pintarInvitar(); } if(p==='p-invitacion')prepCanje();
+  if(p==='p-invitar') sumEntrar();
   if(p==='p-buenas'){ pintarBuenas(); subirBuenasPendientes().then(bajarBuenas).then(function(n){ if(n) pintarBuenas(); }); }
   if(p==='p-buena-nueva')prepBuenaNueva(); if(p==='p-buena-ver')pintarBuenaVer();
   if(p==='p-norma')pintarNorma();
@@ -18314,7 +18210,7 @@ function _ir(p){
 /* la pantalla que explica por que no puede entrar no lleva el pie del
    plan: seria decirle dos veces lo mismo, y la segunda con precio */
 var SIN_PIE={'p-emp-home':1,'p-rol':1,'p-cuenta':1,'p-clave-nueva':1,'p-eval':1,'p-juego':1,
-             'p-gestion-quien':1,'p-lider-no':1,'p-invitacion':1,'p-gestor':1,
+             'p-gestion-quien':1,'p-lider-no':1,'p-emp-entrar':1,'p-invitar':1,'p-gestor':1,
              'p-firma':1,'p-final':1,'p-listo':1,'p-datos':1,'p-colab':1,'p-acceso':1,
              /* pantallas del trabajador y paginas legales: el precio del plan
                 no tiene nada que hacer ahi (al trabajador se le dijo que no paga) */
@@ -22718,7 +22614,7 @@ function activar(){
      invitó. Se atiende en su propia pantalla, donde además se le pide
      el documento con el que la nombraron. */
   if(typeof pareceInvitacion==='function' && pareceInvitacion(v)){
-    INV_COD_PRE=_norm(v); m.textContent=''; ir('p-invitacion'); return;
+    m.textContent=''; entAbrir(invBonito(v)); return;
   }
 
   /* 1) el código de compra. Ya NO se valida en el celular: la lista de
@@ -37117,6 +37013,9 @@ function qrRuta(txt){
   /* 13/12/2026 · el QR de una capacitación programada (CAP-QR) */
   var cqt = (typeof cqDeTexto === 'function') ? cqDeTexto(t) : null;
   if(cqt) return function(){ cqAbrir(cqt); };
+  /* 29/12/2026 · los enlaces para entrar (ENTRAR) */
+  var ent = (typeof entDeTexto === 'function') ? entDeTexto(t) : null;
+  if(ent) return function(){ if(ent.q === 'obra' && (ROL === 'col' || sinSesion())){ entTrabajador(ent.cod); return; } if(ROL !== 'col'){ if(!ROL){ ROL = 'emp'; guardar(LS_ROL, 'emp'); } entAbrir(ent.cod); } };
   /* la asistencia y la puerta: se marcan (el supervisor que las escanea recibe el aviso de siempre) */
   var a = (typeof asisDeTexto === 'function') ? asisDeTexto(t) : null;
   if(a) return function(){ asisDesdeEnlace(a); };
@@ -45839,7 +45738,7 @@ function rqPintarAQuien(){
          '<label class="rq-check"><input type="checkbox" id="rqn-enlace"' + (F.enlace ? ' checked' : '') + ' onchange="RQ.F.enlace=this.checked"> <span>Puede autorizarlo desde el enlace, con su nombre y su firma</span></label>' +
          '<p class="sub" style="margin:4px 0 0;font-size:12.5px">Queda anotado «por enlace»: la app no puede saber quién abrió el enlace, solo el nombre que escribió. Mándaselo solo a quien debe autorizar.</p></div>';
   }
-  if(!eq.length && RQ.equipo !== null && !otro) h += '<p class="sub" style="margin:6px 0 0">En esta obra solo estás tú: envíaselo a tu jefe por un enlace, o invita a alguien al equipo desde «Nombrar supervisores».</p>';
+  if(!eq.length && RQ.equipo !== null && !otro) h += '<p class="sub" style="margin:6px 0 0">En esta obra solo estás tú: envíaselo a tu jefe por un enlace, o invita a alguien al equipo desde «Sumar gente».</p>';
   c.innerHTML = h;
 }
 function rqAQuien(v){
@@ -47113,7 +47012,7 @@ function cadInvitar(){
   CADA.inv = { modo:'invitar', clase:p.invitar_sub ? 'subcontrata' : 'supervision', papel:'cliente', obs:'lectura', ve:'cifras', ruc:'', nombre:'', contacto:'', cel:'', hecha:null };
   ir('p-cad-inv');
 }
-function cadTengo(){ CADA.inv = { modo:'pegar', url:'', j:null, token:'', err:'' }; ir('p-cad-inv'); }
+function cadTengo(){ entLimpio(); ir('p-emp-entrar'); }   /* 29/12/2026 · la misma casilla para todo (ENTRAR) */
 function cadPintarInv(){
   var c = $('cadi-cuerpo'), I = CADA.inv; if(!c) return;
   if(!I){ ir('p-cad'); return; }
@@ -47134,7 +47033,7 @@ function cadPintarInv(){
     : (j.te_supervisan ? (j.incluida ? 'Te incluye como su supervisora' : ((j.mandato === 'fiscalizacion' || j.papel === 'regulador') ? 'Te manda su requerimiento para fiscalizar tu obra' : 'Te manda su requerimiento para supervisar tu obra'))
     : (j.papel === 'regulador' ? 'Te invita a fiscalizar su obra' : 'Te invita a supervisar su obra'))) + '</b>' +
     '<p class="sub" style="margin:6px 0 0"><span>Invitación para</span> ' + cadNom(j.para || '') + (j.vence ? ' · <span>' + (j.estado === 'vencida' ? 'venció el' : 'vence el') + '</span> ' + cadN(cadFecha(j.vence)) : '') + '</p></div>';
-  if(malo){ c.innerHTML = h + '<div class="aviso ojo" id="cadi-mal">' + malo + '</div><button class="btn sec" onclick="cadTengo();cadPintarInv()">Probar con otro enlace</button>'; return; }
+  if(malo){ c.innerHTML = h + '<div class="aviso ojo" id="cadi-mal">' + malo + '</div><button class="btn sec" onclick="cadTengo()">Usar otro enlace</button>'; return; }
   if(j.te_supervisan && typeof cadReqLlegoHtml === 'function') h += cadReqLlegoHtml(j);
   else h += '<ul class="eq-ul cad-ul">' + (sub
     ? '<li>Tu empresa recibe su propio espacio para esta obra, con todas las herramientas de OBRASST mientras dure, sin costo: lo cubre la contratista principal.</li>' +
@@ -47152,7 +47051,7 @@ function cadPintarInv(){
   if(!sub && !j.ruc) h += '<label for="cadi-ruc"><span>Documento de tu empresa (opcional)</span></label><input id="cadi-ruc" inputmode="numeric" maxlength="20" autocomplete="off" value="' + escA(I.ruc || '') + '" oninput="CADA.inv.ruc=this.value"><p class="sub" style="margin:-6px 0 12px">Con él podrás sumar a tu equipo a este espacio.</p>';
   h += '<button class="btn" id="cadi-aceptar" onclick="cadInvAceptar()">' + (j.te_supervisan ? 'Aceptar el requerimiento' : 'Aceptar la invitación') + '</button>' +
        (j.te_supervisan ? '<button class="btn sec" id="cadi-rechazar" onclick="cadRechazar()">Rechazar, con mi motivo</button>' : '') +
-       '<button class="btn sec" onclick="ir(\'p-cad\')">Ahora no</button><p class="sub" id="cadi-msg" style="margin-top:8px;color:var(--mal)"></p>';
+       '<button class="btn sec" onclick="ir(sesionAbierta() ? \'p-cad\' : \'p-mis-empresas\')">Ahora no</button><p class="sub" id="cadi-msg" style="margin-top:8px;color:var(--mal)"></p>';
   c.innerHTML = h;
 }
 function cadInvDonde(v){ if(!CADA.inv) return; CADA.inv.emp = v || ''; cadPintarInv(); }
@@ -47179,8 +47078,9 @@ function cadInvAceptar(){
       MIS_EMP = Array.isArray(rows) ? rows : [];
       var n = -1; MIS_EMP.forEach(function(e, k){ if(String(e.id) === String((r.empresa || {}).id)) n = k; });
       if(n < 0){ aviso('Invitación aceptada', 'Tu espacio de esa obra ya está en «Mis proyectos».', '✅', function(){ ir('p-mis-empresas'); }); return; }
+      try{ if(typeof bienvenidaYaLaTuvo === 'function' && bienvenidaYaLaTuvo('obras')) bienvenidaSubir(); }catch(_bv){}
       abrirEmpresaDeLaLista(n);
-      aviso('Invitación aceptada', 'Este es tu espacio de la obra. En «Supervisión» ves quién te supervisa y lo que tengas por levantar.', '✅', function(){ ir('p-cad'); });
+      aviso('Ya estás dentro', 'Este es tu espacio de la obra. En «Supervisión» ves quién te supervisa y lo que tengas por levantar.', '🤝');
     }, function(){ aviso('Invitación aceptada', 'Vuelve a entrar a la app para ver tu espacio de esa obra.', '✅'); });
   }, function(){ if(b) b.disabled = false; if(m) m.textContent = cadMotivo('sin_red'); });
 }
@@ -63758,17 +63658,9 @@ var CATALOGO_ACCESOS = [
      forma de usarlos: su segunda persona no podia entrar. Ahora el
      acceso sale en cuanto el plan trae mas de un puesto y quien mira
      es el dueño de la empresa. */
-  {k:'equipo',    ic:'🤝', et:'Nombrar<br>supervisores',       ir:'p-invitar',       color:'a-viol',  desde:0, grupo:2,
-   /* 15/10/2026 · con hayPuestosEnElPlan(): cuenta el puesto suelto comprado y el tope que la empresa ya
-     tenía (Prevencionista pasó de 2 a 1, y quien ya tenía 2 los conserva hasta renovar) */
-   ver:function(){ return hayPuestosEnElPlan() && soyDuenoDeLaEmpresa()!==false && hayCuenta(); },
-   /* con candado: el dueño con cuenta cuyo plan trae un solo puesto.
-     Devuelve el primer plan que trae más de uno. */
-   bloqPlan:function(){
-     if(hayPuestosEnElPlan() || soyDuenoDeLaEmpresa()===false || !hayCuenta()) return null;
-     for(var i=0;i<PLANES.length;i++) if((PLANES[i].gestores||1)>1) return PLANES[i];
-     return null;
-   }},
+  /* 29/12/2026 · «Sumar gente»: el equipo, los trabajadores, las subcontratas y los que piden entrar (ENTRAR) */
+  {k:'equipo',    ic:'🤝', et:'Sumar<br>gente',       ir:'p-invitar',       color:'a-viol',  desde:0, grupo:2,
+   ver:function(){ return soyDuenoDeLaEmpresa()!==false && hayCuenta(); }},
   {k:'credencial',ic:'🪪', et:'Credenciales<br>y QR',          ir:'p-credencial',    color:'a-viol',  desde:0, grupo:2},
   /* ══════ EL COMITÉ SALE EN TODOS LOS PLANES, Y NO ES REGALO ══════
      Es el único acceso del catálogo cuya puerta está partida en dos, y
@@ -66365,7 +66257,7 @@ var AJ_SINON = {
   'p-empleador':'ruc razon social logo direccion empresa', 'p-record':'recordatorio alarma hora',
   'abrirFalla':'error problema falla soporte ayuda', 'p-legal':'privacidad datos personales terminos condiciones',
   'verMisDispositivos':'celular equipos sesiones dispositivos', 'compartirEmpCod':'codigo invitar compartir',
-  'p-solicitudes':'solicitud aceptar acceso', 'abrirTraspasarMando':'mando traspaso dueno',
+  'p-invitar':'solicitud aceptar acceso sumar equipo supervisor subcontrata invitar', 'abrirTraspasarMando':'mando traspaso dueno',
   'p-formatos':'codigo formato formatos empresa propios descargar', 'p-config':'correo envio resultados', 'verCarpetasGestion':'carpetas gestion sistema',
   'p-aviso-charla':'aviso charla notificacion', 'abrirPortalWeb':'pc computadora web portal',
   'abrirInformeWeb':'informe web mes', 'pedirCodigo':'codigo licencia activar', 'salirDeSesion':'cambiar obra',
@@ -67100,11 +66992,10 @@ GUIAS['p-inspec'] = {
 };
 GUIAS['p-invitar'] = {
   s: [
-    { sel:"#inv-p1", tit:"Quién entra", tx:"Su correo —el mismo de su cuenta OBRASST—, su documento y su nombre. Con ese nombre entra también a tu personal como prevencionista, con su credencial." },
-    { sel:"#inv-p2", tit:"Qué va a ser", tx:"Supervisor: trabaja solo la obra que le encargas. Segundo líder: ve la Torre de control con todos tus proyectos y puede nombrar supervisores, igual que tú." },
-    { sel:"#inv-p3", tit:"El encargo, si quieres", tx:"Qué obra le encargas y desde cuándo: queda escrito para cuando un auditor pregunte quién responde. Aquí eliges también en cuántos días vence el código." },
-    { sel:"#inv-btn", tit:"Generar el código", tx:"Se activa con el correo y el documento bien puestos. Te da un código INV para su WhatsApp: sirve una sola vez, con ese correo y ese documento." },
-    { sel:"#inv-lista", tit:"Tu equipo", tx:"Aquí ves a quién nombraste: si ya entró, si sigue esperando o si venció. Un código vigente sin usar aparta un puesto: revócalo si ya no va." }
+    { sel:"#sum-peds .ent-ped", tit:"Quién pide entrar", tx:"Puso el código de tu obra y espera tu visto bueno. Revisa su área y toca «Aceptar»: entra al momento." },
+    { sel:"#sum-equipo", tit:"Tu equipo", tx:"Residente, ingenieros, SST, administración: eliges el área, sale un enlace y entran directo con su cuenta." },
+    { sel:"#sum-obreros", tit:"Tus trabajadores", tx:"Un solo código y un QR para todos: entran con su documento y un PIN, sin correo." },
+    { sel:"#sum-sub", tit:"Una subcontrata", tx:"Con su RUC sale su enlace. Al aceptarlo recibe su propio espacio, unido a tu obra y sin costo." }
   ]
 };
 /* 05/10/2026 · «Supervisión» (la cadena): la pantalla cambia según lo que la obra tenga, y la guía con ella.
@@ -67133,14 +67024,15 @@ GUIAS['p-kardex'] = {
     { sel:".btn|Descargar el registro", tit:"El registro del mes", tx:"Eliges el mes y el trabajador, o todos, y sale el registro de cada uno: en Excel, el formato oficial; en PDF, listo para mandar." }
   ]
 };
-GUIAS['p-mis-empresas'] = {
-  s: [
+/* 29/12/2026 · sin ninguna obra todavía no hay qué señalar: la pantalla ya dice las dos opciones */
+GUIAS['p-mis-empresas'] = function(){
+  return !(MIS_EMP || []).length ? [] : [
     { sel:".mp-obra", tit:"Tus obras", tx:"Cada obra con su plan, hasta cuándo vale y tu papel: líder o gestor. Tócala para entrar a trabajarla." },
     { sel:".mp-nuevo", tit:"Abrir otra obra", tx:"Para una obra más de tu empresa: le pones nombre y sector, hereda el RUC y el plan, y su equipo y registros quedan aparte. Solo el líder." },
-    { sel:".mp-fila|código de una empresa", tit:"Entrar con un código", tx:"Con el código que te pasó el líder de esa obra. No lo uses para una obra tuya: esa se abre con «Nueva obra»." },
+    { sel:"#me-entrar", tit:"Entrar a otra obra", tx:"Con el enlace o el código que te pasaron. No lo uses para una obra tuya: esa se abre con «Nueva obra»." },
     { sel:".mp-fila|Salir de", tit:"Retirarte de una empresa", tx:"No es cambiar de obra: es dejar de pertenecer. Se corta tu acceso, lo que registraste se queda con la empresa y te llevas tu constancia de gestión." },
     { sel:".mp-fila|Pasarle el mando", tit:"Pasar el mando", tx:"Si dejas la obra, el líder pasa a ser otro de tu equipo. Puedes dejar días en que manden los dos; después tú sigues como supervisor." }
-  ]
+  ];
 };
 GUIAS['p-msds'] = {
   s: [
@@ -67244,13 +67136,6 @@ GUIAS['p-simulacros'] = {
     { sel:".cart-ir", tit:"Cartel de brigada", tx:"Arma la hoja A4 del punto de reunión: quién es de qué en la brigada, con su foto, lista para imprimir." },
     { sel:".sec-tit|Programados", tit:"El día del simulacro", tx:"Aquí queda programado. Ese día tocas «Empezar ahora» y vas marcando la alarma, la salida del último y el conteo; la app cronometra." },
     { sel:".sec-tit|Hechos", tit:"Cierre e informe", tx:"Al terminar anotas quién faltó y los hallazgos. El simulacro queda aquí con sus tiempos y su informe en PDF." }
-  ]
-};
-GUIAS['p-solicitudes'] = {
-  s: [
-    { sel:"h2|Quieren entrar", tit:"Quién pide entrar", tx:"Gente con cuenta OBRASST que pidió acceso a tu empresa. Cada pedido trae su nombre, su cargo, su correo y su mensaje, si dejó uno." },
-    { sel:".sub|Si aceptas", tit:"Qué pasa si aceptas", tx:"Entra como gestor, con su propia cuenta, y ve la documentación de la empresa. Si ya no te quedan puestos de gestión, no se puede aceptar." },
-    { sel:"#sol-lista", tit:"Aceptar o rechazar", tx:"Cada pedido trae «Aceptar» y «Rechazar». Si rechazas, no va a ver la información de la obra. Si no hay ninguno, aquí te lo dice." }
   ]
 };
 GUIAS['p-talleres'] = {
@@ -67463,10 +67348,7 @@ function pintarLiderNo(){
       '<p class="sub">«'+esc((e&&e.nombre)||'Tu empresa')+'» sí tiene el plan <b>Gestión SST</b>. '+
       'Pero la Torre de control es de la persona que activó ese código, no de todo el que entra con él: '+
       'si no fuera así, cualquiera que se una vería los datos de todos los proyectos.</p>'+
-      '<div class="aviso">Pídele a tu líder que te <b>nombre supervisor</b> desde su panel: te manda un '+
-      'código de invitación amarrado a tu correo y a tu documento, y con él entras a esta empresa '+
-      'con tu propia cuenta.</div>'+
-      '<button class="btn sec" onclick="ir(\'p-invitacion\')">🎟️ Ya tengo mi código de invitación</button>'+salida;
+      '<div class="aviso">Si te toca llevarla, pídele a tu líder que te nombre <b>segundo líder</b> desde «Sumar gente».</div>'+salida;
   } else {
     var P=planDe('gestion');
     h='<h2>La Torre de control viene con Gestión SST</h2>'+
@@ -113458,7 +113340,7 @@ function emoPintarQuien(interno){
       '<label class="sec-tit" for="emoq-nom" style="margin-top:10px">Su nombre</label><input id="emoq-nom" maxlength="120" placeholder="Nombres y apellidos">' +
       '<label class="sec-tit" for="emoq-cargo" style="margin-top:10px">Su cargo</label><input id="emoq-cargo" maxlength="80" placeholder="Ej.: Enfermera ocupacional">' +
       '<div id="emoq-msg" style="font-size:13.5px;margin:10px 0 0"></div><button class="btn" style="margin-top:10px" onclick="emoDesignar()">Designar</button></div>';
-    else h += '<p class="sub" style="margin-top:8px">Para designar a alguien, primero súmalo a tu equipo («Nombrar supervisores»).</p>';
+    else h += '<p class="sub" style="margin-top:8px">Para designar a alguien, primero súmalo a tu equipo («Sumar gente»).</p>';
   }
   h += '<div class="sec-tit" style="margin-top:20px">Centros médicos</div><p class="sub" style="margin:0 0 8px">Un centro médico invitado registra los exámenes que hace y sube su informe desde el portal web. No ve tu lista de personal: busca a cada trabajador por su documento.</p>';
   h += C.length ? '<div class="cg-lista" style="margin-top:6px">' + C.map(function(a){ return fila(a, emoFecha(a.creado)); }).join('') + '</div>' : '<p class="sub">Ninguno todavía.</p>';
@@ -125936,7 +125818,8 @@ function _areaYoTraer(){
   AREA_YO.pide = sbRpc('sst_mi_area', { p_emp:eid }).then(function(j){
     /* solo un «sí» o un «no» claros cuentan; lo demás es «no se sabe» (y manda el servidor) */
     if(!j || typeof j !== 'object' || Array.isArray(j) || (j.ok !== true && j.ok !== false)){ AREA_YO.pide = null; return null; }
-    AREA_YO = { emp:eid, ok:j.ok === true, area:j.area || null, asigna:!!j.asigna, t:Date.now(), pide:null, intentoDe:eid, intento:Date.now() };
+    if(j.ok && j.grupo) guardar('sstc_area_' + eid, j.grupo);
+    AREA_YO = { emp:eid, ok:j.ok === true, area:j.area || null, grupo:j.grupo || null, asigna:!!j.asigna, t:Date.now(), pide:null, intentoDe:eid, intento:Date.now() };
     return AREA_YO;
   }, function(){ AREA_YO.pide = null; return null; });
   return AREA_YO.pide;
@@ -126697,6 +126580,7 @@ function idPintar(){
       h += '<h2>🆕 Crea tu cuenta</h2>';
       h += '<p class="sub">Con el código de la obra que te dio tu supervisor y tu documento. Tu nombre lo pone la empresa: así tus capacitaciones quedan a tu nombre de verdad.</p>';
     }
+    if(ID.link && ID.link === ID.cod) h += idObraHtml();
     h += '<label>Código de la obra</label>'+
          '<input id="id-cod" placeholder="ABC-DEF" autocomplete="off" spellcheck="false" value="'+escA(ID.cod||(e&&e.codigo)||'')+'" '+
          'style="text-align:center;letter-spacing:.14em;text-transform:uppercase;font-weight:700;font-size:18px">';
@@ -126736,7 +126620,7 @@ function idPintar(){
   }
 
   if(ID.paso==='nombre'){
-    h += '<h2>No estás en la lista todavía</h2>';
+    h += '<h2>No estás en la lista todavía</h2>' + idObraHtml();
     h += '<p class="sub">Tu empresa no te cargó aún. Entras igual: escribe tu nombre y tu supervisor lo confirma después. '+
          'Mientras tanto puedes ver todo y reportar — lo que se emita a tu nombre espera esa confirmación.</p>';
     h += '<div class="dos" style="margin-top:14px">'+
@@ -126821,6 +126705,13 @@ function idPintar(){
   c.innerHTML = h;
 }
 
+/* 29/12/2026 · ENTRAR · a qué empresa está entrando, dicho antes de poner sus datos: el trabajador de una subcontrata que
+   recibió el código de la principal se da cuenta a tiempo. El nombre se pide una vez por código (sst_resolver). */
+function idObraHtml(){
+  if(!ID.cod) return ''; if(ID.obraDe !== ID.cod){ ID.obraDe = ID.cod; ID.obraN = ''; sbRpc('sst_resolver', { cod:ID.cod }).then(function(l){ ID.obraN = (l && l[0] && l[0].nombre) || ''; [].forEach.call(document.querySelectorAll('.id-obra'), function(x){ x.innerHTML = _idObraIn(); }); }, function(){ ID.obraDe = ''; }); }
+  return '<div class="id-obra">' + _idObraIn() + '</div>';
+}
+function _idObraIn(){ return ID.obraN ? '<p class="aviso" style="margin:0 0 12px"><span>Entras a</span> <b data-sin-trad>' + esc(ID.obraN) + '</b>. <span>¿No es tu empresa? Pide a tu supervisor el código de la tuya.</span></p>' : ''; }
 /* el teclado y el ejemplo siguen al documento: con «Pasaporte» o «Carné
    de extranjería» el teclado de solo números no deja escribir las letras */
 function idTdCambio(){
@@ -129258,11 +129149,11 @@ function diccionario(){
    con cualquier texto que no tiene traducción, nunca una llave ni un
    hueco. IDIOMA_PT_V e IDIOMA_FR_V los pone armar.py: cambian cuando
    cambia el archivo, y ningún cache viejo lo tapa. */
-var IDIOMA_PT_V = '103cdf7cee';
-var IDIOMA_FR_V = '6355f5aedf';
+var IDIOMA_PT_V = '211effd24b';
+var IDIOMA_FR_V = '114c189d91';
 /* 08/10/2026 · el inglés, igual: pesaba 760 KB dentro del index (que tiene tope de 10 MiB para subirlo) y solo lo usa
    quien eligió el inglés. Va en idioma-en.js, al lado del index; el service worker lo guarda al instalar. */
-var IDIOMA_EN_V = 'd8de072cbf';
+var IDIOMA_EN_V = '7aa6956ded';
 var _IDIOMA_APARTE = {
   en: { archivo:'idioma-en.js', v:function(){ return IDIOMA_EN_V; },
         dic:function(){ return (typeof TRAD_EN === 'object') ? TRAD_EN : null; } },
@@ -130448,7 +130339,7 @@ TRAD_PATRON.en.push(
             (m[3] ? ' · compliance ' + m[3] + '%' : '') + (m[4] === '.' ? '.' : " · what was scheduled couldn't be read: no «F» this time."); }],
   [/^No se pudo armar el registro \((.+)\)\. Revisa la señal e inténtalo otra vez\.$/, function(m){ return "The log couldn't be built (" + trad(m[1]) + '). Check your signal and try again.'; }],
   [/^No se pudo armar el Excel: (.+)$/, "The Excel file couldn't be built: $1"],
-  [/^Tu código es (\S+)\. Guárdalo: con él entra tu equipo de gestión y con él entran tus trabajadores a las charlas\.\s*([\s\S]*)$/, function(m){
+  [/^Tu código es (\S+): con él entran tus trabajadores\. A tu equipo y a tus subcontratas los sumas en «Sumar gente»\.\s*([\s\S]*)$/, function(m){
      var s = m[2].replace(/\s+/g, ' ').trim(), t = '', x;
      if(s && (x = s.match(/^🎁 Y te activamos la PRUEBA GRATIS: tienes el plan SSOMA completo por (\d+) días, hasta el (.+?)\. No pagas nada ahora y no hay cobro automático\. Al terminar, la app vuelve al plan LITE \(gratis\) y tus documentos NO se borran\.$/)))
        t = '🎁 And we switched on your FREE TRIAL: you have the full SSOMA plan for ' + x[1] + ' days, until ' + x[2] +
@@ -130461,7 +130352,7 @@ TRAD_PATRON.en.push(
          "⚠️ Your free month couldn't be switched on. Go to «Plans» and tap «Activate my free month»: if it still doesn't work, write to us and we'll activate it by hand. Your company was created anyway."
      }[s] || null;
      if(t === null) return null;
-     return 'Your code is ' + m[1] + '. Keep it: your management team signs in with it, and your workers join the talks with it.' + (t ? '\n\n' + t : ''); }]
+     return 'Your code is ' + m[1] + ': your workers sign in with it. Add your team and your subcontractors in «Add people».' + (t ? '\n\n' + t : ''); }]
 );
 
 /* 30/09/2026 · los carteles QR que abren su carpeta */
@@ -132754,7 +132645,14 @@ function casaPuedeTablero(){ try{ return torreDeGerencia() || puedeVerLoDelLider
 function casaTablero(){ if(!torreDeGerencia() && !puedeVerLoDelLider() && puedeSerLider()) ponerPapel('lider'); TC.pag = 'ger'; ir('p-gestor'); }
 
 /* ── el cargo ── */
-function _cargoArea(){ var e = empActiva(); return (e && typeof PENA !== 'undefined' && PENA.yo && PENA.yo.ok && PENA.emp === e.id && PENA.yo.grupo) || 'sst'; }
+/* 29/12/2026 · el área con la que entró, desde el primer momento y en cualquier plan (los pendientes por área, PENA, son desde SSOMA) */
+function _cargoArea(){
+  var e = empActiva(); if(!e) return 'sst';
+  if(typeof PENA !== 'undefined' && PENA.yo && PENA.yo.ok && PENA.emp === e.id && PENA.yo.grupo) return PENA.yo.grupo;
+  var g = (AREA_YO.emp === e.id && AREA_YO.grupo) || leer('sstc_area_' + e.id, null) || 'sst';
+  if(!(AREA_YO.emp === e.id && AREA_YO.t) && !AREA_YO.casa){ AREA_YO.casa = 1; _areaYoTraer().then(function(a){ AREA_YO.casa = 0; if(a && a.grupo && a.grupo !== g && _pantAct() === 'p-emp-home') pintarEmpHome(); }, function(){ AREA_YO.casa = 0; }); }
+  return g;
+}
 function cargoCli(){ try{ var R = rolaQuien(rolaIni()); return !!(R && R.cli); }catch(_e){ return false; } }
 function cargoServidor(){
   var g = _cargoArea(); if(g === 'gerencia') return 'gerente'; if(CARGOS[g]) return g;
@@ -132949,7 +132847,7 @@ function cargoJefe(j, R, i, cli){
   if(cli && k.subio) h+='<button type="button" class="rola-f" onclick="casaSubio()"><i aria-hidden="true">⏫</i><span><b>'+(k.subio===1 ? 'Subió a ti una observación vencida' : 'Subieron a ti observaciones vencidas')+'</b><small>Vencieron sin levantarse.</small></span><em aria-hidden="true">›</em></button>';
   if(P.dia_sub) h+='<button type="button" class="rola-f" onclick="iqIrLista()"><i aria-hidden="true">⏫</i><span><b><span data-sin-trad>'+P.dia_sub+'</span> <span>'+(P.dia_sub===1 ? 'check list observado sin corregir' : 'check list observados sin corregir')+'</span></b><small>Terminó el día y nadie los corrigió.</small></span><em aria-hidden="true">›</em></button>';
   if(E.length) h+='<div class="rola-tit">Tu equipo</div>'+E.slice().sort(function(a, b){ return (b.enc||{}).ven-(a.enc||{}).ven; }).slice(0, 2).map(_cgEqFila).join('')+_cgMas(E.length>2 ? E.length : 0, 'cgEquipo()');
-  else h+='<p class="sub" style="margin:12px 0 0">Todavía no hay otro supervisor en tu obra: súmalo en «Mi equipo».</p>';
+  else h+='<p class="sub" style="margin:12px 0 0">Todavía no hay otro supervisor en tu obra.</p><button type="button" class="btn sec" onclick="SUM.abre=\'equipo\';ir(\'p-invitar\')">🤝 Sumar gente</button>';
   if(cli && S.length) h+='<div class="rola-tit">Supervisores de las subcontratas</div>'+S.slice(0, 2).map(function(x){ return _cgSupFila(x); }).join('')+_cgMas(S.length>2 ? S.length : 0, 'cgSups()');
   return h+'</section>';
 }
@@ -133169,7 +133067,7 @@ function pintarEmpHome(){
      compró. Se esconden; el candado del router queda igual detrás, por
      si se llega por otro camino.                                     */
   var _hayPuestos = false;
-  try{ _hayPuestos = hayPuestosEnElPlan() && soloElDueno(); }catch(_hp){}
+  try{ _hayPuestos = soloElDueno(); }catch(_hp){}   /* 29/12/2026 · en todos los planes: también se suman los trabajadores */
   ['aj-solic'].forEach(function(id){
     var el=$(id); if(el) el.style.display = (esLid || !_hayPuestos) ? 'none' : '';
   });
@@ -133400,6 +133298,7 @@ function prepCuenta(modo){
   if($('cu-clave')) $('cu-clave').setAttribute('autocomplete', crear?'new-password':'current-password');
   /* 08/10/2026 · nombres, apellidos, celular y la casilla de las promociones (cuenta-datos.js) */
   try{ cuRegMostrar(crear); }catch(_cr){}
+  try{ entCss(); entEnCuenta(); }catch(_ec){}   /* 29/12/2026 · a qué lo invitaron (ENTRAR) */
   if($('cu-msg')){
     if(AVISO_GOOGLE){ $('cu-msg').style.color='var(--mal)'; $('cu-msg').textContent=AVISO_GOOGLE; AVISO_GOOGLE=''; }
     else $('cu-msg').textContent='';
@@ -134763,6 +134662,8 @@ function _salirDeCuenta(){
 var MIS_EMP=[];
 function cargarMisEmpresas(irAlla){
   if(!hayCuenta()){ ir('p-cuenta'); return; }
+  /* 29/12/2026 · acaba de entrar con una invitación en la mano: sigue donde estaba (ENTRAR) */
+  if(irAlla && typeof entTrasCuenta==='function' && entTrasCuenta()) return;
   var c=$('me-lista'); if(c && !MIS_EMP.length) c.innerHTML='<p class="sub">Buscando tus empresas…</p>';
   return sbRpc('sst_mis_empresas',{}).then(function(rows){
     /* si el servidor devuelve un error en vez de la tabla, esto dejaba
@@ -134780,7 +134681,7 @@ function cargarMisEmpresas(irAlla){
   }).catch(function(){
     if(irAlla){ ir('p-mis-empresas'); return; }
     var c2=$('me-lista');
-    if(c2) c2.innerHTML='<div class="aviso">No se pudo consultar (¿sin internet?). Puedes crear tu empresa o entrar con su código cuando vuelva la señal.</div>';
+    if(c2) c2.innerHTML='<div class="aviso">No se pudo consultar (¿sin internet?). Cuando vuelva la señal, entra otra vez.</div>';
   });
 }
 /* ══ MIS PROYECTOS ═════════════════════════════════════════════
@@ -134842,8 +134743,7 @@ function pintarMisEmpresas(){
   if(!MIS_EMP.length){
     if(sub) sub.textContent='Tu cuenta todavía no está en ninguna obra.';
     var _pq=ME_POR_QUE; ME_POR_QUE='';
-    c.innerHTML=(_pq ? '<div class="aviso ojo" style="margin-bottom:10px"><b>Eso es de tu obra.</b> ATS, EPP, inspecciones y tu personal se guardan en tu empresa: créala gratis o entra con el código de tu obra.</div>' : '')+
-      '<div class="aviso">Crea tu empresa gratis —la app genera un código para tu equipo— o entra con el código que te pasaron.</div>';
+    c.innerHTML=(_pq ? '<div class="aviso ojo" style="margin-bottom:10px"><b>Eso es de tu obra.</b> ATS, EPP, inspecciones y tu personal se guardan en tu empresa: regístrala gratis o entra con lo que te pasaron.</div>' : '');
     var pn0=$('me-panel'); if(pn0) pn0.innerHTML='';
     var _grid='<div class="sec-tit" style="margin-top:18px">Mientras tanto, sin empresa puedes usar</div>'+
       '<div class="sin-emp-g">'+SIN_EMP_HERR.map(function(x){ return '<button type="button" class="sin-emp-h" onclick="ir(\''+x[0]+'\')"><span aria-hidden="true">'+x[1]+'</span><b>'+esc(x[2])+'</b><small>'+esc(x[3])+'</small></button>'; }).join('')+'</div>'+
@@ -134917,25 +134817,16 @@ function pintarAccionesEmpresas(){
   if(!MIS_EMP.length){
     /* la primera vez sí es lo principal: todavía no hay nada */
     h+='<div class="sec-tit">Empieza aquí</div>'+
+      '<button class="mp-fila" type="button" id="me-entrar" onclick="entOtro();ir(\'p-emp-entrar\')"><span class="mp-ic">🔑</span>'+
+        '<span><b>Me pasaron un enlace o un código</b><small>De mi empresa, de mi líder o de la principal para la que trabajo.</small></span>'+
+        '<span class="mp-ir" aria-hidden="true">›</span></button>'+
       '<button class="mp-fila" type="button" onclick="ir(\'p-emp-crear\')"><span class="mp-ic">🏢</span>'+
-        '<span><b>Crea tu empresa gratis</b><small>Con su RUC. La app genera el código que le vas a pasar a tu equipo. Después, desde aquí abres cada obra.</small></span>'+
-        '<span class="mp-ir" aria-hidden="true">›</span></button>'+
-      '<button class="mp-fila" type="button" onclick="ir(\'p-emp-entrar\')"><span class="mp-ic">🔑</span>'+
-        '<span><b>Ya me pasaron un código</b><small>Entra a una empresa que otro ya registró.</small></span>'+
-        '<span class="mp-ir" aria-hidden="true">›</span></button>'+
-      '<button class="mp-fila" type="button" onclick="ir(\'p-invitacion\')"><span class="mp-ic">🎟️</span>'+
-        '<span><b>Tengo un código de invitación</b><small>Para entrar como gestor de una obra que ya existe.</small></span>'+
+        '<span><b>Registrar mi empresa</b><small>Gratis, con su RUC. Después sumas a tu equipo, a tus trabajadores y a tus subcontratas.</small></span>'+
         '<span class="mp-ir" aria-hidden="true">›</span></button>';
   }else{
-    h+='<div class="sec-tit">Entrar a una obra de otro</div>'+
-      '<p class="sub" style="margin:-6px 0 9px;font-size:12.5px">Si vas a abrir otra obra de '+
-      (raices.length===1 ? '<b>'+esc(raices[0].nombre)+'</b>' : 'una empresa tuya')+
-      ', no uses esto: el botón <b>＋ Nueva obra</b> está arriba, dentro de su ficha.</p>'+
-      '<button class="mp-fila" type="button" onclick="ir(\'p-emp-entrar\')"><span class="mp-ic">🔑</span>'+
-        '<span><b>Entrar con el código de una empresa</b><small>El que te pasó el líder de esa obra.</small></span>'+
-        '<span class="mp-ir" aria-hidden="true">›</span></button>'+
-      '<button class="mp-fila" type="button" onclick="ir(\'p-invitacion\')"><span class="mp-ic">🎟️</span>'+
-        '<span><b>Tengo un código de invitación</b><small>Para entrar como gestor de una obra que ya existe.</small></span>'+
+    h+='<div class="sec-tit">Entrar a la obra de otra empresa</div>'+
+      '<button class="mp-fila" type="button" id="me-entrar" onclick="entOtro();ir(\'p-emp-entrar\')"><span class="mp-ic">🔑</span>'+
+        '<span><b>Me pasaron un enlace o un código</b><small>Para entrar a su equipo o unir tu empresa a su obra.</small></span>'+
         '<span class="mp-ir" aria-hidden="true">›</span></button>';
   }
 
@@ -135040,13 +134931,13 @@ function pedirCorreoDelMando(empId){
    alguien entró por otra vía. */
 function _mandoListaEquipo(e){
   aviso('\u00bfA qui\u00e9n de tu equipo?','Viendo qui\u00e9n est\u00e1 dentro de \u00ab'+e.nombre+'\u00bb\u2026','\u23F3');
-  sbGet('sst_invitacion?empresa_id=eq.'+encodeURIComponent(e.id)+
-        '&select=correo,nombre,papel,usada_en&order=usada_en.desc&limit=80')
+  /* 29/12/2026 · los que están dentro, no las invitaciones usadas: el que entró con un enlace no tenía correo ahí */
+  sbRpc('sst_equipo_gente', {p_emp:e.id}).then(function(j){ return (j && j.ok) ? j.l : Promise.reject(0); })
   .then(function(rows){
     var mio=String(correoCuenta()||'').toLowerCase();
     var vistos={}, gente=[];
     (rows||[]).forEach(function(r){
-      if(!r.usada_en || !r.correo) return;
+      if(r.estado!=='activo' || r.soy_yo || r.rol==='dueno' || !r.correo) return;
       var c=String(r.correo).toLowerCase();
       if(c===mio || vistos[c]) return;
       vistos[c]=1; gente.push(r);
@@ -135055,7 +134946,7 @@ function _mandoListaEquipo(e){
     if(!gente.length){
       h='<div class="aviso" style="margin:0 0 10px"><b>Todav\u00eda no hay nadie m\u00e1s dentro.</b>'+
         '<p class="sub" style="margin:6px 0 0">El mando solo se le pasa a alguien que ya entr\u00f3 con su cuenta. '+
-        'Primero m\u00e1ndale su c\u00f3digo de invitaci\u00f3n desde \u00abInvitar\u00bb y espera a que entre una vez.</p></div>';
+        'Primero m\u00e1ndale su enlace desde \u00abSumar gente\u00bb y espera a que entre una vez.</p></div>';
     } else {
       h='<div class="sub" style="margin:0 0 10px">Toca a quien va a recibir \u00ab'+esc(e.nombre)+'\u00bb. '+
         'Solo salen los que ya entraron con su cuenta.</div>';
@@ -135063,7 +134954,7 @@ function _mandoListaEquipo(e){
         var nom=String(r.nombre||'').trim() || r.correo;
         h+='<button class="tarj vidrio" style="display:block;width:100%;text-align:left" '+
            'onclick="_mandoElegido(\''+escA(r.correo)+'\')"><b>'+esc(nom)+'</b>'+
-           '<small>'+esc(r.correo)+(r.papel?(' \u00b7 '+esc(r.papel)):'')+'</small></button>';
+           '<small>'+esc(r.correo)+(entAreaN(r.area)?(' \u00b7 '+esc(entAreaN(r.area))):'')+'</small></button>';
       });
     }
     h+='<button class="btn sec" style="margin-top:12px" onclick="_mandoAMano()">Escribir el correo a mano</button>';
@@ -135084,7 +134975,7 @@ function _mandoAMano(){
   setTimeout(function(){
     preguntar('\u00bfA qui\u00e9n de tu equipo?',
       'Escribe el correo con el que esa persona entra a OBRASST. Tiene que estar ya dentro de \u00ab'+e.nombre+'\u00bb: '+
-      'si todav\u00eda no entr\u00f3, primero m\u00e1ndale su c\u00f3digo de invitaci\u00f3n.',
+      'si todav\u00eda no entr\u00f3, primero m\u00e1ndale su enlace desde \u00abSumar gente\u00bb.',
       '', function(correo){ pedirDiasDelMando(correo); }, '\uD83D\uDD11');
   }, 240);
 }
@@ -135512,288 +135403,514 @@ function abrirEmpresaDeLaLista(i){
   ir('p-emp-home');
 }
 
-// =================================================================
-//  EL RUC HUERFANO
-//  Alguien probo la app con el RUC de su empresa, se fue, y nadie mas
-//  puede registrarla. Antes eso era el final del camino. Ahora se ve
-//  quien la tiene y hace cuanto que no entra, y se le pide acceso.
-// =================================================================
-var AC_RUC='', AC_COD='', AC_INFO=null;
 var SOPORTE='info@obrasstapp.com';
-function prepAcceso(){
-  var c=$('ac-quien'), e=$('ac-escala');
-  if(c) c.innerHTML='<p class="sub">Buscando quién la tiene…</p>';
-  if(e) e.innerHTML='';
-  $('ac-msg').textContent='';
-  sbRpc('sst_quien_tiene',{p_ruc:AC_RUC||null, p_cod:AC_COD||null}).then(function(j){
-    AC_INFO=j;
-    if(!j || !j.existe){ if(c) c.innerHTML='<div class="aviso">No encontramos esa empresa.</div>'; return; }
-    if(j.soy_miembro){ if(c) c.innerHTML='<div class="aviso">Ya estás dentro de «'+esc(j.nombre)+'».</div>'; return; }
-    var d=j.dias_sin_entrar;
-    var cuando = (d===null||d===undefined) ? 'nunca ha vuelto a entrar'
-               : (d<=1 ? 'entró hoy' : 'no entra hace '+d+' día'+(d===1?'':'s'));
-    if(c) c.innerHTML='<div class="aviso"><b>'+esc(j.nombre)+'</b><br>'+
-      'La tiene <b>'+esc(j.dueno||'—')+'</b> · '+cuando+'.</div>';
-    if(j.abandonada && e){
-      e.innerHTML='<div class="aviso rojo" style="border-left-color:var(--mal)"><b>Parece abandonada.</b>'+
-        '<p style="margin:6px 0 0;font-size:15px">Quien la registró no entra hace tiempo. Manda igual tu solicitud, y si en unos días nadie responde, escríbenos a <b>'+SOPORTE+'</b> con el RUC y una constancia de que trabajas ahí: te la traspasamos con toda la documentación adentro.</p></div>';
-    }
-  }).catch(function(){ if(c) c.innerHTML='<div class="aviso">No se pudo consultar (¿sin internet?).</div>'; });
-}
-function pedirAcceso(){
-  var m=$('ac-msg'); m.style.color='var(--mal)';
-  if(!hayCuenta()){ ir('p-cuenta'); return; }
-  var nombre=($('ac-nombre').value||'').trim();
-  if(!nombre){ m.textContent='Escribe tu nombre para que sepan quién eres.'; return; }
-  m.style.color='var(--gris)'; m.textContent='Enviando…';
-  sbRpc('sst_pedir_acceso',{p_ruc:AC_RUC||null, p_cod:AC_COD||null, p_nombre:nombre,
-      p_cargo:($('ac-cargo').value||'').trim(), p_mensaje:($('ac-mensaje').value||'').trim()})
-   .then(function(j){
-     if(!j || !j.ok){ m.style.color='var(--mal)'; m.textContent = (j&&j.motivo==='no_existe')?'No encontramos esa empresa.':'No se pudo enviar.'; return; }
-     if(j.ya_eres_miembro){
-       abrirSesion(correoCuenta(), {codigo:j.codigo, id:j.id, nombre:j.nombre});
-       ROL='emp'; guardar(LS_ROL,'emp'); HIST=[]; refrescarPlan(); ir('p-emp-home'); return;
-     }
-     m.style.color='var(--ok)';
-     m.innerHTML='✓ Solicitud enviada a <b>'+esc(j.dueno||'quien la tiene')+'</b>. Cuando te acepte, la empresa te aparecerá en «¿dónde vas a trabajar hoy?».';
-   }).catch(function(err){ m.style.color='var(--mal)'; m.textContent='No se pudo enviar. '+porQue(err); });
-}
-
-// ---- el dueño responde ----
-var SOLS=[];
-function cargarSolicitudes(){
-  var e=empActiva(), c=$('sol-lista'); if(!e||!c) return;
-  c.innerHTML='<p class="sub">Buscando…</p>';
-  sbRpc('sst_solicitudes',{p_emp:e.id}).then(function(rows){
-    SOLS=rows||[];
-    if(!SOLS.length){ c.innerHTML='<div class="aviso">No hay solicitudes pendientes.</div>'; return; }
-    c.innerHTML=SOLS.map(function(s,i){
-      return '<div class="aviso"><b>'+esc(s.nombre||s.correo||'—')+'</b>'+
-        (s.cargo?' · '+esc(s.cargo):'')+'<br><span style="color:var(--gris)">'+esc(s.correo||'')+'</span>'+
-        (s.mensaje?'<p style="margin:6px 0 0;font-size:15px">«'+esc(s.mensaje)+'»</p>':'')+
-        '<div style="display:flex;gap:8px;margin-top:10px">'+
-        '<button class="btn" style="margin:0" onclick="responderSolicitud('+i+',true)">Aceptar</button>'+
-        '<button class="btn sec" style="margin:0" onclick="responderSolicitud('+i+',false)">Rechazar</button></div></div>';
-    }).join('');
-  }).catch(function(){ c.innerHTML='<div class="aviso">No se pudo consultar (¿sin internet?).</div>'; });
-}
-function responderSolicitud(i, ok){
-  var s=SOLS[i]; if(!s) return;
-  if(!ok){
-    confirmar('¿Rechazar a '+(s.nombre||s.correo)+'?','No va a poder ver la información de la obra.',
-      function(){ _responderSolicitudYa(i,false); }, {si:'Sí, rechazar', no:'Cancelar', icono:'🙅'});
-    return;
-  }
-  _responderSolicitudYa(i,true);
-}
-function _responderSolicitudYa(i, ok){
-  var s=SOLS[i]; if(!s) return;
-  sbRpc('sst_responder_solicitud',{p_id:s.id, p_aceptar:!!ok}).then(function(j){
-    if(!j || !j.ok){
-      aviso(j && j.motivo==='tope_gestores' ? 'Sin puestos libres' : 'No se pudo',
-        j && j.motivo==='tope_gestores'
-          ? 'Ya tienes ocupados tus '+(j.tope||1)+' puestos de gestión. Puedes sumar puestos sueltos por S/ '+PUESTO_EXTRA+
-            ' al mes cada uno, sin cambiar de plan.'
-          : 'Inténtalo otra vez en un momento.', j && j.motivo==='tope_gestores' ? '👥' : '📡');
-      return;
-    }
-    cargarSolicitudes();
-  }).catch(function(err){ aviso('No se pudo', String(err), '📡'); });
-}
-
-// =================================================================
-//  INVITACION NOMINAL  ·  el lider nombra a sus supervisores
-//  Un codigo de un solo uso amarrado a TRES cosas que no se pueden
-//  intercambiar: el correo de la persona, su documento y el RUC de la
-//  empresa. Si cualquiera de las tres no calza, el codigo no abre.
-//  Quien decide es el servidor (sst_invitar / sst_aceptar_invitacion);
-//  esta pantalla solo pregunta y explica lo que contesto.
-// =================================================================
-var INVITS=[];
+/* las invitaciones: INV y seis letras (también las de antes, con correo y documento) */
 function pareceInvitacion(v){ return /^INV[A-Z0-9]{6}$/.test(_norm(v||'')); }
 function invBonito(c){ var s=_norm(c||''); return s.length===9 ? (s.slice(0,3)+'-'+s.slice(3)) : (c||''); }
-/* ══════ CUANTOS PUESTOS HAY Y CUANTOS ESTAN TOMADOS ══════════════
-   Antes esto devolvia UN numero —«3 de 4 ocupados»— sumando dos cosas
-   distintas: la gente que YA esta dentro y los codigos todavia sin
-   usar. Si el servidor ya contaba el codigo entregado, la misma
-   persona ocupaba dos puestos y el lider veia «sin cupo» teniendo
-   uno libre. Ahora se devuelven separados y la pantalla los dice
-   separados, que ademas es lo que el lider necesita saber: quien
-   esta dentro y cuantos codigos hay dando vueltas.               */
-function invPuestos(){
-  var e=empActiva(), tope=0, dentro=0, reservados=0;
-  try{ tope = planActual().gestores || 1; }catch(_p){ tope=1; }
-  /* si se vendieron puestos sueltos, el tope del servidor pasa al del
-     plan: manda el más alto. Nunca baja del plan, que es lo prometido. */
-  try{ var _ts=Number(planLocal().tope_gestores)||0; if(_ts>tope && planActual().orden>0) tope=_ts; }catch(_q){}
-  (MIS_EMP||[]).forEach(function(x){ if(e && String(x.id)===String(e.id)) dentro = x.gestores||1; });
-  if(!dentro) dentro=1;
-  (INVITS||[]).forEach(function(i){ if(!i.usada_en && i.vence>=hoyISO()) reservados++; });
-  return {tope:tope, dentro:dentro, reservados:reservados,
-          usados:dentro+reservados, libres:Math.max(0, tope-dentro-reservados)};
+var INV_COD_PRE='';   /* un código INV escrito en otra casilla (la de los códigos de compra) */
+/* >>> ENTRAR-INI <<< */
+/* ══════════════════════════════════════════════════════════════════
+   UNA SOLA ENTRADA (29/12/2026)
+   Marcelo: «quiero hacer entrar a un compañero para la empresa principal
+   y me sale ello… analiza cómo entrarían las subcontratas… que se anexe a
+   la principal, el ingreso de los supervisores, trabajadores, ingenieros…
+   que sea todo un flujo limpio, ordenado, sin errores, directo».
+   Quien llega pone LO QUE LE PASARON (un enlace, un código INV, el código
+   de la empresa o la invitación de subcontrata) en una sola casilla y la
+   app reconoce qué es (sst_entrada):
+     · invitación del líder → entra directo, ya con su área;
+     · código de la empresa → pide entrar (al equipo o como subcontrata) y
+       el líder acepta con un toque; o entra como obrero, con su documento;
+     · invitación de subcontrata → la acepta y tiene su espacio.
+   Quien suma gente lo hace desde «Sumar gente» (p-invitar): el equipo,
+   los trabajadores y las subcontratas, y ahí mismo acepta los pedidos.
+   Los enlaces: ?e=INV-XXXXXX (equipo) · ?cad=token (subcontrata) ·
+   ?obra=ABC-DEF (trabajadores), siempre en obrasstapp.com.
+   ══════════════════════════════════════════════════════════════════ */
+var LS_ENT = 'sstc_entrada';   /* lo que le pasaron, mientras crea su cuenta: {cod, q, si, t} */
+var ENT = { t:'', j:null, msg:'', ok:false, que:'', area:'', otras:false, cargo:'', nom:'', ape:'', cel:'', ruc:'', sub:'', emp:'', ped:[], pedT:0, yendo:false, tm:null, doc:'', de:null };
+var ENT_AREAS = [['sst','🦺','SST'],['produccion','🏗️','Producción'],['administracion','🗂️','Administración'],['gerencia','📊','Gerencia'],['logistica','🚚','Logística'],['salud','🩺','Salud ocupacional'],
+                 ['rrhh','👥','Recursos Humanos'],['calidad','✅','Calidad'],['mantenimiento','🔧','Mantenimiento'],['almacen','📦','Almacén'],['legal','⚖️','Legal']];
+function entAreaN(k){ var x = ENT_AREAS.filter(function(a){ return a[0] === k; })[0]; return x ? x[2] : ''; }
+function entGuardar(cod, q, extra){ var o = extra || {}; o.cod = String(cod || '').slice(0, 300); o.q = q || ''; o.t = Date.now(); guardar(LS_ENT, o); }
+function entPend(){ var o = leer(LS_ENT, null); return (o && o.cod && Date.now() - (o.t || 0) < 3 * 86400000) ? o : null; }
+function entSoltar(){ borrar(LS_ENT); }
+/* un enlace o un código, en un texto cualquiera: {q:'e'|'cad'|'obra', cod} (null si no trae nada de esto) */
+function entDeTexto(txt){
+  var t = String(txt || ''), m;
+  if((m = /[?&]e=(INV-?[A-Za-z0-9]{6})(?![A-Za-z0-9])/i.exec(t))) return { q:'e', cod:invBonito(m[1]) };
+  if((m = /[?&]cad=([a-f0-9]{32})(?![a-f0-9])/i.exec(t))) return { q:'cad', cod:m[1].toLowerCase() };
+  if((m = /[?&]obra=([A-Za-z0-9]{3}-?[A-Za-z0-9]{3})(?![A-Za-z0-9])/i.exec(t))) return { q:'obra', cod:entCodB(m[1]) };
+  return null;
 }
-/* ══════ EL ENCARGO SE ELIGE, NO SE ESCRIBE ═══════════════════════
-   Aqui el lider tenia que teclear a mano en que obra ponia al
-   supervisor, teniendo la app la lista exacta de sus obras. Un dedo
-   torpe y el encargo quedaba escrito con otro nombre que el de la obra
-   de verdad — y el encargo es justo lo que un auditor lee para saber
-   quien responde por esa obra. Ahora se elige de las obras reales. */
-function invProyElegido(){
-  var sel=$('inv-proy-sel'), inp=$('inv-proy'); if(!sel||!inp) return;
-  if(sel.value==='__otra'){ inp.style.display=''; inp.value=''; try{ inp.focus(); }catch(_e){} }
-  else { inp.style.display='none'; inp.value=sel.value; }
-  try{ invRevisar(); }catch(_r){}
+function entCodB(c){ var s = _norm(c || ''); return s.length === 6 ? s.slice(0, 3) + '-' + s.slice(3) : s; }
+/* la dirección con la que abrió la app */
+function entDeLaUrl(){
+  var e = entDeTexto(location.search || ''); if(!e) return null;
+  try{ history.replaceState(null, '', baseURL()); }catch(_h){}
+  entGuardar(e.cod, e.q); return e;
 }
-function invObrasPropias(){
-  var out=[], vistos={};
-  function meter(n){ n=String(n||'').trim(); if(n && !vistos[n.toLowerCase()]){ vistos[n.toLowerCase()]=1; out.push(n); } }
-  (MIS_EMP||[]).forEach(function(e){ meter(e.nombre); });
-  var a=empActiva(); if(a) meter(a.nombre);
-  return out;
-}
-function prepInvitar(){
-  var f=function(id,v){ var el=$(id); if(el) el.value=v; };
-  f('inv-correo',''); f('inv-doc',''); f('inv-nombre',''); f('inv-proy','');
-  f('inv-desde',hoyISO()); f('inv-hasta',''); f('inv-dias','15');
-  /* la lista de obras: las que de verdad tiene esta cuenta */
-  var sel=$('inv-proy-sel'), inp=$('inv-proy');
-  var obras=invObrasPropias();
-  if(sel && inp){
-    if(obras.length){
-      var act=(empActiva()||{}).nombre || obras[0];
-      sel.innerHTML=obras.map(function(o){
-        return '<option value="'+escA(o)+'"'+(o===act?' selected':'')+'>'+esc(o)+'</option>';
-      }).join('')+'<option value="__otra">Otra obra (escribirla)</option>';
-      sel.style.display=''; inp.style.display='none'; inp.value=sel.value;
-    }else{
-      sel.style.display='none'; inp.style.display='';
-    }
+/* al arrancar, con los términos ya aceptados: ¿llegó por un enlace? */
+function entArranque(){
+  var p = entPend(); if(!p) return false;
+  if(p.q === 'obra') return entTrabajador(p.cod);
+  if(ROL === 'col' && typeof yo === 'function' && yo()){
+    /* el celular es de un trabajador que ya entró: su cuenta no se mezcla con la del staff */
+    confirmar('Este enlace es para el staff', 'En este celular está abierta la cuenta de un trabajador. Para entrar con tu correo se cierra esa cuenta aquí; no se borra nada.', function(){
+      try{ borrarToken(); }catch(_b){} try{ localStorage.removeItem(LS_MITRAB); }catch(_m){} borrar(LS_EMP);
+      ROL = 'emp'; guardar(LS_ROL, 'emp'); HIST = []; entAbrir(p.cod);
+    }, { si:'Entrar con mi correo', no:'Seguir como trabajador', icono:'🔑', alNo:entSoltar });
+    return false;
   }
-  invPonerPapel('gestor');
-  var m=$('inv-msg'); if(m) m.textContent='';
-  var h=$('inv-hecho'); if(h) h.innerHTML='';
-  invRevisar();
+  ROL = 'emp'; guardar(LS_ROL, 'emp');
+  if(typeof legalAceptado === 'function' && !legalAceptado('emp')){ _ir('p-consentir'); return true; }
+  entAbrir(p.cod, p); return true;
 }
-function invPonerPapel(v){
-  var i=$('inv-papel'); if(i) i.value=v;
-  var a=$('inv-pap-gestor'), b=$('inv-pap-colider');
-  if(a) a.className='inv-papel'+(v==='gestor'?' on':'');
-  if(b) b.className='inv-papel'+(v==='colider'?' on':'');
-  var e2=$('inv-est2');
-  if(e2) e2.textContent = (v==='colider') ? 'segundo líder' : 'supervisor de obra';
-}
-/* los pasos se van poniendo en verde solos: el que llena no tiene que
-   adivinar si ya puede darle al botón */
-function invRevisar(){
-  var correo=(($('inv-correo')||{}).value||'').trim().toLowerCase();
-  var doc=_norm((($('inv-doc')||{}).value||'').trim());
-  var okCorreo = correo.indexOf('@')>0 && correo.lastIndexOf('.')>correo.indexOf('@');
-  var okDoc = doc.length>=6;
-  var p1=$('inv-p1'), e1=$('inv-est1');
-  if(p1) p1.className='paso'+((okCorreo&&okDoc)?' lista':'');
-  if(e1) e1.textContent = (okCorreo&&okDoc) ? 'listo'
-        : (!okCorreo ? 'falta el correo' : 'falta el documento');
-  var b=$('inv-btn');
-  if(b) b.disabled = !(okCorreo&&okDoc);
-  return okCorreo&&okDoc;
-}
-/* La diferencia entre los dos papeles no es cosmética y hay que decirla
-   antes de generar el código, no después: el segundo líder ve TODOS los
-   proyectos y puede nombrar a otros; el supervisor solo su obra. */
-/* quedó de la versión anterior de la pantalla: ahora la diferencia entre
-   los dos papeles está escrita dentro de cada tarjeta */
-function pintarNotaPapel(){ invPonerPapel((($('inv-papel')||{}).value)||'gestor'); }
-function pintarInvitar(){
-  var e=empActiva(), c=$('inv-emp');
-  /* Con varios proyectos esto deja de ser un adorno: el líder tiene que
-     ver, ANTES de generar el código, a qué obra está metiendo a esa
-     persona. Un supervisor puesto en el proyecto equivocado ve datos
-     que no le tocan, y eso es justo lo que los proyectos evitan. */
-  if(c){
-    if(!e){ c.innerHTML='Primero entra a tu empresa.'; }
-    else if(e.padre){
-      c.innerHTML='🏗️ Entra a <b>'+esc(e.nombre)+'</b> ('+esc(e.codigo)+'), proyecto de '+esc(e.padreNombre||'tu empresa')+'.'+
-        '<br><span style="color:var(--gris)">Solo verá esta obra. Para otra, cambia de proyecto y genera otro código.</span>';
-    }
-    else { c.innerHTML='🏢 Invitas a <b>'+esc(e.nombre)+'</b> ('+esc(e.codigo)+').'; }
+/* el enlace de los trabajadores: a su puerta, con el código de la obra ya puesto */
+function entTrabajador(cod){
+  entSoltar(); cod = entCodB(cod);
+  if(ROL !== 'col' && sesionAbierta()){ aviso('Este enlace es para los trabajadores', 'Lo abren en su celular: entran con su documento y ponen su PIN. Tú ya estás dentro como staff.', '👷'); return false; }
+  ROL = 'col'; guardar(LS_ROL, 'col');
+  if(typeof legalAceptado === 'function' && !legalAceptado('col')){ entGuardar(cod, 'obra'); _ir('p-consentir'); return true; }
+  var y = (typeof yo === 'function') ? yo() : null, e = leer(LS_EMP, null);
+  if(y){
+    if(!(e && e.codigo && _norm(e.codigo) === _norm(cod))) aviso('Ese enlace es de otra obra', 'Tu cuenta está en ' + ((e && e.nombre) || 'otra obra') + '. Si cambiaste de obra, entra con «Cambiar de obra o de datos».', '👷');
+    ir('p-obra'); return true;
   }
-  pintarPuestos();
-  invRevisar();
-  cargarInvitaciones();
+  ID.cod = cod; ID.link = cod; ID.nuevo = false; ID.paso = 'doc'; ID.msg = ''; ir('p-colab'); return true;
 }
-function generarInvitacion(){
-  var e=empActiva(), m=$('inv-msg'); m.style.color='var(--mal)';
-  if(!e){ m.textContent='Primero entra a tu empresa.'; return; }
-  var correo=($('inv-correo').value||'').trim().toLowerCase();
-  var doc   =($('inv-doc').value||'').trim();
-  var nom   =($('inv-nombre').value||'').trim();
-  var proy  =($('inv-proy').value||'').trim();
-  var desde =$('inv-desde').value||'';
-  var hasta =$('inv-hasta').value||'';
-  var dias  =parseInt($('inv-dias').value,10)||15;
-  if(correo.indexOf('@')<1 || correo.lastIndexOf('.')<correo.indexOf('@')){
-    m.textContent='Escribe el correo con el que esa persona va a entrar. Tiene que ser el mismo, letra por letra.'; return; }
-  if(_norm(doc).length<6){ m.textContent='Falta su documento de identidad (mínimo 6 caracteres, sin puntos ni guiones).'; return; }
-  /* ══════ EL NOMBRE DEJÓ DE SER OPCIONAL (12/09/2026) ══════
-     Antes se podía nombrar a un supervisor sin poner su nombre. Ahora esa
-     misma persona entra a la lista de trabajadores, y un trabajador sin
-     nombre no sirve para nada: ni para el registro de capacitación, ni
-     para la credencial, ni para la fiscalización. */
-  if(nom.length<3){ m.textContent='Escribe su nombre y apellido. Con eso entra también a tu lista de trabajadores como Prevencionista de riesgos.'; return; }
-  if(hasta && desde && hasta<desde){ m.textContent='La fecha de término no puede ser antes que la de inicio.'; return; }
-  m.style.color='var(--gris)'; m.textContent='Generando el código…';
-  var papel=($('inv-papel')&&$('inv-papel').value==='colider')?'colider':'gestor';
-  sbRpc('sst_invitar',{p_emp:e.id, p_correo:correo, p_dni:doc, p_nombre:nom||null,
-                       p_proyecto:proy||null, p_desde:desde||null, p_hasta:hasta||null,
-                       p_dias:dias, p_papel:papel})
-  .then(function(j){
+/* con la cuenta recién abierta, y algo pendiente: sigue donde estaba */
+function entTrasCuenta(){ var p = entPend(); if(!p || p.q === 'obra') return false; entAbrir(p.cod, p); return true; }
+function entLimpio(){ if(ENT.tm) clearTimeout(ENT.tm); ENT = { t:'', j:null, msg:'', ok:false, que:'', area:'', otras:false, cargo:'', nom:'', ape:'', cel:'', ruc:'', sub:'', emp:'', ped:ENT.ped || [], pedT:ENT.pedT || 0, yendo:false, tm:null, doc:'', de:null }; }
+function entAbrir(cod, pend){
+  entLimpio(); ENT.t = String(cod || ''); ENT.de = pend || null;
+  if(pend && pend.que){ ENT.que = pend.que; }
+  _ir('p-emp-entrar'); if(ENT.t) entVer();
+}
+/* el RUC ya está registrado (lo dice «Registrar mi empresa») */
+function entPorDoc(doc, pais){ entLimpio(); ENT.porDoc = { ruc:doc, pais:pais || 'pe' }; ir('p-emp-entrar'); entVer(); }
+/* al llegar a la pantalla */
+function entEntrar(){
+  var a = document.querySelector('.pantalla.activa');
+  if(INV_COD_PRE){ ENT.t = invBonito(INV_COD_PRE); INV_COD_PRE = ''; setTimeout(entVer, 0); }
+  entPintar();
+  if(hayCuenta()) entPedidos();
+}
+var ENT_MOT = {
+  sin_red:'Sin señal: necesitas internet para entrar la primera vez.', vacio:'Pega el enlace o escribe el código que te pasaron.', no_existe:'Ese código no existe. Revísalo tal como te llegó.',
+  muy_seguido:'Demasiados intentos seguidos. Espera unos minutos.', sin_sesion:'Tu sesión se cerró: vuelve a entrar.', area:'Elige tu área.', nombre:'Escribe tus nombres y apellidos.', ruc:'Revisa el RUC de tu empresa: no se reconoce.',
+  sub_nombre:'Escribe la razón social de tu empresa.', ya_esta:'Esa empresa ya está unida a esta obra. Entra desde «Mis proyectos», o pide a su líder que te sume a su equipo.', es_tu_obra:'Ya eres del equipo de esta obra: no puede ser también tu subcontrata.',
+  no_eres_dueno:'Para unir esa empresa tienes que ser su líder.', sin_central:'Esta obra todavía no une subcontratas en OBRASST. Pídele a la principal que lo active, o registra tu empresa aparte.',
+  codigo_usado:'Ese enlace ya se usó. Pídele otro a tu líder.', codigo_vencido:'Ese enlace venció. Pídele otro a tu líder.', retirado:'Tu acceso a esta empresa se cerró. Pídele a tu líder un enlace nuevo.',
+  tope_gestores:'El equipo de esta empresa ya está completo. Avísale a tu líder para que libere un puesto.', otro_correo:'Esa invitación es para otro correo. Entra con el correo al que te la mandaron, o pídele a tu líder un enlace nuevo.',
+  doc_no_coincide:'El documento no coincide con el que puso tu líder.', doc_invalido:'Escribe tu documento, el mismo que le diste a tu líder.', ruc_cambio:'La empresa cambió sus datos después de la invitación. Pide un enlace nuevo.'
+};
+function entMot(j){ var m = (j && (j.motivo || j.error)) || j || ''; m = String(m).replace('codigo_no_existe', 'no_existe'); return ENT_MOT[m] || 'No se pudo. Inténtalo otra vez.'; }
+function entDi(t, ok){ ENT.msg = t || ''; ENT.ok = !!ok; var m = $('ent-msg'); if(m){ m.textContent = ENT.msg; m.style.color = ok ? 'var(--gris)' : 'var(--mal)'; } }
+function entVer(){
+  var d = {}, caja = $('ent-cod');
+  if(ENT.porDoc){ d = { ruc:ENT.porDoc.ruc, pais:ENT.porDoc.pais }; }
+  else { if(caja) ENT.t = String(caja.value || '').trim(); if(!ENT.t){ entDi(ENT_MOT.vacio); return; } d = { cod:ENT.t }; }
+  if(ENT.yendo) return; ENT.yendo = true; entDi('Buscando…', true);
+  sbRpc('sst_entrada', { p:d }).then(function(j){
+    ENT.yendo = false;
     if(!j || !j.ok){
-      m.style.color='var(--mal)';
-      var q=(j&&j.error)||'';
-      m.innerHTML =
-        q==='no_eres_dueno' ? 'Solo quien activó el plan puede nombrar supervisores.' :
-        q==='ruc_invalido'  ? 'Tu empresa no tiene un identificador fiscal válido (RUC, RNC, RUT, NIT, etc.) registrado, y el código va amarrado a él. Revísalo o escríbenos para corregirlo.' :
-        q==='correo_invalido' ? 'Ese correo no se ve bien escrito. Revísalo.' :
-        q==='doc_invalido'  ? 'El documento de identidad es muy corto (mínimo 6 caracteres).' :
-        q==='ya_invitado'   ? 'Ya le mandaste una invitación a ese correo y sigue sin usarse. Búscala abajo: puedes volver a pasársela o revocarla y hacer una nueva.' :
-        q==='tope_gestores' ? ('Tienes ocupados tus <b>'+(j.tope||1)+'</b> puestos de gestión. Puedes sumar puestos sueltos por S/ '+PUESTO_EXTRA+' al mes cada uno, sin cambiar de plan.') :
-        q==='sin_sesion'    ? 'Entra a tu cuenta primero.' :
-        'No se pudo generar el código.';
+      if(j && j.que === 'subcontrata'){ ENT.j = j; ENT.msg = ''; entPintar(); return; }
+      entSoltar(); entDi(entMot(j)); return;
+    }
+    ENT.j = j; ENT.msg = ''; if(hayCuenta()) entSoltar();   /* ya se le mostró: no vuelve a salir en cada arranque */
+    if(j.que === 'empresa' && ENT.que === '' && ENT.de && ENT.de.que) ENT.que = ENT.de.que;
+    /* venía de crear su cuenta con la invitación en la mano: no se le pide otro toque */
+    if(j.que === 'invitacion' && j.estado === 'libre' && !j.personal && ENT.de && ENT.de.si && hayCuenta()){ ENT.de = null; entPintar(); entEntra(); return; }
+    entPintar();
+  }, function(){ ENT.yendo = false; entDi(ENT_MOT.sin_red); });
+}
+function entOtro(){ entSoltar(); entLimpio(); entPintar(); var i = $('ent-cod'); try{ i.focus(); }catch(_f){} }
+/* sin cuenta: se guarda lo que traía y, al entrar, sigue solo */
+function entCuenta(modo, que){
+  var j = ENT.j || {};
+  entGuardar(ENT.t || (ENT.porDoc && ENT.porDoc.ruc), j.que === 'subcontrata' ? 'cad' : 'e', { si:1, que:que || ENT.que || '', emp:j.empresa || j.obra || '', area:j.area_n || '', clase:j.que || '' });
+  CU_MODO = modo || 'crear'; prepCuenta(modo || 'crear'); ir('p-cuenta');
+}
+/* el recuadro de la pantalla de la cuenta: a qué lo invitaron */
+function entEnCuenta(){
+  var c = $('cu-ent'); if(!c) return;
+  var p = entPend(); if(!p || p.q === 'obra' || hayCuenta()){ c.innerHTML = ''; return; }
+  c.innerHTML = '<div class="aviso ok ent-cu"><b data-sin-trad>' + esc(p.emp || 'OBRASST') + '</b>' + (p.area ? '<small><span>Te espera en</span> <span>' + esc(p.area) + '</span></small>' : '') + '<small>Crea tu cuenta o entra con la que tienes, y sigues directo.</small></div>';
+}
+function entCss(){
+  if($('ent-css')) return;
+  var s = document.createElement('style'); s.id = 'ent-css';
+  s.textContent = '.ent-ficha{display:flex;align-items:center;gap:12px;padding:14px;margin:0 0 14px}.ent-ficha .mp-ini{flex:0 0 auto;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:14px;font-weight:800;background:rgba(245,183,0,.18)}.ent-lnk{display:block;margin:10px auto 0;min-height:44px}#sum-cuerpo .mp-fila,#me-acciones .mp-fila{margin-bottom:8px}#sum-cuerpo .mp-fila>span:nth-child(2){flex:1;min-width:0}.ent-ficha b{display:block;font-size:16px;line-height:1.3;overflow-wrap:anywhere}.ent-ficha small{display:block;color:var(--gris);font-size:12.5px;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}' +
+    '.ent-chips{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}.ent-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 13px;border-radius:99px;border:1px solid rgba(var(--w),.18);background:rgba(var(--w),.04);color:var(--tinta);font:inherit;font-size:14px;cursor:pointer}' +
+    '.ent-chip.on{background:rgba(245,183,0,.16);border-color:var(--oro);font-weight:700}.ent-qr{display:block;width:100%;max-width:210px;margin:10px auto;background:#fff;border-radius:12px;padding:8px;box-sizing:border-box}.ent-cod{font-size:26px;font-weight:800;letter-spacing:.1em;text-align:center;margin:8px 0}' +
+    '.ent-url{display:block;text-align:center;font-size:12.5px;color:var(--gris);overflow-wrap:anywhere;margin:0 0 10px}.ent-ped{padding:14px;margin:0 0 10px}.ent-ped b{display:block;font-size:15.5px;overflow-wrap:anywhere}.ent-ped small{display:block;color:var(--gris);font-size:12.5px;line-height:1.5;overflow-wrap:anywhere}' +
+    '.ent-dos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.ent-dos .btn{margin:0;min-height:44px}.ent-ped select{margin:8px 0 0}.ent-cu small{display:block;margin-top:3px;font-size:12.5px;color:var(--gris)}' +
+    '.sum-car{border:1px solid rgba(var(--w),.12);border-radius:var(--r2);margin:0 0 10px;background:rgba(var(--p),.55);overflow:hidden}.sum-car>button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:14px 13px;cursor:pointer;min-height:44px}' +
+    '.sum-car .ic{font-size:22px;flex:0 0 auto}.sum-car .tx{flex:1;min-width:0}.sum-car .tx b{display:block;font-size:15px}.sum-car .tx small{display:block;color:var(--gris);font-size:12.5px;line-height:1.45;margin-top:2px}.sum-car .ch{color:var(--gris);transition:transform .15s}.sum-car.on .ch{transform:rotate(90deg)}.sum-in{padding:2px 13px 14px}' +
+    '.sum-cupo{margin:0 0 14px;font-size:13px;color:var(--gris)}.sum-cupo b{color:var(--tinta)}.ent-lado{display:flex;align-items:center;gap:10px;padding:11px 13px;border:1px solid rgba(var(--w),.12);border-radius:12px;margin:0 0 8px}.ent-lado .tx{flex:1;min-width:0}.ent-lado b{display:block;font-size:14px;overflow-wrap:anywhere}.ent-lado small{display:block;color:var(--gris);font-size:12px;line-height:1.45}' +
+    '.ent-lado button{flex:0 0 auto;min-height:44px;min-width:44px;border:1px solid rgba(var(--w),.16);background:rgba(var(--w),.04);border-radius:10px;color:inherit;font:inherit;font-size:13px;padding:0 11px;cursor:pointer}@media(max-width:350px){.ent-dos{grid-template-columns:1fr}}';
+  document.head.appendChild(s);
+}
+function entFicha(j){
+  var n = j.empresa || j.obra || '', sub = [];
+  if(j.que === 'subcontrata') n = j.obra || '';
+  else if(j.obra && j.obra !== n) sub.push('<span data-sin-trad>' + esc(j.obra) + '</span>');
+  if(j.madre && j.madre !== n) sub.push('<span data-sin-trad>' + esc(j.madre) + '</span>');
+  return '<div class="caja vidrio ent-ficha"><span class="mp-ini" aria-hidden="true">' + esc(_mpIniciales(n)) + '</span><span><b data-sin-trad>' + esc(n) + '</b>' + (sub.length ? '<small>' + sub.join(' · ') + '</small>' : '') + '</span></div>';
+}
+function entOp(id, ic, t, s, al){ return '<button type="button" class="cart-ir ent-op" id="' + id + '" style="margin-top:9px" onclick="' + al + '"><span class="ic" aria-hidden="true">' + ic + '</span><span class="tx"><b>' + t + '</b><small>' + s + '</small></span><span class="ch" aria-hidden="true">›</span></button>'; }
+function entMsgHtml(){ return '<p class="sub" id="ent-msg" role="status" style="margin:6px 0;color:' + (ENT.ok ? 'var(--gris)' : 'var(--mal)') + '">' + esc(ENT.msg || '') + '</p>'; }
+function entAreasHtml(sel, al, todas){
+  var v = ENT_AREAS.filter(function(a, i){ return todas || i < 6 || a[0] === sel; });
+  return '<div class="ent-chips" role="group">' + v.map(function(a){ return '<button type="button" class="ent-chip' + (a[0] === sel ? ' on' : '') + '" aria-pressed="' + (a[0] === sel) + '" data-a="' + a[0] + '" onclick="' + al + '(\'' + a[0] + '\')"><span aria-hidden="true">' + a[1] + '</span><span>' + a[2] + '</span></button>'; }).join('') +
+    (todas ? '' : '<button type="button" class="ent-chip" data-a="mas" onclick="' + al + '(\'+\')">Otra…</button>') + '</div>';
+}
+function entPintar(){
+  var c = $('ent-cuerpo'); if(!c) return; entCss();
+  var j = ENT.j, h = '', otro = '<button type="button" class="lnk ent-lnk" id="ent-otro" onclick="entOtro()">Usar otro enlace o código</button>';
+  if(!j){
+    c.innerHTML = '<div class="marca">◆ OBRASST</div><h1>Entra a tu<br>empresa.</h1><p class="sub">Pon lo que te pasaron: un enlace o un código. La app reconoce qué es y te lleva directo.</p>' +
+      '<label for="ent-cod">Enlace o código</label><input id="ent-cod" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-DEF" value="' + escA(ENT.t) + '" onkeydown="if(event.key===\'Enter\') entVer()">' + entMsgHtml() +
+      '<button class="btn" id="ent-ver" onclick="entVer()">Continuar ▸</button>' + ((typeof lectorQrHay === 'function' && lectorQrHay()) ? '<button class="btn sec" id="ent-qr" onclick="entQr()">🔳 Leer un QR</button>' : '') +
+      '<div id="ent-peds">' + entPedsHtml() + '</div>' +
+      '<div class="sec-tit" style="margin-top:22px">¿No te pasaron nada?</div>' +
+      entOp('ent-crear', '🏢', 'Registrar mi empresa', 'Con su RUC, en un minuto. Si trabajas para una principal que ya usa OBRASST, mejor pídele su enlace: tu empresa queda unida a su obra.', 'ir(\'p-emp-crear\')');
+    return;
+  }
+  if(j.que === 'subcontrata') return entPintarSub(c, j, otro);
+  if(j.que === 'invitacion') return entPintarInv(c, j, otro);
+  return entPintarEmp(c, j, otro);
+}
+function entQr(){
+  asisLector({ titulo:'Apunta al QR', galeria:true, pie:'El QR de la invitación o el de la obra.', alLeer:function(txt){
+    asisLectorCerrar(); setTimeout(function(){ var e = entDeTexto(txt); ENT.t = e ? e.cod : String(txt || ''); var i = $('ent-cod'); if(i) i.value = ENT.t; if(e && e.q === 'obra' && !hayCuenta()){ entTrabajador(e.cod); return; } entVer(); }, 30); return '';
+  } });
+}
+/* ── la invitación del líder ── */
+function entPintarInv(c, j, otro){
+  var malo = { usada:'Este enlace ya se usó.', vencida:'Este enlace venció.', lleno:'El equipo de esta empresa ya está completo.' }[j.estado];
+  var h = '<h2>' + (malo ? '<span>Tu invitación</span>' : (j.para && j.estado !== 'ya' ? '<span>Hola,</span> <span data-sin-trad>' + esc(String(j.para).split(' ')[0]) + '</span>' : '<span>Te invitan a su equipo</span>')) + '</h2>' + entFicha(j);
+  if(j.estado === 'ya'){ c.innerHTML = h + '<p class="sub">Ya eres de este equipo.</p><button class="btn" id="ent-si" onclick="entObra(\'' + escA(j.id) + '\')">Entrar ▸</button>' + otro; return; }
+  if(malo){ c.innerHTML = h + '<div class="aviso ojo" id="ent-malo"><b>' + malo + '</b> <span>' + (j.estado === 'lleno' ? 'Avísale a tu líder para que libere un puesto y vuelve a abrirlo.' : 'Pídele otro a tu líder: lo saca de «Sumar gente».') + '</span></div>' + otro; return; }
+  h += '<p class="sub">' + (j.papel === 'colider' ? '<span>Entras como segundo líder.</span>' : (j.area_n ? '<span>Entras al área de</span> <b>' + esc(j.area_n) + '</b>' : '<span>Entras a su equipo.</span>')) + '</p>';
+  if(!hayCuenta()){ c.innerHTML = h + '<button class="btn" id="ent-si" onclick="entCuenta(\'crear\')">Crear mi cuenta y entrar ▸</button><button class="btn sec" id="ent-tengo" onclick="entCuenta(\'entrar\')">Ya tengo cuenta</button>' + otro; return; }
+  if(j.personal) h += '<label for="ent-doc">Tu documento, el mismo que le diste a tu líder</label><input id="ent-doc" maxlength="15" autocomplete="off" value="' + escA(ENT.doc) + '" oninput="ENT.doc=this.value"><p class="sub" style="margin:-6px 0 8px"><span>Es para el correo</span> <span data-sin-trad>' + esc(j.correo || '') + '</span>.</p>';
+  c.innerHTML = h + entMsgHtml() + '<button class="btn" id="ent-si" onclick="entEntra()">Entrar ▸</button><p class="sub" style="margin:8px 0 0"><span>Con tu cuenta</span> <span data-sin-trad>' + esc(correoCuenta()) + '</span></p>' + otro;
+}
+function entEntra(){
+  var j = ENT.j, b = $('ent-si'); if(!j || ENT.yendo) return; if(!hayCuenta()){ entCuenta('entrar'); return; }
+  ENT.yendo = true; if(b) b.disabled = true; entDi('Entrando…', true);
+  sbRpc('sst_entrar', { p:{ cod:j.cod, dni:ENT.doc || null } }).then(function(r){
+    ENT.yendo = false; if(b) b.disabled = false;
+    if(!r || !r.ok){ entDi(entMot(r)); return; }
+    if(j.para && !r.ya && !miNombre()) try{ capCuentaSubir(j.para); }catch(_cn){}
+    entSoltar(); entObra(r.id, r);
+  }, function(){ ENT.yendo = false; if(b) b.disabled = false; entDi(ENT_MOT.sin_red); });
+}
+/* el inicio que le toca por lo que escribió como cargo (lo cambia cuando quiera, tocando su cargo) */
+function entCargo(t){ t = _norm(t || ''); return /RESIDENTE/.test(t) ? 'residente' : (/MAESTRO|CAPATAZ/.test(t) ? 'maestro' : ''); }
+/* adentro: la lista del servidor manda (su plan, su papel y su sector); sin ella, con lo que ya respondió */
+function entObra(id, r){
+  entSoltar(); try{ if(typeof bienvenidaYaLaTuvo === 'function' && bienvenidaYaLaTuvo('obras')) bienvenidaSubir(); }catch(_b){}
+  var listo = function(){ var n = (r && r.nombre) || (empActiva() || {}).nombre || ''; entLimpio(); if(r && !r.ya) aviso('Bienvenido', (r.area_n ? n + ' · ' + trad(r.area_n) : n), '🤝'); };
+  return sbRpc('sst_mis_empresas', {}).then(function(rows){
+    MIS_EMP = Array.isArray(rows) ? rows : []; var k = -1; MIS_EMP.forEach(function(e, i){ if(String(e.id) === String(id)) k = i; });
+    if(k < 0) throw 0;
+    var cg = leer('sstc_ent_cargo', null); if(cg){ borrar('sstc_ent_cargo'); if(!leer('sstc_cargo_' + id, null)) guardar('sstc_cargo_' + id, cg); }
+    abrirEmpresaDeLaLista(k); listo();
+  }).catch(function(){
+    if(!r || !r.codigo){ entDi(ENT_MOT.sin_red); return; }
+    abrirSesion(correoCuenta(), { codigo:r.codigo, id:r.id, nombre:r.nombre, rol:r.papel === 'colider' ? 'dueno' : 'gestor', padreNombre:r.padre_nombre || '', sector:r.sector || null });
+    try{ aplicarSectorDeLaObra(); }catch(_as){} ROL_EMP_SERVIDOR = r.papel === 'colider' ? 'dueno' : 'gestor'; guardar(LS_PLAN, { plan:r.plan || 'lite', vence:null, tope_obras:1, tope_gestores:1 });
+    ROL = 'emp'; guardar(LS_ROL, 'emp'); HIST = []; MIS_EMP = []; refrescarPlan(); ir('p-emp-home'); listo();
+  });
+}
+/* ── el código de la empresa ── */
+function entPintarEmp(c, j, otro){
+  var h = '<h2>' + (j.custodia ? 'Pide el acceso' : j.estado === 'pedido' && !ENT.que ? 'Tu pedido' : (ENT.que === 'equipo' && !ENT.porDoc ? 'Pide entrar a su equipo' : (ENT.que === 'subcontrata' ? 'Une tu empresa a esta obra' : (ENT.porDoc ? 'Tu empresa ya está en OBRASST' : '¿Cómo entras a esta obra?')))) + '</h2>' + entFicha(j);
+  if(j.estado === 'ya'){ c.innerHTML = h + '<p class="sub">Ya eres de este equipo.</p><button class="btn" id="ent-si" onclick="entObra(\'' + escA(j.id) + '\')">Entrar ▸</button>' + otro; return; }
+  if(j.estado === 'pedido' && !ENT.que){ c.innerHTML = h + entEsperaHtml(j.pedido, j); entVigila(); return; }
+  if(j.custodia){
+    if(!hayCuenta()){ c.innerHTML = h + '<p class="sub">Esta empresa está en custodia: su último responsable de SST salió y no quedó nadie. Entra con tu cuenta para pedir el acceso.</p><button class="btn" onclick="entCuenta(\'crear\')">Crear mi cuenta ▸</button><button class="btn sec" onclick="entCuenta(\'entrar\')">Ya tengo cuenta</button>' + otro; return; }
+    CUST_COD = j.codigo || (ENT.porDoc ? '' : ENT.t);
+    c.innerHTML = h + '<div class="aviso ojo"><b>Está en custodia</b><p class="sub" style="margin:4px 0 0">Su último responsable de SST salió y no quedó nadie. Deja tus datos: OBRASST lo confirma con la empresa y te da el acceso como líder.</p></div>' +
+      (CUST_COD ? '<div id="cust-caja"><p class="sub">Revisando…</p></div>' : '<p class="sub">Pide el código de la obra a tu empresa y ponlo aquí para seguir.</p>') + otro;
+    if(CUST_COD) custPintar(); return;
+  }
+  if(!ENT.que){
+    if(ENT.porDoc) ENT.que = 'equipo';   /* el RUC que quiso registrar es el de su empresa */
+    if(!ENT.que){
+      c.innerHTML = h + entOp('ent-eq', '🦺', 'Trabajo en esta empresa', 'Residente, ingeniero, SST, producción o administración.', 'entQue(\'equipo\')') +
+        (j.contratistas ? entOp('ent-sub', '🤝', 'Soy de una subcontrata', 'Mi empresa trabaja para esta obra: entra con su propio espacio, sin costo.', 'entQue(\'subcontrata\')') : '') +
+        entOp('ent-ob', '👷', 'Soy obrero o capataz', 'Entro con mi documento y un PIN, sin correo.', 'entObrero()') + entMsgHtml() + otro;
       return;
     }
-    m.textContent='';
-    var _ficha=fichaDeSupervisor(nom, doc);
-    var cod=invBonito(j.codigo);
-    var comoQue = (j.papel==='colider') ? 'como segundo líder SSOMA' : 'como supervisor SSOMA';
-    var texto='Te invito a OBRASST '+comoQue+' de '+((empActiva()||{}).nombre||'nuestra empresa')+'.'+
-      '\n\n1) Entra a '+baseURL()+
-      '\n2) Crea tu cuenta con este correo: '+correo+
-      '\n3) En «Tengo un código de invitación» escribe: '+cod+
-      '\n   y tu documento: '+_norm(doc)+
-      '\n\nEl código vence el '+fechaLarga(j.vence)+' y entra una sola vez.';
-    $('inv-hecho').innerHTML =
-      '<div class="caja vidrio" style="padding:16px;border-color:var(--oro)">'+
-      '<b>Listo. Este es su código:</b>'+
-      '<div style="font-size:29px;font-weight:800;letter-spacing:.10em;margin:10px 0;text-align:center">'+esc(cod)+'</div>'+
-      '<p class="sub" style="margin:0 0 10px">Para <b>'+esc(correo)+'</b>, con documento <b>'+esc(_norm(doc))+'</b>, '+
-        (j.papel==='colider'?'como <b>segundo líder</b>':'como <b>supervisor SSOMA</b>')+'. Vence el '+fechaLarga(j.vence)+'.</p>'+
-      '<button class="btn" style="margin:0" onclick="invCompartir('+JSON.stringify(texto).replace(/"/g,'&quot;')+')">Mandárselo por WhatsApp</button>'+
-      '<button class="btn sec" style="margin:8px 0 0" onclick="invCopiar('+JSON.stringify(texto).replace(/"/g,'&quot;')+')">Copiar las instrucciones</button>'+
-      '</div>'+
-      (_ficha && _ficha.nuevo
-        ? '<p class="sub" style="margin:10px 0 0">Adem\u00e1s entr\u00f3 a tu <b>lista de trabajadores</b> como <b>Prevencionista de riesgos</b>'+
-          (_ficha.conQR?', con su credencial emitida':'')+'. Si su puesto real es otro, c\u00e1mbiaselo en su ficha.</p>'
-        : (_ficha && _ficha.ya
-          ? '<p class="sub" style="margin:10px 0 0">Ya estaba en tu lista de trabajadores con ese documento, as\u00ed que no se duplic\u00f3.</p>'
-          : ''));
-    /* se limpian los datos de la persona para poder invitar a la siguiente,
-       pero NO el recuadro con el código: es lo único que el líder tiene que
-       copiar, y borrárselo justo después de generarlo sería cruel. */
-    ['inv-correo','inv-doc','inv-nombre','inv-proy'].forEach(function(id){ var el=$(id); if(el) el.value=''; });
-    cargarInvitaciones();
-  })
-  .catch(function(err){ m.style.color='var(--mal)'; m.textContent='No se pudo. '+porQue(err); });
+  }
+  if(!hayCuenta()){
+    c.innerHTML = h + '<p class="sub">' + (ENT.que === 'subcontrata' ? 'Primero tu cuenta, con tu correo. Después, los datos de tu empresa.' : 'Primero tu cuenta, con tu correo. Después pides entrar.') + '</p><button class="btn" id="ent-si" onclick="entCuenta(\'crear\')">Crear mi cuenta ▸</button><button class="btn sec" id="ent-tengo" onclick="entCuenta(\'entrar\')">Ya tengo cuenta</button>' +
+      '<button type="button" class="lnk ent-lnk" id="ent-vol" onclick="entQue(\'\')">‹ Volver</button>'; return;
+  }
+  var volver = ENT.porDoc ? otro : '<button type="button" class="lnk ent-lnk" id="ent-vol" onclick="entQue(\'\')">‹ Volver</button>', D = regPartirNombre(cdDatos() || {});
+  if(!ENT.nom) ENT.nom = D.nombres || ''; if(!ENT.ape) ENT.ape = D.apellidos || '';
+  var falta = !(D.nombres && D.apellidos), quien = falta ? '<div class="dos"><div><label for="ent-nom">Tus nombres</label><input id="ent-nom" maxlength="60" autocomplete="given-name" value="' + escA(ENT.nom) + '" oninput="ENT.nom=this.value"></div><div><label for="ent-ape">Tus apellidos</label><input id="ent-ape" maxlength="60" autocomplete="family-name" value="' + escA(ENT.ape) + '" oninput="ENT.ape=this.value"></div></div>' : '';
+  if(ENT.que === 'equipo'){
+    c.innerHTML = h + (ENT.porDoc ? '<p class="sub">No hace falta registrarla otra vez: pide entrar.</p>' : '') + (j.sola ? '<div class="aviso ojo" id="ent-sola"><b>Quien la registró no entra hace tiempo.</b> <span>Pide igual; si no responde, escríbenos a</span> <span data-sin-trad>' + SOPORTE + '</span> <span>con una constancia de que trabajas ahí.</span></div>' : '') +
+      '<label>¿En qué área trabajas?</label>' + entAreasHtml(ENT.area, 'entArea', ENT.otras) + '<label for="ent-cargo">Tu cargo</label><input id="ent-cargo" maxlength="90" placeholder="Residente, ingeniero de campo, prevencionista…" value="' + escA(ENT.cargo) + '" oninput="ENT.cargo=this.value">' + quien + entMsgHtml() +
+      '<button class="btn" id="ent-pedir" onclick="entPedir()">Pedir entrar ▸</button><p class="sub" style="margin:8px 0 0">Tu líder recibe el aviso y te acepta con un toque. Si te manda su enlace, entras sin esperar.</p>' + volver; return;
+  }
+  var mias = (MIS_EMP || []).filter(function(e){ return e.rol === 'dueno' && !e.padre_id; }), docN = (typeof empDoc === 'function') ? empDoc(j.pais || 'pe').n : 'RUC';
+  c.innerHTML = h + '<p class="sub">Tu empresa recibe su propio espacio para esta obra, con todas las herramientas y sin costo. La principal ve tus cifras del día, tu personal y tus ATS; de tus otras obras, nada.</p>' +
+    (mias.length ? '<label for="ent-emp">Dónde lo vas a llevar</label><select id="ent-emp" onchange="ENT.emp=this.value;ENT.msg=\'\';entPintar()"><option value="">En un espacio nuevo, solo para esta obra</option>' + mias.map(function(m){ return '<option value="' + escA(m.id) + '" data-sin-trad' + (ENT.emp === m.id ? ' selected' : '') + '>' + esc(m.nombre) + '</option>'; }).join('') + '</select>' : '') +
+    (ENT.emp ? '' : '<label for="ent-ruc"><span data-sin-trad>' + esc(docN) + '</span> <span>de tu empresa</span></label><input id="ent-ruc" inputmode="' + ((j.pais || 'pe') === 'mx' ? 'text' : 'numeric') + '" maxlength="20" autocomplete="off" value="' + escA(ENT.ruc) + '" oninput="ENT.ruc=this.value;entSunat(this.value,\'ent-sub-n\',function(n){ENT.sub=n;})"><p class="sub" id="ent-sub-n-s" style="margin:-6px 0 8px;min-height:16px"></p>' +
+    '<label for="ent-sub-n">Razón social</label><input id="ent-sub-n" maxlength="140" autocomplete="organization" value="' + escA(ENT.sub) + '" oninput="ENT.sub=this.value">') + quien +
+    '<label for="ent-cel">Tu celular</label><input id="ent-cel" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" value="' + escA(ENT.cel || (cdDatos() || {}).cel || '') + '" oninput="ENT.cel=this.value">' + entMsgHtml() +
+    '<button class="btn" id="ent-pedir" onclick="entPedir()">Pedir unirme a la obra ▸</button><p class="sub" style="margin:8px 0 0">La principal recibe el aviso y te acepta con un toque.</p>' + volver;
 }
+function entQue(q){ ENT.que = q; ENT.msg = ''; if(!q) ENT.de = null; entPintar(); window.scrollTo(0, 0); if(q === 'subcontrata' && hayCuenta() && !(MIS_EMP || []).length) sbRpc('sst_mis_empresas', {}).then(function(r){ if(Array.isArray(r) && r.length){ MIS_EMP = r; if(ENT.que === 'subcontrata' && !ENT.ruc) entPintar(); } }, function(){}); }
+function entArea(a){ if(a === '+') ENT.otras = true; else ENT.area = a; entPintar(); }
+function entObrero(){
+  var cod = (ENT.j && ENT.j.codigo) || ENT.t;
+  if(sesionAbierta() || hayCuenta()){ aviso('El obrero entra en su celular', 'Con el código de la obra, su documento y un PIN. En este celular ya hay una cuenta de staff.', '👷'); return; }
+  entTrabajador(cod);
+}
+/* el nombre de la empresa, de SUNAT, mientras escribe el RUC */
+var ENT_SUN = '';
+function entSunat(v, id, pon){
+  var r = String(v || '').replace(/\D/g, ''), s = $(id + '-s'), n = $(id), pais = (ENT.j && ENT.j.pais) || (typeof cadPais === 'function' ? cadPais() : 'pe');
+  if(pais !== 'pe' || !s) return; if(r.length !== 11){ ENT_SUN = r; s.textContent = ''; return; } if(r === ENT_SUN) return; ENT_SUN = r;
+  var mal = (typeof rucMalo === 'function') ? rucMalo(r) : ''; if(mal){ s.style.color = 'var(--mal)'; s.textContent = mal; return; }
+  if(!hayCuenta()) return; s.style.color = 'var(--gris)'; s.textContent = 'Buscando en SUNAT…';
+  _sunatPide(r).then(function(j){
+    if(ENT_SUN !== r) return; var z = String((j && (j.razon_social || j.razonSocial || j.nombre)) || '').trim(), i = $(id), q = $(id + '-s'); if(!q) return;
+    if(!z){ q.textContent = 'Ese RUC no figura en SUNAT: revísalo o escribe el nombre.'; return; }
+    q.textContent = '✓ De SUNAT'; if(i){ i.value = z; } pon(z);
+  }, function(){ var q = $(id + '-s'); if(q && ENT_SUN === r) q.textContent = 'No se pudo consultar SUNAT: escribe el nombre.'; });
+}
+function entPedir(){
+  var j = ENT.j, b = $('ent-pedir'); if(!j || ENT.yendo) return;
+  var nom = String(ENT.nom || '').trim(), ape = String(ENT.ape || '').trim(), sub = ENT.que === 'subcontrata';
+  var foco = function(id){ try{ $(id).focus(); }catch(_f){} };
+  if(!sub && !ENT.area){ entDi(ENT_MOT.area); return; }
+  if(sub && !ENT.emp && !String(ENT.ruc).trim()){ entDi(ENT_MOT.ruc); foco('ent-ruc'); return; }
+  if(sub && !ENT.emp && String(ENT.sub).trim().length < 3){ entDi(ENT_MOT.sub_nombre); foco('ent-sub-n'); return; }
+  if(nom.length < 2 || ape.length < 2){ entDi(ENT_MOT.nombre); foco(nom.length < 2 ? 'ent-nom' : 'ent-ape'); return; }
+  var cel = sub ? String(($('ent-cel') || {}).value || '').trim() : '';
+  if(sub && cel.replace(/\D/g, '').length < 7){ entDi('Escribe tu celular: la principal te ubica por ahí.'); foco('ent-cel'); return; }
+  var d = { tipo:ENT.que, nombre:nom + ' ' + ape, area:ENT.area || null, cargo:String(ENT.cargo || '').trim() || null };
+  if(ENT.porDoc){ d.ruc = ENT.porDoc.ruc; d.pais = ENT.porDoc.pais; } else d.cod = j.codigo || ENT.t;
+  if(sub){ d.cel = cel; if(ENT.emp) d.emp = ENT.emp; else { d.sub_ruc = ENT.ruc; d.sub_nombre = String(ENT.sub).trim(); } }
+  ENT.yendo = true; if(b) b.disabled = true; entDi('Enviando…', true);
+  sbRpc('sst_pedir_entrar', { p:d }).then(function(r){
+    ENT.yendo = false; if(b) b.disabled = false;
+    if(!r || !r.ok){ if(r && r.motivo === 'en_custodia'){ j.custodia = true; j.codigo = r.codigo; entPintar(); return; } entDi(entMot(r)); return; }
+    entSoltar(); if(r.ya){ entObra(r.id); return; }
+    if(!sub && ENT.area === 'produccion' && entCargo(d.cargo)) guardar('sstc_ent_cargo', entCargo(d.cargo));
+    var D = regPartirNombre(cdDatos() || {}); if(!(D.nombres && D.apellidos)){ try{ cuentaMetaSubir({ nombres:nom, apellidos:ape }); var o = cdDatos() || { uid:(TOK && TOK.uid) || '' }; o.nombres = nom; o.apellidos = ape; guardar(LS_CUENTA_DATOS, o); capCuentaSubir(nom + ' ' + ape); }catch(_n){} }
+    j.estado = 'pedido'; j.pedido = { id:r.id, tipo:r.tipo, area_n:entAreaN(ENT.area), sub:ENT.sub }; j.dueno = r.dueno; ENT.que = ''; ENT.msg = ''; ENT.pedT = 0; entPintar(); window.scrollTo(0, 0); entPedidos();
+  }, function(){ ENT.yendo = false; if(b) b.disabled = false; entDi(ENT_MOT.sin_red); });
+}
+/* ── la espera ── */
+function entEsperaHtml(p, j){
+  p = p || {};
+  return '<div class="aviso ok" id="ent-espera"><b>✓ <span>Pedido enviado</span></b><p class="sub" style="margin:4px 0 0"><span>Le avisamos al líder</span> <span data-sin-trad>' + esc(j.dueno || '') + '</span>. <span>Apenas te acepte, entras: esta pantalla se abre sola.</span></p></div>' +
+    '<button class="btn" id="ent-wa" onclick="entRecordar()">Avisarle por WhatsApp</button><button class="btn sec" id="ent-rev" onclick="entPedidos(true)">Revisar ahora</button><button type="button" class="lnk ent-lnk" id="ent-ret" onclick="entRetirar(\'' + escA(p.id || '') + '\')">Retirar mi pedido</button>';
+}
+function entRecordar(){
+  var j = ENT.j || {}, t = trad('Te pedí entrar en OBRASST a') + ' «' + (j.empresa || '') + '». ' + trad('Acéptame en la app, en «Sumar gente».');
+  if(navigator.share){ navigator.share({ text:t }).catch(function(){}); return; } try{ window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); }catch(_w){}
+}
+function entRetirar(id){ if(!id) return; sbRpc('sst_pedido_quitar', { p_id:id }).then(function(){ ENT.pedT = 0; tostada(trad('Pedido retirado')); entOtro(); entPedidos(); }, function(){ tostada(trad(ENT_MOT.sin_red)); }); }
+function entVigila(){ if(ENT.tm) clearTimeout(ENT.tm); ENT.tm = setTimeout(function(){ if(_pantAct() !== 'p-emp-entrar') return; entPedidos(); entVigila(); }, 12000); }
+function entPedidos(yo_){
+  if(!hayCuenta()) return;
+  sbRpc('sst_mis_pedidos', {}).then(function(l){
+    l = Array.isArray(l) ? l : []; var antes = {}; (ENT.ped || []).forEach(function(x){ antes[x.id] = x.estado; }); ENT.ped = l;
+    if(_pantAct() !== 'p-emp-entrar') return;
+    var si = l.filter(function(x){ return x.estado === 'aprobada' && x.entra && (antes[x.id] === 'pendiente' || (ENT.j && ENT.j.pedido && ENT.j.pedido.id === x.id)); })[0];
+    if(si){ if(ENT.tm) clearTimeout(ENT.tm); entObra(si.entra, null); aviso('Ya estás dentro', si.tipo === 'subcontrata' ? 'La principal aceptó a tu empresa. Este es tu espacio de esa obra.' : 'Tu líder te aceptó.', '🤝'); return; }
+    var no = ENT.j && ENT.j.pedido && l.filter(function(x){ return x.id === ENT.j.pedido.id && x.estado === 'rechazada'; })[0];
+    if(no){ entOtro(); entDi('No aceptaron tu pedido. Habla con tu líder y vuelve a intentarlo.'); return; }
+    if(yo_) tostada(trad('Todavía no responde.'));
+    var c = $('ent-peds'); if(c) c.innerHTML = entPedsHtml(); if(l.some(function(x){ return x.estado === 'pendiente'; })) entVigila();
+  }, function(){ if(yo_) tostada(trad(ENT_MOT.sin_red)); });
+}
+function entPedsHtml(){
+  var l = (ENT.ped || []).filter(function(x){ return x.estado === 'pendiente'; }); if(!l.length) return '';
+  return '<div class="sec-tit" style="margin-top:20px">Esperando respuesta</div>' + l.map(function(x){ return '<div class="ent-lado"><span class="tx"><b data-sin-trad>' + esc(x.empresa) + '</b><small>' + (x.tipo === 'subcontrata' ? '<span>Como subcontrata</span>' : '<span>' + esc(x.area_n || 'Al equipo') + '</span>') + '</small></span><button type="button" onclick="entRetirar(\'' + escA(x.id) + '\')">Retirar</button></div>'; }).join('');
+}
+/* ── la invitación de subcontrata (o de quien supervisa): la pantalla de «Supervisión» ya la explica y la acepta ── */
+function entPintarSub(c, j, otro){
+  if(hayCuenta()){ entSoltar(); CADA.inv = { modo:'pegar', url:'', j:j, token:j.token, err:'', deEnt:1 }; var h = HIST.slice(); _ir('p-cad-inv'); HIST = h; entLimpio(); return; }
+  var sub = j.clase === 'subcontrata', bien = j.ok && j.estado === 'invitada';
+  c.innerHTML = '<h2>' + (sub ? 'Te invitan a su obra como subcontrata' : 'Tienes una invitación') + '</h2>' + (j.obra ? entFicha(j) : '') +
+    (bien ? (j.para ? '<p class="sub"><span>Es para</span> <b data-sin-trad>' + esc(j.para) + '</b></p>' : '') + (sub ? '<p class="sub">Tu empresa recibe su propio espacio para esta obra, con todas las herramientas y sin costo.</p>' : '') +
+      '<button class="btn" id="ent-si" onclick="entCuenta(\'crear\')">Crear mi cuenta y seguir ▸</button><button class="btn sec" id="ent-tengo" onclick="entCuenta(\'entrar\')">Ya tengo cuenta</button>'
+      : '<div class="aviso ojo" id="ent-malo">' + (j.estado === 'activa' ? 'Esta invitación ya fue aceptada. Si fuiste tú, entra con tu cuenta.' : 'Esta invitación ya no sirve. Pide que te manden otra.') + '</div>' + (j.estado === 'activa' ? '<button class="btn" onclick="entSoltar();prepCuenta(\'entrar\');ir(\'p-cuenta\')">Entrar con mi cuenta ▸</button>' : '')) + otro;
+}
+
+/* ══ QUIEN SUMA GENTE (p-invitar) ══ */
+var SUM = { j:null, err:'', abre:'', area:'sst', otras:false, nombre:'', usos:1, hecha:null, ruc:'', sub:'', con:'', cel:'', subh:null, lid:false, msg:{}, yendo:false, ar:{} };
+function sumEnlace(q, v){ return ((/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) ? location.origin + '/portal/index.html' : 'https://obrasstapp.com/') + '?' + q + '=' + encodeURIComponent(v); }
+function sumQr(u){ try{ var q = qrcode(0, 'M'); q.addData(u); q.make(); return '<img class="ent-qr" alt="QR" src="' + q.createDataURL(6, 8) + '">'; }catch(_q){ return ''; } }
+function sumEntrar(){ var e = empActiva(); if(SUM.emp !== (e && e.id)){ SUM.j = null; SUM.hecha = null; SUM.subh = null; if(SUM.emp) SUM.abre = ''; SUM.emp = e && e.id; } sumPintar(); sumCargar(); }
+function sumCargar(){
+  var e = empActiva(); if(!e || !hayCuenta()) return Promise.resolve();
+  return sbRpc('sst_entradas', { p:{ emp:e.id } }).then(function(j){ if(!j || !j.ok){ SUM.err = (j && j.motivo) || 'x'; } else { SUM.j = j; SUM.err = ''; LID_PEND.solicitudes = (j.pedidos || []).length; SUMC.t = 0; SUMC.n = LID_PEND.solicitudes; } if(_pantAct() === 'p-invitar') sumPintar(); },
+    function(){ SUM.err = 'sin_red'; if(_pantAct() === 'p-invitar') sumPintar(); });
+}
+function sumAbre(k){ SUM.abre = SUM.abre === k ? '' : k; SUM.msg = {}; sumPintar(); }
+function sumMsg(k){ var m = SUM.msg[k]; return '<p class="sub" id="sum-msg-' + k + '" role="status" style="margin:6px 0;color:' + (m && m[1] ? 'var(--gris)' : 'var(--mal)') + '">' + esc((m && m[0]) || '') + '</p>'; }
+function sumDi(k, t, ok){ SUM.msg[k] = [t, ok]; var m = $('sum-msg-' + k); if(m){ m.textContent = t; m.style.color = ok ? 'var(--gris)' : 'var(--mal)'; } }
+function sumCar(k, ic, t, s, dentro){ var on = SUM.abre === k; return '<div class="sum-car' + (on ? ' on' : '') + '" id="sum-' + k + '"><button type="button" aria-expanded="' + on + '" onclick="sumAbre(\'' + k + '\')"><span class="ic" aria-hidden="true">' + ic + '</span><span class="tx"><b>' + t + '</b><small>' + s + '</small></span><span class="ch" aria-hidden="true">›</span></button>' + (on ? '<div class="sum-in">' + dentro() + '</div>' : '') + '</div>'; }
+function sumPintar(){
+  var c = $('sum-cuerpo'); if(!c) return; entCss();
+  var e = empActiva(), j = SUM.j, h = '<h2>🤝 <span>Sumar gente</span></h2>';
+  if(!e){ c.innerHTML = h + '<div class="aviso">Primero entra a tu empresa.</div>'; return; }
+  h += '<p class="sub"><b data-sin-trad>' + esc(e.nombre) + '</b>' + (e.padreNombre ? ' · <span data-sin-trad>' + esc(e.padreNombre) + '</span>' : '') + '</p>';
+  if(!j && SUM.err){ c.innerHTML = h + '<div class="aviso ojo">' + (SUM.err === 'sin_red' ? 'Sin señal: para sumar gente necesitas internet.' : 'Esto lo hace el líder de la obra.') + '</div>' + (SUM.err === 'sin_red' ? '<button class="btn sec" onclick="sumCargar()">Reintentar</button>' : ''); return; }
+  if(!j){ c.innerHTML = h + '<p class="sub">Cargando…</p>'; return; }
+  var P = j.pedidos || [], I = j.invitaciones || [], libres = Math.max(0, (j.tope || 1) - (j.usados || 0));
+  h += '<div id="sum-peds">' + (P.length ? '<div class="sec-tit"><span>Piden entrar</span> (' + P.length + ')</div>' + P.map(sumPedHtml).join('') : '') + '</div>';
+  h += '<div class="sec-tit" style="margin-top:14px">¿A quién vas a sumar?</div>';
+  if(j.equipo) h += sumCar('equipo', '🦺', 'A mi equipo', 'Residente, ingenieros, SST, administración. Entran con tu enlace, directo a su área.', function(){ return sumEquipoHtml(j, libres); });
+  h += sumCar('obreros', '👷', 'Trabajadores', 'Obreros y capataces. Entran con su documento y un PIN, sin correo.', function(){ return sumObrerosHtml(j); });
+  if(j.contratistas) h += sumCar('sub', '🏗️', 'Una subcontrata', 'Con su propio espacio, unida a tu obra. Entra sin costo.', sumSubHtml);
+  var V = I.filter(function(i){ return !i.vencida; });
+  if(V.length) h += '<div class="sec-tit" style="margin-top:20px">Enlaces sin usar</div><div id="sum-invs">' + V.map(function(i){
+    return '<div class="ent-lado"><span class="tx"><b>' + (i.nombre || i.correo ? '<span data-sin-trad>' + esc(i.nombre || i.correo) + '</span>' : '<span>' + esc(i.area_n || 'Para mi equipo') + '</span>') + '</b><small>' + (i.papel === 'colider' ? '<span>Segundo líder</span> · ' : ((i.nombre || i.correo) && i.area_n ? '<span>' + esc(i.area_n) + '</span> · ' : '')) + (i.usos > 1 ? '<span data-sin-trad>' + (i.usados || 0) + ' / ' + i.usos + '</span> · ' : '') + '<span>vence el</span> <span data-sin-trad>' + esc(cadFecha(i.vence)) + '</span></small></span>' +
+      '<button type="button" onclick="sumReenviar(\'' + escA(i.id) + '\')">Enviar</button><button type="button" aria-label="Anular" title="Anular" onclick="sumAnular(\'' + escA(i.id) + '\')">✕</button></div>'; }).join('') + '</div>';
+  if(j.equipo) h += '<div class="sec-tit" style="margin-top:20px">Tu equipo</div><p class="sum-cupo"><b data-sin-trad>' + (j.usados || 0) + ' / ' + (j.tope || 1) + '</b> <span>puestos usados</span></p>' +
+    '<button class="mp-fila" type="button" onclick="sumMiEquipo()"><span class="mp-ic">👥</span><span><b>Ver mi equipo y sus correos</b></span><span class="mp-ir" aria-hidden="true">›</span></button>' +
+    '<button class="mp-fila" type="button" onclick="sumSacar()"><span class="mp-ic">⛔</span><span><b>Sacar a alguien</b><small>Le cortas el acceso. Lo que registró se queda.</small></span><span class="mp-ir" aria-hidden="true">›</span></button>' +
+    (libres && !e.padre ? '<button class="mp-fila" type="button" id="sum-lid-b" onclick="SUM.lid=!SUM.lid;sumPintar()"><span class="mp-ic">🎖️</span><span><b>Nombrar un segundo líder</b><small>Manda igual que tú en todas tus obras.</small></span><span class="mp-ir" aria-hidden="true">›</span></button>' : '') + (SUM.lid ? sumLiderHtml() : '');
+  c.innerHTML = h;
+}
+function sumPedHtml(p){
+  var a = SUM.ar[p.id] || p.area || 'sst', eq = p.tipo !== 'subcontrata';
+  return '<div class="caja vidrio ent-ped" data-id="' + escA(p.id) + '"><b data-sin-trad>' + esc(eq ? (p.nombre || p.correo) : p.sub) + '</b>' +
+    (eq ? '<small>' + (p.cargo ? '<span data-sin-trad>' + esc(p.cargo) + '</span> · ' : '') + '<span data-sin-trad>' + esc(p.correo || '') + '</span></small><select aria-label="Área" onchange="SUM.ar[\'' + escA(p.id) + '\']=this.value">' + ENT_AREAS.map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === a ? ' selected' : '') + '>' + x[2] + '</option>'; }).join('') + '</select>'
+        : '<small><span>Como subcontrata</span> · <span data-sin-trad>' + esc(p.ruc || '') + '</span></small><small><span>La representa</span> <span data-sin-trad>' + esc([p.nombre, p.cel, p.correo].filter(Boolean).join(' · ')) + '</span></small>') +
+    (p.mensaje ? '<small data-sin-trad>«' + esc(p.mensaje) + '»</small>' : '') + sumMsg('p' + p.id) +
+    '<div class="ent-dos"><button class="btn" onclick="sumResponder(\'' + escA(p.id) + '\',1)">Sí, aceptar</button><button class="btn sec" onclick="sumResponder(\'' + escA(p.id) + '\',0)">Rechazar</button></div></div>';
+}
+function sumResponder(id, si){
+  var p = ((SUM.j || {}).pedidos || []).filter(function(x){ return x.id === id; })[0]; if(!p || SUM.yendo) return;
+  var ya = function(){
+    SUM.yendo = true; sumDi('p' + id, 'Guardando…', true);
+    sbRpc('sst_responder_entrada', { p:{ id:id, si:!!si, area:p.tipo === 'subcontrata' ? null : (SUM.ar[id] || p.area || 'sst') } }).then(function(r){
+      SUM.yendo = false;
+      if(!r || !r.ok){ sumDi('p' + id, sumMot(r)); return; }
+      tostada(trad(si ? 'Listo: ya está dentro' : 'Pedido rechazado')); SUM.msg = {}; if(p.tipo === 'subcontrata'){ try{ CADA.ini = null; }catch(_c){} } sumCargar();
+    }, function(){ SUM.yendo = false; sumDi('p' + id, ENT_MOT.sin_red); });
+  };
+  if(si){ ya(); return; }
+  confirmar('¿Rechazar el pedido?', (p.sub || p.nombre || p.correo) + '\n\n' + trad('No va a ver nada de la obra. Puede volver a pedirlo.'), ya, { si:'Sí, rechazar', no:'Cancelar', icono:'🙅' });
+}
+function sumMot(j){
+  var m = (j && (j.motivo || j.error)) || '';
+  if(m === 'tope_gestores') return trad('Tu equipo ya está completo:') + ' ' + (j.usados || j.tope || '') + ' / ' + (j.tope || '') + '. ' + trad('Saca a alguien que ya no esté, o sube de plan.');
+  if(m === 'tope') return trad('Ya están ocupados todos los lugares de subcontratas de esta obra. Escríbenos para sumar más.');
+  return trad({ no_eres_dueno:'Esto lo hace el líder de la obra.', rango:'Esto lo hace el líder de la obra.', ya_invitado:'Ya tiene una invitación sin usar con ese correo.', correo_invalido:'Ese correo no se ve bien escrito.', doc_invalido:'Escribe su documento completo.', ruc_invalido:'Primero completa el RUC de tu empresa.',
+    muchas:'Tienes demasiados enlaces sin usar: anula los que ya no van.', nombre:'Escribe el nombre de la empresa.', ruc:'Revisa el documento de la empresa: no se reconoce.', ya_esta:'Esa empresa ya está en la obra o ya tiene una invitación sin aceptar.', sin_central:'Para unir subcontratas, tu obra necesita el Control de contratistas activo.' }[m] || ENT_MOT[m] || 'No se pudo. Inténtalo otra vez.');
+}
+/* ── a mi equipo ── */
+function sumEquipoHtml(j, libres){
+  if(SUM.hecha){
+    var x = SUM.hecha, u = sumEnlace('e', x.codigo);
+    return '<div class="aviso ok" id="sum-hecha"><b>Listo: mándale este enlace</b><p class="sub" style="margin:4px 0 0"><span>Entra directo a</span> <b>' + esc(x.area_n) + '</b>. ' + (x.usos > 1 ? '<span>Sirve para</span> <span data-sin-trad>' + x.usos + '</span> <span>personas</span>' : '<span>Sirve para una persona</span>') + '; <span>vence el</span> <span data-sin-trad>' + esc(cadFecha(x.vence)) + '</span>.</p></div>' +
+      '<button class="btn" id="sum-wa" onclick="sumMandar()">Enviar por WhatsApp</button><button class="btn sec" onclick="sumCopiar(\'' + escA(u) + '\')">Copiar el enlace</button>' + sumQr(u) + '<span class="ent-url" data-sin-trad>' + esc(u) + '</span>' +
+      '<button class="btn sec" onclick="SUM.hecha=null;SUM.nombre=\'\';sumPintar()">Crear otro enlace</button>';
+  }
+  if(!libres) return '<div class="aviso ojo" id="sum-lleno"><b><span>Tu equipo está completo:</span> <span data-sin-trad>' + (j.usados || 0) + ' / ' + (j.tope || 1) + '</span></b><p class="sub" style="margin:4px 0 0">Saca a alguien que ya no esté, o elige un plan con más puestos.</p></div><button class="btn sec" onclick="ir(\'p-planes\');pintarPlanes()">Ver planes</button>';
+  var ops = [1, 3, 5, 10].filter(function(n){ return n === 1 || n <= libres; });
+  return '<label>¿A qué área entra?</label>' + entAreasHtml(SUM.area, 'sumArea', SUM.otras) + '<label for="sum-nom"><span>Su nombre</span> <span style="font-weight:400;color:var(--gris)">(opcional)</span></label><input id="sum-nom" maxlength="120" autocomplete="off" placeholder="Ana Torres" value="' + escA(SUM.nombre) + '" oninput="SUM.nombre=this.value">' +
+    (ops.length > 1 ? '<label>¿Para cuántas personas?</label><div class="ke-seg" id="sum-usos">' + ops.map(function(n){ return '<button type="button" class="ke-op' + (SUM.usos === n ? ' on' : '') + '" onclick="SUM.usos=' + n + ';sumPintar()">' + n + '</button>'; }).join('') + '</div>' : '') +
+    sumMsg('equipo') + '<button class="btn" id="sum-crear" onclick="sumCrear()">Crear el enlace ▸</button>';
+}
+function sumArea(a){ if(a === '+') SUM.otras = true; else SUM.area = a; sumPintar(); }
+function sumCrear(){
+  var e = empActiva(), b = $('sum-crear'); if(!e || SUM.yendo) return; SUM.yendo = true; if(b) b.disabled = true; sumDi('equipo', 'Creando…', true);
+  sbRpc('sst_invitar_equipo', { p:{ emp:e.id, area:SUM.area, nombre:String(SUM.nombre || '').trim() || null, usos:String(SUM.usos), dias:'7' } }).then(function(r){
+    SUM.yendo = false; if(b) b.disabled = false; if(!r || !r.ok){ sumDi('equipo', sumMot(r)); return; }
+    r.nombre = String(SUM.nombre || '').trim(); SUM.hecha = r; SUM.msg = {}; sumPintar(); sumCargar();
+  }, function(){ SUM.yendo = false; if(b) b.disabled = false; sumDi('equipo', ENT_MOT.sin_red); });
+}
+function sumTexto(x){
+  var e = empActiva() || {}, n = String(x.nombre || '').split(' ')[0];
+  return trad('Hola') + (n ? ' ' + n : '') + ': ' + trad('entra al equipo de') + ' «' + (e.nombre || '') + '» ' + trad('en OBRASST') + (x.area_n ? ' (' + trad(x.area_n) + ')' : '') + '. ' + trad('Abre este enlace y entra con tu cuenta, o créala gratis:') + ' ' + sumEnlace('e', x.codigo) + ' — ' + trad('vence el') + ' ' + cadFecha(x.vence) + '.';
+}
+function sumMandar(){ if(SUM.hecha) invCompartir(sumTexto(SUM.hecha)); }
+function sumCopiar(u){ var ok = function(){ tostada(trad('Enlace copiado')); }; try{ navigator.clipboard.writeText(u).then(ok, function(){ aviso('El enlace', u, '🔗'); }); }catch(_c){ aviso('El enlace', u, '🔗'); } }
+function sumReenviar(id){
+  var i = ((SUM.j || {}).invitaciones || []).filter(function(x){ return x.id === id; })[0]; if(!i) return;
+  if(!i.correo){ invCompartir(sumTexto(i)); return; }
+  invCompartir(sumTexto(i) + ' ' + trad('Entra con este correo:') + ' ' + i.correo + (i.dni ? ' ' + trad('y tu documento:') + ' ' + i.dni : ''));
+}
+function sumAnular(id){
+  confirmar('¿Anular este enlace?', 'Deja de servir para quien no lo usó todavía. Los que ya entraron siguen dentro.', function(){
+    sbDel('sst_invitacion?id=eq.' + encodeURIComponent(id)).then(function(){ if(SUM.hecha) SUM.hecha = null; sumCargar(); }, function(){ aviso('No se pudo', 'Inténtalo otra vez en un momento.', '📡'); });
+  }, { si:'Sí, anular', no:'Cancelar', icono:'🗑️' });
+}
+/* ── los trabajadores ── */
+function sumObrerosHtml(j){
+  var u = sumEnlace('obra', j.codigo);
+  return '<p class="sub">Un solo código para todos. En su celular abren el enlace (o el QR), ponen su documento y su PIN, y quedan en tu lista.</p><div class="ent-cod" data-sin-trad>' + esc(j.codigo) + '</div>' +
+    '<button class="btn" id="sum-ob-wa" onclick="sumObreros()">Enviar por WhatsApp</button><button class="btn sec" onclick="sumCopiar(\'' + escA(u) + '\')">Copiar el enlace</button>' + sumQr(u) + '<span class="ent-url" data-sin-trad>' + esc(u) + '</span>' +
+    '<button class="mp-fila" type="button" onclick="ir(\'p-trabajadores\')"><span class="mp-ic">📋</span><span><b>Cargar mi lista de trabajadores</b><small>Así su nombre ya sale cuando ponen su documento.</small></span><span class="mp-ir" aria-hidden="true">›</span></button>';
+}
+function sumObreros(){ var j = SUM.j || {}; invCompartir(trad('Entra a tu obra en OBRASST con tu documento:') + ' ' + sumEnlace('obra', j.codigo) + ' — «' + (j.empresa || '') + '». ' + trad('Si te pide un código, es') + ' ' + j.codigo + '.'); }
+/* ── una subcontrata ── */
+function sumSubHtml(){
+  if(SUM.subh){
+    var l = SUM.subh, u = cadEnlaceDe(l.token);
+    return '<div class="aviso ok" id="sum-sub-ok"><b>Listo: mándale este enlace</b><p class="sub" style="margin:4px 0 0"><span>Es para</span> <b data-sin-trad>' + esc(l.razon || l.nombre || SUM.sub) + '</b>; <span>vence el</span> <span data-sin-trad>' + esc(cadFecha(l.vence)) + '</span>. <span>Al aceptarlo queda unida a tu obra.</span></p></div>' +
+      '<button class="btn" id="sum-sub-wa" onclick="sumSubMandar()">Enviar por WhatsApp</button><button class="btn sec" onclick="sumCopiar(\'' + escA(u) + '\')">Copiar el enlace</button>' + sumQr(u) + '<button class="btn sec" onclick="SUM.subh=null;SUM.ruc=\'\';SUM.sub=\'\';SUM.con=\'\';SUM.cel=\'\';sumPintar()">Invitar a otra</button>';
+  }
+  return '<label for="sum-ruc"><span data-sin-trad>' + esc(cadDocN()) + '</span> <span>de la subcontrata</span></label><input id="sum-ruc" inputmode="numeric" maxlength="20" autocomplete="off" value="' + escA(SUM.ruc) + '" oninput="SUM.ruc=this.value;entSunat(this.value,\'sum-sub-n\',function(n){SUM.sub=n;})"><p class="sub" id="sum-sub-n-s" style="margin:-6px 0 8px;min-height:16px"></p>' +
+    '<label for="sum-sub-n">Razón social</label><input id="sum-sub-n" maxlength="140" autocomplete="off" value="' + escA(SUM.sub) + '" oninput="SUM.sub=this.value">' +
+    '<label for="sum-cel"><span>Celular de su responsable</span> <span style="font-weight:400;color:var(--gris)">(opcional)</span></label><input id="sum-cel" type="tel" inputmode="tel" maxlength="20" autocomplete="off" value="' + escA(SUM.cel) + '" oninput="SUM.cel=this.value">' + sumMsg('sub') +
+    '<button class="btn" id="sum-sub-b" onclick="sumSubCrear()">Crear el enlace ▸</button><p class="sub" style="margin:8px 0 0">También puede pedir unirse con el código de tu obra: el pedido te llega aquí.</p>';
+}
+function sumSubCrear(){
+  var e = empActiva(), b = $('sum-sub-b'); if(!e || SUM.yendo) return;
+  if(!_norm(SUM.ruc)){ sumDi('sub', trad('Escribe el documento de la subcontrata.')); return; } if(String(SUM.sub).trim().length < 3){ sumDi('sub', trad('Escribe el nombre de la empresa.')); return; }
+  SUM.yendo = true; if(b) b.disabled = true; sumDi('sub', 'Creando…', true);
+  sbRpc('sst_cad_invitar', { p:{ emp:e.id, clase:'subcontrata', ruc:String(SUM.ruc).trim(), nombre:String(SUM.sub).trim(), contacto:'', cel:String(SUM.cel || '').trim() } }).then(function(r){
+    SUM.yendo = false; if(b) b.disabled = false; if(!r || !r.ok){ sumDi('sub', sumMot(r)); return; }
+    SUM.subh = r.enlace; SUM.msg = {}; try{ CADA.ini = null; }catch(_c){} sumPintar();
+  }, function(){ SUM.yendo = false; if(b) b.disabled = false; sumDi('sub', ENT_MOT.sin_red); });
+}
+function sumSubMandar(){ var l = SUM.subh; if(!l) return; var t = cadTextoInv(l); if(l.cel){ try{ window.open(cadWA(l.cel, t), '_blank'); return; }catch(_w){} } invCompartir(t); }
+/* ── el equipo ── */
+function sumConMis(f){ if((MIS_EMP || []).length){ f(); return; } sbRpc('sst_mis_empresas', {}).then(function(r){ MIS_EMP = Array.isArray(r) ? r : []; f(); }, function(){ aviso('Sin señal', 'Inténtalo cuando vuelva.', '📡'); }); }
+function sumMiEquipo(){ sumConMis(verMiEquipo); }
+function sumSacar(){ sumConMis(abrirSacarDelEquipo); }
+/* el segundo líder sí va con nombre propio: ve todas las obras y manda igual (sst_invitar, con su correo y su documento) */
+function sumLiderHtml(){
+  return '<div class="caja vidrio" id="sum-lid" style="padding:14px;margin-top:8px"><label for="lid-correo">Su correo, el de su cuenta</label><input id="lid-correo" type="email" inputmode="email" autocomplete="off"><label for="lid-nom">Nombre y apellido</label><input id="lid-nom" maxlength="120" autocomplete="off">' +
+    '<label for="lid-doc">Su documento</label><input id="lid-doc" maxlength="15" autocomplete="off">' + sumMsg('lid') + '<button class="btn" id="lid-b" onclick="sumLider()">Crear la invitación ▸</button><p class="sub" style="margin:8px 0 0">Solo entra él, con ese correo y ese documento.</p></div>';
+}
+function sumLider(){
+  var e = empActiva(), v = function(id){ return String(($(id) || {}).value || '').trim(); }, co = v('lid-correo').toLowerCase(), no = v('lid-nom'), d = v('lid-doc'), b = $('lid-b'); if(!e || SUM.yendo) return;
+  if(co.indexOf('@') < 1 || co.lastIndexOf('.') < co.indexOf('@')){ sumDi('lid', trad('Ese correo no se ve bien escrito.')); return; } if(no.length < 3){ sumDi('lid', trad('Escribe su nombre y apellido.')); return; } if(_norm(d).length < 6){ sumDi('lid', trad('Escribe su documento completo.')); return; }
+  SUM.yendo = true; if(b) b.disabled = true; sumDi('lid', 'Creando…', true);
+  sbRpc('sst_invitar', { p_emp:e.id, p_correo:co, p_dni:d, p_nombre:no, p_proyecto:null, p_desde:null, p_hasta:null, p_dias:15, p_papel:'colider' }).then(function(r){
+    SUM.yendo = false; if(b) b.disabled = false; if(!r || !r.ok){ sumDi('lid', sumMot(r)); return; }
+    SUM.lid = false; SUM.msg = {}; try{ fichaDeSupervisor(no, d); }catch(_f){} sumCargar().then(function(){ tostada(trad('Invitación creada: envíala desde «Enlaces sin usar»')); });
+  }, function(){ SUM.yendo = false; if(b) b.disabled = false; sumDi('lid', ENT_MOT.sin_red); });
+}
+/* en el inicio del que manda: si alguien espera su visto bueno, se ve arriba (una consulta cada dos minutos) */
+var SUMC = { emp:'', t:0, n:0, uno:'' };
+function sumCasa(){
+  var c = $('emp-piden'), e = empActiva(); if(!c) return;
+  if(!e || ROL === 'col' || !hayCuenta() || soyDuenoDeLaEmpresa() !== true){ c.innerHTML = ''; return; }
+  if(SUMC.emp !== e.id){ SUMC = { emp:e.id, t:0, n:0, uno:'' }; }
+  c.innerHTML = SUMC.n ? '<button type="button" class="mp-fila sum-casa" id="sum-casa" onclick="ir(\'p-invitar\')"><span class="mp-ic">🙋</span><span style="flex:1;min-width:0"><b>' + (SUMC.n === 1 ? '<span data-sin-trad>' + esc(SUMC.uno) + '</span> <span>pide entrar</span>' : '<span data-sin-trad>' + SUMC.n + '</span> <span>piden entrar</span>') + '</b><small>Acéptalo o recházalo con un toque.</small></span><span class="mp-ir" aria-hidden="true">›</span></button>' : '';
+  if(Date.now() - SUMC.t < 120000) return; SUMC.t = Date.now();
+  sbRpc('sst_entradas', { p:{ emp:e.id } }).then(function(j){ var l = (j && j.pedidos) || []; if(SUMC.emp !== e.id) return; SUMC.n = l.length; SUMC.uno = l[0] ? (l[0].sub || l[0].nombre || l[0].correo || '') : ''; if(_pantAct() === 'p-emp-home') sumCasa(); }, function(){});
+}
+/* <<< ENTRAR-FIN >>> */
 /* ══════ EL SUPERVISOR ENTRA A LA LISTA DE TRABAJADORES ══════
    «tampoco el de que los supervisores entren de frente a la lista de
    trabajadores como Prevencionista de Riesgo» —Marcelo, 12/09/2026—, y
@@ -135831,160 +135948,6 @@ function fichaDeSupervisor(nombre, doc, puesto, frente){
 function invCompartir(t){
   if(navigator.share){ navigator.share({text:t}).catch(function(){}); return; }
   location.href='https://wa.me/?text='+encodeURIComponent(t);
-}
-function invCopiar(t){
-  var ok=function(){ aviso('Copiado','Ya lo puedes pegar en el WhatsApp de tu supervisor.','📋'); };
-  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(ok,function(){ aviso('Invitación', t, '🎟️'); }); }
-  else aviso('Invitación', t, '🎟️');
-}
-function cargarInvitaciones(){
-  var e=empActiva(), c=$('inv-lista'); if(!c) return;
-  if(!e){ c.innerHTML=''; return; }
-  c.innerHTML='<p class="sub">Cargando…</p>';
-  sbGet('sst_invitacion?empresa_id=eq.'+encodeURIComponent(e.id)+
-        '&select=id,codigo,correo,dni,nombre,papel,proyecto,desde,hasta,vence,creada,usada_en&order=creada.desc&limit=60')
-  .then(function(rows){
-    INVITS=rows||[];
-    pintarPuestos();
-    if(!INVITS.length){
-      c.innerHTML='<div class="caja vidrio" style="padding:16px">'+
-        '<b>Todavía eres el único.</b><p class="sub" style="margin:6px 0 0">'+
-        'Llena los tres pasos de arriba y la app te da un código para pasárselo por WhatsApp. '+
-        'Esa persona entra con su cuenta y lo que registre en la obra te llega a ti.</p></div>';
-      return;
-    }
-    c.innerHTML = INVITS.map(function(i,k){
-      var usada=!!i.usada_en, vencida=(!usada && i.vence<hoyISO());
-      var et = usada   ? '<span class="inv-et dentro">✅ Ya entró</span>'
-             : vencida ? '<span class="inv-et vencio">⌛ Venció</span>'
-                       : '<span class="inv-et espera">⏳ Esperando</span>';
-      var quien=(i.nombre||i.correo||'');
-      return '<div class="inv-p">'+
-        '<div class="inv-p-cab"><span class="inv-p-ini" aria-hidden="true">'+esc(_iniciales(quien))+'</span>'+
-          '<b>'+esc(quien)+'</b>'+et+'</div>'+
-        '<p class="sub" style="margin:7px 0 0">'+
-          (i.papel==='colider'?'🎖️ Segundo líder · ':'🦺 Supervisor · ')+esc(i.correo)+'</p>'+
-        (i.proyecto?'<p class="sub" style="margin:3px 0 0">🏗️ '+esc(i.proyecto)+
-           (i.desde?' · desde '+fechaLarga(i.desde):'')+(i.hasta?' hasta '+fechaLarga(i.hasta):'')+'</p>':'')+
-        (usada
-          ? '<p class="sub" style="margin:3px 0 0">Entró el '+fechaLarga(String(i.usada_en).slice(0,10))+'</p>'
-          : '<p class="sub" style="margin:3px 0 0">Código <b>'+esc(invBonito(i.codigo))+'</b> · '+
-            (vencida?'venció el ':'vence el ')+fechaLarga(i.vence)+'</p>'+
-            '<div class="esc-acc" style="margin-top:9px">'+
-            (vencida?'':'<button class="btn sec" style="margin:0;padding:9px" onclick="invReenviar('+k+')">Volver a pasarlo</button>')+
-            '<button class="btn sec" style="margin:0;padding:9px" onclick="revocarInvitacion('+k+')">Revocar</button></div>')+
-        '</div>';
-    }).join('');
-  })
-  .catch(function(){ c.innerHTML='<p class="sub">No se pudo cargar la lista (¿sin internet?).</p>'; });
-}
-/* el medidor: cuántos puestos trae el plan, cuántos están ocupados y
-   cuántos códigos hay dando vueltas. Se ve de un golpe, sin leer. */
-function pintarPuestos(){
-  var c=$('inv-puestos'); if(!c) return;
-  var P=invPuestos(), h='';
-  var slots='';
-  /* con 99 puestos (códigos «empresa» viejos) la barra sería una fila
-     de puntitos: se dibujan 24 como mucho y el número va arriba */
-  for(var i=0;i<Math.min(P.tope,24);i++){
-    var cl = (i<P.dentro) ? 'lleno' : ((i<P.dentro+P.reservados) ? 'reserva' : '');
-    slots+='<span class="inv-slot '+cl+'"></span>';
-  }
-  h='<div class="inv-cupo">'+
-      '<div class="inv-cupo-t"><b>'+P.dentro+' de '+P.tope+' puesto'+(P.tope===1?'':'s')+' ocupado'+(P.dentro===1?'':'s')+'</b>'+
-        '<span>plan '+esc(nombreDelPlan())+'</span></div>'+
-      '<div class="inv-barra">'+slots+'</div>'+
-      '<div class="inv-pie">'+
-        '<span><i class="a"></i>dentro: '+P.dentro+'</span>'+
-        (P.reservados?'<span><i class="b"></i>código sin usar: '+P.reservados+'</span>':'')+
-        '<span><i class="c"></i>libres: '+P.libres+'</span></div>'+
-      (P.libres? '' :
-        '<p class="sub" style="margin:10px 0 0">Ya no queda ninguno libre. Puedes revocar un código sin usar, '+
-        'o sumar un puesto suelto por S/ '+PUESTO_EXTRA+' al mes sin cambiar de plan.</p>')+
-    '</div>';
-  c.innerHTML=h;
-}
-function invReenviar(k){
-  var i=INVITS[k]; if(!i) return;
-  var comoQue=(i.papel==='colider')?'como segundo líder SSOMA':'como supervisor SSOMA';
-  var texto='Te invito a OBRASST '+comoQue+' de '+((empActiva()||{}).nombre||'nuestra empresa')+'.'+
-    '\n\n1) Entra a '+baseURL()+
-    '\n2) Crea tu cuenta con este correo: '+(i.correo||'')+
-    '\n3) En «Tengo un código de invitación» escribe: '+invBonito(i.codigo)+
-    '\n   y tu documento: '+(i.dni||'')+
-    '\n\nEl código vence el '+fechaLarga(i.vence)+' y entra una sola vez.';
-  invCompartir(texto);
-}
-function revocarInvitacion(k){
-  var i=INVITS[k]; if(!i) return;
-  confirmar('¿Revocar la invitación?','El código '+invBonito(i.codigo)+' deja de servir. '+
-    (i.nombre||i.correo)+' ya no podrá entrar con él, y el puesto de gestión queda libre.',
-    function(){
-      sbDel('sst_invitacion?id=eq.'+encodeURIComponent(i.id))
-        .then(function(){ cargarInvitaciones(); })
-        .catch(function(){ aviso('No se pudo','Inténtalo otra vez en un momento.','📡'); });
-    }, {si:'Sí, revocar', no:'Cancelar', icono:'🗑️'});
-}
-
-/* ── el otro lado: el supervisor canjea su invitación ───────────── */
-var INV_COD_PRE='';
-function prepCanje(){
-  var c=$('canje-cod'); if(c && INV_COD_PRE){ c.value=invBonito(INV_COD_PRE); INV_COD_PRE=''; }
-  var m=$('canje-msg'); if(m) m.textContent='';
-  var q=$('canje-quien');
-  if(q) q.innerHTML = hayCuenta()
-    ? ('📧 Vas a entrar con <b>'+esc(correoCuenta())+'</b>. Si te invitaron a otro correo, cierra sesión y entra con ese.')
-    : 'Primero entra a tu cuenta, con el mismo correo al que te llegó la invitación.';
-}
-function canjearInvitacion(){
-  var m=$('canje-msg'); m.style.color='var(--mal)';
-  if(!hayCuenta()){ m.textContent='Primero entra a tu cuenta.'; setTimeout(function(){ ir('p-cuenta'); },900); return; }
-  var cod=_norm($('canje-cod').value||''), doc=($('canje-doc').value||'').trim();
-  if(!pareceInvitacion(cod)){ m.textContent='Ese no es un código de invitación: son las letras INV y seis caracteres más.'; return; }
-  if(_norm(doc).length<6){ m.textContent='Escribe tu documento, el mismo que le diste a tu líder.'; return; }
-  m.style.color='var(--gris)'; m.textContent='Verificando…';
-  sbRpc('sst_aceptar_invitacion',{p_codigo:cod, p_dni:doc}).then(function(j){
-    if(!j || !j.ok){
-      m.style.color='var(--mal)';
-      var q=(j&&j.error)||'';
-      m.textContent =
-        q==='codigo_no_existe' ? 'Ese código no existe. Revísalo tal como te llegó, con el guion.' :
-        q==='codigo_usado'     ? 'Ese código ya se usó. Cada invitación entra una sola vez: pídele otra a tu líder.' :
-        q==='codigo_vencido'   ? 'Ese código venció. Pídele a tu líder que te genere uno nuevo.' :
-        q==='otro_correo'      ? 'Esa invitación es para otro correo. Entra con el correo al que te la mandaron, o pídele a tu líder que la haga con este.' :
-        q==='doc_no_coincide'  ? 'El documento no coincide con el que puso tu líder. Escríbelo igual, sin puntos ni guiones.' :
-        q==='ruc_cambio'       ? 'La empresa cambió su identificación fiscal después de la invitación. Pídele una nueva a tu líder.' :
-        q==='tope_gestores'    ? 'Esa empresa ya tiene todos sus puestos de gestión ocupados. Tu líder puede sumar un puesto por S/ '+PUESTO_EXTRA+' al mes.' :
-        q==='sin_sesion'       ? 'Entra a tu cuenta primero.' :
-        'No se pudo entrar.';
-      return;
-    }
-    m.style.color='var(--ok)'; m.textContent='Listo, ya estás dentro.';
-    abrirSesion(correoCuenta(), {codigo:j.codigo, id:j.empresa, nombre:j.nombre,
-                                 rol:(j.papel==='colider'?'dueno':'gestor'),
-                                 desde:j.desde? String(j.desde).slice(0,10):'',
-                                 hasta:j.hasta? String(j.hasta).slice(0,10):'',
-                                 papelInv:j.papel||'',
-                                 padreNombre:j.padre_nombre||'', sector:j.sector||null});
-    try{ aplicarSectorDeLaObra(); }catch(_as){}
-    var esColider = (j.papel==='colider');
-    ROL_EMP_SERVIDOR = esColider ? 'dueno' : 'gestor';
-    ponerPapel(esColider ? 'lider' : 'sup');
-    /* OJO: aquí NO se puede poner el plan en «lite» a la espera de que
-       refrescarPlan() traiga el de verdad. El servidor ya nos dijo cuál
-       es en la misma respuesta, y si lo pisamos con lite, el inicio se
-       pinta antes de que llegue la respuesta, ve un plan que no es de
-       líder y baja al segundo líder a supervisor de un manotazo. */
-    guardar(LS_PLAN,{plan:(j.plan||'lite'), vence:null, tope_obras:1, tope_gestores:1});
-    ROL='emp'; guardar(LS_ROL,'emp'); HIST=[]; MIS_EMP=[];
-    var det = (esColider ? 'Entras como segundo líder: ves la Torre de control con todos los proyectos.'
-                        : (j.proyecto? ('Te encargaron: '+j.proyecto) : 'Ya puedes trabajar en esta empresa.'))+
-              (j.desde? ('\nDesde el '+fechaLarga(String(j.desde).slice(0,10))) : '')+
-              (j.hasta? (' hasta el '+fechaLarga(String(j.hasta).slice(0,10))) : '');
-    refrescarPlan().then(function(){ if(typeof pintarEmpHome==='function') pintarEmpHome(); });
-    ir('p-emp-home');
-    aviso('Bienvenido a '+(j.nombre||'la empresa'), det, '🤝');
-  }).catch(function(err){ m.style.color='var(--mal)'; m.textContent='No se pudo. '+porQue(err); });
 }
 
 // =================================================================
@@ -136194,7 +136157,7 @@ function liderCargarPendientes(){
   var e=empActiva();
   if(!e || !hayCuenta()) return Promise.resolve(LID_PEND);
   return Promise.all([
-    sbRpc('sst_solicitudes',{p_emp:e.id}).catch(function(){ return []; }),
+    sbRpc('sst_entradas',{p:{emp:e.id}}).then(function(j){ return (j && j.pedidos) || []; }).catch(function(){ return []; }),
     sbGet('sst_invitacion?empresa_id=eq.'+encodeURIComponent(e.id)+
           '&usada_en=is.null&vence=gte.'+hoyISO()+'&select=id&limit=60').catch(function(){ return []; })
   ]).then(function(r){
@@ -136239,7 +136202,7 @@ function liderDecisionesDom(){
   }
   if(rep>0)                h+=fila('\uD83D\uDEA8','Reportes sin cerrar',rep,'p-reporte');
   if(LID_PEND.accidentes)  h+=fila('\uD83C\uDFE5','Investigaciones sin medidas',LID_PEND.accidentes,'p-accidentes');
-  if(LID_PEND.solicitudes) h+=fila('\uD83D\uDE4B','Piden entrar a tu empresa',LID_PEND.solicitudes,'p-solicitudes');
+  if(LID_PEND.solicitudes) h+=fila('\uD83D\uDE4B','Piden entrar a tu empresa',LID_PEND.solicitudes,'p-invitar');
   if(LID_PEND.denuncias)   h+=fila('\uD83D\uDEE1\uFE0F','Denuncias sin leer',LID_PEND.denuncias,'p-denuncias');
   h+='</div>';
   d.innerHTML=h; return d;
@@ -136292,7 +136255,6 @@ var LID_PROPIOS = [
   {k:'parte'},
   {k:'cadena'},
   {k:'equipo'},
-  {k:'l-solic', ic:'🙋', et:'Solicitudes<br>de acceso',   ir:'p-solicitudes',  color:'a-gris'},
   {k:'l-proy',  ic:'🏗️', et:'Mis<br>proyectos',           ir:'p-mis-empresas', color:'a-azul'},
   {k:'l-mando', ic:'🔑', et:'Pasar el mando<br>a otro',   fn:'abrirTraspasarMando', color:'a-oro'}
 ];
@@ -137787,16 +137749,16 @@ function tcPagPers(){
   }
   h+='</div>';
   /* supervisores nombrados */
-  var inv=[]; TC.proy.forEach(function(p){ tcD(p.id).inv.forEach(function(i){ inv.push({p:p,i:i}); }); });
+  var inv=[]; TC.proy.forEach(function(p){ tcD(p.id).inv.forEach(function(i){ if(i.correo || i.nombre) inv.push({p:p,i:i}); }); });
   h+='<div class="tc-card ancha"><h3>Supervisores que nombraste</h3>'+
      '<p class="sub">Cada invitación dice a qué obra lo mandaste y desde cuándo. Es la delegación escrita.</p>';
-  if(!inv.length){ h+=tcVacio('Todavía no has nombrado a nadie. Se hace desde <b>Nombrar supervisores</b>, en tu inicio.'); }
+  if(!inv.length){ h+=tcVacio('Todavía no has nombrado a nadie. Se hace desde <b>Sumar gente</b>, en tu inicio.'); }
   else {
     h+='<div class="tc-scroll"><table class="tc-tab"><thead><tr><th>Persona</th><th>Empresa</th><th>Obra encargada</th>'+
        '<th>Desde</th><th>Papel</th><th>Estado</th></tr></thead><tbody>';
     inv.forEach(function(o){
-      h+='<tr><td><b>'+esc(o.i.nombre||o.i.correo)+'</b><br><small style="color:var(--t-mudo)">'+esc(o.i.correo)+'</small></td>'+
-         '<td>'+esc(o.p.nombre)+'</td><td>'+esc(o.i.proyecto||'—')+'</td>'+
+      h+='<tr><td><b>'+esc(o.i.nombre||o.i.correo)+'</b><br><small style="color:var(--t-mudo)">'+esc(o.i.correo||'')+'</small></td>'+
+         '<td>'+esc(o.p.nombre)+'</td><td>'+esc(o.i.proyecto||entAreaN(o.i.area)||'—')+'</td>'+
          '<td>'+esc(o.i.desde?fechaLarga(String(o.i.desde).slice(0,10)):'—')+'</td>'+
          '<td>'+(o.i.papel==='colider'?'<b style="color:var(--t-ambar)">segundo líder</b>':'supervisor')+'</td>'+
          '<td>'+(o.i.usada_en?tcEst('ok','ya entró'):tcEst('av','sin usar'))+'</td></tr>';
@@ -138235,48 +138197,6 @@ function verProveedores(){
     }).catch(function(){});
 }
 
-// ---- entrar a una empresa con su código (quedo registrado como gestor) ----
-function entrarEmpresaCorreo(){
-  var cod=_norm(($('emp-cod-in').value||'')); if(cod.length>=6){ cod=cod.slice(0,3)+'-'+cod.slice(3,6); }
-  var m=$('emp-entrar-msg'); m.style.color='var(--mal)';
-  if(!hayCuenta()){ ir('p-cuenta'); return; }
-  if(!cod){ m.textContent='Escribe el código de la empresa.'; return; }
-  m.style.color='var(--gris)'; m.textContent='Buscando…';
-  sbRpc('sst_unirme',{p_cod:cod}).then(function(j){
-    if(!j || !j.ok){
-      m.style.color='var(--mal)';
-      if(j && j.motivo==='tope_gestores'){
-        m.style.color='var(--mal)';
-        m.innerHTML = (j.plan==='equipo' || j.tope>1)
-          ? '«'+esc(j.empresa||'Esa empresa')+'» ya tiene sus <b>'+j.tope+'</b> puestos de gestión ocupados. El dueño ('+esc(j.dueno||'—')+') puede sumar un puesto suelto por S/ '+PUESTO_EXTRA+' al mes.'
-          : '«'+esc(j.empresa||'Esa empresa')+'» está en <b>Supervisor SSOMA</b>, que es de una sola persona. Para que entre tu equipo, el dueño ('+esc(j.dueno||'—')+') tiene que pasar a <b>Equipo SSOMA</b>.';
-        AC_COD=cod; AC_RUC='';
-        m.innerHTML += '<div style="margin-top:9px"><button class="btn sec" style="margin:0" onclick="ir(\'p-acceso\');prepAcceso()">Pedirle acceso de todos modos</button></div>';
-        return;
-      }
-      /* 18/12/2026 · la empresa quedó en custodia (su último responsable salió sin dejar a nadie): se pide el acceso a OBRASST */
-      if(j && j.motivo==='en_custodia'){
-        m.style.color='var(--texto)'; CUST_COD=j.codigo||cod;
-        m.innerHTML='<b>«'+esc(j.empresa||'Esa empresa')+'» está en custodia</b>: su último responsable de SST salió y no quedó nadie. '+
-          'Deja tus datos: a OBRASST le llega el aviso, lo confirma con la empresa y te da el acceso como líder.'+
-          '<div id="cust-caja" style="margin-top:9px"><p class="sub">Revisando…</p></div>';
-        custPintar();
-        return;
-      }
-      m.textContent = (j&&j.motivo==='codigo_no_existe') ? 'Ese código no existe. Revísalo.'
-        : (j&&j.motivo==='sin_sesion') ? 'Entra a tu cuenta primero.'
-        : 'No se pudo entrar.';
-      return;
-    }
-    /* el que entra con el codigo de otro es gestor, nunca dueño */
-    abrirSesion(correoCuenta(), {codigo:j.codigo, id:j.id, nombre:j.nombre, rol:'gestor'});
-    ROL_EMP_SERVIDOR='gestor';
-    guardar(LS_PLAN,{plan:'lite', vence:null, tope_obras:1, tope_gestores:1});
-    ROL='emp'; guardar(LS_ROL,'emp'); HIST=[]; MIS_EMP=[];
-    refrescarPlan().then(function(){ if(typeof pintarEmpHome==='function') pintarEmpHome(); });
-    ir('p-emp-home');
-  }).catch(function(err){ m.style.color='var(--mal)'; m.textContent='No se pudo buscar. '+porQue(err); });
-}
 /* 18/12/2026 (2) · Marcelo: «¿cuál es la clave? ¿quién la origina? No tiene sentido… quizás contactarse conmigo, un
    correo o una notificación, y ya me contacto con la empresa». Sin clave: quien quiere tomar la posta deja su nombre,
    cargo y celular (el correo es el de su cuenta). A Marcelo le llega el aviso (al celular y al correo, como las fallas),
@@ -138614,9 +138534,7 @@ function crearEmpresaCorreo(){
   sbRpc('sst_crear_empresa',{p_nombre:nombre, p_ruc:ruc||null, p_plan:'lite'}).then(function(j){
     if(!j || !j.ok){
       if(j && j.motivo==='ruc_ya_registrado'){
-        m.style.color='var(--gris)'; m.textContent='Esa empresa ya existe. Te llevo a pedir acceso…';
-        AC_RUC=ruc; AC_COD='';
-        setTimeout(function(){ ir('p-acceso'); prepAcceso(); }, 700);
+        m.textContent=''; entPorDoc(ruc, 'pe');   /* 29/12/2026 · ya existe: se pide entrar, ahí mismo (ENTRAR) */
         return;
       }
       m.style.color='var(--mal)';
@@ -138643,15 +138561,14 @@ function crearEmpresaCorreo(){
     try{ if(typeof bienvenidaYaLaTuvo === 'function') bienvenidaYaLaTuvo('registro'); }catch(_bv){}
     try{ if(typeof bienvenidaHolaPendiente === 'function') bienvenidaHolaPendiente(); }catch(_bh){}   /* 11/11/2026 · INICIO-1111 */
     pedirPruebaGratis({id:j.id}, function(pr){
-      aviso('Empresa creada','Tu código es '+j.codigo+'. Guárdalo: con él entra tu equipo de gestión y con él entran tus trabajadores a las charlas.'+
+      aviso('Empresa creada','Tu código es '+j.codigo+': con él entran tus trabajadores. A tu equipo y a tus subcontratas los sumas en «Sumar gente».'+
             avisoDePrueba(pr), '🏢', function(){ ir('p-emp-home'); });
     });
   }).catch(function(err){ m.style.color='var(--mal)'; m.textContent='No se pudo crear. '+porQue(err); });
 }
 function compartirEmpCod(){
   var e=empActiva(); if(!e){ ir('p-emp-entrar'); return; }
-  var t='Código de nuestra empresa en OBRASST: '+e.codigo+'\nEntra en la app como «Empresa», con tu correo y este código, para ver el sistema de gestión.';
-  if(navigator.share){ navigator.share({text:t}).catch(function(){copiarTexto(t);}); } else copiarTexto(t);
+  invCompartir(trad('Entra a tu obra en OBRASST con tu documento:')+' '+sumEnlace('obra', e.codigo)+' — «'+(e.nombre||'')+'». '+trad('Si te pide un código, es')+' '+e.codigo+'.');
 }
 
 function entrarTrabEmpresa(){
@@ -138707,9 +138624,7 @@ function crearEmpresa(){
   ir(hayCuenta() ? 'p-emp-crear' : 'p-cuenta');
 }
 function entrarEmpresa(){
-  var cod=($('e-codigo')?$('e-codigo').value:'')||'';
-  if(cod && $('emp-cod-in')) $('emp-cod-in').value=cod;
-  ir(hayCuenta() ? 'p-emp-entrar' : 'p-cuenta');
+  entAbrir(($('e-codigo')?$('e-codigo').value:'')||'');
 }
 function salirEmpresa(){ confirmar('¿Salir de esta empresa?','El código no se borra: puedes volver a entrar cuando quieras.', function(){ borrar(LS_EMP); pintarEmpresa(); }, {si:'Sí, salir', no:'Quedarme', icono:'🏢'}); }
 function compartirEmpresa(){
@@ -143445,16 +143360,7 @@ function crearEmpresaFuera(p){
   sbRpc('sst_crear_empresa_pais', { p_nombre:nombre, p_doc:doc, p_pais:p }).then(function(j){
     if(!j || !j.ok){
       if(j && j.motivo === 'ruc_ya_registrado'){
-        /* el RFC lleva letras, y pedir acceso busca el documento por sus
-           números: en México se entra con el código de la obra */
-        if(p === 'mx'){
-          m.style.color = 'var(--gris)';
-          m.textContent = 'Esa empresa ya está en OBRASST' + (j.empresa ? ' (' + j.empresa + ')' : '') + '. Pídele el código de la obra a quien la registró y entra con él.';
-          return;
-        }
-        m.style.color = 'var(--gris)'; m.textContent = 'Esa empresa ya existe. Te llevo a pedir acceso…';
-        AC_RUC = doc; AC_COD = '';
-        setTimeout(function(){ ir('p-acceso'); prepAcceso(); }, 700);
+        m.textContent = ''; entPorDoc(doc, p);   /* 29/12/2026 · ya existe: se pide entrar, ahí mismo (ENTRAR) */
         return;
       }
       m.style.color = 'var(--mal)';
@@ -143490,7 +143396,7 @@ function crearEmpresaFuera(p){
     m.style.color = 'var(--gris)'; m.textContent = 'Empresa creada. Activando tu prueba gratis…';
     try{ if(typeof bienvenidaHolaPendiente === 'function') bienvenidaHolaPendiente(); }catch(_bh){}   /* 11/11/2026 · INICIO-1111 */
     pedirPruebaGratis({ id:j.id }, function(pr){
-      aviso('Empresa creada', 'Tu código es '+j.codigo+'. Guárdalo: con él entra tu equipo de gestión y con él entran tus trabajadores a las charlas.'+
+      aviso('Empresa creada', 'Tu código es '+j.codigo+': con él entran tus trabajadores. A tu equipo y a tus subcontratas los sumas en «Sumar gente».'+
             avisoDePrueba(pr), '🏢', function(){ ir('p-emp-home'); });
     });
   }).catch(function(err){
@@ -144787,7 +144693,7 @@ function _dispElegir(lista){
          '<button type="button" class="btn sec disp-bt" onclick="dispositivoCerrarYEntrar(\'' + escA(d.disp) + '\')">Cerrar ese y entrar aquí</button></div>';
   });
   h += '<p class="sub" style="margin:12px 0 0;font-size:12.5px">¿Otra persona usa tu cuenta? Que tenga la suya: así lo que registra sale con su nombre. ' +
-       'El líder suma el puesto en «Mi equipo».</p>';
+       'El líder suma gente en «Sumar gente».</p>';
   var c = _dispCapa();
   document.getElementById('disp-capa-t').textContent = 'Tu cuenta ya está abierta en dos dispositivos';
   document.getElementById('disp-capa-c').innerHTML = h;
@@ -145099,6 +145005,9 @@ function dispositivoCerrarOtro(disp){
       if(typeof recGuardarEnlace==='function') recGuardarEnlace(_mrc[1]);
     }
   }catch(_erc){}
+  /* 29/12/2026 · 0d bis) ¿vino por un enlace para entrar: ?e=INV… (equipo), ?cad=… (subcontrata) u ?obra=… (trabajadores)?
+        Se guarda y se atiende después de los términos, en seguirElArranque() (ENTRAR). */
+  try{ if(typeof entDeLaUrl==='function') entDeLaUrl(); }catch(_eel){}
   /* 13/12/2026 · 0e) el QR de una capacitación programada, «?cq=…» (CAP-QR): sin cuenta, de frente a la prueba */
   try{
     var _mcq=(location.search||'').match(/[?&]cq=([A-Za-z0-9]{12,32})/);
@@ -145162,6 +145071,7 @@ function dispositivoCerrarOtro(disp){
   try{ if(typeof provArranque==='function' && provArranque()) return; }catch(_pa){}
   var _r0=leer(LS_ROL,null);
   if(!_r0 && typeof indHayEnlace==='function' && indHayEnlace()){ _r0='col'; guardar(LS_ROL,'col'); }
+  if(!_r0 && typeof entPend==='function' && entPend()){ _r0=(entPend().q==='obra') ? 'col' : 'emp'; guardar(LS_ROL,_r0); }
   if(!legalAceptado(_r0 || '')){
     HIST=[];
     if(_r0==='col' || _r0==='emp' || _r0==='sup'){
@@ -145464,6 +145374,8 @@ function seguirElArranque(){
   try{ aplicarSectorDeLaObra(); }catch(_as){}
   /* el que llegó por el QR de la puerta: a crear su cuenta y a su inducción */
   try{ if(typeof indPendienteDelEnlace==='function' && indPendienteDelEnlace()) return; }catch(_inp){}
+  /* 29/12/2026 · el que llegó por un enlace para entrar (ENTRAR). Si volvió de Google con error, primero se le dice eso */
+  try{ if(!RECUPERANDO && !AVISO_GOOGLE && typeof entArranque==='function' && entArranque()) return; }catch(_ena){}
   if(ROL==='col'){
     /* «col» se guarda en cuanto toca la puerta del trabajador, mucho
        antes de que deje sus datos. Si la app se fía de esa marca, el
@@ -145728,7 +145640,7 @@ window.addEventListener('load', function(){ try{ pintarInstalar(); }catch(e){} }
    18/09/2026 al publicar el arreglo de las notificaciones.
    Los dos se cambian juntos, y `armar.py` lo verifica antes de dejar
    publicar. No se toca uno solo. */
-var SELLO_APP='1c168874f1';
+var SELLO_APP='6d04d4efd3';
 var ACT_CADA=6*60*1000;
 var _ACT_LISTA=false, _ACT_PEDIDO=0, _ACT_SELLO_NUEVO='';
 var LS_ACT_RECARGA='sstc_recargada';
@@ -146008,6 +145920,9 @@ function instCerrar(){
 /* forzar = lo pidió el usuario tocando el chip, así que se muestra igual */
 function ofrecerInstalar(forzar){
   if(instYaEsta()) return;
+  /* 29/12/2026 · mientras está entrando (su invitación, su cuenta, sus datos) no se le tapa la pantalla: se ofrece después (ENTRAR) */
+  if(!forzar){ var _pi = ''; try{ _pi = _pantAct(); }catch(_e){}
+    if({ 'p-emp-entrar':1, 'p-cad-inv':1, 'p-emp-crear':1, 'p-colab':1 }[_pi] || ({ 'p-cuenta':1, 'p-consentir':1 }[_pi] && typeof entPend === 'function' && entPend())){ setTimeout(function(){ ofrecerInstalar(); }, 8000); return; } }
   if(!forzar && instPostergada()){ instChip(true); return; }
   var caso = INST.caso || (INST.caso = instCaso());
   var tx = _iq('inst-texto'), ps = _iq('inst-pasos'), si = _iq('inst-si'), fl = _iq('inst-flecha');
