@@ -43,6 +43,8 @@ var FP_GESTION = { politicas:'Política', risst:'Reglamento Interno de SST (RISS
   'mapa-riesgos':'Mapa de riesgos', comite:'Comité de SST', brigadistas:'Brigadas de emergencia', 'pol-hostigamiento':'Política contra el hostigamiento sexual', organigrama:'Organigrama' };
 
 function _fpE(s){ return typeof esc === 'function' ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+/* para qué inspecciones es: lo que dice el formato ya leído (se puede asignar después, en el programa) */
+function _fpDe(f){ var x = f.ik && typeof ipwPropias === 'function' ? ipwPropias().filter(function(y){ return y.k === f.ik; })[0] : null, P = x ? (x.pn || []) : (f.ip && f.ip !== '*' ? [f.ip] : []); return P.length ? '📅 ' + _fpE(P[0]) + (P.length > 1 ? ' y ' + (P.length - 1) + ' más' : '') : '⚡ Inspección no programada'; }
 function _fpHoy(){ return typeof hoyISO === 'function' ? hoyISO() : new Date().toISOString().slice(0, 10); }
 function _fpF(iso){ iso = String(iso || '').slice(0, 10); var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
 function _fpNota(d){ try{ var o = JSON.parse(d.nota || '{}'); return (o && typeof o === 'object') ? o : {}; }catch(e){ return {}; } }
@@ -50,14 +52,13 @@ function _fpPlanOk(){ return (typeof _dcOrdenPlan === 'function' ? _dcOrdenPlan(
 /* ¿la obra lleva inspecciones y ya se sabe su programa? */
 function _fpInsp(){ return typeof ipwItems === 'function' && IPW.fmt && IPW.obra === (YO.obra || {}).id; }
 function _fpInspOp(sel){
-  return '<option value="">No es de inspección</option><optgroup label="Mi programa de inspecciones">' + ipwItems().map(function(x){ return '<option value="' + _fpE(x.n) + '"' + (sel === x.n ? ' selected' : '') + '>📅 ' + _fpE(x.n) + '</option>'; }).join('') +
+  return '<option value="">No es de inspección</option><optgroup label="Mi programa de inspecciones">' + ipwTodas().map(function(x){ return '<option value="' + _fpE(x.n) + '"' + (sel === x.n ? ' selected' : '') + '>📅 ' + _fpE(x.n) + '</option>'; }).join('') +
     '</optgroup><option value="*"' + (sel === '*' ? ' selected' : '') + '>⚡ De inspección, fuera del programa</option>';
 }
 /* por el nombre del archivo, la inspección del programa que se le parece */
 function _fpInspDe(d){
-  if(!_fpInsp()) return ''; var k = ipwNrm(d.n), r = '';
-  ipwItems().forEach(function(x){ var a = ipwNrm(x.n); if(!r && (a === k || (a.length > 4 && k.indexOf(a) > -1) || (k.length > 4 && a.indexOf(k) > -1))) r = x.n; });
-  return r || (/check ?list|inspecc/i.test(d.n) ? '*' : '');
+  if(!_fpInsp()) return ''; var r = d.ip || ipwPara([d.n, (d.file || {}).name])[0] || '';
+  return r || (/check ?list|\binsp/i.test(d.n) ? '*' : '');
 }
 /* leer los puntos del archivo y dejarlo listo para el celular; `f` es la fila ya guardada */
 function fpLeerInsp(f, file, sigue){
@@ -138,7 +139,7 @@ function fpPintar(){
   var filas = L.map(function(f, i){
     var h = '';
     if(FPR.orden === 'grupo' && f.g !== ult){ ult = f.g; h += '<tr class="fp-grupo"><td colspan="6">' + _fpE(f.g || 'Sin grupo') + '</td></tr>'; }
-    return h + '<tr data-id="' + _fpE(f.id) + '"><td class="fp-cod">' + _fpE(f.c || '—') + '</td><td><b>' + _fpE(f.n) + '</b>' + (FPR.orden !== 'grupo' && f.g ? '<br><span class="tenue">' + _fpE(f.g) + '</span>' : '') + (f.ip ? '<br><span class="pill ' + (f.ik ? 'ok' : 'ojo') + '">' + (f.ip === '*' ? '⚡ Inspección no programada' : '📅 ' + _fpE(f.ip)) + (f.ik ? '' : ' · falta revisar sus puntos') + '</span>' : '') + '</td>' +
+    return h + '<tr data-id="' + _fpE(f.id) + '"><td class="fp-cod">' + _fpE(f.c || '—') + '</td><td><b>' + _fpE(f.n) + '</b>' + (FPR.orden !== 'grupo' && f.g ? '<br><span class="tenue">' + _fpE(f.g) + '</span>' : '') + (f.ip ? '<br><span class="pill ' + (f.ik ? 'ok' : 'ojo') + '">' + _fpDe(f) + (f.ik ? '' : ' · falta revisar sus puntos') + '</span>' : '') + '</td>' +
       '<td>' + _fpE(f.v || '01') + '</td><td>' + _fpE(_fpF(f.f)) + '</td><td><span class="fp-ext ' + _fpE(f.x || '') + '">' + _fpE(String(f.x || '').toUpperCase() || '—') + '</span></td>' +
       '<td class="fp-acc">' + (FPR.orden === 'manual' ? '<button type="button" class="bt sec chico" data-fp="sube" data-i="' + i + '" aria-label="Subir">↑</button><button type="button" class="bt sec chico" data-fp="baja" data-i="' + i + '" aria-label="Bajar">↓</button>' : '') +
       (f.ip ? '<button type="button" class="bt ' + (f.ik ? 'sec ' : '') + 'chico" data-fp="puntos" data-id="' + _fpE(f.id) + '">' + (f.ik ? 'Sus puntos' : 'Revisar puntos') + '</button>' : '') +
@@ -180,7 +181,7 @@ function _fpEventos(){
     if(a === 'quitar-cola'){ FPR.cola.splice(+b.getAttribute('data-i'), 1); fpPintarCola(); return; }
     if(a === 'subir-cola') return fpSubirCola(b);
   };
-  caja.oninput = function(ev){ var t = ev.target, i = t.getAttribute('data-ci'), k = t.getAttribute('data-ck'); if(i != null && k && FPR.cola[+i]){ FPR.cola[+i][k] = t.value; if(k === 'ip' && t.value){ FPR.cola[+i].g = 'Inspecciones y check list'; var g = caja.querySelector('[data-ci="' + i + '"][data-ck="g"]'); if(g) g.value = FPR.cola[+i].g; } } };
+  caja.oninput = function(ev){ var t = ev.target, i = t.getAttribute('data-ci'), k = t.getAttribute('data-ck'); if(i != null && k && FPR.cola[+i]){ FPR.cola[+i][k] = t.value; if(k === 'ip') FPR.cola[+i].ipT = 1; if(k === 'ip' && t.value){ FPR.cola[+i].g = 'Inspecciones y check list'; var g = caja.querySelector('[data-ci="' + i + '"][data-ck="g"]'); if(g) g.value = FPR.cola[+i].g; } } };
   caja.onchange = caja.oninput;
 }
 function fpEncolar(files){
@@ -228,7 +229,7 @@ function _fpSubirCola2(b){
     return subirArchivoP('formatos', d.file).then(function(url){
       var nota = { c:String(d.c || '').trim(), n:String(d.n).trim(), v:String(d.v || '01').trim(), f:d.f || _fpHoy(), g:d.g, o:base + i + 1, x:d.x, t:d.file.size }; if(d.ip) nota.ip = d.ip;
       return sbPostP('sst_doc', { empresa:YO.obra.id, hoja:FP_HOJA, nombre:(nota.c ? nota.c + ' ' : '') + nota.n, url:url, nota:JSON.stringify(nota) });
-    }).then(function(r){ if(d.ip && r && r[0] && r[0].id) leer.push([r[0].id, d.file]); ok++; FPR.cola.splice(FPR.cola.indexOf(d), 1); }, function(e){ mal.push(d.n + (e === 'muy-grande' ? ' (muy grande)' : '')); })
+    }).then(function(r){ if((d.ip || !d.ipT && /inspecc|general|^$/i.test(d.g || '')) && r && r[0] && r[0].id) leer.push([r[0].id, d.file, !d.ip]); ok++; FPR.cola.splice(FPR.cola.indexOf(d), 1); }, function(e){ mal.push(d.n + (e === 'muy-grande' ? ' (muy grande)' : '')); })
       .then(function(){ return paso(i + 1); });
   };
   paso(0).then(function(){
@@ -238,7 +239,10 @@ function _fpSubirCola2(b){
       if(ok && typeof toast === 'function') toast('Listo: ya los ve todo tu equipo');
       /* los de inspección, uno por uno: se leen y se revisan sus puntos */
       var sig = function(){ var q = leer.shift(); if(!q) return; var f = (FPR.lista || []).filter(function(x){ return String(x.id) === String(q[0]); })[0]; if(f) fpLeerInsp(f, q[1], sig); else sig(); };
-      if(_fpInsp()) sig();
+      if(!_fpInsp() || !leer.length) return; if(leer.length === 1 && !leer[0][2]) return sig();
+      /* 29/12/2026 · varios: se leen solos y van a su inspección del programa; después se revisan los que hagan falta */
+      var filas = leer.map(function(q){ return (FPR.lista || []).filter(function(x){ return String(x.id) === String(q[0]); })[0] || {}; }), pone = function(O){ return O.ok.reduce(function(c, x){ return c.then(function(){ var f = filas[x.i], y = ipwPropias().filter(function(z){ return z.k === x.k; })[0]; if(!f || !f.id) return; f.ik = x.k; if(leer[x.i][2]) f.g = 'Inspecciones y check list'; f.ip = ((y || {}).pn || [])[0] || '*'; return _fpGuardarNota(f).catch(function(){}); }); }, Promise.resolve()).then(fpPintar); };
+      ipwVarios(leer.map(function(q){ return q[1]; }), function(t){ _fpMsg(t); }, filas.map(function(f, i){ return { duda:leer[i][2], id:f.id, n:f.n, c:f.c, v:f.v, para:f.ip && f.ip !== '*' ? f.ip : '' }; })).then(function(O){ _fpMsg(ok + (ok === 1 ? ' formato subido.' : ' formatos subidos.')); if(!O.ok.length && !O.sin.length && !O.mal.length) return; pone(O); ipwVariosFin(O, function(){ pone(O); }); }, function(){ sig(); });
     });
   });
 }

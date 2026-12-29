@@ -8831,12 +8831,14 @@ function matDetP(x){
      · «Dirigido a» de cada fila del programa dice a quién le toca (se elige de una lista o se lee de lo que pegaron de su Excel);
      · se pide desde el mes en que toca: el mes en curso sale «Toca este mes» y lo que falta del año, «Programada» (no cuenta en contra);
      · quiénes son brigadistas, comité, subcomité y supervisor sale de «Brigada y carteles»; los puestos, de su ficha. */
-var DIR_OPC=[['todos','Todo el personal'],['nuevo','Personal nuevo'],['brigada','Brigadistas'],['comite','Comité de SST'],['subcomite','Subcomité de SST'],['supervisor','Supervisores y jefes'],['mandos','Capataces y maestros']];
+/* 29/12/2026 · «campo»: el personal operativo (obreros, según el puesto; la misma cuenta de las horas hombre) */
+var DIR_OPC=[['todos','Todo el personal'],['campo','Personal operativo (campo)'],['nuevo','Personal nuevo'],['brigada','Brigadistas'],['comite','Comité de SST'],['subcomite','Subcomité de SST'],['supervisor','Supervisores y jefes'],['mandos','Capataces y maestros']];
 function dirigidoLee(txt){
   var o={ tipos:[], puestos:[] }, pon=function(k){ if(o.tipos.indexOf(k)<0) o.tipos.push(k); };
   String(txt||'').split(/\s*(?:[,;·\/+\n]| y | e )\s*/i).forEach(function(t){
     var n=nrm(t); if(!n) return;
-    if(/^(todo|toda|todos|todas|general|trabajadores|personal|personal de obra|obra)\b/.test(n) && !/nuev|ingres/.test(n)) pon('todos');
+    if(/operativ|obrero|cuadrilla|^(personal|trabajadores)( de)? campo|mano de obra/.test(n) && !/^(todo|toda)/.test(n)) pon('campo');
+    else if(/^(todo|toda|todos|todas|general|trabajadores|personal|personal de obra|obra)\b/.test(n) && !/nuev|ingres/.test(n)) pon('todos');
     else if(/nuev|ingresant/.test(n)) pon('nuevo');
     else if(/brigad/.test(n)) pon('brigada');
     else if(/sub ?comite/.test(n)) pon('subcomite');
@@ -8855,7 +8857,7 @@ function _dirPuesto(q, puesto){   /* «Operadores de grúa» va con «Operador d
 function dirigidoToca(d, x){
   var p=nrm(x.puesto), g=x.gr||[];
   if(d.tipos.indexOf('todos')>-1) return true;
-  if(d.tipos.some(function(k){ return k==='nuevo' ? !!x.nuevo : (k==='supervisor' ? (g.indexOf('supervisor')>-1 || /supervisor|jefe|ingenier|residente|prevencionista|ssoma/.test(p)) : (k==='mandos' ? /capata|maestro/.test(p) : g.indexOf(k)>-1)); })) return true;
+  if(d.tipos.some(function(k){ return k==='campo' ? catAuto(x.puesto)==='obrero' : k==='nuevo' ? !!x.nuevo : (k==='supervisor' ? (g.indexOf('supervisor')>-1 || /supervisor|jefe|ingenier|residente|prevencionista|ssoma/.test(p)) : (k==='mandos' ? /capata|maestro/.test(p) : g.indexOf(k)>-1)); })) return true;
   return d.puestos.some(function(q){ return _dirPuesto(q, x.puesto); });
 }
 function dirigidoFalta(d, gente){   /* lo que hay que completar para que la fila tenga a quién pedirle */
@@ -21629,7 +21631,7 @@ var PAPAPP_VER='b79cf84901';   /* lo pone armar.py: el hash de portal/papeles-ap
 var PAPELES_VER='2adea30117';   /* lo pone armar.py: el hash de portal/papeles.js */
 var _PAP_CARGA=null;
 /* 07/10/2026 · los programas del año: portal/programas.js llega después de lo de los papeles (usa su dibujo de hojas) */
-var PROGRAMAS_VER='3b46759210';   /* lo pone armar.py: el hash de portal/programas.js */
+var PROGRAMAS_VER='edc9b23cae';   /* lo pone armar.py: el hash de portal/programas.js */
 var _PROG_CARGA=null;
 function cargarProgramas(){
   if(typeof progVista==='function') return Promise.resolve(true);
@@ -21639,7 +21641,7 @@ function cargarProgramas(){
   return _PROG_CARGA;
 }
 /* 25/12/2026 · subir el programa como lo tenga: portal/prog-subir.js (se pide después de programas.js) */
-var PSU_VER='c903acb51c';   /* lo pone herr/huellas.py */
+var PSU_VER='312e339d7b';   /* lo pone herr/huellas.py */
 function cargarPsu(){ return typeof psuAbrir==='function' ? Promise.resolve(true) : _cargarJS('prog-subir.js?v='+(PSU_VER||'0'), function(){ return typeof psuAbrir==='function'; }); }
 function psuIr(fn){ var a=Array.prototype.slice.call(arguments, 1); return cargarProgramas().then(cargarPsu).then(function(){ return window[fn].apply(null, a); }, function(){ toast('No se pudo abrir esta parte. Revisa tu conexión e inténtalo otra vez.'); }); }
 function progIr(fn){
@@ -21995,7 +21997,7 @@ function audIr(fn){
                                function(){ if(a[0] && a[0].nodeType===1) fallo(a[0], 0); else toast('No se pudo abrir esta parte. Revisa tu conexión e inténtalo otra vez.'); });
 }
 /* 23/12/2026 · los formatos de la empresa y la matriz de documentos (portal/formatos-propios.js) */
-var FPROP_VER='e683de71f8';   /* lo pone herr/huellas.py */
+var FPROP_VER='a97401f907';   /* lo pone herr/huellas.py */
 var _FP_CARGA=null;
 function fpIr(fn, caja){
   cargando(caja);
@@ -22011,7 +22013,7 @@ function cargarCapProg(){
   if(typeof cppTraer==='function') return Promise.resolve(true);
   return _CPP_CARGA || (_CPP_CARGA=cargarProgramas().then(function(){ return _cargarJS('cap-prog.js?v='+(CAPPROG_VER||'0'), function(){ return typeof cppTraer==='function'; }); }).catch(function(e){ _CPP_CARGA=null; throw e; }));
 }
-var INSPROG_VER='32b54247cb';
+var INSPROG_VER='56187cf53a';
 var _IPW_CARGA=null;
 /* 25/12/2026 · PRODUCCIÓN CON SST: portal/produccion.js y lo que la une con la web */
 var PRODUCCION_VER='9494d92034';   /* lo pone herr/huellas.py */
@@ -22031,7 +22033,7 @@ function prodwXls(nombre, F){ cargarEvPDF().then(function(){ var X=RCAP.xlsx, E=
     var sT=E.xf({ b:1, sz:14, c:C.petroleo }), sS=E.xf({ sz:10, c:C.gris }), sC=E.xf({ b:1, sz:9, c:C.blanco, f:C.petroleo, h:'center', v:'center', wrap:1, borde:true }), sX=E.xf({ sz:10, c:C.tinta, borde:true, wrap:1, v:'top' }), sN=E.xf({ sz:10, c:C.tinta, h:'right', borde:true, fmt:'#,##0.##' });
     h.unir(0, 1, n-1, 1, nombre, sT); h.altos[1]=22; h.unir(0, 2, n-1, 2, String(nombreObraP()||''), sS); F[0].forEach(function(t, i){ h.celda(i, 4, /^\d{4}-/.test(t) ? t.split('-').reverse().slice(0, 2).join('/') : t, sC); h.anchos[i]=Math.min(44, Math.max(9, F.reduce(function(m, r){ return Math.max(m, String(r[i]==null ? '' : r[i]).length+2); }, 0))); });
     F.slice(1).forEach(function(r, k){ r.forEach(function(v, i){ h.celda(i, 5+k, /^\d{4}-\d\d-\d\d$/.test(v) ? v.split('-').reverse().join('/') : v, typeof v==='number' ? sN : sX); }); }); h.congelar={ c:0, r:4 }; bajarBlob(X.libro([h], E, nombre), nombreArchivo(nombre+' - '+(nombreObraP()||''))+'.xlsx'); }).catch(function(){ toast('No se pudo armar el Excel. Revisa tu conexión.'); }); }
-var CALCO_VER='41402de502';   /* lo pone herr/huellas.py: el md5 de portal/calco.js */
+var CALCO_VER='c14319c312';   /* lo pone herr/huellas.py: el md5 de portal/calco.js */
 /* 29/12/2026 · la presentación de la empresa (PowerPoint o PDF) y proyectarla en grupo: portal/ppt-lee.js, portal/proyectar.js y portal/laminas.js (las láminas de los temas) */
 var PPTLEE_VER='adf272cb6a';   /* lo pone herr/huellas.py */
 var PROYECTAR_VER='d42be56baf';   /* lo pone herr/huellas.py */
@@ -22041,7 +22043,7 @@ function cargarPryP(){ return typeof PRY==='object' ? Promise.resolve(true) : _c
 var CALCASIS_VER='1f748627d2';   /* lo pone herr/huellas.py · la hoja de asistencia de la empresa ('calco-asis.js?v='+CALCASIS_VER), la carga cap-prog.js */
 function cargarCalcoP(){ return typeof calcoRevisar==='function' ? Promise.resolve(true) : _cargarJS('calco.js?v='+(CALCO_VER||'0'), function(){ return typeof calcoRevisar==='function'; }); }
 /* 29/12/2026 · el formato de la empresa se lee solo (portal/formato-lee.js), con el lector de Excel y Word de prog-subir.js */
-var FORMLEE_VER='b3d52b16c1';   /* lo pone herr/huellas.py */
+var FORMLEE_VER='b36410baa0';   /* lo pone herr/huellas.py */
 function cargarFml(){ return typeof fmlLee==='function' ? Promise.resolve(true) : cargarCalcoP().then(cargarProgramas).then(cargarPsu).then(function(){ return _cargarJS('formato-lee.js?v='+(FORMLEE_VER||'0'), function(){ return typeof fmlLee==='function'; }); }); }
 /* 25/12/2026 · los check list de un equipo, en el papel de su empresa: { k:formato } para los que lo tienen; null si no se sabe */
 var CALCO_PRO={ obra:null, p:null };
@@ -22159,7 +22161,7 @@ function vistaSigResumen(caja){
     var inc=A.filter(function(a){ return ACC_CUENTA[a.clase]; }).length;
     pon('acc', '⚠', 'Accidentabilidad', inc ? 'ojo' : 'ok', A.length+(A.length===1 ? ' evento' : ' eventos')+' en '+anio+' · '+inc+' con días perdidos o mortal', inc ? 'Revisa la investigación y las medidas de cada uno.' : 'Sin accidentes incapacitantes registrados este año.');
     pon('est-sst', '📊', 'Estadística de SST', H.length ? 'ok' : 'ojo', 'IF, IS e IA de la obra y de cada subcontrata', 'Sale sola de lo registrado: horas, accidentes, inspecciones y observaciones.');
-    pon('qr', '▣', 'Carteles QR', pol.length || ip.length || pe.length ? 'ok' : 'ojo', 'El cartel de cada carpeta: política, IPERC, PETS, mapas…', 'Imprímelos y pégalos: tu gente abre el documento vigente con su celular.');
+    pon('qr', '▣', 'Carteles QR', D.some(function(d){ return d.url; }) || ip.length ? 'ok' : 'ojo', 'El cartel de cada carpeta: política, IPERC, PETS, mapas…', 'Imprímelos y pégalos: tu gente abre el documento vigente con su celular.');
     var E={ ok:['ok', 'Al día'], ojo:['ojo', 'Revisar'], falta:['mal', 'Falta'] };
     var todas=tarjetas; tarjetas=tarjetas.filter(function(t){ return NO.indexOf(t.id)<0; });
     var nOk=tarjetas.filter(function(t){ return t.est==='ok'; }).length;
@@ -22174,7 +22176,7 @@ function vistaSigResumen(caja){
     caja.innerHTML=h;
     Array.prototype.forEach.call(caja.querySelectorAll('[data-ir]'), function(b){ b.onclick=function(){ navegar(b.getAttribute('data-ir')); }; });
     $('sig-sube').onclick=function(){ gdoCarga('gdoIr', ''); }; $('sig-que').onclick=function(){ gdoCarga('gdoPersonaliza', todas); };
-  }).catch(function(cod){ fallo(caja, cod); });
+  }).catch(function(cod){ if(cod && cod.stack && window.console) console.error(cod); fallo(caja, cod); });
 }
 /* 4/11/2026 · V7.8f · los utilitarios de PDF y fotos (portal/utilitarios.js), recién cuando alguien abre su sección */
 var UTIL_VER='4e4308666b';   /* lo pone herr/huellas.py: el md5 de portal/utilitarios.js */

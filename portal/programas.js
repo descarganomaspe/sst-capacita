@@ -568,7 +568,7 @@ function progPublicarQR(D, avance, bt){
   var marca=_pgQrMarca(d), hoy=hoyISO();
   var nom=(progNombre(d.tipo, d.anio)+(avance ? ' · avance al '+hoy.slice(8, 10)+'/'+hoy.slice(5, 7)+'/'+hoy.slice(0, 4) : '')).slice(0, 120);
   /* en su formato: su archivo tal cual, o la copia con lo ejecutado en su casilla */
-  (pro ? (avance ? psuBytes(d.arch.u).then(function(ab){ return psuConE(ab, d.arch.k, d.arch, psuHechas(d, D.H, D.progs)); }).then(function(b){ return subirArchivoP(PROG_QR_CARPETA, new File([b], d.arch.n, { type:b.type || 'application/octet-stream' })); }) : Promise.resolve(d.arch.u)) :
+  (pro ? (avance ? psuBytes(d.arch.u).then(function(ab){ return psuListo(ab, d); }).then(function(q){ return psuConE(q.ab, d.arch.k, q.A, psuHechas(d, D.H, D.progs)); }).then(function(b){ return subirArchivoP(PROG_QR_CARPETA, new File([b], d.arch.n, { type:b.type || 'application/octet-stream' })); }) : Promise.resolve(d.arch.u)) :
   progPdf(d, D.H, D.progs, { avance:avance }).then(function(R){
     var f=null; try{ f=new File([R.blob], R.nombre, { type:'application/pdf' }); }catch(e){ f=R.blob; f.name=R.nombre; }
     return subirArchivoP(PROG_QR_CARPETA, f);
@@ -596,16 +596,16 @@ function progVer(tipo, anio){
 
 /* 25/12/2026 · el suyo, en su formato: con lo ejecutado puesto en su casilla o como se subió; y, si quiere, en la hoja de OBRASST */
 function progVerPropio(f, tipo, anio){
-  _psuCss(); var d=f.d, A=d.arch, con=!!(A.map && (d.items||[]).length), R=progResumen(d, PROGW.H, PROGW.filas), modo=con && R.meses.some(function(q){ return q.e; }) ? 'avance' : 'arch', D=function(){ return { d:d, H:PROGW.H, progs:PROGW.filas, obrasst:modo==='obrasst' }; };
-  abrirHoja(progNombre(tipo, anio), 'En tu formato · '+A.n, '<div class="psu-ab"><div class="seg" id="pgp-m" role="tablist">'+(con ? '<button type="button" role="tab" data-v="avance">Con lo ejecutado</button>' : '')+'<button type="button" role="tab" data-v="arch">Como lo subí</button>'+((d.items||[]).length ? '<button type="button" role="tab" data-v="obrasst">En formato OBRASST</button>' : '')+'</div><p id="pgp-t"></p></div>'+
+  _psuCss(); var d=f.d, A=d.arch, con=!!(A.map && (d.items||[]).length), R=progResumen(d, PROGW.H, PROGW.filas), modo=con ? 'avance' : 'arch', D=function(){ return { d:d, H:PROGW.H, progs:PROGW.filas, obrasst:modo==='obrasst' }; };
+  abrirHoja(progNombre(tipo, anio), 'En tu formato · '+A.n, '<div class="psu-ab"><div class="seg" id="pgp-m" role="tablist">'+(con ? '<button type="button" role="tab" data-v="avance">Al día</button>' : '')+'<button type="button" role="tab" data-v="arch">Como lo subí</button>'+((d.items||[]).length ? '<button type="button" role="tab" data-v="obrasst">En formato OBRASST</button>' : '')+'</div><p id="pgp-t"></p></div>'+
     ((d.items||[]).length ? '<div class="pg-n" style="margin:0 0 10px">'+_pgAvance(R, anio, tipo)+'</div>' : '')+'<div id="pgp-v"></div>'+(A.k==='xlsx' || A.k==='docx' ? '<p class="ayuda" style="margin-top:10px">Al publicarlo en el cartel QR, un Excel o un Word se descarga en el celular. Si quieres que se vea de frente, súbelo en PDF.</p>' : _pgQrAyuda()),
     '<button type="button" class="bt sec" id="pgp-ed">Corregir filas</button><button type="button" class="bt sec" id="pgp-qr">▣ Publicar en el cartel QR</button><button type="button" class="bt" id="pgp-ba">Descargar</button>', { ancha:true, clase:'pg-h', sinFoco:true });
   var pinta=function(){
     Array.prototype.forEach.call($('pgp-m').querySelectorAll('button'), function(b){ var on=b.getAttribute('data-v')===modo; b.className=on ? 'on' : ''; b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-    $('pgp-t').textContent=modo==='avance' ? 'Tu mismo archivo: lo que la obra ya cumplió sale con una E en su casilla. Tu original no se toca.' : (modo==='arch' ? 'Tu archivo, sin nada encima.' : 'Las mismas filas, en la hoja de OBRASST.');
+    $('pgp-t').textContent=modo==='avance' ? 'Tu mismo archivo, con lo que corregiste aquí y una E en lo que la obra ya cumplió.' : (modo==='arch' ? 'El original, sin nada de lo que cambiaste después.' : 'Las mismas filas, en la hoja de OBRASST.');
     var v=$('pgp-v'); if(v.nextElementSibling && v.nextElementSibling.classList.contains('psu-hs')) v.nextElementSibling.remove();
     if(modo==='obrasst'){ v.className='pdfv'; v.innerHTML='<div class="pdfv-msg">Armando la hoja…</div>'; progPdf(d, PROGW.H, PROGW.filas, { avance:true }).then(function(S){ if($('pgp-v')===v && modo==='obrasst') pdfVistaP(v, S.blob); }, function(){ if(v.isConnected) v.innerHTML='<div class="pdfv-msg">No se pudo armar la hoja. Revisa tu conexión.</div>'; }); }
-    else psuPropio(v, D(), modo==='avance');
+    else psuPropio(v, D(), modo==='avance', function(q){ var t=$('pgp-t'); if(!t || modo!=='avance') return; if(q.no==='pdf'){ modo='obrasst'; pinta(); t.textContent='Quitaste o agregaste filas y un PDF no se puede cambiar por dentro: así queda tu programa. Si lo quieres en tu formato, súbelo en Excel o Word.'; return false; } });
   };
   $('pgp-m').onclick=function(ev){ var b=ev.target.closest('[data-v]'); if(b && b.getAttribute('data-v')!==modo){ modo=b.getAttribute('data-v'); pinta(); } };
   $('pgp-ed').onclick=function(){ cerrarHoja(); progAbrir(tipo, anio, { paso:'acts' }); };
