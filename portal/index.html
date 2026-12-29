@@ -2,8 +2,12 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script>/* 01/12/2026 · la obra de ejemplo completa (portal/demo-obra.js): se carga antes que todo, solo con ?demo=obra */var DEMOOBR_VER='9f6c686713';if(/[?&]demo=(obra|central|mandante|estado|fiscalizacion)(&|$)/.test(location.search))document.write('<script src="demo-obra.js?v='+DEMOOBR_VER+'"><\/script>');</script>
+<script>/* 01/12/2026 · la obra de ejemplo completa (portal/demo-obra.js): se carga antes que todo, solo con ?demo=obra */var DEMOOBR_VER='2f9d1041e8';if(/[?&]demo=(obra|central|mandante|estado|fiscalizacion)(&|$)/.test(location.search))document.write('<script src="demo-obra.js?v='+DEMOOBR_VER+'"><\/script>');</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* 29/12/2026 · ENTRAR · el enlace de los trabajadores (?obra=) siempre se abre en la app; el del equipo (?e=), si es un celular */
+(function(){var q=location.search||'',o=/[?&]obra=([A-Za-z0-9-]{6,7})(&|$)/.exec(q),e=/[?&]e=(INV-?[A-Za-z0-9]{6})(&|$)/i.exec(q),cel=/Android|iPhone|iPod/i.test(navigator.userAgent)&&Math.min(screen.width,screen.height)<620,
+  A=window.ENT_APP=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'../index.html':'https://descarganomaspe.github.io/sst-capacita/';window.ENT_CEL=cel;
+  if(o)location.replace(A+'?obra='+encodeURIComponent(o[1]));else if(e&&cel)location.replace(A+'?e='+encodeURIComponent(e[1]));})();</script>
 <title>OBRASST · La seguridad de tu obra, en el celular y en la oficina</title>
 <meta name="description" content="ATS con firmas, capacitaciones con evaluación, entrega de EPP, reportes con foto e inducción. Se registra en la obra con el celular, aunque no haya señal, y se ve al instante en el portal web. 30 días gratis del plan SSOMA.">
 <meta name="robots" content="index,follow">
@@ -2551,7 +2555,7 @@ if(!(g&&g.k==='app'&&g.h>h))document.documentElement.className+=' app-barra-on';
             <div id="c-error" class="error" hidden role="alert"></div>
             <button class="bt casco" type="submit" id="c-bt" style="width:100%;padding:12px">Crear mi cuenta</button>
             <button class="bt sec acc-google" type="button" id="c-google" hidden>Continuar con Google</button>
-            <p class="ayuda" style="margin-top:12px">Esta cuenta es para el staff de la obra: SST, producción, administración, residente o dueño. Después entras a tu empresa con el código de la obra. El obrero no necesita correo: entra a la app con su documento y el código de su obra.</p>
+            <p class="ayuda" style="margin-top:12px">Esta cuenta es para el staff de la obra: SST, producción, administración, residente o dueño. Después entras a tu empresa con el enlace de tu líder o el código de la obra. El obrero no necesita correo: entra a la app con su documento y el código de su obra.</p>
           </form>
         </div>
 
@@ -6773,7 +6777,7 @@ function vistaEquipo(caja){
     var hijas = YO.empresas.filter(function(e){ return String(e.padre_id||'')===String(YO.obra.id); });
     Promise.all([
       sbRpc('sst_equipo',{p_emp:YO.obra.id}).catch(function(){ return []; }),
-      sbRpc('sst_solicitudes',{p_emp:YO.obra.id}).catch(function(){ return []; }),
+      Promise.resolve([]),   /* 29/12/2026 · los pedidos van en «Sumar gente» (portal/equipo.js) */
       sbRpc('sst_espacio',{p_emp:YO.obra.id, p_forzar:false}).catch(function(){ return null; }),
       /* 09/10/2026 · los sectores de las obras (portal/pais.js) */
       cargarPais().catch(function(){ return false; }),
@@ -6785,12 +6789,12 @@ function vistaEquipo(caja){
       var conArea=!!(r[4] && r[4].ok && Array.isArray(r[4].lista));
       if(conArea) eq=r[4].lista;
       eq.forEach(function(m){ var x=(PPQ.l||[]).filter(function(q){ return (m.user_id && q.uid===m.user_id) || (q.correo && q.correo===m.correo); })[0]; if(x){ m.nombre=m.nombre || x.nombre; m.ficha=x.ficha; } });
-      var h=tarjetaEspacio(r[2]);
+      var h='', hFin=tarjetaEspacio(r[2]);   /* 29/12/2026 · primero las obras y la gente; el país y el espacio, al final */
       /* 01/10/2026 · el país de la obra, con lo que conlleva (y, al dueño, cambiarlo) */
       var px=paisInfoP();
-      h+='<div class="pais-fila" data-sin-pais><span class="b" aria-hidden="true">'+(px.b||'🌎')+'</span><span><b>Esta obra está en '+esc(px.n)+'</b>'+
+      hFin='<div class="pais-fila" style="margin-top:18px" data-sin-pais><span class="b" aria-hidden="true">'+(px.b||'🌎')+'</span><span><b>Esta obra está en '+esc(px.n)+'</b>'+
          '<small>Las normas, los documentos, el aviso del accidente y las charlas son '+esc(paisDeP(px.id))+'.</small></span>'+
-         '<button type="button" class="bt sec chico" id="eq-pais">'+(YO.dueno ? 'Ver o cambiar el país' : 'Ver lo que cambia')+'</button></div>';
+         '<button type="button" class="bt sec chico" id="eq-pais">'+(YO.dueno ? 'Ver o cambiar el país' : 'Ver lo que cambia')+'</button></div>'+hFin;
       /* 09/10/2026 · Marcelo: «No veo cómo registrar su obra o proyecto». Las obras de la empresa —la principal, con su
          nombre de obra, y las que cuelgan de ella—, cada una con su sector y su país, y «＋ Nueva obra o proyecto» a la
          vista para quien registró la empresa (obrasNuevaAbrir). */
@@ -6817,7 +6821,7 @@ function vistaEquipo(caja){
       var _verEq=EQ_VER_TODOS ? eq : eq.filter(function(m){ return m.estado==='activo'; });
       h+='<div class="dos"><div class="tarj"><div class="tarj-cab"><div><h2>Equipo</h2><p class="sub">Quiénes gestionan esta obra'+(EQ_VER_TODOS ? ' · también los que salieron' : ' · los activos')+'</p></div>'+
          (_salieron.length ? '<button type="button" class="bt sec chico" id="eq-ver-todos">'+(EQ_VER_TODOS ? 'Solo los activos' : 'Ver los que salieron ('+_salieron.length+')')+'</button>' : '')+'</div>';
-      if(!_verEq.length) h+='<div class="vacio"><b>Solo tú</b>Nombra a tu primer supervisor aquí abajo (o en la app: «Nombrar supervisores»).</div>';
+      if(!_verEq.length) h+='<div class="vacio"><b>Solo tú</b>Suma a tu primer supervisor en «Sumar gente», aquí mismo o en la app.</div>';
       else h+='<div class="tabla-caja"><table><thead><tr><th>Persona</th><th>Papel</th>'+(conArea ? '<th>Área</th>' : '')+'<th>Estado</th></tr></thead><tbody>'+_verEq.map(function(m){
         var i=eq.indexOf(m);
         return '<tr><td>'+(m.nombre ? '<b>'+esc(m.nombre)+'</b>' : esc(m.correo||''))+(m.soy_yo?' <span class="pill azul">tú</span>':'')+(m.nombre ? '<span class="sub">'+esc([(m.ficha||{}).puesto, m.correo].filter(Boolean).join(' · '))+'</span>' : '')+'</td><td>'+esc(m.rol==='dueno'?'Líder':'Supervisor')+'</td>'+
@@ -6825,15 +6829,15 @@ function vistaEquipo(caja){
                '<td>'+(m.estado==='activo'?'<span class="pill ok">activo</span>':'<span class="pill gris">'+esc(m.estado==='salio' ? 'salió' : (m.estado||''))+'</span>'+
                  (_yoLider && m.correo ? ' <button type="button" class="bt sec chico" data-eq-quitar="'+i+'">Quitar del registro</button>' : ''))+'</td></tr>'; }).join('')+'</tbody></table></div>';
       if(conArea && eq.length) h+='<p class="ayuda eq-area-ayuda">El área de cada uno decide qué <b>pendientes</b> ve y su «Lo esencial». Sin área, ve todo y manda pedidos, como hoy (es SST). Gerencia y legal ven lo mismo; producción y mantenimiento, logística y almacén, administración y RRHH, también. Los informes médicos siguen como hoy: solo salud y el trabajador.</p>';
-      /* 23/11/2026 · nombrar supervisores también aquí (portal/equipo.js: lo mismo que la app) */
-      h+='<div id="eq-nombrar-sup" style="padding:0 18px 16px"></div>';
-      h+='</div><div class="tarj"><div class="tarj-cab"><div><h2>Solicitudes de acceso</h2><p class="sub">Gente que pidió entrar a la obra · se aceptan aquí o en la app</p></div></div>';
-      h+='<div id="eq-solicitudes" style="padding:0 18px 16px">'+(sol.length ? '' : '<div class="vacio"><b>Ninguna pendiente</b>Quien pida entrar con el código de la obra aparece aquí y en la app.</div>')+'</div>';
+      /* 29/12/2026 · «Sumar gente», igual que en la app: el equipo, los trabajadores, las subcontratas y los pedidos (ENTRAR) */
+      h+='</div><div class="tarj" id="eq-sumar-t"><div class="tarj-cab"><div><h2>Sumar gente</h2><p class="sub">Al equipo, trabajadores y subcontratas · igual que en la app</p></div></div><div id="eq-sumar" style="padding:0 18px 16px"></div>';
       h+='</div></div>';
+      h+='<p class="ayuda" style="margin:16px 0 0">¿Te pasaron un enlace o un código de otra obra? <button type="button" class="enlace" id="eq-entrar">Entrar con él</button></p>';
       /* 19/12/2026 · salir de la empresa también desde la web */
-      h+='<div class="tarj" id="eq-salir" style="margin-top:18px"></div>';
+      h+=hFin+'<div class="tarj" id="eq-salir" style="margin-top:18px"></div>';
       caja.innerHTML=h;
-      if(window.EQW) EQW.pintarEn($('eq-nombrar-sup'), { solicitudes:$('eq-solicitudes'), alCambiar:function(){ setTimeout(pinta, 600); } });
+      if(window.EQW) EQW.pintarEn($('eq-sumar'), { alCambiar:function(){ setTimeout(pinta, 600); } });
+      var ben=$('eq-entrar'); if(ben) ben.onclick=function(){ ENTW.hoja(''); };
       var bvt=$('eq-ver-todos'); if(bvt) bvt.onclick=function(){ EQ_VER_TODOS=!EQ_VER_TODOS; pinta(); };
       Array.prototype.forEach.call(caja.querySelectorAll('[data-eq-quitar]'), function(b){ b.onclick=function(){
         var m=eq[+b.getAttribute('data-eq-quitar')]; if(!m) return;
@@ -21901,7 +21905,7 @@ function cargarCampoApp(){
 }
 /* 15/10/2026 · el «Resumen ejecutivo» del líder (portal/torre.js) con las cuentas de la Torre de control de la app (portal/torre-app.js, tal cual) */
 var TORRE_VER='a5eb33fd24';       /* lo pone armar.py: el hash de portal/torre.js */
-var TORREAPP_VER='4bc01ad6e8';    /* lo pone armar.py: el hash de portal/torre-app.js */
+var TORREAPP_VER='25d7446b34';    /* lo pone armar.py: el hash de portal/torre-app.js */
 var _TORRE_CARGA=null;
 function cargarTorre(){
   if(typeof torrewResumen==='function' && typeof TORRE_APP==='object') return Promise.resolve(true);
@@ -22539,7 +22543,8 @@ function planwAvisoQue(){
 }
 function planwAvisoPintar(){
   var c=$('plan-aviso'); if(!c) return;
-  var a=planwAvisoQue(), id=YO.obra ? String(YO.obra.id) : '';
+  /* 29/12/2026 · primero, si alguien espera que lo acepten (portal/equipo.js) */
+  var a=(window.EQW && EQW.avisoQue()) || planwAvisoQue(), id=YO.obra ? String(YO.obra.id) : '';
   if(a){ var g=(leer(LS_PLAN_AVISO, {})||{})[id]; if(g && g.k===a.k && g.h>hoyISO()) a=null; }
   /* 06/10/2026 · si del plan no hay nada que decir y el portal se usa desde el celular: instalar la app (se cierra un mes) */
   /* 08/10/2026 · si a la cuenta le faltan sus datos (la de antes, o la que entró con Google): «Completa tus datos» (se cierra una semana) */
@@ -22746,7 +22751,7 @@ var FAQ = [
     r:'<p>En dos a la vez: por ejemplo, tu celular y tu laptop. Si entras en un tercero, eliges cuál de los otros dos se cierra.</p>'+
       '<p>La app y el portal abiertos en el mismo navegador cuentan como un solo equipo; cada navegador distinto cuenta como uno. Un equipo que no se usa hace 30 días deja de contar. En «Tu cuenta», arriba a la derecha del portal, ves dónde está abierta.</p>' },
   { t:'Cuenta y acceso', q:'¿Cómo entra el resto de mi equipo de gestión?', k:'invitar supervisor colega equipo codigo obra invitacion gestores personas',
-    r:function(){ var T=_faqTopes(); return '<p>Cada persona crea su propia cuenta y entra a tu obra con el código de la obra, o con el código de invitación que le des.</p>'+
+    r:function(){ var T=_faqTopes(); return '<p>En «Sumar gente» (en la app, o aquí en «Obras y equipo») creas un enlace para su área y se lo mandas: lo abre, entra con su cuenta y ya está dentro. Si alguien pone el código de la obra, te llega su pedido y lo aceptas con un toque.</p>'+
       '<p>Cuántas personas pueden gestionar depende del plan: 1 en LITE y de '+T.gMin+' a '+T.gMax+' en los planes de pago. Cada persona más cuesta '+_plata(INI_EXTRA.puesto)+' al mes.</p>'; } },
   { t:'Cuenta y acceso', q:'Creé mi cuenta aquí. ¿Entro igual a la app?', k:'misma cuenta web app celular no entra',
     r:'<p>Sí. Abre la app, elige «Soy staff de la obra» y entra con el mismo correo y la misma contraseña: tu empresa, tu personal y tus registros ya están ahí. Y al revés: la cuenta creada en la app entra aquí.</p>' },
@@ -22947,7 +22952,7 @@ function datosDetalle(){
     '<tr><td>Tu sesión<br><code>sstp_cuenta · sstc_cuenta</code></td><td>Que sigas dentro sin escribir tu contraseña cada vez.</td><td>Hasta que tocas «Salir» o la sesión vence.</td></tr>'+
     '<tr><td>El identificador de este equipo<br><code>sstc_dispositivo · sstp_equipo_salto</code></td><td>Un código al azar para contar en cuántos equipos está abierta tu cuenta (dos a la vez). Va al servidor con el tipo de equipo y el navegador. En obrasstapp.com, la primera vez que entras se le pide ese código a la dirección donde vive la app —un salto de ida y vuelta—, para que la app y el portal de este navegador cuenten como un solo equipo; se anota que ya se pidió.</td><td>Hasta que borras los datos del sitio.</td></tr>'+
     '<tr><td>Tus preferencias<br><code>sstp_obra · sstp_guia_v1 · sstp_pais_… · sstp_firmante_… · sstp_cargos_… · sstp_iq_cargo_… · sstp_rq_pref · sstp_moneda</code></td><td>Recordar la obra que elegiste, que ya viste la guía, el país de la obra, los nombres y cargos que usaste en tus documentos y al firmar una inspección, cómo armaste tu último requerimiento (para cuántos días, dónde y a quién se lo enviaste) y si prefieres ver los precios en soles o en dólares.</td><td>Hasta que borras los datos del sitio.</td></tr>'+
-    '<tr><td>La invitación que abriste<br><code>sstp_cad_ficha</code></td><td>Si entraste por el enlace con el que otra empresa te invitó a su obra, guardar esa invitación mientras entras o creas tu cuenta, para que no tengas que volver a abrir el enlace.</td><td>Hasta que la aceptas o la descartas, o cierras la pestaña.</td></tr>'+
+    '<tr><td>La invitación que abriste<br><code>sstp_cad_ficha · sstp_entrada</code></td><td>Si entraste por el enlace con el que te invitaron a una obra, guardar esa invitación mientras entras o creas tu cuenta, para que no tengas que volver a abrir el enlace.</td><td>Hasta que la aceptas o la descartas; como máximo, tres días.</td></tr>'+
     '<tr><td>Tu plan<br><code>sstp_pago · sstp_cod_guardados · sstp_plan_aviso · sstp_enapp · sstc_play</code></td><td>Si empiezas a pagar un plan desde el portal, recordar ese pago para activar tu plan cuando se apruebe, y el código que pagaste y guardaste para después. También, que cerraste el aviso de que tu plan vence o el de instalar la app, y si llegaste desde la app de Android (ahí el plan se paga en la app).</td><td>El pago, 10 días; el código, hasta que lo activas; el aviso, hasta que borras los datos del sitio; lo de la app, hasta que cierras la pestaña.</td></tr>'+
     '<tr><td>El código de aliado<br><code>sstp_aliado</code></td><td>Si llegaste por el enlace de un aliado de OBRASST, guardar su código mientras creas tu cuenta: así sabemos quién te la recomendó.</td><td>Hasta que cierras la pestaña.</td></tr>'+
     '<tr><td>Este aviso<br><code>sstp_datos_ok</code></td><td>No volver a mostrártelo.</td><td>Hasta que borras los datos del sitio.</td></tr>'+
@@ -24100,7 +24105,7 @@ function crearCuentaWeb(){
    Crear la empresa u obra, entrar a una con su código o canjear una
    invitación. Las mismas funciones del servidor que usa la app, con las
    mismas respuestas. */
-var ALTA = { modo:'crear', pais:null, sector:null, avisado:'', recien:false, acceso:null, yendo:false };   /* acceso: {ruc, cod, tope, info, cargando, enviada} */
+var ALTA = { modo:'crear', pais:null, sector:null, avisado:'', recien:false, ent:null, yendo:false };   /* ent: el recuadro de «Me pasaron un enlace o un código» (portal/entrar.js) */
 function altaPais(){
   if(!ALTA.pais){
     try{ var d=paisDetectado(); ALTA.pais = (typeof PAISES_OBRA!=='undefined' && PAISES_OBRA.indexOf(d)>-1) ? d : 'pe'; }catch(_e){ ALTA.pais='pe'; }
@@ -24108,8 +24113,8 @@ function altaPais(){
   return ALTA.pais;
 }
 function mostrarAlta(recien){
-  _soloVer('alta'); iniLimpiarAncla();
-  ALTA.recien = !!recien; ALTA.acceso=null;
+  _soloVer('alta'); iniLimpiarAncla(); try{ window.scrollTo(0, 0); }catch(_st){}
+  ALTA.recien = !!recien; ALTA.ent=null; if(ENTW.pend()) ALTA.modo='entrar';
   var q=$('alta-quien'); if(q) q.textContent = (TOK && (TOK.cap || TOK.correo)) || '';
   var s=$('alta-salir'); if(s) s.onclick=function(){ dispositivoLiberar(); limpiarSesion(); mostrarEntrada(); };
   datosAvisoVer();
@@ -24118,7 +24123,7 @@ function mostrarAlta(recien){
   CADP.alta=false;
   cargarPais().then(function(){ altaPintar(); }, function(){ altaPintar(); });
   altaPintar();
-  emoEsClinica(true).then(function(si){ if(si && !$('alta').hidden && !CADP.alta && ALTA.modo==='crear' && !ALTA.acceso){ ALTA.modo='clinica'; altaPintar(); } });
+  emoEsClinica(true).then(function(si){ if(si && !$('alta').hidden && !CADP.alta && ALTA.modo==='crear'){ ALTA.modo='clinica'; altaPintar(); } });
 }
 function _altaMsg(t, clase){
   var m=$('alta-msg'); if(!m) return;
@@ -24128,29 +24133,16 @@ function _altaMsg(t, clase){
 function altaPintar(){
   var c=$('alta-main'); if(!c || $('alta').hidden || CADP.alta) return;      /* CADP.alta: está la invitación de la cadena */
   /* lo que ya estaba escrito no se pierde al repintar */
-  var escrito={}; ['al-nombre','al-doc','al-obra','al-cod','al-inv','al-inv-doc','al-ac-nombre','al-ac-cargo','al-ac-msg'].forEach(function(id){ var x=$(id); if(x) escrito[id]=x.value; });
+  var escrito={}; ['al-nombre','al-doc','al-obra'].forEach(function(id){ var x=$(id); if(x) escrito[id]=x.value; });
   var h='<h1>'+(ALTA.recien ? 'Tu cuenta ya está. Falta tu obra.' : 'Tu cuenta todavía no está en ninguna obra')+'</h1>'+
-    '<p class="sub">El portal muestra lo de una obra. Crea la tuya, o entra a la de tu empresa con su código: lo que se registre en ella se ve aquí y en la app.</p>'+
+    '<p class="sub">Si te pasaron un enlace o un código, ponlo y entras. Si no, registra tu empresa.</p>'+
     '<div class="alta-ops" role="tablist" aria-label="Cómo quieres empezar">'+
-      [['crear','Registrar mi empresa y mi obra'],['codigo','Soy staff: tengo el código de la obra'],['inv','Me invitaron'],['clinica','Soy un centro médico']].map(function(o){
+      [['entrar','🔑 Me pasaron un enlace o un código'],['crear','🏢 Registrar mi empresa'],['clinica','🩺 Soy un centro médico']].map(function(o){
         return '<button type="button" role="tab" data-alta="'+o[0]+'" aria-selected="'+(ALTA.modo===o[0]?'true':'false')+'" class="'+(ALTA.modo===o[0]?'on':'')+'">'+o[1]+'</button>'; }).join('')+
     '</div><div class="alta-caja">';
-  if(ALTA.acceso) h+=_altaAccesoHTML();
+  if(ALTA.modo==='entrar') h+='<div id="alta-ent"></div>';   /* 29/12/2026 · una sola casilla (portal/entrar.js) */
   /* 08/10/2026 · el centro médico invitado: canjea su código CLI- y registra los EMO de esa empresa (portal/emo.js) */
   else if(ALTA.modo==='clinica') h+='<div id="alta-emo"><div class="vacio">Cargando…</div></div>';
-  else if(ALTA.modo==='codigo') h+=
-    '<h2>Entrar con el código de la obra</h2>'+
-    '<p class="sub">Es el código que tiene quien creó la empresa en OBRASST: tres letras, un guion y tres caracteres más. Entras como parte de su staff (SST, producción o administración) con tu correo, y ocupas un puesto de gestión de su plan.</p>'+
-    '<form id="al-f"><div class="campo"><label for="al-cod">Código de la obra</label><input id="al-cod" maxlength="9" autocapitalize="characters" autocomplete="off" placeholder="ABC-123" style="font-family:var(--mono);letter-spacing:.12em;text-transform:uppercase"></div>'+
-    '<div id="alta-msg" class="error" hidden role="alert"></div>'+
-    '<button class="bt" type="submit" id="al-bt">Entrar a esa obra</button></form>';
-  else if(ALTA.modo==='inv') h+=
-    '<h2>Tengo una invitación</h2>'+
-    '<p class="sub">Tu líder te mandó un código que empieza con INV. Entra con el mismo correo al que te llegó'+(TOK && TOK.correo ? ' (ahora estás con <b>'+esc(TOK.correo)+'</b>)' : '')+'.</p>'+
-    '<form id="al-f"><div class="campo"><label for="al-inv">Código de invitación</label><input id="al-inv" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="INV-A1B2C3" style="font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase"></div>'+
-    '<div class="campo"><label for="al-inv-doc">Tu documento</label><input id="al-inv-doc" maxlength="15" autocomplete="off" placeholder="El mismo que le diste a tu líder"></div>'+
-    '<div id="alta-msg" class="error" hidden role="alert"></div>'+
-    '<button class="bt" type="submit" id="al-bt">Aceptar la invitación</button></form>';
   else {
     var p=altaPais(), hayPais=(typeof paisListo==='function' && paisListo() && typeof empDoc==='function');
     var x = hayPais ? empDoc(p) : { n:'RUC', largo:'RUC de la empresa', ph:'20123456789', im:'numeric', max:11 };
@@ -24158,6 +24150,7 @@ function altaPintar(){
     /* 09/10/2026 · la empresa (su nombre y su documento) por un lado; la obra o proyecto (su nombre, su sector y su lugar),
        por otro: «no te confundas entre empresa con obra y/o proyectos… es el proyecto el cual se clasifica» (Marcelo) */
     h+='<h2>Tu empresa</h2>'+
+      '<p class="alta-nota" style="margin:0 0 14px"><b>¿Trabajas para una principal que ya usa OBRASST?</b> No te registres aparte: con su enlace o el código de su obra, tu empresa queda unida y sin costo. <button type="button" class="enlace" id="al-soy-sub">Unirme a su obra</button></p>'+
       '<p class="sub">Quedas como su titular. Con el RUC traemos de SUNAT el nombre de tu empresa; tú eliges qué tipo de obra o centro de trabajo es. Es un minuto: lo demás, después.</p>'+
       '<form id="al-f">'+
       (hayPais ? '<div class="campo"><label for="al-pais">¿Dónde está la obra?</label><select id="al-pais">'+
@@ -24183,7 +24176,10 @@ function altaPintar(){
   }
   c.innerHTML=h+'</div>';
   Object.keys(escrito).forEach(function(id){ var el=$(id); if(el && escrito[id]) el.value=escrito[id]; });
-  [].forEach.call(c.querySelectorAll('[data-alta]'), function(b){ b.onclick=function(){ ALTA.modo=b.getAttribute('data-alta'); ALTA.acceso=null; ALTA.avisado=''; altaPintar(); }; });
+  [].forEach.call(c.querySelectorAll('[data-alta]'), function(b){ b.onclick=function(){ ALTA.modo=b.getAttribute('data-alta'); ALTA.avisado=''; ALTA.ent=null; altaPintar(); }; });
+  var ass=$('al-soy-sub'); if(ass) ass.onclick=function(){ ALTA.modo='entrar'; ALTA.ent=null; altaPintar(); };
+  /* el recuadro de la entrada se conserva al repintar: lo que iba escribiendo no se pierde */
+  var ae=$('alta-ent'); if(ae){ if(ALTA.ent){ ae.appendChild(ALTA.ent); } else { ALTA.ent=document.createElement('div'); ae.appendChild(ALTA.ent); if(ALTA.entDoc){ var _ed=ALTA.entDoc; ALTA.entDoc=null; ENTW.porDoc(ALTA.ent, _ed[0], _ed[1]); } else { var _ep=ENTW.pend(); ENTW.en(ALTA.ent, _ep ? _ep.cod : '', !!_ep); } } }
   [].forEach.call(c.querySelectorAll('[data-rubro]'), function(b){ b.onclick=function(){ ALTA.sector=b.getAttribute('data-rubro'); altaPintar(); }; });
   var sp=$('al-pais'); if(sp) sp.onchange=function(){ ALTA.pais=sp.value; ALTA.avisado=''; ALTA.sun={}; var d=$('al-doc'); if(d) d.value=''; altaPintar(); };
   /* 9/11/2026 · con el RUC, la razón social de SUNAT */
@@ -24191,9 +24187,7 @@ function altaPintar(){
   var am=$('al-sun-mano'); if(am) am.onclick=altaRazonMano;
   /* 08/10/2026 · el lugar de la obra, con los niveles del país elegido */
   try{ if($('al-ubi')) ubiwAltaPintar(altaPais()); }catch(_u){}
-  var f=$('al-f'); if(f) f.onsubmit=function(ev){ ev.preventDefault();
-    if(ALTA.acceso) altaPedirAcceso(); else if(ALTA.modo==='codigo') altaUnirme(); else if(ALTA.modo==='inv') altaInvitacion(); else altaCrear(); };
-  var v=$('al-ac-volver'); if(v) v.onclick=function(){ ALTA.acceso=null; altaPintar(); };
+  var f=$('al-f'); if(f) f.onsubmit=function(ev){ ev.preventDefault(); altaCrear(); };
   if(ALTA.modo==='clinica' && $('alta-emo')) emoIr('emoAltaClinica', $('alta-emo'));
 }
 function _altaOcupado(si, texto){
@@ -24328,9 +24322,7 @@ function altaCrear(){
       _altaOcupado(false);
       var x=(typeof empDoc==='function') ? empDoc(p) : {n:'RUC'}, P=(typeof paisPorId==='function' && paisPorId(p)) || {n:p};
       if(j && j.motivo==='ruc_ya_registrado'){
-        /* el RFC lleva letras, y pedir acceso busca el documento por sus números: en México se entra con el código */
-        if(p==='mx'){ _altaMsg('Esa empresa ya está en OBRASST'+(j.empresa ? ' ('+j.empresa+')' : '')+'. Pídele el código de la obra a quien la registró y entra con él, en «Tengo el código de una obra».'); return; }
-        altaAcceso({ruc:doc, cod:''}); return;
+        ALTA.modo='entrar'; ALTA.ent=null; ALTA.entDoc=[doc, p]; altaPintar(); return;   /* 29/12/2026 · ya existe: se pide entrar, ahí mismo (portal/entrar.js) */
       }
       _altaMsg((j && (j.motivo==='doc_invalido' || j.motivo==='ruc_invalido')) ? 'Revisa el '+x.n+': el servidor no lo reconoce.'
         : (j && j.motivo==='pais_raro') ? 'El servidor todavía no tiene '+P.n+'. Escríbenos a '+SOPORTE+' y lo activamos.'
@@ -24378,33 +24370,10 @@ function altaCreada(j, pr){
   c.innerHTML='<div class="alta-caja alta-listo"><h1 style="font-size:22px;margin:0 0 4px">'+(obraN ? 'Empresa y obra creadas' : 'Empresa creada')+'</h1>'+
     '<p class="sub" style="margin:0">'+esc(j.nombre||'')+(obraN ? ' · <b>'+esc(obraN)+'</b>' : '')+'</p>'+
     '<div class="cod" id="alta-cod">'+esc(j.codigo||'')+'</div>'+
-    '<p style="margin:0 auto 6px;max-width:44ch;color:var(--gris);font-size:14px">Es el código de tu obra. Guárdalo: con él entra tu equipo de gestión y con él entran tus trabajadores a la app.</p>'+
+    '<p style="margin:0 auto 6px;max-width:44ch;color:var(--gris);font-size:14px">Es el código de tu obra: con él entran tus trabajadores a la app. A tu equipo y a tus subcontratas los sumas en «Obras y equipo».</p>'+
     nota+
     '<p style="margin:18px 0 0"><button type="button" class="bt" id="alta-entrar" style="padding:12px 22px">Entrar a mi portal</button></p></div>';
   var b=$('alta-entrar'); if(b){ b.onclick=function(){ b.disabled=true; _altaAdentro().then(function(ok){ if(!ok) b.disabled=false; }, function(){ b.disabled=false; toast('No se pudo abrir. Revisa tu conexión.'); }); }; try{ b.focus(); }catch(_e){} }
-}
-/* ── con el código de la obra ── */
-function altaUnirme(){
-  if(ALTA.yendo) return;
-  var cod=String(($('al-cod')||{}).value||'').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if(cod.length>=6) cod=cod.slice(0, 3)+'-'+cod.slice(3, 6);
-  _altaMsg('');
-  if(!cod){ _altaMsg('Escribe el código de la obra.'); return; }
-  _altaOcupado(true, 'Buscando…');
-  sbRpc('sst_unirme', {p_cod:cod}).then(function(j){
-    _altaOcupado(false);
-    if(!j || !j.ok){
-      if(j && j.motivo==='tope_gestores'){
-        altaAcceso({ruc:'', cod:cod, tope:'«'+(j.empresa||'Esa empresa')+'» ya tiene sus '+(j.tope||'')+' puestos de gestión ocupados. Puedes pedirle acceso a quien la tiene'+(j.dueno ? ' ('+j.dueno+')' : '')+': puede sumar un puesto por '+_plata(INI_EXTRA.puesto)+' al mes.'}); return;
-      }
-      /* 18/12/2026 (2) · en custodia: su último responsable salió sin dejar a nadie. Sin clave: se piden los datos,
-         a OBRASST le llega el aviso, lo confirma con la empresa y aprueba el acceso en la Consola */
-      if(j && j.motivo==='en_custodia'){ altaCustodia(j.codigo||cod, j.empresa||'La empresa'); return; }
-      _altaMsg((j && j.motivo==='codigo_no_existe') ? 'Ese código no existe. Revísalo.' : (j && j.motivo==='sin_sesion') ? 'Tu sesión venció: vuelve a entrar.' : 'No se pudo entrar.');
-      return;
-    }
-    return _altaAdentro();
-  }).catch(function(e){ _altaOcupado(false); _altaMsg('No se pudo buscar. '+_altaPorQue(e)); });
 }
 function altaCustodia(cod, emp){
   sbRpc('sst_custodia_mi_pedido', {p_cod:cod}).then(function(r){
@@ -24441,80 +24410,6 @@ function altaCustodia(cod, emp){
     };
   }, function(){ _altaMsg('No hubo respuesta del servidor. Revisa tu conexión.'); });
 }
-/* ── con una invitación ── */
-function altaInvitacion(){
-  if(ALTA.yendo) return;
-  var cod=String(($('al-inv')||{}).value||'').toUpperCase().replace(/[^A-Z0-9]/g, ''), doc=String(($('al-inv-doc')||{}).value||'').trim();
-  _altaMsg('');
-  if(!/^INV[A-Z0-9]{6}$/.test(cod)){ _altaMsg('Ese no es un código de invitación: son las letras INV y seis caracteres más.'); return; }
-  if(doc.toUpperCase().replace(/[^A-Z0-9]/g, '').length<6){ _altaMsg('Escribe tu documento, el mismo que le diste a tu líder.'); return; }
-  _altaOcupado(true, 'Verificando…');
-  sbRpc('sst_aceptar_invitacion', {p_codigo:cod, p_dni:doc}).then(function(j){
-    _altaOcupado(false);
-    if(!j || !j.ok){
-      var q=(j && j.error)||'';
-      _altaMsg(
-        q==='codigo_no_existe' ? 'Ese código no existe. Revísalo tal como te llegó, con el guion.' :
-        q==='codigo_usado'     ? 'Ese código ya se usó. Cada invitación entra una sola vez: pídele otra a tu líder.' :
-        q==='codigo_vencido'   ? 'Ese código venció. Pídele a tu líder que te genere uno nuevo.' :
-        q==='otro_correo'      ? 'Esa invitación es para otro correo. Entra con el correo al que te la mandaron, o pídele a tu líder que la haga con este.' :
-        q==='doc_no_coincide'  ? 'El documento no coincide con el que puso tu líder. Escríbelo igual, sin puntos ni guiones.' :
-        q==='ruc_cambio'       ? 'La empresa cambió su identificación fiscal después de la invitación. Pídele una nueva a tu líder.' :
-        q==='tope_gestores'    ? 'Esa empresa ya tiene todos sus puestos de gestión ocupados. Tu líder puede sumar un puesto por '+_plata(INI_EXTRA.puesto)+' al mes.' :
-        q==='sin_sesion'       ? 'Tu sesión venció: vuelve a entrar.' : 'No se pudo entrar.');
-      return;
-    }
-    return _altaAdentro();
-  }).catch(function(e){ _altaOcupado(false); _altaMsg('No se pudo verificar. '+_altaPorQue(e)); });
-}
-/* ── la empresa ya existe: quién la tiene, y pedirle acceso ── */
-function altaAcceso(a){
-  ALTA.acceso={ ruc:a.ruc||'', cod:a.cod||'', tope:a.tope||'', info:null, cargando:true, enviada:'' };
-  altaPintar();
-  sbRpc('sst_quien_tiene', {p_ruc:ALTA.acceso.ruc||null, p_cod:ALTA.acceso.cod||null}).then(function(j){
-    if(!ALTA.acceso) return;
-    ALTA.acceso.info=j||{}; ALTA.acceso.cargando=false;
-    if(j && j.soy_miembro){ _altaAdentro(); return; }
-    altaPintar();
-  }, function(){ if(ALTA.acceso){ ALTA.acceso.cargando=false; ALTA.acceso.info=null; altaPintar(); } });
-}
-function _altaAccesoHTML(){
-  var A=ALTA.acceso, j=A.info, quien='';
-  if(A.cargando) quien='<p class="alta-quien-tiene">Buscando quién la tiene…</p>';
-  else if(j && j.existe){
-    var d=j.dias_sin_entrar, cuando=(d===null || d===undefined) ? 'nunca ha vuelto a entrar' : (d<=1 ? 'entró hoy' : 'no entra hace '+d+' días');
-    quien='<p class="alta-quien-tiene"><b>'+esc(j.nombre||'')+'</b><br>La tiene <b>'+esc(j.dueno||'—')+'</b> · '+cuando+'.'+
-      (j.abandonada ? '<br><br><b>Parece abandonada.</b> Manda igual tu solicitud y, si en unos días nadie responde, escríbenos a '+SOPORTE+' con el documento de la empresa y una constancia de que trabajas ahí: te la traspasamos con toda la documentación adentro.' : '')+'</p>';
-  } else if(j) quien='<p class="alta-quien-tiene">No encontramos esa empresa.</p>';
-  else quien='<p class="alta-quien-tiene">No se pudo consultar quién la tiene. Igual puedes mandar tu solicitud.</p>';
-  if(A.enviada) return '<h2>Solicitud enviada</h2>'+quien+
-    '<p class="alta-nota">Le llegó a <b>'+esc(A.enviada)+'</b>. Cuando te acepte, entras al portal y a la app con esta misma cuenta: vuelve a entrar para verlo.</p>'+
-    '<p style="margin:16px 0 0"><button type="button" class="bt sec" id="al-ac-volver">Volver</button></p>';
-  return '<h2>Esa empresa ya está registrada</h2>'+
-    (A.tope ? '<p class="alta-nota ojo" style="margin:0 0 14px">'+esc(A.tope)+'</p>' : '')+quien+
-    '<p class="sub">Manda tu solicitud. Le llega a quien tiene la empresa y, si te acepta, entras sin que nadie vuelva a cargar nada.</p>'+
-    '<form id="al-f"><div class="campo"><label for="al-ac-nombre">Tu nombre y apellido</label><input id="al-ac-nombre" maxlength="80" value="'+esc((TOK && TOK.cap)||'')+'"></div>'+
-    '<div class="campo"><label for="al-ac-cargo">Tu cargo</label><input id="al-ac-cargo" maxlength="60" placeholder="Ingeniero SSOMA"></div>'+
-    '<div class="campo"><label for="al-ac-msg">Mensaje (opcional)</label><input id="al-ac-msg" maxlength="200" placeholder="Soy el nuevo prevencionista de la obra"></div>'+
-    '<div id="alta-msg" class="error" hidden role="alert"></div>'+
-    '<div class="lr-acciones"><button class="bt" type="submit" id="al-bt">Pedir acceso</button><button type="button" class="bt sec" id="al-ac-volver">Volver</button></div></form>';
-}
-function altaPedirAcceso(){
-  if(ALTA.yendo || !ALTA.acceso) return;
-  var nombre=String(($('al-ac-nombre')||{}).value||'').trim();
-  _altaMsg('');
-  if(!nombre){ _altaMsg('Escribe tu nombre para que sepan quién eres.'); return; }
-  _altaOcupado(true, 'Enviando…');
-  sbRpc('sst_pedir_acceso', {p_ruc:ALTA.acceso.ruc||null, p_cod:ALTA.acceso.cod||null, p_nombre:nombre,
-      p_cargo:String(($('al-ac-cargo')||{}).value||'').trim(), p_mensaje:String(($('al-ac-msg')||{}).value||'').trim()}).then(function(j){
-    _altaOcupado(false);
-    if(!j || !j.ok){ _altaMsg((j && j.motivo==='no_existe') ? 'No encontramos esa empresa.' : 'No se pudo enviar.'); return; }
-    if(j.ya_eres_miembro){ return _altaAdentro(); }
-    ALTA.acceso.enviada = j.dueno || 'quien la tiene';
-    altaPintar();
-  }).catch(function(e){ _altaOcupado(false); _altaMsg('No se pudo enviar. '+_altaPorQue(e)); });
-}
-
 /* ══ EL LIBRO DE RECLAMACIONES VIRTUAL (03/10/2026) ══════════════════
    Marcelo: «…también agregarle libro de reclamaciones».
    Lo que pide el Reglamento del Libro de Reclamaciones (D.S. 011-2011-PCM,
@@ -24831,7 +24726,7 @@ function mostrarEntrada(msg){
   try{ iniArrancar(); }catch(_i){}
   try{ if(typeof guiaCerrar==='function') guiaCerrar(); }catch(_g){}
   /* 05/10/2026 · la invitación de la cadena que llegó en la dirección: se dice de quién es */
-  try{ cadEnEntrada(); if(cadFicha() && !msg) setTimeout(iniIrAcceso, 60); }catch(_cd){}
+  try{ cadEnEntrada(); if(cadFicha() && !msg) setTimeout(iniIrAcceso, 60); else if(ENTW.enEntrada() && !msg) setTimeout(iniIrAcceso, 60); }catch(_cd){}   /* 29/12/2026 · o la del equipo (?e=INV…), ENTRAR */
 }
 function mostrarPortal(){
   _soloVer('portal'); iniLimpiarAncla();
@@ -24851,7 +24746,7 @@ function mostrarPortal(){
     else { OS_PIDE=null; toast('El pedido a proveedores se hace desde la cuenta de la empresa: el dueño, el jefe o el supervisor SST.'); }
   }
   /* 05/10/2026 · llegó con una invitación de la cadena (…/?cad=…): se abre encima, y la guía espera */
-  var _inv=false; try{ _inv=cadSiToca(); }catch(_cd){}
+  var _inv=false; try{ _inv=cadSiToca() || ENTW.siToca(); }catch(_cd){}
   if(_inv) return;
   /* la primera vez, la guía corta; después, en el botón «Guía» */
   setTimeout(function(){ try{ if(typeof guiaPrimeraVez==='function') guiaPrimeraVez(); }catch(_g){} }, 600);
@@ -24979,7 +24874,7 @@ function cargarCentral(){
    Aquí va solo lo que hace falta desde el arranque: saber si esta obra tiene algo en la cadena (para el menú y sus
    contadores), y la invitación que llega en la dirección (…/?cad=<ficha>). Lo demás es portal/cadena.js, que se
    pide al abrir sus secciones. Sin el SQL en el servidor (sql/2026-10-25-cadena.sql), nada de esto aparece. */
-var CADENA_VER='6a6bf30688';   /* lo pone armar.py: el hash de portal/cadena.js */
+var CADENA_VER='9eedc660c6';   /* lo pone armar.py: el hash de portal/cadena.js */
 var _CAD_CARGA=null;
 function cargarCadena(){
   if(typeof cadPintar==='function') return Promise.resolve(true);
@@ -25741,6 +25636,7 @@ function cadEnEntrada(){
   if(!t){ b.hidden=true; return; }
   var pinta=function(j){
     if(!cadFicha()) return;
+    if(window.ENT_CEL && j && j.ok && j.clase==='subcontrata' && j.estado==='invitada'){ location.replace(window.ENT_APP+'?cad='+t); return; }   /* 29/12/2026 · ENTRAR */
     if(!j || !j.ok){ b.className='cad-inv mal'; b.innerHTML='<b>Esta invitación no existe.</b><span>Revisa que el enlace esté completo, o pídele a quien te invitó que te lo mande otra vez.</span>'; b.hidden=false; return; }
     var mal = j.estado==='vencida' ? 'Esta invitación venció.' : (j.estado==='activa' ? 'Esta invitación ya fue aceptada.' : (j.estado!=='invitada' ? 'Esta invitación fue retirada.' : ''));
     b.className='cad-inv'+(mal ? ' mal' : '');
@@ -25752,7 +25648,7 @@ function cadEnEntrada(){
           '<span>'+(j.para ? 'Para '+esc(j.para)+'. ' : '')+'Entra con tu cuenta o crea una (es gratis): al entrar te mostramos el requerimiento para aceptarlo'+(j.incluida ? '' : ' o rechazarlo con tu motivo')+'.</span>'
         : '<b>📨 '+esc(j.obra||'Una obra')+' te invitó a OBRASST '+esc(j.clase==='subcontrata' ? 'como subcontrata' : (j.papel==='regulador' ? 'para fiscalizarla' : 'para supervisarla'))+'</b>'+
           '<span>'+(j.para ? 'Invitación para '+esc(j.para)+'. ' : '')+'Entra con tu cuenta o crea una (es gratis): al entrar te mostramos la invitación para aceptarla.</span>');
-    b.hidden=false;
+    b.hidden=false; setTimeout(iniIrAcceso, 30);
   };
   if(CADP.inv && CADP.inv.t===t){ pinta(CADP.inv.j); return; }
   sbRpc('sst_cad_invitacion', {p_token:t}).then(function(j){ CADP.inv={t:t, j:j}; pinta(j); }, function(){ /* el servidor sin el SQL, o sin red: no se dice nada */ });
@@ -25830,7 +25726,7 @@ function arrancar(){
 }
 function arrancarCuenta(soloEntrada){
   TOK=leer(LS_TOK,null);
-  try{ if(!soloEntrada) cadLeerDireccion(); }catch(_cd){}
+  try{ if(!soloEntrada){ cadLeerDireccion(); ENTW.leerDireccion(); } }catch(_cd){}
   $('f-entrar').onsubmit=function(ev){
     ev.preventDefault();
     var bt=$('e-bt'); bt.disabled=true; bt.textContent='Entrando…';
@@ -27798,7 +27694,8 @@ try{ cargarPais(); }catch(_cp){}
 <script src="zip-mini.js"></script>
 <script src="pdf-estudio.js"></script>
 <script src="charlas-asistencia.js"></script>
-<script src="equipo.js"></script>
+<script src="entrar.js?v=0000000000"></script>
+<script src="equipo.js?v=0000000000"></script>
 <script src="informe-formatos.js"></script>
 <script src="docs-orden.js"></script>
 <script src="volver-app.js?v=9030324eae"></script>

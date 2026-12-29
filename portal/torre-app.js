@@ -1336,7 +1336,7 @@ function tcPagPers(){
   var inv=[]; TC.proy.forEach(function(p){ tcD(p.id).inv.forEach(function(i){ inv.push({p:p,i:i}); }); });
   h+='<div class="tc-card ancha"><h3>Supervisores que nombraste</h3>'+
      '<p class="sub">Cada invitación dice a qué obra lo mandaste y desde cuándo. Es la delegación escrita.</p>';
-  if(!inv.length){ h+=tcVacio('Todavía no has nombrado a nadie. Se hace desde <b>Nombrar supervisores</b>, en tu inicio.'); }
+  if(!inv.length){ h+=tcVacio('Todavía no has nombrado a nadie. Se hace desde <b>Sumar gente</b>, en «Obras y equipo».'); }
   else {
     h+='<div class="tc-scroll"><table class="tc-tab"><thead><tr><th>Persona</th><th>Empresa</th><th>Obra encargada</th>'+
        '<th>Desde</th><th>Papel</th><th>Estado</th></tr></thead><tbody>';

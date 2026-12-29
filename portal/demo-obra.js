@@ -239,6 +239,9 @@
   var R = {
     sst_mis_empresas:[OBRA], sst_soy_admin:false,
     sst_mi_plan:{ plan:plan, vence:'2099-12-31', obras:1, tope_obras:5, tope_gestores:8 },
+    /* 29/12/2026 · «Sumar gente» (portal/equipo.js) */
+    sst_entradas:{ ok:true, codigo:COD, empresa:EMP, tope:14, usados:3, equipo:true, contratistas:/central|corporativo/.test(Q), invitaciones:[],
+      pedidos:[{ id:'ped-1', tipo:'equipo', nombre:'Torres Vega, Ana (ejemplo)', correo:'ana@obra.test', cargo:'Residente de obra', area:'produccion', area_n:'Producción' }] },
     sst_equipo:{ ok:true, miembros:[{ user_id:'u-demo', nombre:YO_N, correo:'demo@obra.test', area:'sst', rol:'dueno', estado:'activo' },
       { user_id:'u-demo2', nombre:'Paredes Ramos, Iván (ejemplo)', correo:'ivan@obra.test', area:'sst', rol:'gestor', estado:'activo' },
       { user_id:'u-demo3', nombre:'Salazar Medina, Julio (ejemplo)', correo:'julio@obra.test', area:'produccion', rol:'gestor', estado:'activo' }] },

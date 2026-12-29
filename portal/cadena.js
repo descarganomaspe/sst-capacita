@@ -1184,7 +1184,7 @@ function cadVistaEquipo(caja){
             ? '<select data-rango="' + esc(m.correo) + '" aria-label="Rango de ' + esc(m.nombre || m.correo) + '"><option value=""' + (m.puesto ? '' : ' selected') + '>' + (m.rol === 'dueno' ? 'Gerente' : 'Supervisor') + ' (el de siempre)</option>' +
               ['supervisor', 'jefe', 'gerente'].map(function(k){ return '<option value="' + k + '"' + (m.puesto && m.rango === k ? ' selected' : '') + '>' + CAD_RANGO[k] + '</option>'; }).join('') + '</select>'
             : '<span class="pill ' + (m.rango === 'supervisor' ? 'gris' : 'azul') + '">' + esc(CAD_RANGO[m.rango] || m.rango) + '</span>') + '</td></tr>'; }).join('') +
-      '</tbody></table></div></div><p class="cad-pie">El equipo se arma en «Obras y equipo» (o en la app, «Nombrar supervisores»). Aquí solo se pone el rango de quien ya está.</p>';
+      '</tbody></table></div></div><p class="cad-pie">El equipo se arma en «Obras y equipo» (o en la app, «Sumar gente»). Aquí solo se pone el rango de quien ya está.</p>';
     caja.innerHTML = h;
     Array.prototype.forEach.call(caja.querySelectorAll('select[data-rango]'), function(s){ s.onchange = function(){
       s.disabled = true;
