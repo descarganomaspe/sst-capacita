@@ -952,6 +952,9 @@
       '.pdfe-av-c{display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid #DCE3E8;border-radius:14px;padding:16px;color:#0B2A3A;text-decoration:none}.pdfe-av-c:hover{border-color:#F5B700}.pdfe-av-c i{font-style:normal;font-size:24px}.pdfe-av-c b{font-size:14.5px}.pdfe-av-c small{color:#5B6B76;font-size:12.5px}.pdfe-av-c em{font-style:normal;font-weight:700;font-size:13px;margin-top:auto;padding-top:6px;color:#1D5487}' +
       '#pdfe-av-d{position:absolute;right:14px;bottom:110px;z-index:40;width:min(340px,calc(100% - 28px));background:#fff;color:#0B2A3A;border:1px solid #DCE3E8;border-top:4px solid #F5B700;border-radius:14px;box-shadow:0 18px 44px rgba(11,42,58,.25);padding:14px 16px}#pdfe-av-d>b{display:block;padding-right:30px;font-size:15px}#pdfe-av-d p{margin:6px 0 10px;font-size:13.5px;color:#4A5B66}#pdfe-av-d p.pdfe-av-b{margin:0}#pdfe-av-d>.pdfe-av-x{position:absolute;top:6px;right:6px}' +
       '@media(max-width:900px){.pdfe-avs{grid-template-columns:1fr 1fr}.pdfe-av-g{grid-column:1/-1}}@media(max-width:560px){.pdfe-avs{grid-template-columns:1fr}.pdfe-av{padding:8px 12px;gap:6px 10px}.pdfe-av-tx small{display:none}.pdfe-av-ic{font-size:20px}#pdfe-av-d{bottom:150px}}' +
+      '#pdfe-modal.pdfe-enapp{z-index:2310;padding:0;background:#0B2A3A}.pdfe-enapp .pdfe-caja{width:100vw;height:100vh;height:100dvh;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}' +
+      '.pdfe-enapp .pdfe-tabs,.pdfe-enapp .pdfe-que,.pdfe-enapp .pdfe-av,.pdfe-enapp #pdfe-av-d,.pdfe-enapp #pdfe-conteo,.pdfe-enapp .pdfe-cab [data-pe="abrir-local"],.pdfe-enapp .pdfe-cab [data-pe="descargar-todo"],.pdfe-enapp .pdfe-cab [data-pe="guardar-doc"],.pdfe-enapp #pdfe-b-entrar,.pdfe-enapp #pdfe-b-ventana{display:none!important}' +
+      '.pdfe-enapp .pdfe-cab{flex-wrap:nowrap}.pdfe-enapp .pdfe-cab>div:first-child{min-width:0}.pdfe-enapp .pdfe-cab>div:first-child b{display:none}.pdfe-enapp .pdfe-cab small{max-width:100%;color:#fff;font-size:13.5px;font-weight:700}.pdfe-enapp .pdfe-cab>div:last-child{flex-wrap:nowrap!important;flex:none}.pdfe-enapp #pdfe-b-listo,.pdfe-enapp #pdfe-b-cerrar,.pdfe-enapp .pdfe-cab .pdfe-btn{min-height:42px}.pdfe-enapp .pdfe-foot{display:none}' +
       '.pdfe-incrus{background:#fff;border-radius:12px;padding:6px 14px}' +
       '#pdfe-img-ov{position:fixed;inset:0;z-index:9980;background:rgba(8,34,47,.82);display:flex;align-items:center;justify-content:center;padding:14px}' +
       '.pdfe-ed-box{background:#fff;width:min(1080px,96vw);height:min(90vh,860px);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}' +
@@ -979,6 +982,7 @@
             '<button type="button" class="pdfe-btn pri" data-pe="guardar-doc">☁️ Guardar en Documentos</button>' +
             '<a class="pdfe-btn" id="pdfe-b-entrar" href="./#entrar" target="_blank" rel="noopener" hidden>Entrar a mi cuenta</a>' +
             '<button type="button" class="pdfe-btn" data-pe="ventana" id="pdfe-b-ventana" title="Abrir las herramientas en su propia ventana">⧉ Otra ventana</button>' +
+            '<button type="button" class="pdfe-btn pri" data-pe="app-listo" id="pdfe-b-listo" hidden>✓ Listo</button>' +
             '<button type="button" class="pdfe-btn" data-pe="cerrar" id="pdfe-b-cerrar" aria-label="Cerrar">✕</button>' +
           '</div>' +
         '</div>' +
@@ -1311,6 +1315,8 @@
       var idx = parseInt(b.getAttribute('data-idx'), 10), ui = parseInt(b.getAttribute('data-ui'), 10);
       var marcadas = function(){ var s = _paginasMarcadas(); if(!s.length) _aviso('Primero marca páginas (tócalas, o usa «Todas»).', 'mal'); return s; };
 
+      if(a === 'app-listo'){ _appListo(); return; }
+      if(a === 'cerrar' && ST.app){ _appAtras(); return; }
       if(a === 'cerrar'){ if(ST.ventana){ _cerrarVentana(); return; } dv.hidden = true; ST.abierto = false; return; }
       if(a === 'av-otro'){ ST.avI = (ST.avI || 0) + 1; _avBarra(); return; }
       if(a === 'av-no'){ ST.avNo = true; _avBarra(); return; }
@@ -1384,10 +1390,37 @@
     });
   }
 
+  /* ══ 30/12/2026 · DESDE LA APP DEL CELULAR ═══════════════════════════════════════════════════════════════════════
+     Marcelo: «lo que escaneamos por celular también tendría que tener esa opción de OCR por si querrían alguna modificación».
+     El mismo editor, encima de la app: solo la pestaña de editar y un «Listo» que devuelve el PDF a la app (opts.app.fin). */
+  function _appSuelta(r){
+    var A = ST.app, dv = document.getElementById('pdfe-modal'); ST.app = null; if(dv){ dv.hidden = true; dv.classList.remove('pdfe-enapp'); } ST.abierto = false;
+    ST.paginas = []; ST.fuentes = []; ST.historial = []; ST.rehacer = []; HOJ = {}; PAG = {}; FOT = {};
+    if(A && A.fin) A.fin(r);
+  }
+  function _appListo(){
+    if(!ST.app || ST.enVuelo) return;
+    if(window.PDF_EDITOR && window.PDF_EDITOR.cierraTexto) window.PDF_EDITOR.cierraTexto();
+    if(!_hayPdf() || !ST.historial.length){ _appSuelta(null); return; }
+    ST.enVuelo = true; _aviso('Guardando los cambios…', 'info');
+    var V = {}, orden = ST.paginas.map(function(p){ var de = p.fuenteIdx === 0 ? p.pageIdx : -1, rep = V[de]; V[de] = 1; return { de: de, cambio: !!(rep || p.rot || _cambiada(p)) }; });
+    _compilarPdfDeLista(ST.paginas).then(function(b){ ST.enVuelo = false; _appSuelta({ blob: new Blob([b], { type: 'application/pdf' }), orden: orden }); },
+      function(e){ ST.enVuelo = false; _aviso('No se pudo guardar: ' + (e && e.message ? e.message : e), 'mal'); });
+  }
+  function _appAtras(){
+    if(!ST.app){ return; }
+    var g = document.getElementById('pe-dlg'); if(g){ g.remove(); return; }
+    if(ST.historial.length && ST.app.pregunta){ ST.app.pregunta(function(){ _appSuelta(null); }); return; }
+    _appSuelta(null);
+  }
+
   function abrirEstudioPdf(opts){
     opts = opts || {};
     _inyectarEstilos();
     var dv = _crearModalDOM();
+    if(opts.app){ if(ST.app) _appSuelta(null); ST.app = opts.app; ST.paginas = []; ST.fuentes = []; ST.historial = []; ST.rehacer = []; HOJ = {}; PAG = {}; FOT = {}; }
+    dv.classList.toggle('pdfe-enapp', !!opts.app);
+    document.getElementById('pdfe-b-listo').hidden = !opts.app;
     dv.hidden = false;
     ST.abierto = true;
     ST.hojaDestino = opts.hoja || '';
@@ -1453,7 +1486,8 @@
   window.pdfVentanaArrancar = pdfVentanaArrancar;
   window.OBRASST_PDF_ESTUDIO = {
     abrir: abrirEstudioPdf,
-    imagenesAPdfBytes: _construirPdfDesdeImagenes
+    imagenesAPdfBytes: _construirPdfDesdeImagenes,
+    atras: _appAtras
   };
   window.abrirEstudioPdf = abrirEstudioPdf;
 })();

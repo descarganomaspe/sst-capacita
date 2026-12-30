@@ -3210,8 +3210,8 @@ function gesInspVer(f){
     (f.foto_url && !_gesInspFe(f).length ? '<div class="seccion"><h3>Adjunto</h3><p style="margin:0"><a href="'+esc(f.foto_url)+'" target="_blank" rel="noopener">Abrir la foto o el archivo</a></p></div>' : '')+
     _gesInspFeHtml(f)+
     (Q.pdf ? '' : '<div class="aviso" style="margin:18px 0 0">Esta inspección se llenó en un celular. Aquí está su resumen; el formato completo, con cada punto y las firmas, sale en PDF del teléfono que la levantó.</div>');
-  abrirHoja(f.tipo||'Inspección', 'Llenada en la app · '+fechaLarga(f.fecha), h, (Q.pdf ? '<button type="button" class="bt" id="insv-pdf">📄 Ver el PDF</button>' : '')+'<button type="button" class="bt'+(Q.pdf ? ' sec' : '')+'" id="insv-ok">Cerrar</button>', {sinFoco:true});
-  $('insv-ok').onclick=cerrarHoja; if($('insv-pdf')) $('insv-pdf').onclick=function(){ cargarInspProg().then(function(){ ipwPdf(f); }); };
+  abrirHoja(f.tipo||'Inspección', 'Llenada en la app · '+fechaLarga(f.fecha), h, (Q.pdf ? '<button type="button" class="bt" id="insv-pdf">👁 Ver la inspección</button><button type="button" class="bt sec" id="insv-baja">⬇ Descargar</button>' : '')+'<button type="button" class="bt'+(Q.pdf ? ' sec' : '')+'" id="insv-ok">Cerrar</button>', {sinFoco:true});
+  $('insv-ok').onclick=cerrarHoja; if($('insv-pdf')) $('insv-pdf').onclick=function(){ cargarInspProg().then(function(){ ipwPdf(f); }); }; if($('insv-baja')) $('insv-baja').onclick=function(){ cargarInspProg().then(function(){ ipwPdf(f, true); }); };
 }
 
 /* ── 4.3 · REPORTES: REGISTRAR UNO QUE YA SE TENÍA ────────────────────────────────────────────

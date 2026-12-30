@@ -10,7 +10,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function(G){
   'use strict';
-  var M = G.PDF_MOTOR, V = '?v=7', url = function(k, d){ return typeof G.pdfFotoUrl === 'function' ? G.pdfFotoUrl(k) : d; }, BASE = 'pdfocr/', ID0 = 100000;
+  var M = G.PDF_MOTOR, V = '?v=7', url = function(k, d){ return typeof G.pdfFotoUrl === 'function' ? G.pdfFotoUrl(k) : d; }, BASE = G.PDF_FOTO_BASE || 'pdfocr/', ID0 = 100000;
   var CP = {}; (function(){ var u = new Uint8Array(256), i, t, c; for(i = 0; i < 256; i++) u[i] = i; t = new TextDecoder('windows-1252').decode(u); for(i = 32; i < 256; i++){ c = t.charCodeAt(i); if(c > 31 && !(c > 126 && c < 160)) CP[t[i]] = i; } })();
   function guion(src, listo){ if(listo()) return Promise.resolve(); return new Promise(function(si, no){ var s = document.createElement('script'); s.src = src; s.onload = function(){ if(listo()) si(); else no(new Error('no cargó ' + src)); }; s.onerror = function(){ no(new Error('No se pudo traer el lector de letras. Revisa tu conexión.')); }; document.head.appendChild(s); }); }
 

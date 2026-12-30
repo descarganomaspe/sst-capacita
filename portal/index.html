@@ -6581,6 +6581,8 @@ function inswClases(){
   }, function(){ if($('insw-cl')) $('insw-cl').innerHTML=''; });
 }
 var INSW_MOT={ recorrido:'Recorrido', observacion:'Por una observación', estandar:'Estándar de la empresa', levantamiento:'Levantamiento de observación', otro:'Otro motivo' };   /* 26/12/2026 · por qué se hizo la no programada */
+/* 30/12/2026 · Marcelo: «dos iconos, uno para cada función… en la web, ver y descargar» */
+function ipwDos(at, v){ return '<span style="display:inline-flex;gap:6px;white-space:nowrap"><button type="button" class="bt sec chico" ' + at + '="' + esc(v) + '" title="Ver la inspección aquí">👁 Ver</button><button type="button" class="bt sec chico" ' + at + '="' + esc(v) + '" data-baja title="Descargar el PDF">⬇ Descargar</button></span>'; }
 function _inswPintar(){
   var caja=$('insw'), arriba=$('insw-arriba'); if(!caja) return;
   var F=(INSW.cl==='no' && typeof ipwClase==='function' && IPW.fmt) ? INSW.filas.filter(function(f){ return ipwClase(f)==='no'; }) : INSW.filas, obras=_inswObras(), varias=obras.length>1;
@@ -6637,7 +6639,7 @@ function _inswPintar(){
         G.map(function(f){ var i=vis.length; vis.push(f); var r=String(f.resultado||''), cl=_inswObs(f) ? 'ojo' : (r ? 'ok' : 'gris');
           return '<tr data-iw="'+i+'"><td class="f">'+esc(fechaCorta(f.fecha)+'/'+String(f.fecha||'').slice(2, 4))+'</td><td><b>'+esc(f.tipo||'')+'</b>'+(INSW_MOT[(f.ficha||{}).mot] ? '<br><span class="tenue">'+INSW_MOT[f.ficha.mot]+'</span>' : '')+'</td><td>'+(f.inspeccionada ? '🤝 '+esc(f.inspeccionada) : '<span class="tenue">Nuestra</span>')+'</td><td>'+esc(f.inspector||'')+'</td>'+
             '<td>'+(r ? '<span class="pill '+cl+'">'+esc(r)+'</span>' : '')+'</td><td class="h">'+esc(_inswHall(f))+'</td>'+
-            '<td>'+((f.ficha||{}).pdf ? '<button type="button" class="bt sec chico" data-ipdf="'+i+'">PDF</button>' : (f.foto_url ? '<a href="'+esc(f.foto_url)+'" target="_blank" rel="noopener">ver</a>' : ''))+'</td></tr>'; }).join('')+
+            '<td>'+((f.ficha||{}).pdf ? ipwDos('data-ipdf', String(i)) : (f.foto_url ? '<a href="'+esc(f.foto_url)+'" target="_blank" rel="noopener">ver</a>' : ''))+'</td></tr>'; }).join('')+
         '</tbody></table></div></div>';
     });
   });
@@ -6650,7 +6652,7 @@ function _inswPintar(){
   $('insw-mes').onchange=function(){ INSW.mes=this.value; INSW.fmt=''; INSW.fr=''; _inswPintar(); };
   var qi=$('insw-q'); qi.oninput=function(){ INSW.q=qi.value; clearTimeout(INSW.t); INSW.t=setTimeout(function(){ var p=qi.selectionStart; _inswPintar(); var q2=$('insw-q'); if(q2){ q2.focus(); try{ q2.setSelectionRange(p, p); }catch(e){} } }, 250); };
   $('insw-csv').onclick=function(){ csv([{k:'_obra', t:'Proyecto', v:function(f){ return _inswObraN(f.empresa); }}, {k:'_fr', t:'Frente', v:function(f){ return f._fr||''; }}].concat(COL.inspecciones), INSW.L, 'inspecciones'); };
-  Array.prototype.forEach.call(caja.querySelectorAll('[data-ipdf]'), function(b){ b.onclick=function(ev){ ev.stopPropagation(); ipwPdf(INSW.vis[+b.getAttribute('data-ipdf')]); }; });
+  Array.prototype.forEach.call(caja.querySelectorAll('[data-ipdf]'), function(b){ b.onclick=function(ev){ ev.stopPropagation(); ipwPdf(INSW.vis[+b.getAttribute('data-ipdf')], b.hasAttribute('data-baja')); }; });
   Array.prototype.forEach.call(caja.querySelectorAll('tr[data-iw]'), function(tr){ tr.onclick=function(ev){ if(ev.target.closest('a,button')) return; var f=INSW.vis[+tr.getAttribute('data-iw')];
     if(!f) return; if(f.empresa && f.empresa!==(YO.obra||{}).id){ toast('Es de '+_inswObraN(f.empresa)+': ábrela desde esa obra.'); return; } gesIr('gesInspForm', f); }; });
 }
@@ -21615,7 +21617,7 @@ function _asisComoCons(soloFecha){
 function consMasHechas(p, soloFecha){
   return Promise.all([p, gesCapComoCons(soloFecha), asisComoCons(soloFecha)]).then(function(r){ return (r[0]||[]).concat(r[1]||[], r[2]||[]); });
 }
-var GESTION_VER='f9aca7cb3b';   /* lo pone armar.py: el hash de portal/gestion.js */
+var GESTION_VER='0ca2d49ec4';   /* lo pone armar.py: el hash de portal/gestion.js */
 var _GES_CARGA=null;
 function cargarGestion(){
   if(typeof gesPersonalSubir==='function') return Promise.resolve(true);
@@ -22020,7 +22022,7 @@ function cargarCapProg(){
   if(typeof cppTraer==='function') return Promise.resolve(true);
   return _CPP_CARGA || (_CPP_CARGA=cargarProgramas().then(function(){ return _cargarJS('cap-prog.js?v='+(CAPPROG_VER||'0'), function(){ return typeof cppTraer==='function'; }); }).catch(function(e){ _CPP_CARGA=null; throw e; }));
 }
-var INSPROG_VER='56187cf53a';
+var INSPROG_VER='802ff5ba77';
 var _IPW_CARGA=null;
 /* 25/12/2026 · PRODUCCIÓN CON SST: portal/produccion.js y lo que la une con la web */
 var PRODUCCION_VER='9494d92034';   /* lo pone herr/huellas.py */
@@ -22197,8 +22199,8 @@ function cargarUtil(){
 }
 /* 30/12/2026 · el editor de PDF (portal/pdf-motor.js y pdf-editor.js), recién cuando alguien abre un PDF en las Herramientas */
 var PDFMOTOR_VER='95e2764d6e';   /* los pone herr/huellas.py */
-var PDFEDIT_VER='5101a734ed';
-var PDFFOTO_VER='de9713f39c';   /* hojas escaneadas: se trae solo si la hoja es una foto (el lector de letras está en pdfocr/) */
+var PDFEDIT_VER='2838f9f0ea';
+var PDFFOTO_VER='cff50ffd8c';   /* hojas escaneadas: se trae solo si la hoja es una foto (el lector de letras está en pdfocr/) */
 var PDFFOTOW_VER='1dd21d9ae5';
 var PDFLETRAS_VER='314677367a';
 function pdfFotoUrl(k){ return k==='w' ? 'pdf-foto-w.js?v='+PDFFOTOW_VER : (k==='l' ? 'pdfocr/letras.js?v='+PDFLETRAS_VER : 'pdf-foto.js?v='+PDFFOTO_VER); }
