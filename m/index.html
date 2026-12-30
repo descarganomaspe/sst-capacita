@@ -382,7 +382,7 @@ body.ver .marca{margin:14px 0 10px}
       VIS.url=URL.createObjectURL(b);
       var bj=document.getElementById('v-baja'); if(bj){ bj.href=VIS.url; bj.setAttribute('download', archivoDe(url)); bj.hidden=false; }
       var p1=document.getElementById('v-pags'); if(p1) p1.innerHTML='<p class="vmsg">'+esc(t('Preparando el documento…'))+'</p>';
-      return b.arrayBuffer().then(function(ab){ return pdfjs().then(function(lib){ return lib.getDocument({ data:new Uint8Array(ab), isEvalSupported:false }).promise; }); })
+      return b.arrayBuffer().then(function(ab){ return pdfjs().then(function(lib){ return lib.getDocument({ data:new Uint8Array(ab), isEvalSupported:false, wasmUrl:new URL('../portal/pdfjs/wasm/', location.href).href }).promise; }); })
         .then(function(doc){ if(gen!==VIS.gen){ try{ doc.destroy(); }catch(_x){} return; } VIS.doc=doc; paginas(doc, gen); },
               function(){
                 if(gen!==VIS.gen) return;
