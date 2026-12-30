@@ -35158,7 +35158,7 @@ function pintarDocVer(){
     }
     pags.innerHTML = '<p class="sub vd-msg">Preparando el documento…</p>';
     return r.blob.arrayBuffer().then(function(ab){
-      return pdfjsA().then(function(lib){ return lib.getDocument({ data:new Uint8Array(ab), isEvalSupported:false }).promise; });
+      return pdfjsA().then(function(lib){ return lib.getDocument({ data:new Uint8Array(ab), isEvalSupported:false, wasmUrl:new URL('portal/pdfjs/wasm/', location.href).href }).promise; });
     }).then(function(doc){
       if(gen !== VDOC.gen){ try{ doc.destroy(); }catch(_x){} return; }
       VDOC.doc = doc;
@@ -37815,7 +37815,7 @@ function _ipDocxFilas(z){
 /* ── PDF (con texto): cada renglón, partido en celdas donde hay mucho espacio ── */
 function _ipPdfFilas(ab){
   if(typeof pdfjsA !== 'function') return Promise.reject('pdf');
-  return pdfjsA().then(function(lib){ return lib.getDocument({ data:new Uint8Array(ab), isEvalSupported:false }).promise; }).then(function(doc){
+  return pdfjsA().then(function(lib){ return lib.getDocument({ data:new Uint8Array(ab), isEvalSupported:false, wasmUrl:new URL('portal/pdfjs/wasm/', location.href).href }).promise; }).then(function(doc){
     var n = Math.min(doc.numPages || 0, 25), filas = [], cad = Promise.resolve();
     for(var p = 1; p <= n; p++) (function(p){
       cad = cad.then(function(){ return doc.getPage(p).then(function(pg){ return pg.getTextContent(); }).then(function(tc){ _ipPdfPagina(tc.items || [], filas); }); });
@@ -51138,7 +51138,7 @@ function matVer(m, op){
   document.body.appendChild(d); yo.ov = document.body.style.overflow; document.body.style.overflow = 'hidden'; if(op.pres){ try{ var fs = d.requestFullscreen && d.requestFullscreen(); if(fs && fs.catch) fs.catch(function(){}); }catch(_f){} }
   if(op.fin) $('mat-ok').onclick = function(){ matCerrar(); op.fin(); };
   yo.tec = function(ev){ if(MAT.yo !== yo) return; if(ev.key === 'Escape') return matCerrar(); var l = $('mat-l'), k = /^(ArrowRight|ArrowDown|PageDown| )$/.test(ev.key) ? 1 : (/^(ArrowLeft|ArrowUp|PageUp)$/.test(ev.key) ? -1 : 0); if(!k || !op.pres) return; ev.preventDefault(); l.scrollBy({ top:k * l.clientHeight, behavior:'smooth' }); }; document.addEventListener('keydown', yo.tec);
-  return Promise.all([pdfjsA(), matBaja(m.u)]).then(function(R){ return R[0].getDocument({ data:new Uint8Array(R[1]), isEvalSupported:false }).promise; }).then(function(doc){
+  return Promise.all([pdfjsA(), matBaja(m.u)]).then(function(R){ return R[0].getDocument({ data:new Uint8Array(R[1]), isEvalSupported:false, wasmUrl:new URL('portal/pdfjs/wasm/', location.href).href }).promise; }).then(function(doc){
     if(MAT.yo !== yo){ try{ doc.destroy(); }catch(_d){} return; } yo.doc = doc; yo.n = doc.numPages; return doc.getPage(1).then(function(p1){ if(MAT.yo !== yo) return; var v = p1.getViewport({ scale:1 }), l = $('mat-l'), h = ''; for(var i = 1; i <= yo.n; i++) h += '<div class="mat-h" data-p="' + i + '"' + (op.pres ? '' : ' style="aspect-ratio:' + (v.width / v.height).toFixed(4) + '"') + '><em data-sin-trad>' + i + '</em></div>'; l.innerHTML = h; var H = [].slice.call(l.querySelectorAll('.mat-h'));
       var pinta = function(e){ if(e.getAttribute('data-ok')) return; e.setAttribute('data-ok', 1); doc.getPage(+e.getAttribute('data-p')).then(function(g){ var q = g.getViewport({ scale:1 }), w = op.pres ? Math.min(l.clientWidth, l.clientHeight * q.width / q.height) : (e.clientWidth || 360); return _pdfDibujarA(g, Math.max(320, w)); }).then(function(x){ if(MAT.yo !== yo) return; if(op.pres){ x.cv.style.width = Math.round(x.cv.width / Math.min(2, window.devicePixelRatio || 1)) + 'px'; } else e.style.aspectRatio = x.prop.toFixed(4); e.innerHTML = ''; e.appendChild(x.cv); }, function(){ e.removeAttribute('data-ok'); }); };
       var va = function(){ var n = Object.keys(yo.vis).length, c = yo.cur || 1; if($('mat-n')) $('mat-n').textContent = c + ' / ' + yo.n; if($('mat-p')) $('mat-p').style.width = Math.round(100 * (op.fin ? n : c) / yo.n) + '%'; if(n >= yo.n){ if(op.fin && $('mat-ok').disabled){ $('mat-ok').disabled = false; $('mat-ok').textContent = trad(op.finT || 'Listo'); } var o = leer(LS_MAT, {}) || {}, ks = Object.keys(o); if(!o[m.u]){ if(ks.length > 60) delete o[ks[0]]; o[m.u] = Date.now(); guardar(LS_MAT, o); } } };
@@ -86608,7 +86608,7 @@ function _pdfAbrirA(url){
   /* se baja aquí (no dentro de pdf.js): un enlace roto o sin señal avisa claro */
   return pdfjsA().then(function(pdfjs){
     return fetch(url).then(function(r){ return r.ok ? r.arrayBuffer() : Promise.reject(r.status); })
-      .then(function(b){ return pdfjs.getDocument({data:new Uint8Array(b), isEvalSupported:false}).promise; });
+      .then(function(b){ return pdfjs.getDocument({data:new Uint8Array(b), isEvalSupported:false, wasmUrl:new URL('portal/pdfjs/wasm/', location.href).href}).promise; });
   });
 }
 function _pdfDibujarA(pg, ancho){
@@ -146062,7 +146062,7 @@ window.addEventListener('load', function(){ try{ pintarInstalar(); }catch(e){} }
    18/09/2026 al publicar el arreglo de las notificaciones.
    Los dos se cambian juntos, y `armar.py` lo verifica antes de dejar
    publicar. No se toca uno solo. */
-var SELLO_APP='d2f4b9641b';
+var SELLO_APP='3c629a79e7';
 var ACT_CADA=6*60*1000;
 var _ACT_LISTA=false, _ACT_PEDIDO=0, _ACT_SELLO_NUEVO='';
 var LS_ACT_RECARGA='sstc_recargada';
