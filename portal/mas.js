@@ -107,6 +107,7 @@ function _masCss(){
     '.com-meses{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin:0 0 8px}',
     '.com-mes{appearance:none;-webkit-appearance:none;position:relative;border:1px solid var(--raya2);border-radius:9px;background:var(--panel);padding:8px 2px 7px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;min-width:0;color:var(--gris)}',
     '.com-mes small{font-size:11px;letter-spacing:.03em;text-transform:uppercase}.com-mes b{font-size:15px;line-height:1;font-weight:600;color:var(--gris2)}.com-mes i{position:absolute;top:3px;right:5px;font-style:normal;font-size:10px;color:var(--gris)}',
+    '.com-m3s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.com-m3{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-content:start;align-items:start;border:1px solid var(--raya);border-radius:12px;padding:13px 14px}.com-m3>.bt{grid-column:2;justify-self:start}.com-m3 b{display:block}.com-m3 small{display:block;color:var(--gris);font-size:13px;margin-top:2px}.com-m3 small b{display:inline}.com-m3>i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:var(--ok-f);color:var(--ok)}.com-m3.falta>i{background:#FFF3C4;color:#7A5A00}.com-m3.falta{border-color:#EBCB62}@media(max-width:820px){.com-m3s{grid-template-columns:1fr}}.com-mes.antes{opacity:.55}.cin-b{display:block;text-align:left;border:1px solid var(--raya2);border-radius:12px;background:var(--panel);padding:14px 16px;font:inherit;color:inherit;cursor:pointer}.cin-b:hover{border-color:var(--oro,#F5B700)}.cin-b b,.cin-b small{display:block}.cin-b small{color:var(--gris);margin-top:4px;line-height:1.45}',
     '.com-mes.hecha{border-color:#BFE3CE;background:var(--ok-f)}.com-mes.hecha b{color:var(--ok)}.com-mes.perdida{border-color:#F0C9CC;background:var(--mal-f)}.com-mes.perdida b{color:var(--mal)}',
     '.com-mes.toca{border-color:#EED9A8;background:var(--ojo-f)}.com-mes.toca b{color:var(--ojo)}.com-mes:hover{border-color:var(--gris2)}.com-mes:focus-visible{outline:2px solid var(--azul);outline-offset:1px}',
     '.com-acu{list-style:none;margin:0;padding:0;display:grid;gap:6px}.com-acu li{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--raya);border-radius:9px;background:var(--panel);padding:8px 11px}',
@@ -2104,7 +2105,7 @@ function _comNo(e){ return (e && e.portal) ? e.portal : porQueFallo(e); }
 function _comTraer(fresco){
   if(!(YO.obra||{}).codigo) return Promise.reject(404);
   var antes=fresco ? masGente(true).then(function(){ masCtxSoltar(); }, function(){}) : Promise.resolve();
-  return antes.then(function(){ return Promise.all([masCtx(), estadoLeerP(_creClaveCom())]); }).then(function(r){ return { C:r[0], com:_comDoc(r[1] && r[1].valor) }; });
+  return antes.then(function(){ return Promise.all([masCtx(), estadoLeerP(_creClaveCom()), comInspsTraer()]); }).then(function(r){ COMW.ins=r[2]; return { C:r[0], com:_comDoc(r[1] && r[1].valor) }; });
 }
 /* cada cambio se hace sobre lo que el servidor tiene EN ESE MOMENTO (lo que un celular subió hace un minuto no se
    pisa) y sale con el sello de la app. bloque: 'padron' (las preguntas, el período, los integrantes) o nada (las actas).
@@ -2134,7 +2135,7 @@ function masVistaComite(caja){
     COMW.visto=uc||null;
     _comTraer(fresco).then(function(R){
       if(n!==COMW.n || VISTA.actual!=='comite') return;
-      var firma=''; try{ firma=JSON.stringify([R.com, R.C.n, R.C.varias, R.C.rd, _dcOrdenPlan()])+hoyISO(); }catch(e){}
+      var firma=''; try{ firma=JSON.stringify([R.com, COMW.ins, R.C.n, R.C.varias, R.C.rd, _dcOrdenPlan()])+hoyISO(); }catch(e){}
       if(silencio && firma && firma===COMW.firma && $('com-toca') && document.body.contains(caja)) return;
       COMW.C=R.C; COMW.com=R.com; comPintar(); COMW.firma=firma;
     }).catch(function(cod){
@@ -2145,14 +2146,16 @@ function masVistaComite(caja){
   }
   VISTA.recargar=pinta; pinta();
 }
+/* 31/12/2026 · la inspección de cada mes del comité, del subcomité o del supervisor: la que se hace en la app con «Del Comité o Supervisor SST»
+   (sst_inspeccion, ficha.mot = comite) y la que se sube ya hecha (com.insps) */
+function comInspsTraer(){ return sbGet('sst_inspeccion?'+filtroObra('sst_inspeccion')+'&ficha->>mot=eq.comite&select=id,ext,fecha,tipo,inspector,ficha&order=fecha.desc&limit=200').then(function(L){ return (L||[]).filter(function(x){ return (x.ficha||{}).mot==='comite'; }).map(function(x){ return { id:x.ext||x.id, fecha:String(x.fecha||'').slice(0, 10), t:(x.ficha||{}).tema||x.tipo||'Inspección', por:x.inspector||'', f:x }; }); }).catch(function(){ return []; }); }
 function comPintar(){
   var caja=COMW.caja; if(!caja || !document.body.contains(caja)) return;
   var M=_comM(), d=COMW.com, n=COMW.C.n, rd=_comRD(), toca=M.comiteLoQueToca(n), esC=_comEsCuerpo(toca), cuerpo=_comCuerpo(toca), hoy=hoyISO();
   var chip=function(k, v, t){ var on=(d[k]===v); return '<button type="button" class="chip'+(on ? ' on' : '')+'" data-ctx="'+k+'" data-v="'+(v ? 1 : 0)+'" aria-pressed="'+(on ? 'true' : 'false')+'">'+t+'</button>'; };
   var dos='<p class="com-p">'+(rd ? '' : '<b>2.</b> ')+'¿En esta obra trabajan varias empresas o es un consorcio?</p><div class="chips">'+chip('variasEmpresas', true, 'Sí, varias empresas')+chip('variasEmpresas', false, 'No, solo la mía')+'</div>';
-  var h='<div class="aviso" id="com-que"><b>El comité de tu obra, completo.</b> Lo que le toca según su gente, el padrón, las reuniones del año con sus actas, los acuerdos que siguen pendientes y el libro para imprimir. '+
-    'Es el mismo comité de la app: lo que armas aquí aparece en el celular, y lo del celular, aquí.</div>';
-  h+='<div class="com-dos">'+
+  var h=_comMesHTML(d, toca, esC), listo=(d.variasObras!=null || rd) && d.variasEmpresas!=null && !COMW.preg;
+  h+=listo ? '<div class="tarj com-sola" id="com-toca"><div class="tarj-cab"><div><h2 id="com-toca-n">'+esc(toca.nombre)+'</h2><p class="sub">'+toca.dice+(toca.ojo ? ' '+esc(toca.ojo) : '')+' <span class="mas-ley" id="com-toca-ley">'+esc(toca.ley)+'</span></p></div><div class="acciones"><button type="button" class="bt-link" id="com-preg-ab">Cambiar las respuestas</button></div></div></div>' : '<div class="com-dos">'+
     '<div class="tarj" id="com-preg"><div class="tarj-cab"><div><h2>'+(rd ? 'Una pregunta' : 'Dos preguntas, y te digo qué te toca')+'</h2>'+
       (rd ? '' : '<p class="sub">De esto depende si acá va un comité, un sub-comité o un supervisor. Se contesta una vez.</p>')+'</div></div><div class="tarj-cuerpo">'+
       (rd ? dos : '<p class="com-p"><b>1.</b> ¿Tu empresa lleva más de una obra al mismo tiempo?</p><div class="chips" style="margin-bottom:14px">'+chip('variasObras', true, 'Sí, varias obras')+chip('variasObras', false, 'No, solo esta')+'</div>'+dos)+
@@ -2203,9 +2206,9 @@ function comPintar(){
   if(!rd) h+=_comElecHTML(d, toca);
   /* lo que falta para estar en regla */
   var f=M.comiteFaltas();
-  if(f.length) h+='<div class="aviso mal" id="com-faltas">⚠️ <b>Lo que te falta para estar en regla</b><ul class="com-ul">'+f.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></div>';
+  if(f.length && ((d.miembros||[]).length || (d.actas||[]).length)) h+='<div class="aviso mal" id="com-faltas">⚠️ <b>Lo que te falta para estar en regla</b><ul class="com-ul">'+f.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></div>';
   else if(d.miembros.length) h+='<div class="aviso ok" id="com-regla">✅ El '+esc(toca.nombre.charAt(0).toLowerCase()+toca.nombre.slice(1))+' está completo y en regla.</div>';
-  if(!esC){
+  if(!esC && !planWebTrae('comite')){
     h+=rd ? '<div class="aviso" id="com-pie-sup">ℹ️ El Coordinador de SST cumple funciones parecidas a las del comité <span class="mas-ley">(Manual-Guía del Comité Mixto · Ministerio de Trabajo)</span>. El día que llegues a 15 trabajadores, esta pantalla te lo va a decir sola: '+
         'ahí toca elegir a los representantes de los trabajadores y armar el Comité Mixto.</div>'
       : '<div class="aviso" id="com-pie-sup">ℹ️ El Supervisor de SST tiene las mismas funciones que el comité y las mismas facilidades'+_comLey('Ley 29783, art. 32')+'. El día que pases de 20 trabajadores, esta pantalla te lo va a decir sola: '+
@@ -2221,31 +2224,32 @@ function comPintar(){
   var LA=Object.keys(anios).sort().reverse();
   if(!COMW.anio || !anios[COMW.anio]) COMW.anio=anioHoy;
   var anio=COMW.anio, meses=M.comiteMesesDelAnio(anio), hechas=meses.filter(function(m){ return m.estado==='hecha'; }).length, perdidas=meses.filter(function(m){ return m.estado==='perdida'; }).length;
-  var EST={ hecha:['✓', 'hecha'], perdida:['✕', 'se pasó'], toca:['!', 'toca este mes'], futura:['·', 'por venir'] };
-  h+='<div class="tarj" id="com-reun"><div class="tarj-cab"><div><h2>Las reuniones de '+(LA.length>1 ? '<select id="com-anio" aria-label="Año" class="com-anio">'+LA.map(function(y){ return '<option'+(y===anio ? ' selected' : '')+'>'+y+'</option>'; }).join('')+'</select>' : anio)+'</h2>'+
-    '<p class="sub" id="com-reun-s">Una ordinaria al mes, en día fijado'+_comLey('D.S. 005-2012-TR, art. 68')+'. Llevas <b>'+hechas+' de 12</b>'+(perdidas ? ' y se te pasaron <b class="com-rojo">'+perdidas+'</b>' : '')+'.</p></div>'+
+  var EST={ hecha:['✓', 'hecha'], perdida:['✕', 'se pasó'], toca:['!', 'toca este mes'], futura:['·', 'por venir'], antes:['–', 'todavía no existía'] };
+  h+='<div class="tarj" id="com-reun"><div class="tarj-cab"><div><h2>'+(esC ? 'Las reuniones de ' : 'Las actas de ')+(LA.length>1 ? '<select id="com-anio" aria-label="Año" class="com-anio">'+LA.map(function(y){ return '<option'+(y===anio ? ' selected' : '')+'>'+y+'</option>'; }).join('')+'</select>' : anio)+'</h2>'+
+    '<p class="sub" id="com-reun-s">'+(esC ? 'Una ordinaria al mes, en día fijado'+_comLey('D.S. 005-2012-TR, art. 68')+'. ' : 'Una al mes: lo que revisó con la empresa y lo que se acordó. ')+'Llevas <b>'+hechas+' de 12</b>'+(perdidas ? ' y se te pasaron <b class="com-rojo">'+perdidas+'</b>' : '')+'.</p></div>'+
     '<div class="acciones"><button type="button" class="bt chico sec" id="com-acta-blanco" title="Con tu logo y su código">⬇ Acta en blanco</button><button type="button" class="bt chico" id="com-acta-nueva">＋ Levantar un acta</button></div></div><div class="tarj-cuerpo">'+
     '<div class="com-meses" id="com-meses">'+meses.map(function(m){
       var e=EST[m.estado]||EST.futura, nom=MAS_APP.MESES_ES[m.mes-1];
       return '<button type="button" class="com-mes '+m.estado+'" data-ym="'+m.ym+'"'+(m.acta ? ' data-acta="'+esc(m.acta.id)+'"' : '')+' title="'+esc(nom.charAt(0).toUpperCase()+nom.slice(1)+': '+e[1]+(m.acta ? ' · acta N° '+(m.acta.n||'—') : '')+(m.extra.length ? ' · '+m.extra.length+' extraordinaria'+(m.extra.length===1 ? '' : 's') : ''))+'">'+
         '<small>'+MAS_APP.MESES_3[m.mes-1]+'</small><b aria-hidden="true">'+e[0]+'</b>'+(m.extra.length ? '<i aria-hidden="true">+'+m.extra.length+'</i>' : '')+'</button>';
-    }).join('')+'</div><p class="ayuda" style="margin:0">✓ hecha · ✕ se pasó · ! toca este mes · · por venir. Toca un mes para abrir su acta o para levantarla.</p>'+
+    }).join('')+'</div><p class="ayuda" style="margin:0">Toca un mes para abrir su acta o para levantarla.</p>'+
     /* 17/10/2026 · lote 16 · la próxima reunión, la que dejó dicha la última acta */
     (function(){ var px=M.comiteProxima(); return px ? '<p class="msg ok" id="com-prox" style="margin:10px 0 0">📅 Próxima reunión: <b>'+esc(fechaLarga(px.f)||px.f)+'</b>'+(px.h ? ' · '+esc(px.h) : '')+(px.l ? ' · <span data-sin-pais>'+esc(px.l)+'</span>' : '')+'</p>' : ''; })()+'</div></div>'+
-    '<div class="tarj" id="t-com-actas"></div>';
+    _comInspHTML(anio)+'<div class="tarj" id="t-com-actas"'+((d.actas||[]).length ? '' : ' hidden')+'></div>';
   /* los acuerdos, que es lo único que el comité produce de verdad */
   var ac=M.comiteAcuerdosPendientes(), venc=ac.filter(function(x){ return x.vencido; }).length;
-  h+='<div class="tarj'+(ac.length ? '' : ' com-sola')+'" id="com-acu"><div class="tarj-cab"><div><h2>Acuerdos pendientes</h2><p class="sub" id="com-acu-s">'+(ac.length ? ac.length+' sin cerrar'+(venc ? ' · <b class="com-rojo">'+venc+' fuera de plazo</b>' : '')+'.' : 'No hay acuerdos sin cerrar.')+'</p></div></div>'+
+  h+='<div class="tarj'+(ac.length ? '' : ' com-sola')+'" id="com-acu"'+(ac.length ? '' : ' hidden')+'><div class="tarj-cab"><div><h2>Acuerdos pendientes</h2><p class="sub" id="com-acu-s">'+(ac.length ? ac.length+' sin cerrar'+(venc ? ' · <b class="com-rojo">'+venc+' fuera de plazo</b>' : '')+'.' : 'No hay acuerdos sin cerrar.')+'</p></div></div>'+
     (ac.length ? '<div class="tarj-cuerpo"><ul class="com-acu">'+ac.slice(0, 60).map(function(x, i){
       return '<li><button type="button" class="com-acu-t" data-acta="'+esc(x.acta)+'"><b>'+esc(x.t)+'</b><small>'+(x.quien ? '<span data-sin-pais>'+esc(x.quien)+'</span> · ' : '')+
         (x.plazo ? (x.vencido ? '⛔ venció el ' : '📅 para el ')+esc(fechaLarga(x.plazo)||x.plazo) : 'sin plazo')+' · acta N° '+esc(x.n||'—')+'</small></button>'+
         '<button type="button" class="bt sec chico" data-cumple="'+i+'">Marcar cumplido</button></li>';
     }).join('')+'</ul>'+(ac.length>60 ? '<p class="ayuda">Se muestran 60 de '+ac.length+'.</p>' : '')+'</div>' : '')+'</div>';
   /* el libro */
-  h+='<div class="tarj com-sola" id="com-libro"><div class="tarj-cab"><div><h2>El Libro de Actas</h2><p class="sub">La constitución, la instalación, las reuniones y los acuerdos van todos al mismo libro'+_comLey('D.S. 005-2012-TR, arts. 51 y 53')+'. '+
+  h+='<div class="tarj com-sola" id="com-libro"><div class="tarj-cab"><div><h2>El Libro de Actas</h2><p class="sub">'+(esC ? 'La constitución, la instalación, las reuniones y los acuerdos van todos al mismo libro'+_comLey('D.S. 005-2012-TR, arts. 51 y 53')+'. ' : '')+
     'Este PDF es para imprimirlo y pegarlo en el libro legalizado, o para mandarlo entero.</p><div class="msg com-msg0" id="com-libro-msg" role="status"></div></div>'+
-    '<div class="acciones"><button type="button" class="bt sec chico" id="com-subir">📎 Subir un acta que ya tengo</button><button type="button" class="bt sec chico" id="com-libro-abrir">Abrir el PDF</button><button type="button" class="bt chico" id="com-libro-bt">Descargar el Libro de Actas '+anio+'</button></div></div></div>';
-  h+=_comPieApp(toca);
+    '<div class="acciones"><button type="button" class="bt sec chico" id="com-libro-abrir">Abrir el PDF</button><button type="button" class="bt chico" id="com-libro-bt">Descargar el Libro de Actas '+anio+'</button></div></div></div>';
+  h+=_comFormatoHTML(d)+_comPieApp(toca);
+  if(!esC && !rd) h+='<div class="aviso" id="com-pie-sup">ℹ️ El Supervisor de SST tiene las mismas funciones que el comité y las mismas facilidades'+_comLey('Ley 29783, art. 32')+'. El día que pases de 20 trabajadores, esta pantalla te lo va a decir sola: ahí toca convocar a elecciones y armar el comité paritario.</div>';
   var est=$('t-com-actas') ? $('t-com-actas')._est : null;
   caja.innerHTML=h;
   if(est) $('t-com-actas')._est=est;
@@ -2254,21 +2258,56 @@ function comPintar(){
   var nTit=_comTitulares(d).length, q=M.comiteQuorum();
   var filas=M.comiteActasDe(anio).map(function(a){
     var as=(a.asistentes||[]).length, acs=(a.acuerdos||[]), he=acs.filter(function(x){ return x.hecho; }).length;
-    return { id:a.id, n:String(a.n||''), fecha:String(a.fecha||'').slice(0, 10), tipo:MAS_APP.COMITE_TIPOS[a.tipo]||'Reunión', as:as, quorum:(q>0 && !a.subida ? M.comiteHuboQuorum(a) : null), acs:acs.length, he:he, sub:!!a.subida, url:a.url||'' };
+    return { id:a.id, firm:a.firm&&a.firm.url, n:String(a.n||''), fecha:String(a.fecha||'').slice(0, 10), tipo:MAS_APP.COMITE_TIPOS[a.tipo]||'Reunión', as:as, quorum:(q>0 && !a.subida ? M.comiteHuboQuorum(a) : null), acs:acs.length, he:he, sub:!!a.subida, url:a.url||'' };
   });
   var cols=[
     {k:'n', t:'N°', h:function(x){ return '<b>'+esc(x.n||'—')+'</b>'; }},
     {k:'fecha', t:'Fecha', h:function(x){ return esc(fechaLarga(x.fecha)||x.fecha); }, csv:function(x){ return fechaLarga(x.fecha)||x.fecha; }},
     {k:'tipo', t:'Tipo'},
-    {k:'as', t:'Asistieron', h:function(x){ if(x.sub) return '<span class="pill gris">📎 escaneada</span>'; return x.as+' de '+nTit+(x.quorum===null ? '' : ' <span class="pill '+(x.quorum ? 'ok' : 'ojo')+'">'+(x.quorum ? 'con quórum' : 'sin quórum')+'</span>'); }, v:function(x){ return x.as; }, csv:function(x){ return x.as+' de '+nTit+(x.quorum===null ? '' : (x.quorum ? ' (con quórum)' : ' (sin quórum)')); }},
+    {k:'as', t:'Asistieron', h:function(x){ if(x.sub) return '<span class="pill gris">📎 escaneada</span>'; return x.as+' de '+nTit+(x.firm ? ' <span class="pill ok">✍ firmada</span>' : '')+(x.quorum===null ? '' : ' <span class="pill '+(x.quorum ? 'ok' : 'ojo')+'">'+(x.quorum ? 'con quórum' : 'sin quórum')+'</span>'); }, v:function(x){ return x.as; }, csv:function(x){ return x.as+' de '+nTit+(x.quorum===null ? '' : (x.quorum ? ' (con quórum)' : ' (sin quórum)')); }},
     {k:'acs', t:'Acuerdos', h:function(x){ return x.acs ? '<span class="pill '+(x.he===x.acs ? 'ok' : 'gris')+'">'+x.he+' de '+x.acs+' cumplidos</span>' : '<span class="tenue">—</span>'; }, v:function(x){ return x.acs; }, csv:function(x){ return x.acs ? x.he+' de '+x.acs+' cumplidos' : ''; }},
     {k:'_acc', t:'', acc:true, h:function(){ return '<button type="button" class="bt sec chico" data-acc="pdf">PDF</button>'; }}
   ];
   tabla($('t-com-actas'), cols, filas, {orden:'fecha', asc:false, unidad:'actas', archivo:'actas-del-comite-'+anio, vacio:'Ninguna acta en '+anio, vacioSub:'Levanta la primera con «＋ Levantar un acta»: sale numerada, con su quórum y sus acuerdos.',
-    alClic:function(x){ comActaVer(x.id); }, accion:function(acc, x){ if(acc==='pdf'){ if(x.sub){ if(x.url) window.open(x.url, '_blank', 'noopener'); return; } _comBajarActa(x.id); } else comActaVer(x.id); }});
+    alClic:function(x){ comActaVer(x.id); }, accion:function(acc, x){ if(acc==='pdf'){ if(x.firm){ window.open(x.firm, '_blank', 'noopener'); return; } if(x.sub){ if(x.url) window.open(x.url, '_blank', 'noopener'); return; } _comBajarActa(x.id); } else comActaVer(x.id); }});
 }
 /* 07/10/2026 · lo que sale de este padrón, a un clic: el cartel con fotos (que lo trae de aquí: no se escribe dos veces) y
    lo que ve cada trabajador en su celular */
+/* este mes: el acta, la inspección y los acuerdos, con su botón. Lo mismo para el comité, el subcomité y el supervisor */
+function _comMesHTML(d, toca, esC){
+  if(!planWebTrae('comite')) return '';
+  var M=_comM(), hoy=hoyISO(), y=hoy.slice(0, 4), k=+hoy.slice(5, 7)-1, a=M.comiteMesesDelAnio(y)[k].acta, i=M.comiteInspMeses(y, COMW.ins)[k].l[0], ac=M.comiteAcuerdosPendientes(), ve=ac.filter(function(x){ return x.vencido; }).length, F=function(f){ return esc(fechaLarga(f)||f); };
+  var c=function(ok, t, tx, b){ return '<div class="com-m3 '+(ok ? 'ok' : 'falta')+'"><i aria-hidden="true">'+(ok ? '✓' : '!')+'</i><div><b>'+t+'</b><small>'+tx+'</small></div>'+b+'</div>'; }, bt=function(id, t, sec){ return '<button type="button" class="bt'+(sec ? ' sec' : '')+' chico" id="'+id+'">'+t+'</button>'; };
+  var ya=(d.miembros||[]).length || (d.actas||[]).length || (d.insps||[]).length;
+  return '<div class="tarj" id="com-mes"><div class="tarj-cab"><div><h2>'+esc(MAS_APP.MESES_ES[k].charAt(0).toUpperCase()+MAS_APP.MESES_ES[k].slice(1))+' · '+esc(toca.nombre)+'</h2><p class="sub">'+(ya ? 'Lo de cada mes. Lo que hagas o subas aquí entra solo al informe, en la carpeta «Comité de SST».' : 'Si ya tienen comité o supervisor, sube lo que tienen; si no, empieza por la elección.')+'</p></div><div class="acciones">'+bt('com-subir', '📎 Subir lo que ya tienen', ya)+'</div></div><div class="tarj-cuerpo com-m3s">'+
+    c(!!a, esC ? 'La reunión y su acta' : 'El acta del mes', a ? 'Hecha el '+F(a.fecha) : 'Todavía no está', a ? bt('com-m3-acta', 'Ver', true) : bt('com-m3-acta', '＋ Levantar el acta'))+
+    c(!!i, 'La inspección', i ? 'Hecha el '+F(i.fecha) : 'Todavía no está', i ? bt('com-m3-insp', 'Ver', true) : bt('com-m3-insp', '＋ La inspección'))+
+    c(!ve, 'Los acuerdos', ac.length ? ac.length+' sin cerrar'+(ve ? ' · <b class="com-rojo">'+ve+' fuera de plazo</b>' : '') : 'Ninguno pendiente', ac.length ? bt('com-m3-acu', 'Ver', true) : '')+'</div></div>';
+}
+function _comInspHTML(anio){
+  var L=_comM().comiteInspMeses(anio, COMW.ins), n=L.filter(function(m){ return m.estado==='hecha'; }).length, E={ hecha:'✓', perdida:'✕', toca:'!', futura:'·', antes:'–' }, T={ hecha:'hecha', perdida:'no se hizo', toca:'toca este mes', futura:'por venir', antes:'todavía no existía' };
+  return '<div class="tarj com-sola" id="com-insp"><div class="tarj-cab"><div><h2>Sus inspecciones de '+esc(anio)+'</h2><p class="sub">Una al mes. Llevas <b>'+n+' de 12</b>. Se hace en la app, con cualquiera de tus formatos, o se sube ya hecha.</p></div><div class="acciones"><button type="button" class="bt chico" id="com-insp-bt">＋ La inspección</button></div></div><div class="tarj-cuerpo"><div class="com-meses" id="com-insp-m">'+
+    L.map(function(m){ var nom=MAS_APP.MESES_ES[m.mes-1]; return '<button type="button" class="com-mes '+m.estado+'" data-ym="'+m.ym+'"'+(m.l.length ? ' data-ci="'+esc(m.l[m.l.length-1].id)+'"' : '')+' title="'+esc(nom.charAt(0).toUpperCase()+nom.slice(1)+': '+T[m.estado])+'"><small>'+MAS_APP.MESES_3[m.mes-1]+'</small><b aria-hidden="true">'+E[m.estado]+'</b>'+(m.l.length>1 ? '<i aria-hidden="true">'+m.l.length+'</i>' : '')+'</button>'; }).join('')+'</div></div></div>';
+}
+function _comInspDe(id){ var I=(COMW.ins||[]).filter(function(x){ return String(x.id)===String(id); })[0]; if(I) return I; var x=((COMW.com||{}).insps||[]).filter(function(z){ return z.id===id; })[0]; return x ? { id:x.id, fecha:x.fecha, t:x.t, url:x.url, sub:1, archivo:x.archivo } : null; }
+function comInspVer(id){
+  var x=_comInspDe(id); if(!x) return;
+  if(!x.sub){ if((x.f.ficha||{}).pdf) cargarInspProg().then(function(){ ipwPdf(x.f); }); else toast('Su PDF todavía no sube desde el celular que la hizo.'); return; }
+  abrirHoja('Inspección · '+(x.t||''), fechaLarga(x.fecha)||x.fecha, '<div class="aviso">📎 Subida ya hecha'+(x.archivo ? ': <b data-sin-pais>'+esc(x.archivo)+'</b>' : '')+'.</div>', '<button type="button" class="bt mal" id="cin-q">Quitarla</button>'+(x.url ? '<a class="bt" target="_blank" rel="noopener" href="'+esc(x.url)+'">Abrir el archivo</a>' : ''), { sinFoco:true });
+  $('cin-q').onclick=function(){ confirmar('¿Quitar esta inspección?', 'Sale de los meses del comité. El archivo sigue en la carpeta «Comité de SST».', { si:'Sí, quitar', mal:true }).then(function(si){ if(!si) return; comCambiar(null, function(dd){ dd.insps=(dd.insps||[]).filter(function(z){ return z.id!==id; }); dd.quitadas=(dd.quitadas && typeof dd.quitadas==='object' && !Array.isArray(dd.quitadas)) ? dd.quitadas : {}; dd.quitadas[id]=Date.now(); }).then(function(){ cerrarHoja(); comPintar(); }, function(e){ toast('No se pudo quitar. '+_comNo(e)); }); }); };
+}
+/* hacerla en el celular o subirla ya hecha: nada más */
+function comInspNueva(ym){
+  var a=$('bt-app'), u=(a ? a.href : '../').split('#')[0].split('?')[0]+'?ir=insp:comite:'+(YO.obra||{}).id;
+  abrirHoja('La inspección del mes', 'Del comité, del subcomité o del supervisor de SST', '<button type="button" class="cin-b" id="cin-app" style="width:100%"><b>📱 Hacerla en la app</b><small>Se abre «Nueva inspección»: eliges qué revisan y con qué formato (antes y después, el de tu empresa o el de OBRASST). Queda aquí sola.</small></button><button type="button" class="cin-b" id="cin-sub" style="width:100%;margin-top:10px"><b>📎 Subir una que ya hicieron</b><small>El PDF o la foto, con su fecha.</small></button>', '<button type="button" class="bt sec" id="cin-no">Cancelar</button>', { sinFoco:true });
+  $('cin-no').onclick=cerrarHoja; $('cin-app').onclick=function(){ if(YO.demo){ toast('Ejemplo: aquí se abre la app en «Nueva inspección».'); return; } window.open(u, '_blank', 'noopener'); }; $('cin-sub').onclick=function(){ comSubirActa('inspeccion', ym); };
+}
+/* con qué formato levantan el acta: el de OBRASST o el de la empresa (se guarda tal cual, se baja, se llena y se sube firmado) */
+function _comFormatoHTML(d){
+  var f=d.fmt && d.fmt.url ? d.fmt : null;
+  return '<div class="tarj com-sola" id="com-fmt"><div class="tarj-cab"><div><h2>Con qué formato levantan el acta</h2><p class="sub">'+(f ? 'Con el de tu empresa: <b data-sin-pais>'+esc(f.archivo||'tu formato')+'</b>. Escribe aquí la fecha y los acuerdos (así OBRASST les hace seguimiento) y adjunta tu acta firmada: esa es la que va al informe.' : 'Con el de OBRASST, que sale con tu logo y su código. Si tu empresa usa el suyo, súbelo una vez.')+'</p><div class="msg com-msg0" id="com-fmt-msg" role="status"></div></div>'+
+    '<div class="acciones">'+(f ? '<a class="bt sec chico" target="_blank" rel="noopener" href="'+esc(f.url)+'">⬇ Bajar mi formato</a><button type="button" class="bt sec chico" id="com-fmt-q">Volver al de OBRASST</button>' : '')+'<button type="button" class="bt'+(f ? ' sec' : '')+' chico" id="com-fmt-s">'+(f ? 'Cambiarlo' : '⬆ Subir mi formato de acta')+'</button><input type="file" id="com-fmt-f" accept=".pdf,.doc,.docx,.xls,.xlsx" hidden></div></div></div>';
+}
 function _comPieApp(toca){
   return '<div class="tarj com-sola" id="com-pie-app"><div class="tarj-cab"><div><h2>Que la obra los conozca</h2><p class="sub">Con el padrón armado no hay que escribirlos otra vez: el cartel para la vitrina los trae de aquí, con la foto de cada uno, '+
     'y «¿A quién acudo?» los publica en el celular de cada trabajador.</p></div>'+
@@ -2294,13 +2333,22 @@ function _comEnchufar(toca){
   /* 9/11/2026 · el acta en blanco (la de la sección «Formatos»), con el logo y su código */
   on('com-acta-blanco', function(){ fmtIr('fmtWebBajar', 'acta-comite', $('com-acta-blanco')); });
   on('com-elec-bt', function(){ comEleccion(); });
-  on('com-subir', function(){ comSubirActa(); });
+  on('com-subir', function(){ comSubirVarios(); });
+  on('com-preg-ab', function(){ COMW.preg=1; comPintar(); });
+  on('com-m3-acta', function(){ var hoy=hoyISO(), a=_comM().comiteMesesDelAnio(hoy.slice(0, 4))[+hoy.slice(5, 7)-1].acta; if(a) comActaVer(a.id); else comActaForm(null, ''); });
+  on('com-m3-insp', function(){ var hoy=hoyISO(), i=_comM().comiteInspMeses(hoy.slice(0, 4), COMW.ins)[+hoy.slice(5, 7)-1].l[0]; if(i) comInspVer(i.id); else comInspNueva(''); });
+  on('com-m3-acu', function(){ $('com-acu').scrollIntoView({ behavior:'smooth', block:'start' }); });
+  on('com-insp-bt', function(){ comInspNueva(''); });
+  if($('com-insp-m')) $('com-insp-m').onclick=function(ev){ var b=ev.target.closest('.com-mes'); if(!b) return; if(b.getAttribute('data-ci')) comInspVer(b.getAttribute('data-ci')); else if(b.getAttribute('data-ym')<hoyISO().slice(0, 7)) comSubirActa('inspeccion', b.getAttribute('data-ym')); else comInspNueva(''); };
+  on('com-fmt-s', function(){ $('com-fmt-f').click(); });
+  on('com-fmt-q', function(){ comCambiar('padron', function(dd){ dd.fmt={}; }).then(comPintar, function(e){ toast('No se pudo cambiar. '+_comNo(e)); }); });
+  if($('com-fmt-f')) $('com-fmt-f').onchange=function(){ var f=this.files && this.files[0], m=$('com-fmt-msg'); this.value=''; if(!f) return; _masDice(m, 'Subiendo tu formato…'); subirArchivoP('docs', f).then(function(u){ return comCambiar('padron', function(dd){ dd.fmt={ url:u, archivo:String(f.name||'').slice(0, 120), ts:Date.now() }; }); }).then(function(){ toast('Listo: las actas van con tu formato.'); comPintar(); }, function(e){ _masMal(m, e==='muy-grande' ? 'El archivo pasa de 25 MB.' : 'No se pudo subir. '+_comNo(e)); }); };
   if($('com-anio')) $('com-anio').onchange=function(){ COMW.anio=this.value; comPintar(); };
   if($('com-meses')) $('com-meses').onclick=function(ev){
     var b=ev.target.closest('.com-mes'); if(!b) return;
     if(b.getAttribute('data-acta')) comActaVer(b.getAttribute('data-acta')); else comActaForm(null, b.getAttribute('data-ym'));
   };
-  var ac=esC ? _comM().comiteAcuerdosPendientes() : [];
+  var ac=$('com-acu') ? _comM().comiteAcuerdosPendientes() : [];
   Array.prototype.forEach.call(caja.querySelectorAll('.com-acu-t'), function(b){ b.onclick=function(){ comActaVer(b.getAttribute('data-acta')); }; });
   Array.prototype.forEach.call(caja.querySelectorAll('[data-cumple]'), function(b){ b.onclick=function(){
     var x=ac[+b.getAttribute('data-cumple')]; if(!x || b.disabled) return;
@@ -2354,6 +2402,7 @@ function comPadron(){
     '<div class="seccion"><h3 id="comp-alta-t"></h3>'+
       '<div class="campo"><label for="comp-nombre">Apellidos y nombres</label><input id="comp-nombre" maxlength="120" placeholder="Escribe sus primeras letras o su documento"></div>'+
       '<div class="fila-c ya-al"><div class="campo"><label for="comp-dni">'+esc(docPersonaP())+'</label><input id="comp-dni" maxlength="20"></div><div class="campo"><label for="comp-puesto">Puesto</label><input id="comp-puesto" maxlength="80"></div></div>'+
+      '<div class="campo"><label for="comp-foto-f">Su foto para el cartel <small>(si no tiene ficha en «Personal»)</small></label><div style="display:flex;gap:10px;align-items:center"><img id="comp-foto" alt="" hidden style="width:46px;height:56px;object-fit:cover;border-radius:8px"><button type="button" class="bt sec chico" id="comp-foto-b">Elegir la foto</button><button type="button" class="bt-link" id="comp-foto-q" hidden>Quitarla</button><input type="file" id="comp-foto-f" accept="image/*" hidden></div><p class="ayuda">No necesita cuenta ni estar en «Personal»: con su nombre, su puesto y su foto sale en el cartel; en el acta sale sin foto.</p></div>'+
       (esC ? '<div class="fila-c ya-al"><div class="campo"><label for="comp-lado">Representa a</label><select id="comp-lado"><option value="empleador">Al empleador</option><option value="trabajador" selected>A los trabajadores</option></select></div>'+
         '<div class="campo"><label for="comp-sup">Como</label><select id="comp-sup"><option value="0" selected>Titular</option><option value="1">Suplente</option></select></div></div>' : '')+
       '<div class="msg" id="comp-msg" role="status"></div><div class="acciones"><button type="button" class="bt" id="comp-ok"></button><button type="button" class="bt sec" id="comp-cancela" hidden>Cancelar</button></div></div>';
@@ -2409,8 +2458,11 @@ function comPadron(){
     $('comp-nombre').value=ed ? (ed.nombre||'') : ''; $('comp-dni').value=ed ? (ed.dni||'') : ''; $('comp-puesto').value=ed ? (ed.puesto||'') : '';
     if(esC){ $('comp-lado').value=(ed && ed.lado==='empleador') ? 'empleador' : (ed ? 'trabajador' : $('comp-lado').value); $('comp-sup').value=(ed && ed.sup) ? '1' : (ed ? '0' : $('comp-sup').value); }
     $('comp-ok').textContent=ed ? 'Guardar los cambios' : (esC ? 'Agregar' : 'Nombrar');
-    $('comp-cancela').hidden=!ed; _masDice($('comp-msg'), '', '');
+    $('comp-cancela').hidden=!ed; _masDice($('comp-msg'), '', ''); S.foto=ed ? (ed.foto||'') : ''; fotoVe();
   }
+  function fotoVe(){ var i=$('comp-foto'); i.hidden=!S.foto; if(S.foto) i.src=S.foto; else i.removeAttribute('src'); $('comp-foto-q').hidden=!S.foto; $('comp-foto-b').textContent=S.foto ? 'Cambiarla' : 'Elegir la foto'; }
+  $('comp-foto-b').onclick=function(){ $('comp-foto-f').click(); }; $('comp-foto-q').onclick=function(){ S.foto=''; fotoVe(); };
+  $('comp-foto-f').onchange=function(){ var f=this.files && this.files[0]; this.value=''; if(!f) return; comFotoChica(f).then(function(du){ S.foto=du; fotoVe(); }, function(){ _masMal($('comp-msg'), 'Esa foto no se pudo abrir. Prueba con otra (JPG o PNG).'); }); };
   sugGente($('comp-nombre'), { lista:function(){ return masGente().then(masActivos); }, alElegir:function(t){ $('comp-dni').value=t.dni||''; $('comp-puesto').value=t.puesto||''; } });
   $('comp-cancela').onclick=function(){ S.edita=null; alta(); };
   $('comp-per-ok').onclick=function(){
@@ -2426,7 +2478,7 @@ function comPadron(){
   $('comp-ok').onclick=function(){
     if(S.ocupado) return;
     var m=$('comp-msg'), nom=gesTxt($('comp-nombre').value).slice(0, 120), dni=gesTxt($('comp-dni').value).slice(0, 20), pto=gesTxt($('comp-puesto').value).slice(0, 80);
-    var lado=esC ? $('comp-lado').value : 'trabajador', sup=esC ? ($('comp-sup').value==='1' ? 1 : 0) : 0, edita=S.edita;
+    var lado=esC ? $('comp-lado').value : 'trabajador', sup=esC ? ($('comp-sup').value==='1' ? 1 : 0) : 0, edita=S.edita, foto=S.foto||'';
     if(nom.length<3) return _masMal(m, 'Escribe el nombre completo.', 'comp-nombre');
     ocupado(true); _masDice(m, 'Guardando…');
     comCambiar('padron', function(dd){
@@ -2437,13 +2489,15 @@ function comPadron(){
       if(esC && !sup && !yo && dd.miembros.filter(function(x){ return x.lado===lado && !x.sup; }).length>=6 && !rd)
         return { portal:esSub ? 'Ya hay 6 titulares de ese lado; el sub-comité no puede pasar de 12 (D.S. 011-2019-TR, art. 27.1).' : 'Ya hay 6 titulares de ese lado; el comité no puede pasar de 12 (D.S. 005-2012-TR, art. 43).' };
       if(!yo){ yo={ id:masId('cm'), cargo:'miembro' }; dd.miembros.push(yo); }
-      yo.nombre=nom; yo.dni=dni; yo.puesto=pto; yo.lado=lado; yo.sup=sup;
+      yo.nombre=nom; yo.dni=dni; yo.puesto=pto; yo.lado=lado; yo.sup=sup; if(foto) yo.foto=foto; else delete yo.foto;
       if(sup) yo.cargo='miembro';
     }).then(function(){ S.edita=null; hecho(edita ? 'Cambios guardados.' : nom+' entró al padrón.'); try{ $('comp-nombre').focus(); }catch(e){} }, noSePudo(m));
   };
   lista(); alta();
 }
 
+/* la foto del cartel: chica y del alto de una credencial, porque viaja dentro del comité */
+function comFotoChica(f){ return new Promise(function(si, no){ var u=URL.createObjectURL(f), im=new Image(); im.onload=function(){ var W=240, H=300, k=Math.max(W/im.naturalWidth, H/im.naturalHeight), c=document.createElement('canvas'); c.width=W; c.height=H; var g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0, 0, W, H); g.drawImage(im, (W-im.naturalWidth*k)/2, Math.min(0, (H-im.naturalHeight*k)*.35), im.naturalWidth*k, im.naturalHeight*k); URL.revokeObjectURL(u); si(c.toDataURL('image/jpeg', .78)); }; im.onerror=function(){ URL.revokeObjectURL(u); no(); }; im.src=u; }); }
 /* ── el acta: levantarla o corregirla ── */
 var COMA = null;
 function _comUltimoDia(ym){ var p=ym.split('-'); return new Date(+p[0], +p[1], 0).getDate(); }
@@ -2457,7 +2511,7 @@ function comActaForm(id, ym, tipo0){
   /* el día que se propone: el de hoy si el mes es este; a mitad de mes si ya pasó; el mismo día de hoy si todavía no llega */
   var fecha=a ? String(a.fecha||'').slice(0, 10) : (!ym || ym===hoy.slice(0, 7) ? hoy : (ym<hoy.slice(0, 7) ? ym+'-15' : ym+'-'+dos(Math.min(+hoy.slice(8, 10), _comUltimoDia(ym)))));
   var B=COMW.borr, sigue=!!(B && B.id===(id||null) && B.sucio);
-  var S=COMA=sigue ? B : { id:id||null, ym:ym, n:a ? String(a.n||'') : M.comiteNumeroSiguiente(anio), fecha:fecha, tipo:a ? (a.tipo||'ordinaria') : (tipo0 || (d.actas.length ? 'ordinaria' : 'instalacion')), hora:a ? (a.hora||'') : '', lugar:a ? (a.lugar||'') : '',
+  var S=COMA=sigue ? B : { id:id||null, ym:ym, n:a ? String(a.n||'') : M.comiteNumeroSiguiente(anio), fecha:fecha, tipo:a ? (a.tipo||'ordinaria') : (tipo0 || (d.actas.length || !_comEsCuerpo(_comToca()) ? 'ordinaria' : 'instalacion')), hora:a ? (a.hora||'') : '', lugar:a ? (a.lugar||'') : '',
     asis:a ? (a.asistentes||[]).slice() : _comTitulares(d).map(function(m){ return m.id; }), agenda:a ? (a.agenda||'') : '', desarrollo:a ? (a.desarrollo||'') : '',
     acu:a ? (a.acuerdos||[]).map(function(x){ return { t:x.t||'', quien:x.quien||'', plazo:x.plazo||'', hecho:x.hecho ? 1 : 0 }; }) : [], sucio:false,
     /* 17/10/2026 · lote 16 · los invitados, el seguimiento de los acuerdos anteriores y la próxima reunión */
@@ -2469,11 +2523,11 @@ function comActaForm(id, ym, tipo0){
   var h=(sigue && S.sucio ? '<div class="aviso ojo" id="coma-sigue">Seguimos con lo que habías escrito. <button type="button" class="bt-link" id="coma-cero">Empezar de cero</button></div>' : '')+
     '<div class="seccion" style="margin-top:0"><h3>La reunión</h3>'+
       '<div class="fila-c ya-al"><div class="campo"><label for="coma-n">N° de acta</label><input id="coma-n" maxlength="12" value="'+esc(S.n)+'"></div><div class="campo"><label for="coma-fecha">Fecha</label><input type="date" id="coma-fecha" value="'+esc(S.fecha)+'"></div></div>'+
-      '<div class="campo"><label for="coma-tipo">Tipo de reunión</label><select id="coma-tipo">'+Object.keys(MAS_APP.COMITE_TIPOS).filter(function(k){ return k!=='eleccion' || S.tipo==='eleccion'; }).map(function(k){ return '<option value="'+k+'"'+(S.tipo===k ? ' selected' : '')+'>'+esc(MAS_APP.COMITE_TIPOS[k])+'</option>'; }).join('')+'</select>'+
+      '<div class="campo"'+(_comEsCuerpo(_comToca()) ? '' : ' hidden')+'><label for="coma-tipo">Tipo de reunión</label><select id="coma-tipo">'+Object.keys(MAS_APP.COMITE_TIPOS).filter(function(k){ return k!=='eleccion' || S.tipo==='eleccion'; }).map(function(k){ return '<option value="'+k+'"'+(S.tipo===k ? ' selected' : '')+'>'+esc(MAS_APP.COMITE_TIPOS[k])+'</option>'; }).join('')+'</select>'+
         '<p class="ayuda">'+(rd ? 'Por lo menos una reunión al mes; el acta va a la Dirección General de Higiene y Seguridad Industrial <span class="mas-ley">(Manual-Guía del Comité Mixto)</span>.'
           : 'La ordinaria es una al mes. La extraordinaria la convoca el Presidente, la piden dos miembros, o sale sola cuando hay un accidente mortal'+_comLey('D.S. 005-2012-TR, art. 68')+'.')+'</p></div>'+
       '<div class="fila-c ya-al"><div class="campo"><label for="coma-hora">Hora</label><input type="time" id="coma-hora" value="'+esc(S.hora)+'"></div><div class="campo"><label for="coma-lugar">Lugar</label><input id="coma-lugar" maxlength="90" placeholder="Sala de reuniones / obra" value="'+esc(S.lugar)+'"></div></div></div>'+
-    '<div class="seccion"><h3>Quiénes asistieron</h3><p class="ayuda" style="margin:0 0 8px">'+(rd ? 'Marca a los que asistieron: firman el acta.' : 'El quórum es la mitad más uno: <b>'+q+'</b> de '+nTit+' titulares'+_comLey('D.S. 005-2012-TR, art. 69')+'.')+'</p>'+
+    '<div class="seccion"><h3>Quiénes asistieron</h3><p class="ayuda" style="margin:0 0 8px">'+(rd || !q ? 'Marca a los que asistieron: firman el acta.' : 'El quórum es la mitad más uno: <b>'+q+'</b> de '+nTit+' titulares'+_comLey('D.S. 005-2012-TR, art. 69')+'.')+'</p>'+
       (d.miembros.length ? '<div class="ges-el"><div class="ges-el-lista" id="coma-asis" style="max-height:none">'+d.miembros.map(function(m){
         return '<label class="ges-el-f"><input type="checkbox" class="coma-as" data-id="'+esc(m.id)+'"'+(S.asis.indexOf(m.id)>-1 ? ' checked' : '')+'><span class="ges-el-n"><b data-sin-pais>'+esc(m.nombre)+'</b><small>'+esc(_comRol(m))+'</small></span></label>';
       }).join('')+'</div></div>' : '<div class="aviso ojo" id="coma-sin-padron">⚠️ No hay nadie en el padrón todavía. <button type="button" class="bt-link" id="coma-ir-padron">Armar el padrón</button></div>')+
@@ -2570,7 +2624,7 @@ function comActaVer(id){
   if(a.subida){ _comVerSubida(a); return; }
   var nom={}; d.miembros.forEach(function(m){ nom[m.id]=m; });
   var as=(a.asistentes||[]).map(function(x){ return nom[x]; }).filter(Boolean), n=(a.asistentes||[]).length, nTit=_comTitulares(d).length, q=M.comiteQuorum(), hubo=M.comiteHuboQuorum(a);
-  var h=(rd ? '<div class="aviso" id="comv-quorum">👥 Asistieron '+n+' de '+nTit+' titulares.</div>'
+  var h=(rd || !q ? (rd ? '<div class="aviso" id="comv-quorum">👥 Asistieron '+n+' de '+nTit+' titulares.</div>' : '')
             : '<div class="aviso '+(hubo ? 'ok' : 'ojo')+'" id="comv-quorum">'+(hubo ? '✅' : '⚠️')+' Asistieron '+n+' de '+nTit+' titulares. Quórum: '+q+'.</div>')+
     '<div class="seccion" style="margin-top:0"><h3>Asistentes</h3>'+(as.length ? '<div class="com-lados">'+as.map(function(m){ return '<div class="com-lado"><b data-sin-pais>'+esc(m.nombre)+'</b><small class="tenue">'+esc(_comRol(m))+'</small></div>'; }).join('')+'</div>'
       : '<p class="tenue" style="margin:0">No se marcó a nadie.</p>')+'</div>'+
@@ -2585,6 +2639,8 @@ function comActaVer(id){
         '<button type="button" class="bt sec chico" data-cumple="'+i+'">'+(x.hecho ? 'Marcar como pendiente' : 'Marcar cumplido')+'</button></li>';
     }).join('')+'</ul>' : '<p class="tenue" style="margin:0">Esta reunión no dejó acuerdos escritos.</p>')+'</div>'+
     (a.prox && a.prox.f ? '<div class="aviso ok" id="comv-prox">📅 Próxima reunión: <b>'+esc(fechaLarga(a.prox.f)||a.prox.f)+'</b>'+(a.prox.h ? ' · '+esc(a.prox.h) : '')+(a.prox.l ? ' · <span data-sin-pais>'+esc(a.prox.l)+'</span>' : '')+'</div>' : '')+
+    '<div class="seccion" id="comv-firm"><h3>El acta firmada</h3>'+(a.firm && a.firm.url ? '<div class="aviso ok">✍ <b data-sin-pais>'+esc(a.firm.archivo||'Acta firmada')+'</b>: es la que va al informe. <a target="_blank" rel="noopener" href="'+esc(a.firm.url)+'">Abrirla</a> · <button type="button" class="bt-link" id="comv-firm-q">Quitarla</button></div>'
+      : '<p class="ayuda" style="margin:0 0 8px">'+(d.fmt && d.fmt.url ? 'La levantas con el formato de tu empresa (<a target="_blank" rel="noopener" href="'+esc(d.fmt.url)+'">bajarlo</a>): llénalo, fírmenlo y adjúntalo aquí.' : 'Cuando esté firmada, súbela escaneada o en foto.')+' Esa es la que va al informe.</p><button type="button" class="bt sec chico" id="comv-firm-s">📎 Adjuntar el acta firmada</button>')+'<input type="file" id="comv-firm-f" accept="application/pdf,image/*" hidden></div>'+
     '<div class="seccion"><h3>El papel</h3><p class="ayuda" style="margin:0 0 8px">'+(rd ? 'Sale con el espacio de firma de cada asistente, para imprimirla, firmarla y mandarla a la Dirección General de Higiene y Seguridad Industrial.'
       : 'Sale con el espacio de firma de cada asistente, para imprimirla y pegarla en el Libro de Actas legalizado.')+'</p><div class="pdfv" id="comv-pdf" aria-label="Vista previa del acta"></div></div>'+
     '<div class="msg" id="comv-msg" role="status"></div>';
@@ -2595,6 +2651,9 @@ function comActaVer(id){
   function con(f){ return function(){ var bt=this; bt.disabled=true; (R0 ? Promise.resolve(R0) : _comActaPdf(id)).then(function(R){ bt.disabled=false; f(R); }, function(e){ bt.disabled=false; _masMal($('comv-msg'), 'No se pudo armar el acta. '+_comNo(e)); }); }; }
   $('comv-bajar').onclick=con(function(R){ bajarBlob(R.blob, R.nombre); });
   $('comv-abrir').onclick=con(masAbrirPdf);
+  var fir=function(x, tx){ comCambiar(null, function(dd){ var y=dd.actas.filter(function(z){ return z.id===id; })[0]; if(!y) return { portal:'Esa acta ya no está.' }; if(x) y.firm=x; else delete y.firm; y.ts=Date.now(); }).then(function(){ toast(tx); comPintar(); comActaVer(id); }, function(e){ _masMal($('comv-msg'), 'No se pudo guardar. '+_comNo(e)); }); };
+  if($('comv-firm-s')) $('comv-firm-s').onclick=function(){ $('comv-firm-f').click(); }; if($('comv-firm-q')) $('comv-firm-q').onclick=function(){ fir(null, 'Se quitó el acta firmada.'); };
+  $('comv-firm-f').onchange=function(){ var f=this.files && this.files[0]; this.value=''; if(!f) return; _masDice($('comv-msg'), 'Subiendo el acta firmada…'); subirArchivoP('docs', f).then(function(u){ fir({ url:u, archivo:String(f.name||'').slice(0, 120) }, 'Acta firmada adjunta.'); }, function(e){ _masMal($('comv-msg'), e==='muy-grande' ? 'El archivo pasa de 25 MB.' : 'No se pudo subir. '+_comNo(e)); }); };
   $('comv-editar').onclick=function(){ COMW.borr=null; comActaForm(id, ''); };
   Array.prototype.forEach.call(document.querySelectorAll('#comv-acu [data-cumple]'), function(b){ b.onclick=function(){
     var i=+b.getAttribute('data-cumple'), x=a.acuerdos[i]; if(!x || b.disabled) return;
@@ -3286,13 +3345,57 @@ function comEleccion(){
   $('pel-conv').onclick=function(){ leer(); if(!/^\d{4}-\d{2}-\d{2}$/.test(E.conv.dia)) return _masMal($('pel-msg'), 'Falta el día de la elección.', 'pel-dia'); pdf('celConvocatoriaPdf'); };
 }
 /* «cargar lo que ya tengan»: el acta firmada que ya existe, escaneada o en foto */
-function comSubirActa(){
+/* 31/12/2026 · Marcelo: «pueden subir sus actas pasadas, sus inspecciones, sus acuerdos pasados, como subiendo su gestión». Se sueltan todos los archivos
+   juntos: por el nombre (y, si es PDF con texto, por su primera hoja) se propone qué es y de qué fecha; se corrige y se suben */
+var COM_QUE=[['ordinaria', 'Acta de reunión'], ['extraordinaria', 'Acta extraordinaria'], ['instalacion', 'Acta de instalación'], ['eleccion', 'Acta de elección'], ['inspeccion', 'Inspección'], ['otro', 'Otro documento']];
+var COM_MES={ ene:1, feb:2, mar:3, abr:4, may:5, jun:6, jul:7, ago:8, set:9, sep:9, oct:10, nov:11, dic:12 };
+function comAdivina(tx){
+  var t=nrm(String(tx||'').replace(/[_]+/g, ' ')), hoy=hoyISO(), m, f='', y=hoy.slice(0, 4), D=function(a, b, c){ a=+a; b=+b; c=+c; if(a<100) a+=2000; return a>=2000 && a<=+y+1 && b>=1 && b<=12 && c>=1 && c<=31 ? a+'-'+dos(b)+'-'+dos(c) : ''; };
+  if((m=/(20\d{2})[-.\/ ](\d{1,2})[-.\/ ](\d{1,2})(?!\d)/.exec(t))) f=D(m[1], m[2], m[3]);
+  if(!f && (m=/(?:^|\D)(\d{1,2})[-.\/ ](\d{1,2})[-.\/ ]((?:20)?\d{2})(?!\d)/.exec(t))) f=D(m[3], m[2], m[1]);
+  if(!f && (m=/(\d{1,2}) (?:de )?(ene|feb|mar|abr|may|jun|jul|ago|set|sep|oct|nov|dic)[a-z]*(?: de(?:l)?)? (20\d{2})/.exec(t))) f=D(m[3], COM_MES[m[2]], m[1]);
+  if(!f && (m=/(?:^|[^a-z])(ene|feb|mar|abr|may|jun|jul|ago|set|sep|oct|nov|dic)(?:ro|rero|zo|il|o|io|sto|iembre|tiembre|ubre|iembre)?(?:[^a-z0-9]+(?:de(?:l)?[^a-z0-9]+)?(20\d{2}))?(?![a-z])/.exec(t))) f=(m[2]||y)+'-'+dos(COM_MES[m[1]])+'-15';
+  var q=/inspec/.test(t) ? 'inspeccion' : (/elecci|escrutin|sufragi|votaci/.test(t) ? 'eleccion' : (/instalaci|constituci/.test(t) ? 'instalacion' : (/extraordinari/.test(t) ? 'extraordinaria' : (/acta|reunion|acuerdo|sesion/.test(t) ? 'ordinaria' : '')))), n=(/acta\s*(?:n|nro|num|no|#)?\s*[.°º:]*\s*0*(\d{1,3})(?!\d)/.exec(t)||[])[1]||'';
+  return { q:q, f:f, n:n };
+}
+function _comLeePdf(f){ if(!/pdf/i.test(f.type||f.name||'') || typeof pdfjsP!=='function') return Promise.resolve(''); return Promise.all([pdfjsP(), f.arrayBuffer()]).then(function(r){ return r[0].getDocument({ data:r[1], isEvalSupported:false }).promise; }).then(function(d){ return d.getPage(1).then(function(p){ return p.getTextContent(); }).then(function(t){ try{ d.destroy(); }catch(_d){} return t.items.map(function(i){ return i.str; }).join(' ').slice(0, 2500); }); }).catch(function(){ return ''; }); }
+function comSubirVarios(){
+  _masCss(); _yaCss(); if(!planWebTrae('comite')){ navegar('plan'); return; }
+  var L=[], va=false;
+  abrirHoja('Subir lo que ya tienen', 'Actas, inspecciones y elección de los meses anteriores. Suéltalas todas juntas.', '<label class="csv-z" id="csv-z"><input type="file" id="csv-f" accept="application/pdf,image/*" multiple hidden><b>Arrastra aquí los PDF o las fotos</b><small>o toca para elegirlos. De cada uno se propone qué es y su fecha: tú lo confirmas.</small></label><div id="csv-l"></div><div class="msg" id="csv-m" role="status"></div>',
+    '<button type="button" class="bt sec" id="csv-no">Cancelar</button><button type="button" class="bt" id="csv-ok" disabled>Subir</button>', { sinFoco:true, ancha:true });
+  if(!$('csv-css')){ var st=document.createElement('style'); st.id='csv-css'; st.textContent='.csv-z{display:block;border:2px dashed var(--raya2,#A9B8C3);border-radius:14px;padding:22px;text-align:center;cursor:pointer;background:var(--panel)}.csv-z:hover,.csv-z.en{border-color:var(--oro,#F5B700)}.csv-z b,.csv-z small{display:block}.csv-z small{color:var(--gris);margin-top:4px}.csv-r{border:1px solid var(--raya);border-radius:12px;padding:12px 14px;margin:10px 0 0}.csv-r>b{display:block;overflow-wrap:anywhere;font-size:14px}.csv-r .g{display:grid;grid-template-columns:1.4fr 1fr .6fr auto;gap:8px;align-items:end;margin-top:8px}.csv-r .g label{font-size:12.5px;display:block;margin:0 0 3px}.csv-r .g select,.csv-r .g input{width:100%}.csv-r details{margin-top:8px}.csv-r summary{cursor:pointer;font-size:13.5px;font-weight:600}.csv-r textarea{width:100%;margin-top:6px}@media(max-width:640px){.csv-r .g{grid-template-columns:1fr 1fr}}'; document.head.appendChild(st); }
+  $('csv-no').onclick=cerrarHoja; var z=$('csv-z'), F=$('csv-f');
+  F.onchange=function(){ mete(this.files); this.value=''; }; ['dragover', 'dragenter'].forEach(function(e){ z.addEventListener(e, function(ev){ ev.preventDefault(); z.classList.add('en'); }); }); ['dragleave', 'drop'].forEach(function(e){ z.addEventListener(e, function(ev){ ev.preventDefault(); z.classList.remove('en'); if(e==='drop') mete(ev.dataTransfer.files); }); });
+  function mete(FL){ Array.prototype.slice.call(FL||[]).forEach(function(f){ if(!/^(application\/pdf|image\/)/i.test(f.type||'') || L.length>=40){ toast('«'+f.name+'» no se agregó: solo PDF o fotos, hasta 40.'); return; } var a=comAdivina(f.name.replace(/\.[a-z0-9]{2,5}$/i, '')), x={ f:f, q:a.q||'ordinaria', d:a.f, n:a.n, acu:'' }; L.push(x); if(!a.q || !a.f) _comLeePdf(f).then(function(t){ if(!t || va) return; lee(); var b=comAdivina(t); if(!a.q && b.q) x.q=b.q; if(!x.d && b.f) x.d=b.f; if(!x.n && b.n) x.n=b.n; pinta(); }); }); pinta(); }
+  function lee(){ L.forEach(function(x, i){ if($('csv-q'+i)){ x.q=$('csv-q'+i).value; x.d=$('csv-d'+i).value; x.n=gesTxt($('csv-n'+i).value).slice(0, 12); if($('csv-a'+i)) x.acu=$('csv-a'+i).value; } }); }
+  function pinta(){
+    $('csv-l').innerHTML=L.map(function(x, i){ var act=x.q!=='inspeccion' && x.q!=='otro'; return '<div class="csv-r"><b data-sin-pais>'+esc(x.f.name)+'</b><div class="g"><div><label for="csv-q'+i+'">Qué es</label><select id="csv-q'+i+'" data-i="'+i+'">'+COM_QUE.map(function(q){ return '<option value="'+q[0]+'"'+(q[0]===x.q ? ' selected' : '')+'>'+q[1]+'</option>'; }).join('')+'</select></div><div><label for="csv-d'+i+'">Fecha</label><input type="date" id="csv-d'+i+'" value="'+esc(x.d||'')+'"></div><div'+(act ? '' : ' style="visibility:hidden"')+'><label for="csv-n'+i+'">N°</label><input id="csv-n'+i+'" maxlength="12" value="'+esc(x.n||'')+'"></div><button type="button" class="bt sec chico" data-q="'+i+'" aria-label="Quitar">✕</button></div>'+
+      (act ? '<details'+(x.acu ? ' open' : '')+'><summary>Acuerdos que siguen pendientes</summary><textarea id="csv-a'+i+'" rows="3" placeholder="Uno por línea: qué se acordó · quién · fecha (28/02/2027)">'+esc(x.acu)+'</textarea></details>' : '')+'</div>'; }).join('');
+    $('csv-ok').disabled=!L.length; $('csv-ok').textContent=L.length>1 ? 'Subir los '+L.length : 'Subir';
+    Array.prototype.forEach.call(document.querySelectorAll('#csv-l [data-q]'), function(b){ b.onclick=function(){ lee(); L.splice(+b.getAttribute('data-q'), 1); pinta(); }; }); Array.prototype.forEach.call(document.querySelectorAll('#csv-l select'), function(b){ b.onchange=function(){ lee(); pinta(); }; });
+  }
+  $('csv-ok').onclick=function(){
+    lee(); var m=$('csv-m'), bt=this, sin=-1; L.forEach(function(x, i){ if(sin<0 && !/^\d{4}-\d{2}-\d{2}$/.test(x.d||'')) sin=i; }); if(sin>=0) return _masMal(m, 'Falta la fecha de «'+L[sin].f.name+'».', 'csv-d'+sin);
+    va=true; bt.disabled=true; var ok=[], mal=[], s=Promise.resolve();
+    L.forEach(function(x, i){ s=s.then(function(){ _masDice(m, 'Subiendo '+(i+1)+' de '+L.length+'…'); return subirArchivoP('docs', x.f).then(function(u){ x.u=u; ok.push(x); }, function(){ mal.push(x); }); }); });
+    s.then(function(){ if(!ok.length) return Promise.reject({ portal:'Ningún archivo subió. Revisa tu conexión.' });
+      return comCambiar(null, function(dd){ ok.forEach(function(x){ var nom=String(x.f.name||'').replace(/\s+/g, ' ').slice(0, 120);
+        if(x.q==='inspeccion'){ dd.insps=dd.insps||[]; dd.insps.push({ id:masId('ci'), fecha:x.d, t:nom.replace(/\.[a-z0-9]{2,5}$/i, ''), url:x.u, archivo:nom, ts:Date.now() }); return; } if(x.q==='otro') return;
+        dd.actas.push({ id:masId('ca'), n:x.n||'', tipo:x.q, fecha:x.d, subida:1, url:x.u, archivo:nom, asistentes:[], acuerdos:comAcuerdosDe(x.acu), ts:Date.now() }); if(x.q==='eleccion' && !dd.eleccion) dd.eleccion=x.d; if(x.q==='instalacion' && !dd.instalacion) dd.instalacion=x.d; });
+        dd.actas.sort(function(a, b){ return String(b.fecha||'').localeCompare(String(a.fecha||'')); }); }); })
+    .then(function(){ ok.forEach(function(x){ sbPostP('sst_doc', { empresa:YO.obra.id, hoja:'comite', nombre:(COM_QUE.filter(function(q){ return q[0]===x.q; })[0]||[])[1]+(x.n ? ' N° '+x.n : '')+' · '+(fechaLarga(x.d)||x.d), url:x.u, nota:null }).catch(function(){}); }); cerrarHoja(); COMW.anio=''; comPintar(); toast((ok.length===1 ? '1 archivo subido' : ok.length+' archivos subidos')+(mal.length ? ' · '+mal.length+' no subieron: vuelve a intentarlo.' : '. Quedaron en su mes.')); }, function(e){ va=false; bt.disabled=false; _masMal(m, 'No se pudo guardar. '+_comNo(e)); });
+  };
+}
+/* «qué · quién · fecha», uno por línea */
+function comAcuerdosDe(tx){ return String(tx||'').split('\n').map(function(l){ l=gesTxt(l); if(l.length<3) return null; var p=l.split(/\s*[·|;]\s*|\s+[-–—]\s+/), f='', q=''; p.slice(1).forEach(function(z){ var a=/\d/.test(z) ? comAdivina(z).f : ''; if(a) f=a; else if(!q) q=z; }); return { t:p[0].slice(0, 600), quien:q.slice(0, 90), plazo:f, hecho:0 }; }).filter(Boolean).slice(0, 30); }
+function comSubirActa(tipo0, ym){
   _masCss(); _yaCss();
   if(!planWebTrae('comite')){ navegar('plan'); return; }
-  var h='<div class="campo"><label for="csa-tipo">Tipo</label><select id="csa-tipo">'+['eleccion', 'instalacion', 'ordinaria', 'extraordinaria'].map(function(k){ return '<option value="'+k+'"'+(k==='ordinaria' ? ' selected' : '')+'>'+esc(MAS_APP.COMITE_TIPOS[k])+'</option>'; }).join('')+'</select></div>'+
-    '<div class="fila-c ya-al"><div class="campo"><label for="csa-n">N° de acta</label><input id="csa-n" maxlength="12" placeholder="Ej.: 007"></div><div class="campo"><label for="csa-f">Fecha</label><input type="date" id="csa-f" value="'+hoyISO()+'"></div></div>'+
+  var h='<div class="campo"><label for="csa-tipo">Tipo</label><select id="csa-tipo">'+['eleccion', 'instalacion', 'ordinaria', 'extraordinaria', 'inspeccion'].map(function(k){ return '<option value="'+k+'"'+(k===(tipo0||'ordinaria') ? ' selected' : '')+'>'+esc(k==='inspeccion' ? 'Inspección del mes' : MAS_APP.COMITE_TIPOS[k])+'</option>'; }).join('')+'</select></div>'+
+    '<div class="fila-c ya-al"><div class="campo"><label for="csa-n">N° de acta</label><input id="csa-n" maxlength="12" placeholder="Ej.: 007"></div><div class="campo"><label for="csa-f">Fecha</label><input type="date" id="csa-f" value="'+(ym ? ym+'-15' : hoyISO())+'"></div></div>'+
     '<div class="campo"><label for="csa-a">El archivo (PDF o foto)</label><input type="file" id="csa-a" accept="application/pdf,image/*"></div><div class="msg" id="csa-msg" role="status"></div>';
-  abrirHoja('Subir un acta que ya tengo', 'La que ya está firmada, escaneada o en foto. Queda en el Libro de Actas del comité y en la carpeta «Comité de SST».', h,
+  abrirHoja(tipo0==='inspeccion' ? 'Subir una inspección ya hecha' : 'Subir un acta que ya tengo', 'La que ya está firmada, escaneada o en foto. Queda en su mes y en la carpeta «Comité de SST».', h,
     '<button type="button" class="bt sec" id="csa-no">Cancelar</button><button type="button" class="bt" id="csa-ok">Subir</button>', {sinFoco:true});
   $('csa-no').onclick=function(){ cerrarHoja(); };
   $('csa-ok').onclick=function(){
@@ -3305,6 +3408,7 @@ function comSubirActa(){
     subirArchivoP('docs', f).then(function(u){
       url=u;
       return comCambiar(null, function(dd){
+        if(tipo==='inspeccion'){ dd.insps=dd.insps||[]; dd.insps.push({ id:masId('ci'), fecha:fecha, t:nom.replace(/\.[a-z0-9]{2,5}$/i, ''), url:url, archivo:nom, ts:Date.now() }); return; }
         dd.actas.push({ id:masId('ca'), n:n, tipo:MAS_APP.COMITE_TIPOS[tipo] ? tipo : 'ordinaria', fecha:fecha, subida:1, url:url, archivo:nom, asistentes:[], acuerdos:[], ts:Date.now() });
         dd.actas.sort(function(x, y){ return String(y.fecha||'').localeCompare(String(x.fecha||'')); });
         if(tipo==='eleccion' && !dd.eleccion) dd.eleccion=fecha;
@@ -3312,8 +3416,8 @@ function comSubirActa(){
       });
     }).then(function(){
       /* y en la carpeta «Comité de SST», para no subirla dos veces */
-      sbPostP('sst_doc', { empresa:YO.obra.id, hoja:'comite', nombre:'Acta '+(n ? 'N° '+n+' · ' : '')+MAS_APP.COMITE_TIPOS[tipo]+' · '+(fechaLarga(fecha)||fecha), url:url, nota:null }).catch(function(){});
-      toast('Acta subida.'); cerrarHoja(); COMW.anio=fecha.slice(0, 4); comPintar();
+      sbPostP('sst_doc', { empresa:YO.obra.id, hoja:'comite', nombre:(tipo==='inspeccion' ? 'Inspección del comité' : 'Acta '+(n ? 'N° '+n+' · ' : '')+MAS_APP.COMITE_TIPOS[tipo])+' · '+(fechaLarga(fecha)||fecha), url:url, nota:null }).catch(function(){});
+      toast(tipo==='inspeccion' ? 'Inspección subida.' : 'Acta subida.'); cerrarHoja(); COMW.anio=fecha.slice(0, 4); comPintar();
     }, function(e){ bt.disabled=false; _masMal(m, e==='muy-grande' ? 'El archivo pasa de 25 MB.' : 'No se pudo subir. '+_comNo(e)); });
   };
 }

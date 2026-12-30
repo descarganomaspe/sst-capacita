@@ -520,7 +520,7 @@ function _infTraer(mes, O, op){
       .catch(function(){ return tr('sst_hht', '&select=fecha,ob_n,ob_h,st_n,st_h,hhc&order=fecha.desc', 4000); })
       .catch(function(){ return tr('sst_hht', '&select=fecha,ob_n,ob_h,st_n,st_h&order=fecha.desc', 4000); }),
     tr('sst_kardex', '&select=fecha,epp,cantidad,trabajador,trab_nombre,tipo&order=fecha.desc', 6000).catch(function(){ return tr('sst_kardex', '&select=fecha,epp,cantidad,trabajador,trab_nombre&order=fecha.desc', 6000); }),
-    tr('sst_inspeccion', '&select=id,fecha,tipo,observacion,inspector&order=fecha.desc', 3000).catch(function(){ return tr('sst_inspeccion', '&select=fecha,tipo&order=fecha.desc', 3000); }),
+    tr('sst_inspeccion', '&select=id,fecha,tipo,observacion,inspector,mot:ficha->>mot,pdf:ficha->>pdf,tema:ficha->>tema&order=fecha.desc', 3000).catch(function(){ return tr('sst_inspeccion', '&select=id,fecha,tipo,observacion,inspector&order=fecha.desc', 3000); }).catch(function(){ return tr('sst_inspeccion', '&select=fecha,tipo&order=fecha.desc', 3000); }),
     op.ligero ? Promise.resolve(null) : cargarSctr().then(function(){ return tr('sst_doc', '&hoja=in.(sctr,vidaley)&select=id,hoja,nombre,url,nota,creado&order=creado.desc', 200); }),
     /* el comité de la obra (el mismo documento de la app) */
     O.codigo ? _infEst(O, 'comite_emp:'+O.codigo).then(function(v){ return (v && typeof v==='object') ? v : null; }) : Promise.resolve(null),
@@ -597,7 +597,7 @@ function _infTraer(mes, O, op){
     D.epp={ entregas:km.length, und:km.reduce(function(s, k){ return s+(parseInt(k.cantidad, 10)||1); }, 0), top:_infTop(km, function(k){ return k.epp||'EPP'; }, function(k){ return parseInt(k.cantidad, 10)||1; }, 8) };
     D.epp.cons=_infConsumo(km);
     D.ats=_infAts(r[12], mes);
-    D.com=_infComite(r[8], mes, dia);
+    D.com=_infComite(r[8], mes, dia, insp);
     if(Array.isArray(r[9]) && typeof EPPB==='object'){
       var _ecat=EPPB.limpio('cat', r[9][0]), _eing=EPPB.limpio('ing', r[9][1]), _ever=EPPB.limpio('verif', r[9][2]);
       D.epp.verif=EPPB.verifMes(_ever, mes, _ecat);
@@ -837,10 +837,15 @@ function _infConsumo(km){
 /* 17/10/2026 · lote 16 · el comité del mes: sus actas (con el quórum de la app: la mitad más uno de los titulares), los acuerdos,
    lo pendiente y la próxima reunión. doc: el comité entero (para armar sus actas en los anexos) */
 var INF_COM_TIPO = { instalacion:'Instalación', ordinaria:'Ordinaria', extraordinaria:'Extraordinaria', eleccion:'Elección' };
-function _infComite(doc, mes, dia){
+function _infComite(doc, mes, dia, insp){
+  /* 31/12/2026 · la inspección del mes del comité, del subcomité o del supervisor: la hecha en la app (mot = comite) y la subida (insps) */
+  var ins=(insp||[]).filter(function(x){ return x && x.mot==='comite' && String(x.fecha||'').slice(0, 7)===mes; }).map(function(x){ return { id:x.id, f:String(x.fecha).slice(0, 10), t:x.tema||x.tipo||'Inspección', por:x.inspector||'', pdf:x.pdf==='demo' ? '' : (x.pdf||'') }; });
+  if((!doc || !Array.isArray(doc.actas)) && ins.length) doc=Object.assign({ miembros:[] }, doc||{}, { actas:[] });
   if(!doc || !Array.isArray(doc.actas)) return null;
+  ((doc.insps)||[]).forEach(function(x){ if(x && x.id && String(x.fecha||'').slice(0, 7)===mes && !((doc.quitadas||{})[x.id]>=(+x.ts||0))) ins.push({ id:x.id, f:x.fecha, t:x.t||'Inspección', por:'', url:x.url||'' }); });
+  ins.sort(function(a, b){ return a.f.localeCompare(b.f); });
   var q=doc.quitadas || {}, actas=doc.actas.filter(function(a){ return a && a.id && !(q[a.id] && +q[a.id]>=(+a.ts||0)); });
-  var tit=(doc.miembros||[]).filter(function(m){ return m && !m.sup; }).length, rd=(typeof paisObraP==='function' && paisObraP()==='do'), quo=(tit && !rd) ? Math.floor(tit/2)+1 : 0;
+  var tit=(doc.miembros||[]).filter(function(m){ return m && !m.sup; }).length, rd=(typeof paisObraP==='function' && paisObraP()==='do'), quo=(tit && !rd && doc.tipo!=='supervisor') ? Math.floor(tit/2)+1 : 0;
   var delMes=actas.filter(function(a){ return String(a.fecha||'').slice(0, 7)===mes; }).sort(function(x, y){ return String(x.fecha||'').localeCompare(String(y.fecha||'')); });
   var acuMes=[], pend=0, venc=0, prox=null;
   delMes.forEach(function(a){ (a.acuerdos||[]).forEach(function(ac){ acuMes.push({ t:ac.t||'', quien:ac.quien||'', plazo:ac.plazo||'', hecho:!!ac.hecho, n:a.n||'' }); }); });
@@ -848,8 +853,12 @@ function _infComite(doc, mes, dia){
     (a.acuerdos||[]).forEach(function(ac){ if(ac.hecho) return; pend++; if(ac.plazo && ac.plazo<dia) venc++; });
     if(a.prox && /^\d{4}-\d{2}-\d{2}$/.test(String(a.prox.f||'')) && a.prox.f>=dia && (!prox || String(a.fecha||'')>String(prox.de||''))) prox={ f:a.prox.f, h:a.prox.h||'', l:a.prox.l||'', de:a.fecha };
   });
-  return { doc:doc, actas:delMes, tit:tit, quo:quo, ord:delMes.some(function(a){ return a.tipo!=='extraordinaria' && a.tipo!=='eleccion'; }), acuMes:acuMes, pend:pend, venc:venc, prox:prox };
+  return { doc:doc, ins:ins, solo:doc.tipo==='supervisor', actas:delMes, tit:tit, quo:quo, ord:delMes.some(function(a){ return a.tipo!=='extraordinaria' && a.tipo!=='eleccion'; }), acuMes:acuMes, pend:pend, venc:venc, prox:prox };
 }
+/* el archivo de un acta: la firmada, la escaneada o la que arma OBRASST; y el de una inspección del comité */
+function _infActaBytes(a, Cm){ var b=function(u){ return fetch(u).then(function(r){ if(!r.ok) throw r.status; return r.arrayBuffer(); }); }; if(a.firm && a.firm.url) return b(a.firm.url); if(a.subida) return a.url ? b(a.url) : Promise.reject('sin_archivo'); return cargarMasApp().then(function(){ return masCtx({ com:Cm.doc }); }).then(function(Cx){ var R=MAS_APP.usar(Cx).comiteActaPdf(a.id); if(!R || !R.blob) throw 'sin_acta'; return R.blob.arrayBuffer(); }); }
+function _infComInspBytes(x){ if(x.url) return fetch(x.url).then(function(r){ if(!r.ok) throw r.status; return r.arrayBuffer(); }); if(!x.pdf || x.pdf==='demo') return Promise.reject('sin_archivo'); return sbFetch(SB.url+'/storage/v1/object/authenticated/gestion/'+String(x.pdf).split('/').map(encodeURIComponent).join('/'), { method:'GET' }).then(function(r){ return r.ok ? r.arrayBuffer() : Promise.reject(r.status); }); }
+function _infExt(b){ var u=new Uint8Array(b); return u[0]===0x89 ? 'png' : (u[0]===0xFF && u[1]===0xD8 ? 'jpg' : 'pdf'); }
 function _infTop(L, clave, peso, n){
   var m={}; L.forEach(function(x){ var k=String(clave(x)).trim()||'—'; m[k]=(m[k]||0)+(typeof peso==='function' ? peso(x) : (peso||1)); });
   return Object.keys(m).map(function(k){ return [k, m[k]]; }).sort(function(a, b){ return b[1]-a[1] || a[0].localeCompare(b[0], 'es'); }).slice(0, n||8);
@@ -1183,8 +1192,9 @@ function _infPdfBase(D, op){
         return [a.n||'—', fechaLarga(a.fecha)||a.fecha, INF_COM_TIPO[a.tipo]||'Reunión', a.subida ? 'Acta escaneada' : (as+' de '+Cm.tit+(Cm.quo ? (as>=Cm.quo ? ' · con quórum' : ' · sin quórum') : ''))];
       }), [50, 90, 120, W-2*M-260]);
       if(Cm.acuMes.length) P.tablaW('Los acuerdos del mes', ['Acuerdo', 'Responsable', 'Plazo', 'Estado'], Cm.acuMes.map(function(a){ return [a.t, a.quien||'—', a.plazo ? (fechaLarga(a.plazo)||a.plazo) : 'sin plazo', a.hecho ? 'Cumplido' : 'Pendiente']; }), [W-2*M-300, 120, 100, 80]);
+      if((Cm.ins||[]).length) P.tabla('La inspección del mes', ['Fecha', 'Qué se inspeccionó', 'Quién'], Cm.ins.map(function(x){ return [fechaLarga(x.f)||x.f, x.t, x.por||'—']; }), [110, W-2*M-270, 160]); else P.nota('Sin la inspección del mes'+(Cm.solo ? ' del supervisor de SST.' : ' del comité.'));
       if(Cm.prox) P.nota('Próxima reunión: '+(fechaLarga(Cm.prox.f)||Cm.prox.f)+(Cm.prox.h ? ', a las '+Cm.prox.h : '')+(Cm.prox.l ? ' · '+Cm.prox.l : '')+'.');
-      if(Cm.actas.length) P.nota('Las actas del mes van completas en los anexos.');
+      if(Cm.actas.length || (Cm.ins||[]).length) P.nota('Van completas en los anexos.');
     }
     if(x.k==='riesgo'){
       var R=D.riesgo;
@@ -1362,11 +1372,8 @@ function _infUnir(base, indice, sinAnexos, op){
       });
     }
     var bajar=function(url){ return function(){ return fetch(url).then(function(r){ if(!r.ok) throw r.status; return r.arrayBuffer(); }); }; };
-    (Cm ? Cm.actas : []).forEach(function(a){
-      pegar(a.subida ? (a.url ? bajar(a.url) : function(){ return Promise.reject('sin_archivo'); })
-        : function(){ return cargarMasApp().then(function(){ return masCtx({ com:Cm.doc }); }).then(function(Cx){ var R=MAS_APP.usar(Cx).comiteActaPdf(a.id); if(!R || !R.blob) throw 'sin_acta'; return R.blob.arrayBuffer(); }); },
-        'Acta del comité N° '+(a.n||'—')+' ('+(fechaLarga(a.fecha)||a.fecha)+')');
-    });
+    (Cm ? Cm.actas : []).forEach(function(a){ pegar(function(){ return _infActaBytes(a, Cm); }, (Cm.solo ? 'Acta del supervisor de SST N° ' : 'Acta del comité N° ')+(a.n||'—')+' ('+(fechaLarga(a.fecha)||a.fecha)+')'); });
+    (Cm ? Cm.ins||[] : []).forEach(function(x){ if(x.url || x.pdf) pegar(function(){ return _infComInspBytes(x); }, (Cm.solo ? 'Inspección del supervisor de SST' : 'Inspección del comité')+' ('+(fechaLarga(x.f)||x.f)+')'); });
     anex.forEach(function(a){ pegar(bajar(a.url), a.nombre); });
     return cad.then(function(){ return out.embedFont(PL.StandardFonts.Helvetica); }).then(function(fuente){
       var pags=out.getPages(), total=pags.length, gris=PL.rgb(0.42, 0.49, 0.53), tinta=PL.rgb(0.04, 0.16, 0.23);
@@ -2530,6 +2537,7 @@ function _infWordTodo(D){
       var Cm=D.com;
       if(!Cm){ B.push({ p:'No hay un comité registrado en esta obra, o no se pudo leer.', gris:1 }); return; }
       B.push({ t:{ cols:[['N.º', 900, 'izq'], ['Fecha', 2000, 'izq'], ['Tipo', 2400, 'izq'], ['Asistencia', 4564, 'izq']], filas:Cm.actas.map(function(a){ var as=(a.asistentes||[]).length; return [a.n||'—', fechaLarga(a.fecha)||a.fecha, INF_COM_TIPO[a.tipo]||'Reunión', a.subida ? 'Acta escaneada' : as+' de '+Cm.tit]; }), vacio:'Sin reuniones este mes.' } });
+      B.push({ t:{ cols:[['Inspección del mes', 2000, 'izq'], ['Qué se inspeccionó', 5064, 'izq'], ['Quién', 2800, 'izq']], filas:(Cm.ins||[]).map(function(x){ return [fechaLarga(x.f)||x.f, x.t, x.por||'—']; }), vacio:'Sin inspección este mes.' } });
       if(Cm.acuMes.length) B.push({ h:'Los acuerdos del mes', nivel:2 }, { t:{ cols:[['Acuerdo', 4864, 'izq'], ['Responsable', 2000, 'izq'], ['Plazo', 1500, 'izq'], ['Estado', 1500, 'izq']], filas:Cm.acuMes.map(function(a){ return [a.t, a.quien||'—', a.plazo ? (fechaLarga(a.plazo)||a.plazo) : 'sin plazo', a.hecho ? 'Cumplido' : 'Pendiente']; }) } });
       return;
     }
@@ -2575,10 +2583,10 @@ function _infSeparados(D){
     var bajar=function(url){ return fetch(url).then(function(r){ if(!r.ok) throw r.status; return r.arrayBuffer(); }); };
     (Cm ? Cm.actas : []).forEach(function(a){
       cad=cad.then(function(){
-        var p=a.subida ? (a.url ? bajar(a.url) : Promise.reject('sin_archivo')) : cargarMasApp().then(function(){ return masCtx({ com:Cm.doc }); }).then(function(Cx){ var R=MAS_APP.usar(Cx).comiteActaPdf(a.id); if(!R || !R.blob) throw 'sin_acta'; return R.blob.arrayBuffer(); });
-        return p.then(function(b){ an++; out.push({ n:'Anexo '+dos(an)+' '+nom('Acta del comité N° '+(a.n||'—'))+'.pdf', b:new Uint8Array(b) }); }, function(){});
+        return _infActaBytes(a, Cm).then(function(b){ an++; out.push({ n:'Anexo '+dos(an)+' '+nom('Acta del comité N° '+(a.n||'—'))+'.'+_infExt(b), b:new Uint8Array(b) }); }, function(){});
       });
     });
+    (Cm ? Cm.ins||[] : []).forEach(function(x){ cad=cad.then(function(){ return _infComInspBytes(x).then(function(b){ an++; out.push({ n:'Anexo '+dos(an)+' '+nom('Inspección del comité '+x.f)+'.'+_infExt(b), b:new Uint8Array(b) }); }, function(){}); }); });
     if(INFW.secc.some(function(x){ return x.k==='anexos' && x.on; })) INFW.anexos.forEach(function(a){
       cad=cad.then(function(){ return bajar(a.url).then(function(b){ var u8=new Uint8Array(b), ext=(u8[0]===0x25 && u8[1]===0x50) ? 'pdf' : ((u8[0]===0x89) ? 'png' : 'jpg'); an++; out.push({ n:'Anexo '+dos(an)+' '+nom(a.nombre).replace(/\.(pdf|jpe?g|png|webp)$/i, '')+'.'+ext, b:u8 }); }, function(){}); });
     });
@@ -2654,10 +2662,11 @@ function _infOcho(D, R){
     var bajar = function(url){ return fetch(url).then(function(r){ if(!r.ok) throw r.status; return r.arrayBuffer(); }); };
     (Cm ? Cm.actas : []).forEach(function(a){
       cad = cad.then(function(){
-        var p = a.subida ? (a.url ? bajar(a.url) : Promise.reject('sin_archivo')) : cargarMasApp().then(function(){ return masCtx({ com:Cm.doc }); }).then(function(Cx){ var Q = MAS_APP.usar(Cx).comiteActaPdf(a.id); if(!Q || !Q.blob) throw 'sin_acta'; return Q.blob.arrayBuffer(); });
-        return p.then(function(b){ pon('comite', 'acta', nom('Acta del comité N° ' + (a.n || '—')) + '.pdf', new Uint8Array(b)); }, function(){});
+        return _infActaBytes(a, Cm).then(function(b){ pon('comite', 'acta', nom('Acta N° ' + (a.n || '—') + ' ' + a.fecha) + '.' + _infExt(b), new Uint8Array(b)); }, function(){});
       });
     });
+    /* 31/12/2026 · y la inspección del comité (o del supervisor), en su carpeta */
+    (Cm ? Cm.ins || [] : []).forEach(function(x){ cad = cad.then(function(){ return _infComInspBytes(x).then(function(b){ pon('comite', 'com_insp', nom('Inspección ' + x.f + ' ' + x.t).slice(0, 90) + '.' + _infExt(b), new Uint8Array(b)); }, function(){}); }); });
     /* 30/12/2026 · los check list diarios: un PDF por equipo, en su carpeta */
     if(diaPuede()) cad = cad.then(function(){ var m = $('inf-msg'); return diaPdfsMes(D.mes, function(i, n){ if(m) m.textContent = 'Armando los check list diarios: ' + i + ' de ' + n + '…'; }); }).then(function(X){ X.L.forEach(function(p){ pon('registros', X.en, p.n, p.b); }); }, function(){});
     /* 23/11/2026 · lo escaneado en papel del mes, a su carpeta (juntos con lo digital, con «papel» en el nombre) */
@@ -3247,7 +3256,7 @@ function infbPartes(tipo, S, P){
     /* 10/11/2026 · la Vida Ley (D. Leg. 688): su póliza vigente, aparte del SCTR */
     L.push({ k:'vida', ic:'💙', n:'Vida Ley', est:(S.vida && S.vida.vig) ? 'ok' : 'falta', tx:(S.vida && S.vida.vig) ? ['Póliza vigente'] : ['Falta la póliza vigente'],
       app:{ bt:'Subir', fn:'sctrAbrir', arg:'vida', ir:'p-sctr' }, web:{ bt:'Subir', fn:'sctrSegIr', arg:'vida', v:'sctr' } });
-    if(S.com) L.push({ k:'com', ic:'🏛️', n:'Comité de SST', est:S.com.n ? 'ok' : 'falta', tx:S.com.n ? infbN(S.com.n, 'reunión', 'reuniones') : ['Sin reunión este mes'],
+    if(S.com) L.push({ k:'com', ic:'🏛️', n:'Comité de SST', est:S.com.n && S.com.i!==0 ? 'ok' : 'falta', tx:(S.com.n ? infbN(S.com.n, 'acta', 'actas') : ['Falta el acta']).concat(S.com.i==null ? [] : [INFB_SEP].concat(S.com.i ? infbN(S.com.i, 'inspección', 'inspecciones') : ['falta su inspección'])),
       app:{ bt:'Abrir', ir:'p-comite' }, web:{ bt:'Abrir', v:'comite' } });
     L.push(infbFotoParte('sst', S, 'foto'));
     L.push({ k:'prog', ic:'📆', n:'Programas y objetivos', est:'web', tx:['Se arman en la web; lo hecho se cuenta solo'],
@@ -3495,7 +3504,7 @@ function _infS(D){
     ch:{ n:(D.ch && D.ch.tot) ? D.ch.tot.veces : 0, qr:(D.ch && D.ch.tot) ? D.ch.tot.qr : 0 }, asis:((D.ch && D.ch.L) || []).reduce(function(o, t){ o[t.k]=t.veces; return o; }, {}), ev:(D.cap || {}).n || 0, ats:{ n:D.ats.n, sin:D.ats.sinCierre },
     rep:{ n:D.rep.n, abiertos:D.rep.n-D.rep.cerrados, sinFicha:obsRep.filter(function(x){ return !x.clas; }).length },
     insp:D.insp.n, epp:D.epp.entregas, acc:D.acc.mes+D.acc.inc, sctr:{ vig:!!(D.sctr && D.sctr.vig && D.sctr.vig.length) }, vida:{ vig:!!(D.sctr && D.sctr.vida && D.sctr.vida.vig.length) },
-    com:(D.com && D.com.doc && (D.com.doc.miembros || []).length) ? { n:D.com.actas.length } : null,
+    com:(D.com && D.com.doc && (D.com.doc.miembros || []).length) ? { n:D.com.actas.length, i:(D.com.ins||[]).length } : null,
     foto:{ cu:fotoCatCuenta((D.freg && D.freg.del) || []), L:(D.freg && D.freg.L) || [], cs:pfSecCuenta((D.freg && D.freg.del) || [], (D.freg && D.freg.L) || []) },
     amb:{ res:AR.resN || 0, resSin:resSin, agua:AR.aguaN || 0, comb:AR.combN || 0, combSin:combSin, docs:AR.docs || 0, ch:(A.ch || []).length, insp:(A.insp || []).length,
           obs:(A.obs || []).length, obsAb:(A.obs || []).filter(function(o){ return !o.cerr; }).length },

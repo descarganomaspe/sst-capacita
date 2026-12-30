@@ -197,6 +197,17 @@
    ['plan-emergencia', 'Plan de respuesta ante emergencias'], ['prog-anual', 'Programa anual de SST 2026'], ['risst', 'Reglamento interno de SST'], ['mapa-riesgos', 'Mapa de riesgos'], ['comite', 'Acta de instalación del comité']]
     .forEach(function(x, i){ T.sst_doc.push({ id:id(), empresa:OID, hoja:x[0], nombre:x[1], url:PDF, nota:null, creado:iso(dia(ent(10, 150))) }); });
 
+  /* 31/12/2026 · el comité de la obra de ejemplo: su padrón (dos sin ficha en Personal), sus actas y su inspección de cada mes; la de este mes, por hacer */
+  (function(){
+    var W = function(re, k){ var L = ACT.filter(function(t){ return re.test(t.puesto); }); return L[k || 0] || ACT[k || 0]; }, F = function(m, d){ var x = new Date(dia(0) + 'T12:00:00Z'); x.setUTCDate(1); x.setUTCMonth(x.getUTCMonth() - m); return x.toISOString().slice(0, 8) + dos(d); }, t1 = W(/Operario|Fierrero|Albañil|Encofrador/, 0), t2 = W(/Operario|Fierrero|Albañil|Encofrador/, 3);
+    var M = [{ id:'cmd1', nombre:'Salas Ríos, Patricia (ejemplo)', dni:'', puesto:'Gerente de administración', lado:'empleador', sup:0, cargo:'presidente' }, { id:'cmd2', nombre:'Ortiz Luna, Renato (ejemplo)', dni:'', puesto:'Jefe de recursos humanos', lado:'empleador', sup:0, cargo:'miembro' },
+      { id:'cmd3', nombre:t1.nombre, dni:t1.dni, puesto:t1.puesto, lado:'trabajador', sup:0, cargo:'secretario' }, { id:'cmd4', nombre:t2.nombre, dni:t2.dni, puesto:t2.puesto, lado:'trabajador', sup:0, cargo:'miembro' }], ids = M.map(function(m){ return m.id; });
+    var A = [4, 3, 2, 1].map(function(k, i){ return { id:'cad' + k, n:String(i + 1), tipo:i ? 'ordinaria' : 'instalacion', fecha:F(k, 12), hora:'16:00', lugar:'Oficina de obra', asistentes:ids, agenda:i ? 'Revisión de las inspecciones y de los acuerdos anteriores' : 'Instalación del comité', desarrollo:'', ts:1,
+      acuerdos:k === 1 ? [{ t:'Completar la señalización de las escaleras del bloque B', quien:'Ortiz Luna, Renato', plazo:dia(-9), hecho:0 }, { t:'Reponer los botiquines del piso 3', quien:'Salas Ríos, Patricia', plazo:dia(3), hecho:1 }] : [{ t:['Mejorar el orden del patio de fierros', 'Renovar las líneas de vida del bloque A', 'Capacitar en uso de extintores'][i % 3], quien:'Salas Ríos, Patricia', plazo:F(k - 1, 10), hecho:1 }] }; });
+    T.sst_estado.push({ empresa:OID, clave:'comite_emp:' + COD, actualizado:iso(dia(1)), quien:YO_N, valor:{ miembros:M, actas:A, eleccion:F(4, 3), instalacion:F(4, 12), desde:F(4, 12), hasta:String(+F(4, 12).slice(0, 4) + 1) + F(4, 11).slice(4), variasObras:false, variasEmpresas:false } });
+    [3, 2, 1].forEach(function(k, i){ T.sst_inspeccion.push({ id:uuid(990 + k), empresa:OID, tipo:['Extintores', 'Orden y limpieza', 'Herramientas eléctricas'][i], items:[], observacion:'Conforme', foto_url:null, inspector:M[i].nombre, resultado:'conforme', fecha:F(k, 18), creado:iso(F(k, 18), 10), ext:'INSC' + k, hallazgos:null, ficha:{ cl:'no', mot:'comite', tema:['Extintores del bloque A', 'Orden y limpieza del patio', 'Herramientas eléctricas del taller'][i], pdf:'demo' } }); });
+  })();
+
   /* el plan de capacitación por puesto (lo que exige cada puesto): la matriz mide contra esto */
   var TB = ['Inducción de seguridad', 'Uso correcto de EPP', 'Orden y limpieza', 'Uso de extintores'];
   var PXP = { 'Operario':TB.concat(['Trabajos en altura', 'IPERC continuo']), 'Oficial':TB.concat(['Trabajos en altura']), 'Peón':TB.slice(), 'Fierrero':TB.concat(['Trabajos en altura']),
@@ -575,7 +586,7 @@
       var m = /^(not\.)?(eq|neq|gte|lte|gt|lt|in|is|like|ilike|cs)\.(.*)$/.exec(v); if(!m) return;
       var no = !!m[1], op = m[2], val = m[3];
       r = r.filter(function(f){
-        var x = f[k], ok;
+        var x = k.indexOf('->>') > 0 ? (f[k.split('->>')[0]] || {})[k.split('->>')[1]] : f[k], ok;
         if(op === 'eq') ok = String(x) === val; else if(op === 'neq') ok = String(x) !== val;
         else if(op === 'gte') ok = String(x) >= val; else if(op === 'lte') ok = String(x) <= val;
         else if(op === 'gt') ok = String(x) > val; else if(op === 'lt') ok = String(x) < val;
@@ -586,6 +597,8 @@
         return no ? !ok : ok;
       });
     });
+    /* alias:campo->>clave, como el servidor */
+    var al = String(qs.get('select') || '').split(',').map(function(z){ return /^(\w+):(\w+)->>(\w+)$/.exec(z); }).filter(Boolean); if(al.length) r = r.map(function(f){ var o = Object.assign({}, f); al.forEach(function(m){ var v = (f[m[2]] || {})[m[3]]; o[m[1]] = v == null ? null : v; }); return o; });
     var ord = qs.get('order');
     if(ord){ var o = ord.split(',')[0].split('.'), c = o[0], desc = o[1] === 'desc'; r.sort(function(a, b){ var x = a[c], y = b[c]; if(x === y) return 0; if(x == null) return 1; if(y == null) return -1; return (x > y ? 1 : -1) * (desc ? -1 : 1); }); }
     var off = +(qs.get('offset') || 0), lim = qs.get('limit'); r = r.slice(off, lim ? off + (+lim) : undefined);

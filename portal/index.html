@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script>/* 01/12/2026 · la obra de ejemplo completa (portal/demo-obra.js): se carga antes que todo, solo con ?demo=obra */var DEMOOBR_VER='96205ba43f';if(/[?&]demo=(obra|central|mandante|estado|fiscalizacion)(&|$)/.test(location.search))document.write('<script src="demo-obra.js?v='+DEMOOBR_VER+'"><\/script>');</script>
+<script>/* 01/12/2026 · la obra de ejemplo completa (portal/demo-obra.js): se carga antes que todo, solo con ?demo=obra */var DEMOOBR_VER='0e04c3ff0c';if(/[?&]demo=(obra|central|mandante|estado|fiscalizacion)(&|$)/.test(location.search))document.write('<script src="demo-obra.js?v='+DEMOOBR_VER+'"><\/script>');</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>/* 29/12/2026 · ENTRAR · el enlace de los trabajadores (?obra=) siempre se abre en la app; el del equipo (?e=), si es un celular */
 (function(){var q=location.search||'',o=/[?&]obra=([A-Za-z0-9-]{6,7})(&|$)/.exec(q),e=/[?&]e=(INV-?[A-Za-z0-9]{6})(&|$)/i.exec(q),cel=/Android|iPhone|iPod/i.test(navigator.userAgent)&&Math.min(screen.width,screen.height)<620,
@@ -2608,7 +2608,7 @@ if(!(g&&g.k==='app'&&g.h>h))document.documentElement.className+=' app-barra-on';
         <a href="./?herramienta=pdf&amp;ir=div" target="_blank" rel="noopener"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.6 20 17M8.2 16.4 20 7"/></svg></span><span><b>Dividir</b><small>Cada página por separado, o solo las que elijas.</small></span></a>
         <a href="./?herramienta=pdf&amp;ir=unir" target="_blank" rel="noopener"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="10" height="13" rx="1.6"/><path d="M16 8h3.4A1.6 1.6 0 0 1 21 9.600v9.800a1.6 1.6 0 0 1-1.6 1.600h-6.800A1.6 1.6 0 0 1 11 19.400V19"/></svg></span><span><b>Unir</b><small>Varios PDF y fotos en uno, en tu orden.</small></span></a>
         <a href="./?herramienta=pdf&amp;ir=org" target="_blank" rel="noopener"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="9" rx="1.4"/><rect x="14" y="11" width="7" height="9" rx="1.4"/><path d="M14 5h5v3M10 19H5v-3"/></svg></span><span><b>Quitar y ordenar</b><small>Quita, gira, duplica o cambia de lugar las páginas.</small></span></a>
-        <a href="./?herramienta=pdf&amp;ir=edit" target="_blank" rel="noopener"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.500 6.500 4 4"/></svg></span><span><b>Escribir y tapar</b><small>Pon texto, resalta o blanquea un dato.</small></span></a>
+        <a href="./?herramienta=pdf&amp;ir=edit" target="_blank" rel="noopener"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.500 6.500 4 4"/></svg></span><span><b>Editar</b><small>Cambia el texto y las imágenes, firma, resalta y recorta.</small></span></a>
         <a href="./?herramienta=pdf&amp;ir=fol" target="_blank" rel="noopener"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 16c1.500-3 2.500-3 3 0 .600 1.500 1.600 0 2.500-1"/><path d="M15 3v4h4"/></svg></span><span><b>Foliar y firmar</b><small>El folio en cada hoja, un sello y tu firma.</small></span></a>
         <a href="./?herramienta=pdf&amp;ir=conv" target="_blank" rel="noopener"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4"/><path d="M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/></svg></span><span><b>Convertir</b><small>De PDF a imágenes, y de fotos a PDF.</small></span></a>
       </div>
@@ -5175,7 +5175,7 @@ function navegar(id, desdeHistoria){
   try{ mapaW(id); }catch(_mw){}
 }
 /* 30/12/2026 · EL MAPA DE CADA FUNCIÓN (portal/mapas.js, el mismo de la app). Marcelo: «un icono flotante dentro de cada función… visible únicamente para Supervisor SST y Jefe SST» */
-var MAPAF_VER='7bb7b778cc', MAPAW=null;   /* lo pone herr/huellas.py */
+var MAPAF_VER='3e0143f8e4', MAPAW=null;   /* lo pone herr/huellas.py */
 function mapaW(id){
   var toca=false; try{ toca=cargowAplica() && /^(jefe|sup)$/.test(cargowDe()); }catch(_c){}
   if(!toca){ if(typeof MAPAS==='object') MAPAS.boton(null); return; }
@@ -20397,6 +20397,8 @@ function pcgMasMezclar(nube){
 function pcgPorId(){
   var p={};
   pcgActivos().forEach(function(t){ p[pcgId(t)]={ id:pcgId(t), nombre:t.nombre||'', puesto:t.puesto||'', foto:(/^(https?:|data:image\/)/i.test(String(t.foto_url||'')) ? t.foto_url : '') }; });
+  /* 31/12/2026 · los del padrón que no tienen ficha en «Personal» (comité de oficina, sin cuenta) salen igual, con la foto que se les puso ahí */
+  ((PCG.fu && PCG.fu.pad && PCG.fu.pad.miembros) || []).forEach(function(m){ if(!m || !m.id || !m.nombre) return; var id=pcgFichaDe({ dni:m.dni, nombre:m.nombre }), f=/^(https?:|data:image\/)/i.test(String(m.foto||'')) ? m.foto : ''; if(id){ if(f && p[id] && !p[id].foto) p[id].foto=f; return; } p['cm:'+m.id]={ id:'cm:'+m.id, nombre:m.nombre, puesto:m.puesto||'', foto:f }; });
   return p;
 }
 function pcgTitulo(){ return pcgCartel().titulo || cartelPorK(PCG.tipo).n; }
@@ -20461,7 +20463,7 @@ function pcgDelPadron(tipo){
   M.forEach(function(m){
     var nom=String((m && m.nombre)||'').replace(/\s+/g, ' ').trim(); if(!nom) return;
     n++;
-    var id=pcgFichaDe({ dni:m.dni, nombre:nom }); if(!id){ fuera.push(nom); return; }
+    var id=pcgFichaDe({ dni:m.dni, nombre:nom }) || (m.id ? 'cm:'+m.id : ''); if(!id){ fuera.push(nom); return; }
     var r=pcgRolPadron(tipo, m); if(!por[id]) por[id]=[]; if(por[id].indexOf(r)<0) por[id].push(r);
   });
   return { por:por, n:n, fuera:fuera };
@@ -20649,8 +20651,9 @@ function pcgPintarRoles(){
     try{ $('pcg-roles').querySelector('[data-rol="'+PCG.rol+'"]').focus(); }catch(_f){}
   }; });
 }
+function pcgListaT(){ var L=pcgActivos(); if(['comite', 'subcomite', 'supervisor'].indexOf(PCG.tipo)<0) return L; var p=pcgPorId(); return Object.keys(p).filter(function(k){ return k.indexOf('cm:')===0; }).map(function(k){ return { ext:k, nombre:p[k].nombre, puesto:p[k].puesto, dni:'', foto_url:p[k].foto }; }).concat(L); }
 function pcgFiltrados(){
-  var q=_peqNormCg(PCG.busca).trim(), l=pcgActivos();
+  var q=_peqNormCg(PCG.busca).trim(), l=pcgListaT();
   if(!q) return l;
   var ps=q.split(/\s+/);
   return l.filter(function(t){ var tx=_peqNormCg((t.nombre||'')+' '+(t.dni||'')+' '+(t.puesto||'')+' '+(t.area||'')); return ps.every(function(x){ return tx.indexOf(x)>-1; }); });
@@ -21746,8 +21749,8 @@ function menIr(fn){
    · mas-app.js (lo arma armar.py DESDE LA APP): la papeleta de la amonestación, el carné y la firma de la credencial,
      las reglas y las actas del comité y el ranking y el diploma del trabajador del mes. Así lo que sale de la web es lo
      mismo que sale del celular, y si la app cambia, la web cambia con ella. Se pide recién cuando hace falta. */
-var MAS_VER='b5713684c3';      /* lo pone armar.py: el hash de portal/mas.js */
-var MASAPP_VER='774b4f3a82';   /* lo pone armar.py: el hash de portal/mas-app.js */
+var MAS_VER='77e7a48a89';      /* lo pone armar.py: el hash de portal/mas.js */
+var MASAPP_VER='c2ff1c653a';   /* lo pone armar.py: el hash de portal/mas-app.js */
 var MASWORD_VER='fef088f3e5';             /* lo pone armar.py: el hash de portal/mas-word.js (la papeleta en Word) */
 var _MAS_CARGA=null, _MASAPP_CARGA=null, _MASWORD_CARGA=null;
 /* 08/10/2026 · los stickers del casco (portal/stickers.js: los diseños, la vista previa y el PDF, los de la app) */
@@ -21755,7 +21758,7 @@ var STK_VER='bde6889181';                /* lo pone armar.py: el hash de portal/
 var AUT_VER='ac50ae2c0f';                /* lo pone armar.py: el hash de portal/autoriza.js (la autorización del grupo sanguíneo) */
 var _AUT_CARGA=null;
 /* 08/10/2026 · los exámenes médicos ocupacionales (portal/emo.js, con lo común de ../emo-base.js adentro) */
-var INFORME_VER='109a1dcbbf';                                 /* lo pone armar.py: el hash de portal/informe.js */
+var INFORME_VER='5c7b711ed4';                                 /* lo pone armar.py: el hash de portal/informe.js */
 /* 19/10/2026 · lote 19 · el registro fotográfico del mes (portal/fotos.js) */
 var FOTOS_VER='5071da8f06';                                               /* lo pone herr/huellas.py: el hash de portal/fotos.js */
 var _FOT_CARGA=null;
@@ -22188,6 +22191,10 @@ function cargarUtil(){
   _UTIL_CARGA.catch(function(){ _UTIL_CARGA=null; });
   return _UTIL_CARGA;
 }
+/* 30/12/2026 · el editor de PDF (portal/pdf-motor.js y pdf-editor.js), recién cuando alguien abre un PDF en las Herramientas */
+var PDFMOTOR_VER='aee47df5c4';   /* los pone herr/huellas.py */
+var PDFEDIT_VER='cf1f50847e';
+function pdfEditorUrls(){ return ['pdf-motor.js?v='+PDFMOTOR_VER, 'pdf-editor.js?v='+PDFEDIT_VER]; }
 function utilIr(fn){
   var a=Array.prototype.slice.call(arguments, 1);
   return cargarUtil().then(function(){ return window[fn].apply(null, a); },

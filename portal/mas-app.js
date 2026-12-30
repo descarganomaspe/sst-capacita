@@ -932,6 +932,11 @@ function comiteFusion(mio, ajeno){
     out.actas.push(por[k]);
   }
   out.actas.sort(function(x,y){ return String(y.fecha||'').localeCompare(String(x.fecha||'')); });
+  /* 31/12/2026 · las inspecciones del mes que se suben (las hechas en la app viven en sst_inspeccion): igual que las actas, por su id */
+  if(Array.isArray(mio.insps) || Array.isArray(ajeno.insps)){
+    var pi={}; (mio.insps||[]).concat(ajeno.insps||[]).forEach(function(x){ if(x && x.id && (!pi[x.id] || (+x.ts||0) > (+pi[x.id].ts||0))) pi[x.id]=x; });
+    out.insps=Object.keys(pi).map(function(k){ return pi[k]; }).filter(function(x){ return !(qt[x.id] && qt[x.id] >= (+x.ts||0)); }).sort(function(x,y){ return String(y.fecha||'').localeCompare(String(x.fecha||'')); });
+  }
   /* y lo que el documento traiga que esta función todavía no conozca
      viaja igual (dos veces ya se perdió algo por no estar en la lista):
      el del más nuevo; si ese no lo trae, el del otro */
@@ -1073,6 +1078,7 @@ function comiteDiasDeMandato(){
 function comiteQuorum(){
   /* el Manual-Guía dominicano no fija quórum: la app no lo inventa */
   if(typeof esRD==='function' && esRD()) return 0;
+  if(comiteLoQueToca(comiteCuantos()).tipo==='supervisor') return 0;   /* 31/12/2026 · el supervisor es uno solo */
   var tot=comiteLocal().miembros.filter(function(m){ return !m.sup; }).length;
   return tot ? Math.floor(tot/2)+1 : 0;
 }
@@ -1084,12 +1090,19 @@ function comiteActasDe(anio){
   return comiteLocal().actas.filter(function(a){ return String(a.fecha||'').slice(0,4)===String(anio); })
     .sort(function(x,y){ return String(x.fecha||'').localeCompare(String(y.fecha||'')); });
 }
+function comiteDesdeYm(){ var c=comiteLocal(), L=[c.instalacion, c.desde, c.eleccion].concat(c.actas.map(function(a){ return a.fecha; }), (c.insps||[]).map(function(x){ return x.fecha; })).map(function(f){ return String(f||'').slice(0,7); }).filter(function(f){ return /^\d{4}-\d{2}$/.test(f); }).sort(); return L[0]||''; }
+function comiteInspsDe(anio, L){ return (L||[]).concat((comiteLocal().insps||[]).map(function(x){ return { id:x.id, fecha:x.fecha, t:x.t||'Inspección', url:x.url, archivo:x.archivo, sub:1 }; })).filter(function(x){ return x && String(x.fecha||'').slice(0,4)===String(anio); }).sort(function(a,b){ return String(a.fecha).localeCompare(String(b.fecha)); }); }
+function comiteInspMeses(anio, L){
+  var I=comiteInspsDe(anio, L), ymHoy=hoyISO().slice(0,7), de=comiteDesdeYm(), out=[];
+  for(var m=1;m<=12;m++){ var ym=anio+'-'+dosD(m), h=I.filter(function(x){ return String(x.fecha).slice(0,7)===ym; }); out.push({ mes:m, ym:ym, l:h, estado:h.length ? 'hecha' : (ym>ymHoy ? 'futura' : (ym===ymHoy ? 'toca' : (!de || ym<=de ? 'antes' : 'perdida'))) }); }
+  return out;
+}
 function comiteMesesDelAnio(anio){
-  var act=comiteActasDe(anio), hoy=hoyISO(), ymHoy=hoy.slice(0,7), out=[];
+  var act=comiteActasDe(anio), hoy=hoyISO(), ymHoy=hoy.slice(0,7), de=comiteDesdeYm(), out=[];
   for(var m=1;m<=12;m++){
     var ym=anio+'-'+dosD(m);
     var ord=act.filter(function(a){ return String(a.fecha).slice(0,7)===ym && a.tipo!=='extraordinaria' && a.tipo!=='eleccion'; })[0]||null;
-    var estado = ord ? 'hecha' : (ym < ymHoy ? 'perdida' : (ym===ymHoy ? 'toca' : 'futura'));
+    var estado = ord ? 'hecha' : (ym < ymHoy ? (!de || ym < de ? 'antes' : 'perdida') : (ym===ymHoy ? 'toca' : 'futura'));
     out.push({ mes:m, ym:ym, acta:ord, estado:estado,
                extra: act.filter(function(a){ return String(a.fecha).slice(0,7)===ym && a.tipo==='extraordinaria'; }) });
   }
@@ -1147,7 +1160,8 @@ function comiteRolTexto(cod){
 function _comHoja(doc, W, M, titulo, sub){
   doc.setFillColor(11,42,58); doc.rect(0,0,W,74,'F');
   doc.setTextColor(245,183,0); doc.setFont('helvetica','bold'); doc.setFontSize(8.5);
-  doc.text('OBRASST · COMITÉ DE SEGURIDAD Y SALUD EN EL TRABAJO', M, 28);
+  var _ct=comiteLoQueToca(comiteCuantos()).tipo;
+  doc.text('OBRASST · '+(_ct==='supervisor' ? 'SUPERVISOR' : (_ct==='subcomite' ? 'SUBCOMITÉ' : 'COMITÉ'))+' DE SEGURIDAD Y SALUD EN EL TRABAJO', M, 28);
   doc.setTextColor(255,255,255); doc.setFontSize(15);
   doc.text(doc.splitTextToSize(titulo, W-2*M)[0], M, 50);
   doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(200,215,225);
@@ -1197,9 +1211,9 @@ function comiteActaPDF(id){
   /* quórum: el dato que decide si la reunión valió */
   var tit=d.miembros.filter(function(m){ return !m.sup; }).length;
   var asis=(a.asistentes||[]).length, q=comiteQuorum();
-  if((typeof esRD==='function' && esRD())){
+  if(!q){   /* sin quórum que contar: RD, o el supervisor, que es uno solo */
     titulo('Asistencia');
-    parrafo('Asistieron '+asis+' de '+tit+' integrantes titulares.');
+    parrafo(tit===1 && asis===1 ? 'Asistió el Supervisor de SST.' : 'Asistieron '+asis+' de '+tit+' integrantes titulares.');
   } else {
   titulo('Quórum');
   parrafo('Asistieron '+asis+' de '+tit+' integrantes titulares. El quórum mínimo es de '+q+
@@ -1341,7 +1355,7 @@ function comiteLibroPDF(anio0){
     /* 17/10/2026 · lote 16 · la que se subió escaneada: el papel firmado es el archivo */
     if(a.subida){ parrafoLibro('Acta escaneada'+(a.archivo?': '+a.archivo:'')+'. El documento firmado es el archivo subido.'); y+=6; return; }
     linea('Asistencia', (a.asistentes||[]).length+' de '+d.miembros.filter(function(m){return !m.sup;}).length+
-                        ((typeof esRD==='function' && esRD()) ? '' : '  ·  '+(comiteHuboQuorum(a)?'con quórum':'SIN quórum')));
+                        (!comiteQuorum() ? '' : '  ·  '+(comiteHuboQuorum(a)?'con quórum':'SIN quórum')));
     var _inv=(a.inv||[]).filter(function(x){ return x && x.n; });
     if(_inv.length) linea('Invitados', _inv.map(function(x){ return x.n+(x.c?' ('+x.c+')':''); }).join(' · '));
     if(a.agenda) parrafoLibro('Agenda: '+a.agenda);
@@ -2209,7 +2223,7 @@ function celCodigosPDF(lista, cierra){
     /* el comité */
     COMITE_MIN: COMITE_MIN, COMITE_LADOS: COMITE_LADOS, COMITE_TIPOS: COMITE_TIPOS, MESES_3: MESES_3, MESES_ES: MESES_ES,
     comiteSello: comiteSello, comiteFusion: comiteFusion, comiteLoQueToca: comiteLoQueToca, comiteTitulares: comiteTitulares, comiteSuplentes: comiteSuplentes, comiteFaltas: comiteFaltas, comiteDiasDeMandato: comiteDiasDeMandato,
-    comiteQuorum: comiteQuorum, comiteHuboQuorum: comiteHuboQuorum, comiteActasDe: comiteActasDe, comiteMesesDelAnio: comiteMesesDelAnio, comiteAcuerdosPendientes: comiteAcuerdosPendientes,
+    comiteQuorum: comiteQuorum, comiteHuboQuorum: comiteHuboQuorum, comiteActasDe: comiteActasDe, comiteMesesDelAnio: comiteMesesDelAnio, comiteInspMeses: comiteInspMeses, comiteInspsDe: comiteInspsDe, comiteDesdeYm: comiteDesdeYm, comiteAcuerdosPendientes: comiteAcuerdosPendientes,
     comiteNumeroSiguiente: comiteNumeroSiguiente, actaComitePorId: actaComitePorId,
     comiteActaPdf: function(id){ return _sale(function(){ comiteActaPDF(id); }); },
     /* 17/10/2026 · lote 16 · la elección de los representantes (COMITE-ELECCION, de la app) */

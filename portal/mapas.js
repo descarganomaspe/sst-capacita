@@ -69,8 +69,8 @@ var MAPAS = (function(){
     ['t', 'Lo programas', 'Con su escenario y su responsable.'], ['t', 'Lo corres', 'Con sus tiempos y cuántos participaron.'], ['t', 'Lo cierras', 'Lo que se encontró y su evidencia.'], ['s', 'Cuenta en el programa', 'En su mes, sin que lo apuntes.']], [
     PRG('Lo ejecutado de cada mes'), AUD('El registro de simulacros'), INF('El avance del programa')]],
   ['com', '🤝', 'Comité de SST', 'comite', '^p-comite(-|$)', [
-    ['t', 'Armas el comité', 'Con su elección y su padrón.'], ['t', 'Llevas la reunión', 'Su agenda, sus acuerdos y sus responsables.'], ['g', 'Los miembros firman', 'El acta sale con su firma.']], [
-    ['comite', 'p-comite', 'Comité de SST', 'Las actas y los acuerdos pendientes', 'PDF'], INF('El acta del mes, en los anexos'), PRG('Cada reunión cuenta sola'), ['cargos', 'p-cargos', 'Brigada y carteles', 'El cartel con sus fotos', 'PDF'], AUD('Las actas, para el auditor')]],
+    ['t', 'Armas el comité', 'Con su elección y su padrón.'], ['t', 'Cada mes, su acta y su inspección', 'Con sus acuerdos y sus responsables.'], ['g', 'Los miembros firman', 'Subes el acta firmada, la de OBRASST o la tuya.']], [
+    ['comite', 'p-comite', 'Comité de SST', 'Las actas y los acuerdos pendientes', 'PDF'], INF('El acta y la inspección del mes, en su carpeta'), PRG('Cada reunión cuenta sola'), ['cargos', 'p-cargos', 'Brigada y carteles', 'El cartel con sus fotos', 'PDF'], AUD('Las actas, para el auditor')]],
   ['eme', '🚒', 'Emergencias', 'cargos quien auxilios', '^p-(cargos|brigada|quienes|auxilios|auxilio)$', [
     ['t', 'Nombras a la brigada', 'Y a quién llamar si pasa algo.'], ['t', 'Adaptas los primeros auxilios', 'Con el botiquín y las fotos de tu obra.'], ['g', 'Lo ven en su celular', 'Y con el QR de la estación de emergencia.']], [
     ['cargos', 'p-cargos', 'Brigada y carteles', 'El cartel, para imprimir', 'PDF'], ['quien', 'p-quienes', '¿A quién acudo?', 'Lo que ve tu gente', ''], ['auxilios', 'p-auxilios', 'Primeros auxilios', 'El manual de tu obra', 'PDF']]],
