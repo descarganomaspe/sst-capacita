@@ -8451,6 +8451,10 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
     <button class="btn sec" id="escv-compartir" onclick="escCompartirUno()" style="margin:0">📲 Mandar este</button>
     <button class="btn sec" onclick="escRenombrar()" style="margin:0">✏️ Cambiar el nombre</button>
   </div>
+  <div class="esc-acc" id="escv-toca" style="margin-top:10px">
+    <button class="btn sec" onclick="escFirmar()" style="margin:0">✍️ Firmar</button>
+    <button class="btn sec" onclick="escCorregir()" style="margin:0">🔤 Corregir el texto</button>
+  </div>
   <button class="btn sec" onclick="escBorrar()" style="margin-top:10px;color:var(--mal)">🗑️ Eliminar esta hoja</button>
 </section>
 
@@ -17678,6 +17682,8 @@ function _hayAlgoAbierto(){
   if(m && m.className.indexOf('abierta')>-1){ cerrarCamara(); return true; }
   var c=$('avisof');
   if(c && c.className.indexOf('abierto')>-1){ cerrarAviso(false); return true; }
+  /* 30/12/2026 · la firma sobre la hoja y el editor de texto (FIRMA-HOJA) */
+  try{ if(typeof fhjAtras==='function' && (fhjAtras() || fhjEstudioAtras())) return true; }catch(_fh){}
   /* el escáner: de los filtros al documento, del recorte a la cámara */
   if(typeof esc2Atras==='function' && esc2Atras()) return true;
   /* 16/11/2026 · el Portal del proveedor en la app: del detalle a la lista, de una pestaña a Solicitudes (PROV-APP) */
@@ -18186,6 +18192,7 @@ function _ir(p){
   if(p==='p-norma')pintarNorma();
   if(p==='p-escaneos'){ pintarEscaneos(); reintentarEscaneos().then(bajarEscaneos).then(pintarEscaneos); }
   if(p==='p-escaneo-nuevo')prepEscaneo();
+  if(p!=='p-doc-ver' && typeof FHJ_DOC!=='undefined' && FHJ_DOC && FHJ_DOC.va){ FHJ_DOC.va=0; setTimeout(function(){ if(FHJ_DOC) _docTocaPide(); }, 60); }
   if(p==='p-escaneo-ver')pintarEscaneoVer();
   if(p==='p-escaneo-enviar')prepEnviarCarpeta();
   if(p==='p-reporte-cerrar')prepCerrarReporte();
@@ -23994,12 +24001,12 @@ var ESC_SINCRO=false;
 function reintentarEscaneos(){
   try{ if(typeof esc2CarpPendSubir === 'function') esc2CarpPendSubir(); }catch(_cp){}   /* 7/11/2026 · lo del escáner a otras carpetas */
   if(ESC_SINCRO || !hayCuenta()) return Promise.resolve(0);
-  var a=escLocal(), pend=a.filter(function(x){ return !x.sync && (x.img || x.pdf); });
+  var a=escLocal(), pend=a.filter(function(x){ return (!x.sync && (x.img || x.pdf)) || x.camb; });
   if(!pend.length) return Promise.resolve(0);
   ESC_SINCRO=true;
   var n=0;
   return pend.reduce(function(cad, r){
-    return cad.then(function(){ return subirEscaneo(r).then(function(){ n++; }, function(){}); });
+    return cad.then(function(){ return (r.camb && r.sync ? _escSubeCambio(r) : subirEscaneo(r)).then(function(){ n++; }, function(){}); });
   }, Promise.resolve()).then(function(){ ESC_SINCRO=false; return n; }, function(){ ESC_SINCRO=false; return n; });
 }
 /* baja de la nube lo que subieron los demas del equipo */
@@ -24019,6 +24026,8 @@ function bajarEscaneos(){
         var n=(x.sync && x.nubeId!=null) ? porIdN[String(x.nubeId)] : null; if(!n) return;
         if(n.nombre && n.nombre!==x.nombre) x.nombre=n.nombre;
         var tn=String(n.nota||'').split('|'); if(tn[1] && tn[1]!==x.clase) x.clase=tn[1];
+        /* 30/12/2026 · alguien lo firmó o le corrigió el texto: la fila apunta a otro archivo */
+        if(n.url && x.url && n.url!==x.url && !x.camb){ x.url=n.url; x.img=''; x.mini=''; x.miniUrl=tn[4]||''; x.pdf=/^pdf\d*$/.test(tn[3]||'') || /\.pdf($|\?)/i.test(n.url) ? 1 : 0; x.pags=parseInt(String(tn[3]||'').slice(3),10)||1; try{ delete _E2_PDF_MEM[x.id]; _esc2Put('blob', 'pdf:'+x.id, null); }catch(_pu){} }
       });
       if(nube.length<200){
         a=a.filter(function(x){
@@ -24240,7 +24249,7 @@ function pintarEscaneoVer(){
     var mi=x.img||x.mini||x.miniUrl||'';
     $('escv-sub').textContent += ' · PDF de '+(x.pags||1)+((x.pags||1)===1?' página':' páginas');
     $('escv-img').innerHTML = (mi? '<img src="'+mi+'" alt="'+esc(x.nombre)+'" style="max-height:52vh;object-fit:contain">' : '')+
-      '<button class="btn" style="margin-top:12px" onclick="escAbrirPdf()">📄 Abrir el PDF</button>';
+      '<button class="btn" style="margin-top:12px" onclick="escAbrirPdf()">👁️ Ver el documento</button>';
     return;
   }
   var src=x.img||x.url||'';
@@ -80350,6 +80359,7 @@ function _inspTabsEstilos(){
     '.insp-fx{padding:12px 13px;margin:0 0 8px}.insp-fx select{margin:8px 0 0}.insp-so{display:flex;gap:11px;align-items:flex-start;border:1px solid rgba(var(--w),.16);border-radius:14px;padding:13px;margin:0 0 8px}.insp-so input{width:20px;height:20px;margin:2px 0 0;flex:0 0 auto}.insp-so small{display:block;opacity:.75;font-size:13px;margin-top:3px;font-weight:400}.insp-sl{padding:8px 0;border-top:1px solid rgba(var(--w),.1)}.insp-sl:first-child{border-top:0}.insp-sl small{display:block;opacity:.7;font-size:12.5px;margin-top:2px}'+
     '.insp-av{display:flex;gap:8px;align-items:center;margin:5px 0 2px}.insp-av i{flex:1;height:7px;border-radius:9px;background:rgba(var(--w),.12);overflow:hidden;font-style:normal}.insp-av u{display:block;height:100%;background:var(--oro);text-decoration:none}.insp-av.ok u{background:var(--ok)}.insp-av b{font-size:12.5px;font-variant-numeric:tabular-nums}.insp-ff{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid rgba(var(--w),.1)}.insp-ff small{display:block;opacity:.75;font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}.insp-ff .btn{width:auto;margin:0;padding:9px 14px;font-size:14px;flex:0 0 auto}'+
     '.insp-pr{display:flex;gap:11px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;border:1px solid rgba(var(--w),.13);background:var(--panel);border-radius:14px;padding:12px 13px;margin:0 0 8px;cursor:pointer}.insp-pr.ok{opacity:.8}.insp-pr-e{font-size:20px}.insp-pr-t{flex:1;min-width:0}.insp-pr-t b{display:block;font-size:15px}.insp-pr-t small{display:block;color:var(--gris);font-size:12.5px;margin-top:3px}.insp-pr-h{white-space:nowrap;font-weight:700;color:var(--oro);font-size:14px}'+
+    '.insp-pr.dos{cursor:default;padding:0;gap:0;align-items:stretch}.insp-pr-m{flex:1;min-width:0;display:flex;gap:11px;align-items:center;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:12px 4px 12px 13px;cursor:pointer}.insp-2b{flex:none;display:flex;align-items:center;gap:2px;padding:0 6px 0 0}.insp-2b button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:54px;min-height:52px;padding:4px;border:0;border-radius:11px;background:none;color:var(--oro);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}.insp-2b button:active{background:rgba(var(--w),.08)}.insp-2b .va{opacity:.45}'+
     '.insp-ft{display:inline-block;font-weight:700;font-size:11.5px;border-radius:6px;padding:1px 6px;background:rgba(var(--w),.09)}.insp-ft.mio{background:rgba(47,191,113,.2)}'+
     '#inspec-cuerpo .ins-res{margin:4px 0 8px}#inspec-cuerpo .ins-t{flex-direction:row;align-items:center;gap:8px;padding:8px 11px}#inspec-cuerpo .ins-t b{font-size:19px}'+
     '#inspec-cuerpo .ins-pre{padding:8px 11px;margin:0 0 6px;min-height:48px}#inspec-cuerpo .cart-busca{min-height:42px;margin:8px 0 4px}';
@@ -80478,7 +80488,7 @@ function _inspArchCarpetaHTML(c){
     if(m!==mes){ mes=m; var mi=+m.slice(5, 7)-1; h+='<div class="ia-mes">'+esc((typeof MESES_N!=='undefined' && MESES_N[mi]) || m)+' <span data-sin-trad>'+m.slice(0, 4)+'</span></div>'; }
     var R=IQB.res(f.r);
     var bt=(f.id!==undefined) ? '<button class="btn sec" onclick="inspArchPdfEq(\''+escA(f.id)+'\', this)">⬇ PDF</button>'
-                              : (f.papel ? '' : '<button class="btn sec" onclick="inspVerR(\''+escA(f.rid)+'\')"><span>Ver</span></button>');
+                              : (f.papel ? '' : _inspDosBt('inspVerR(\''+escA(f.rid)+'\')', 'inspCompartir(\''+escA(f.rid)+'\',this)'));
     var ver=(f.id!==undefined) ? ' onclick="IQ._va=\'p-inspec\';iqVer(\''+escA(f.id)+'\')" style="cursor:pointer"' : '';
     h+='<div class="ia-fila"><div'+ver+'><b data-sin-trad>'+esc(IQB.dma(f.f)+(f.h ? ' · '+f.h : '')+(f.t ? ' · '+f.t : ''))+'</b>'+
        '<small><span>'+esc(R.n)+'</span>'+(f.s ? ' · <span data-sin-trad>'+esc(f.s)+'</span>' : '')+'</small></div>'+bt+'</div>';
@@ -80978,7 +80988,7 @@ function _inspFilaDet(t){
     var r=x.r, R=(r.resultado==='observado') ? '⚠️ con observaciones' : (r.resultado==='levantado' ? '✅ levantada' : '✅ conforme'), nf=inspFeCuenta(r);
     h+='<div class="ins-h"><div><b data-sin-trad>'+esc((typeof IQB==='object' && IQB.dma) ? IQB.dma(r.fecha) : r.fecha)+(r.hora ? ' · '+esc(r.hora) : '')+'</b>'+
        '<small>'+(r.inspector ? '<span data-sin-trad>'+esc(r.inspector)+'</span> · ' : '')+'<span>'+R+'</span>'+(r.area ? ' · <span data-sin-trad>'+esc(r.area)+'</span>' : '')+'</small></div>'+
-       (r.delEquipo || r.papel ? '' : '<button type="button" class="btn sec" onclick="pdfDeInspeccion('+x.i+')">⬇ PDF</button>')+
+       (r.delEquipo || r.papel ? '' : _inspDosBt('pdfDeInspeccion('+x.i+')', 'inspCompartir(\''+escA(r.id)+'\',this)'))+
        (nf ? '<button type="button" class="btn sec" onclick="inspVerFotos('+x.i+')">🖼 <span data-sin-trad>'+nf+'</span></button>' : '')+'</div>';
   });
   if(L.length>6) h+='<button type="button" class="btn sec" style="margin:6px 0 0" onclick="ir(\'p-inspec-hechas\')">Ver todas en «Inspecciones guardadas»</button>';
@@ -81092,7 +81102,7 @@ function inspProgCrea(b){
 /* ── verla: el PDF tal cual, con sus firmas y, abajo, su panel fotográfico ── */
 function inspVerR(id){
   var L=inspecGuardadas(), i=-1; L.forEach(function(r, j){ if(r && r.id===id) i=j; }); var r=L[i]; if(!r) return;
-  if(r.papel && r.papelUrl) return void window.open(r.papelUrl, '_blank', 'noopener');
+  if(r.papel && r.papelUrl){ if(!verDocApp(r.papelUrl, r.tema||r.nombre)) window.open(r.papelUrl, '_blank', 'noopener'); return; }
   if(!r.delEquipo) return pdfDeInspeccion(i); if(r.pdf) return inspPdfVer(r.pdf, String(r.nombre).replace(/[\\'"\/]/g, ' ')+' '+(r.fecha||'')+'.pdf');
   aviso('Todavía no tiene su PDF', 'La hizo otro del equipo y su celular aún no lo sube. Sale solo cuando ese celular tenga señal.', '📄');
 }
@@ -81103,7 +81113,7 @@ function inspProgHechas(it, desde){
 }
 function _inspFilaR(r){
   var lib=inspLiberada(r) || (r.delEquipo && r.lib!==false);
-  return '<button type="button" class="insp-pr" onclick="inspVerR(\''+escA(r.id)+'\')"><span class="insp-pr-e">'+(lib ? '✅' : '✍️')+'</span><span class="insp-pr-t"><b data-sin-trad>'+esc(r.tema||r.nombre)+'</b><small><span data-sin-trad>'+esc(String(r.fecha||'').split('-').reverse().slice(0, 2).join('/'))+(r.inspector ? ' · '+esc(r.inspector) : '')+'</span>'+(r.mot ? ' · <span>'+inspMotN(r.mot)+'</span>' : '')+'</small><small>'+(lib ? '<span>Con sus firmas</span>' : '<span>Falta una firma</span>')+((r.unidades||[]).length>1 ? ' · <span data-sin-trad>'+r.unidades.length+'</span> <span>equipos</span>' : '')+'</small></span><span class="insp-pr-h">'+'<span>Ver</span> ›</span></button>';
+  return '<div class="insp-pr dos"><button type="button" class="insp-pr-m" onclick="inspVerR(\''+escA(r.id)+'\')"><span class="insp-pr-e">'+(lib ? '✅' : '✍️')+'</span><span class="insp-pr-t"><b data-sin-trad>'+esc(r.tema||r.nombre)+'</b><small><span data-sin-trad>'+esc(String(r.fecha||'').split('-').reverse().slice(0, 2).join('/'))+(r.inspector ? ' · '+esc(r.inspector) : '')+'</span>'+(r.mot ? ' · <span>'+inspMotN(r.mot)+'</span>' : '')+'</small><small>'+(lib ? '<span>Con sus firmas</span>' : '<span>Falta una firma</span>')+((r.unidades||[]).length>1 ? ' · <span data-sin-trad>'+r.unidades.length+'</span> <span>equipos</span>' : '')+'</small></span></button>'+_inspDosBt('inspVerR(\''+escA(r.id)+'\')', 'inspCompartir(\''+escA(r.id)+'\',this)')+'</div>';
 }
 /* ── ⚡ no programadas ── */
 function _inspTabNo(){
@@ -81200,10 +81210,11 @@ function _isubLista(){
     var L=(s.insp||[]).filter(function(x){ return va(x.n); }), P=s.prog||{ n:0, h:0 }, D=s.dia||{ n:0, firm:0 }, ab=ISUB.ab===s.e || !!q;
     if(q && !L.length) return '';
     return '<div class="insp-mes" style="margin-bottom:10px"><button type="button" style="display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer" aria-expanded="'+ab+'" onclick="ISUB.ab=ISUB.ab===\''+escA(s.e)+'\'?\'\':\''+escA(s.e)+'\';$(\'isub-l\').innerHTML=_isubLista()"><b data-sin-trad style="font-size:15.5px">'+esc(s.n)+'</b><p>'+(P.n ? '<span data-sin-trad>'+P.h+'/'+P.n+'</span> <span>programadas hechas</span>' : '<span>Sin programa este mes</span>')+' · <span data-sin-trad>'+(D.n||0)+'</span> <span>check list diarios</span>'+(D.n ? ' (<span data-sin-trad>'+(D.firm||0)+'</span> <span>firmados</span>)' : '')+'</p>'+(P.n ? '<i><u style="width:'+Math.round(100*P.h/P.n)+'%"></u></i>' : '')+'</button>'+
-      (!ab ? '' : (!s.ve ? '<p class="sub">Esta subcontrata comparte solo sus cifras.</p>' : '<div style="margin-top:12px">'+(L.length ? L.slice(0, 60).map(function(x){ return '<button type="button" class="insp-pr" onclick="isubVer(\''+escA(x.id)+'\')"><span class="insp-pr-e">'+(x.lib ? '✅' : '✍️')+'</span><span class="insp-pr-t"><b data-sin-trad>'+esc(x.n)+'</b><small><span data-sin-trad>'+esc(String(x.f).split('-').reverse().slice(0, 2).join('/'))+(x.por ? ' · '+esc(x.por) : '')+'</span></small><small><span>'+(x.cl==='prog' ? 'Programada' : 'No programada')+'</span> · <span>'+(x.lib ? 'Con sus firmas' : 'Falta una firma')+'</span></small></span>'+(x.pdf ? '<span class="insp-pr-h"><span>Ver</span> ›</span>' : '')+'</button>'; }).join('') : '<p class="sub">Ninguna este mes.</p>')+
+      (!ab ? '' : (!s.ve ? '<p class="sub">Esta subcontrata comparte solo sus cifras.</p>' : '<div style="margin-top:12px">'+(L.length ? L.slice(0, 60).map(function(x){ return '<div class="insp-pr dos"><button type="button" class="insp-pr-m" onclick="isubVer(\''+escA(x.id)+'\')"><span class="insp-pr-e">'+(x.lib ? '✅' : '✍️')+'</span><span class="insp-pr-t"><b data-sin-trad>'+esc(x.n)+'</b><small><span data-sin-trad>'+esc(String(x.f).split('-').reverse().slice(0, 2).join('/'))+(x.por ? ' · '+esc(x.por) : '')+'</span></small><small><span>'+(x.cl==='prog' ? 'Programada' : 'No programada')+'</span> · <span>'+(x.lib ? 'Con sus firmas' : 'Falta una firma')+'</span></small></span>'+'</button>'+(x.pdf ? _inspDosBt('isubVer(\''+escA(x.id)+'\')', 'isubCompartir(\''+escA(x.id)+'\',this)') : '')+'</div>'; }).join('') : '<p class="sub">Ninguna este mes.</p>')+
         (D.n && !q ? (ISUB.d[s.e] ? _isubDias(s.e) : '<button type="button" class="btn sec" style="margin:4px 0 0" onclick="isubDias(\''+escA(s.e)+'\')">☀️ <span>Ver sus check list diarios</span></button>') : '')+'</div>'))+'</div>'; }).join('') || '<p class="sub">Nada con eso este mes.</p>';
 }
-function isubVer(id){ var r=null; ((ISUB.j||{}).subs||[]).forEach(function(s){ (s.insp||[]).forEach(function(x){ if(x.id===id) r=x; }); }); if(!r) return; if(r.pdf) inspPdfVer(r.pdf, String(r.n).replace(/[\\'"\/]/g, ' ')+' '+r.f+'.pdf'); else aviso('Todavía no tiene su PDF', 'La subcontrata la registró sin PDF o su celular aún no lo sube.', '📄'); }
+function _isubDe(id){ var r=null; ((ISUB.j||{}).subs||[]).forEach(function(s){ (s.insp||[]).forEach(function(x){ if(x.id===id) r=x; }); }); return r; }
+function isubVer(id){ var r=_isubDe(id); if(!r) return; if(r.pdf) inspPdfVer(r.pdf, String(r.n).replace(/[\\'"\/]/g, ' ')+' '+r.f+'.pdf'); else aviso('Todavía no tiene su PDF', 'La subcontrata la registró sin PDF o su celular aún no lo sube.', '📄'); }
 function isubDias(e){ var a=empActiva(), m=ISUB.mes; sbRpc('sst_cad_sub_insps', { p:{ emp:a.id, e:e, mes:m } }).then(function(j){ if(ISUB.mes!==m || !j || !j.ok) return; ISUB.d[e]=j.dias; $('isub-l').innerHTML=_isubLista(); }, function(){ aviso('No se pudo cargar', 'Revisa tu conexión e inténtalo de nuevo.', '📶'); }); }
 function _isubDias(e){ return '<div class="sec-tit" style="margin-top:12px">Check list diarios</div>'+ISUB.d[e].slice(0, 120).map(function(x){ var R=IQB.res({ resultado:x.r }); return '<button type="button" class="eq-fila" onclick="isubDia(\''+escA(e)+'\',\''+escA(x.id)+'\')"><span class="eq-cod" data-sin-trad>'+esc(x.cod||'—')+'</span><span class="eq-tx"><b>'+esc(x.tipo||'')+'</b><small data-sin-trad>'+esc(String(x.f).split('-').reverse().slice(0, 2).join('/')+' '+(x.h||'')+(x.por ? ' · '+x.por : ''))+'</small><small>✍️ <span data-sin-trad>'+(1+(x.p ? 1 : 0)+(x.s ? 1 : 0))+'/3</span></small></span><span class="eq-pill '+R.c+'">'+esc(R.n)+'</span></button>'; }).join(''); }
 function isubDia(e, id){ var a=empActiva(); try{ tostada('Abriendo…'); }catch(_t){} sbRpc('sst_cad_sub_insps', { p:{ emp:a.id, e:e, ver:id } }).then(function(j){ if(!j || !j.ok) throw 0; IQ.volverA='p-inspec'; IQ.ver=j.insp; IQ.ver.ajena=true; ir('p-iq-ver'); iqVerPintar(); }).catch(function(){ aviso('No se pudo abrir', 'Revisa tu conexión e inténtalo de nuevo.', '📶'); }); }
@@ -83367,7 +83378,7 @@ function inspPdfSube(r){
 }
 function inspPdfVer(ruta, nombre){
   try{ tostada('Abriendo…'); }catch(_t){}
-  sbFetch(SB.url+'/storage/v1/object/authenticated/gestion/'+String(ruta).split('/').map(encodeURIComponent).join('/'), { method:'GET' }).then(function(r){ return r.ok ? r.blob() : Promise.reject(r.status); }).then(function(b){ b=new Blob([b], { type:'application/pdf' }); if(typeof docVerPDF==='function' && docVerPDF(b, nombre)) return; window.open(URL.createObjectURL(b), '_blank'); }, function(){ aviso('No se pudo abrir', 'Revisa tu conexión e inténtalo de nuevo.', '📄'); });
+  _inspPdfBaja(ruta).then(function(b){ if(typeof docVerPDF==='function' && docVerPDF(b, nombre, { titulo:String(nombre).replace(/\.pdf$/i, '') })) return; window.open(URL.createObjectURL(b), '_blank'); }, function(){ aviso('No se pudo abrir', 'Revisa tu conexión e inténtalo de nuevo.', '📄'); });
 }
 /* 26/11/2026 · las fotos de evidencia viajan en sus puntos (items): el primer punto de cada unidad lleva «fe» con las
    que ya subieron (https). Así las ve el resto del equipo y la web, sin columna nueva */
@@ -83802,7 +83813,7 @@ function pintarInspecHechas(){
               (!r.fr1 ? '<div class="insp-vb-falta" id="insp-prod-falta-'+i+'"><span>✍️ <span>Falta la firma del responsable del área</span></span><button class="btn" style="margin:0;width:auto;padding:9px 16px" onclick="inspProdDespues('+i+')">Firmar</button></div>' : '')+
               (!r.fr2 ? '<div class="insp-vb-falta" id="insp-vb-falta-'+i+'"><span>✍️ <span>Falta el V°B° del supervisor SSOMA</span></span><button class="btn" style="margin:0;width:auto;padding:9px 16px" onclick="inspVBDespues('+i+')">Dar V°B°</button></div>' : '')
             : (r.resumenEquipo?'<div style="font-size:13px;color:var(--gris);margin-top:5px">'+esc(r.resumenEquipo)+'</div>':''))+
-          (r.pdf ? '<button class="btn sec" style="margin:9px 0 0" onclick="inspPdfVer(\''+escA(r.pdf)+'\',\''+escA(String(r.nombre).replace(/[\\'"]/g, ' '))+'.pdf\')">📄 <span>Ver el PDF</span></button>' : (r.fv===2 ? '<p class="sub" style="margin:8px 0 0;font-size:12.5px">Su PDF sube cuando el celular que la hizo tenga señal.</p>' : '<div class="aviso" style="margin-top:9px;font-size:12.5px">👥 La levantó otro del equipo. Aquí ves el resumen; el PDF con las fotos y las firmas sale del celular que la hizo.</div>'))
+          (r.pdf ? _inspPar(r.id) : (r.fv===2 ? '<p class="sub" style="margin:8px 0 0;font-size:12.5px">Su PDF sube cuando el celular que la hizo tenga señal.</p>' : '<div class="aviso" style="margin-top:9px;font-size:12.5px">👥 La levantó otro del equipo. Aquí ves el resumen; el PDF con las fotos y las firmas sale del celular que la hizo.</div>'))
         : '<div style="font-size:13px;color:var(--gris)">'+
             (r.quien && r.quien.t==='sub' && r.quien.n ? '🤝 <b data-sin-trad>'+esc(r.quien.n)+'</b> · ' : '')+
             (r.area?'<span data-sin-trad>'+esc(r.area)+'</span> · ':'')+'<span>'+(r.planeada==='planeada'?'📅 Programada':'⚡ No programada')+'</span> · <span>'+
@@ -83815,7 +83826,7 @@ function pintarInspecHechas(){
              '<button class="btn" style="margin:0;width:auto;padding:9px 16px" onclick="inspProdDespues('+i+')">Firmar</button></div>' : '')+
           (inspVBfalta(r) ? '<div class="insp-vb-falta" id="insp-vb-falta-'+i+'"><span>✍️ <span>Falta el V°B° del supervisor SSOMA</span></span>'+
              '<button class="btn" style="margin:0;width:auto;padding:9px 16px" onclick="inspVBDespues('+i+')">Dar V°B°</button></div>' : '')+
-          '<button class="btn" style="margin:10px 0 0" onclick="pdfDeInspeccion('+i+')">⬇ Descargar inspección</button>'+
+          _inspPar(r.id)+
           (inspFeCuenta(r) ? '<button class="btn sec" style="margin:8px 0 0" onclick="inspVerFotos('+i+')">🖼 <span>Ver sus fotos</span> · <span data-sin-trad>'+inspFeCuenta(r)+'</span></button>' : '')+
           (r.modo==='observaciones' ? '<button class="btn sec" style="margin:8px 0 0" onclick="adInspArchivo(inspecGuardadas()['+i+'],\'xlsx\')">📊 Excel horizontal</button>' : ''))+
       '</div>';
@@ -83826,10 +83837,37 @@ function pintarInspecHechas(){
 /* ---- PDF del formato de inspeccion ----
    Sale con el codigo que la empresa puso en «Codigos de formato», no con el
    de la empresa de donde salio el modelo. */
+/* 30/12/2026 · Marcelo: «aprieto ver la inspección y sale para compartir; yo quiero verla acá en el celular, y también la opción de compartir: dos
+   iconos, uno para cada función». Ver abre la vista de la app; compartir manda el PDF de frente. */
 function pdfDeInspeccion(idx){
   var r=inspecGuardadas()[idx]; if(!r){ aviso('No la encuentro','',' 🤔'); return; }
-  inspPdfArma(r).then(function(x){ if(x.doc) entregarPDF(x.doc, x.nombre); else return entregarArchivos([{ nombre:x.nombre, blob:x.blob }], { via:'otra', texto:(r.nombre||'Inspección') }, x.nombre); })
+  _inspBlobDe(r).then(function(x){ if(!docVerPDF(x.blob, x.nombre, { titulo:x.titulo })) return entregarArchivos([{ nombre:x.nombre, blob:x.blob }], { via:'otra', texto:(r.nombre||'Inspección') }, x.nombre); })
     .catch(function(e){ aviso('No se pudo armar el PDF', String((e && e.message) || e || ''), '📄'); });
+}
+/* el PDF de una inspección, venga de donde venga: de este celular, del equipo o una hoja en papel ya subida */
+function _inspBlobDe(r){
+  var t=String(r.tema||r.nombre||'Inspección'), n=t.replace(/[\\'"\/:*?<>|]/g, ' ')+' '+(r.fecha||'');
+  if(r.papel && r.papelUrl) return vdocBlob(r.papelUrl, t).then(function(x){ return { blob:x.blob, nombre:_vdocArchivo(r.papelUrl, n), titulo:t }; });
+  if(!r.delEquipo) return inspPdfArma(r).then(function(x){ return { blob:x.blob || x.doc.output('blob'), nombre:x.nombre, titulo:t }; });
+  return r.pdf ? _inspPdfBaja(r.pdf).then(function(b){ return { blob:b, nombre:n+'.pdf', titulo:t }; }) : Promise.reject('sinpdf');
+}
+function _inspPdfBaja(ruta){ return sbFetch(SB.url+'/storage/v1/object/authenticated/gestion/'+String(ruta).split('/').map(encodeURIComponent).join('/'), { method:'GET' }).then(function(r){ return r.ok ? r.blob() : Promise.reject(r.status); }).then(function(b){ return new Blob([b], { type:'application/pdf' }); }); }
+function inspCompartir(id, b){ var r=inspecGuardadas().filter(function(x){ return x && x.id===id; })[0]; if(r) _inspManda(_inspBlobDe(r), b); }
+function isubCompartir(id, b){ var r=_isubDe(id); if(r && r.pdf) _inspManda(_inspPdfBaja(r.pdf).then(function(x){ return { blob:x, nombre:String(r.n).replace(/[\\'"\/:*?<>|]/g, ' ')+' '+r.f+'.pdf' }; }), b); }
+function _inspPuedeComp(){ try{ return !!(navigator.share && navigator.canShare && navigator.canShare({ files:[new File(['x'], 'x.pdf', { type:'application/pdf' })] })); }catch(_e){ return false; } }
+function _inspManda(p, b){
+  if(b){ if(b.disabled) return; b.disabled=true; b.classList.add('va'); } var fin=function(){ if(b){ b.disabled=false; b.classList.remove('va'); } };
+  p.then(function(x){ fin(); try{ huellaRegistrar(x.blob, x.nombre); }catch(_h){}
+    if(!_inspPuedeComp()){ var u=URL.createObjectURL(x.blob), a=document.createElement('a'); a.href=u; a.download=_esc2Archivo(String(x.nombre).replace(/\.pdf$/i, '')); document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); URL.revokeObjectURL(u); }, 1500); return; }
+    /* si armarlo demoró, el celular ya no deja abrir su menú solo: se muestra con su botón «Compartir» */
+    return navigator.share({ files:[new File([x.blob], x.nombre, { type:x.blob.type || 'application/pdf' })], title:x.nombre }).catch(function(e){ if(e && e.name==='AbortError') return; docVerPDF(x.blob, x.nombre, { titulo:x.titulo }); try{ tostada('Ya está listo: toca «Compartir»'); }catch(_t){} });
+  }).catch(function(e){ fin(); if(e==='sinpdf') return aviso('Todavía no tiene su PDF', 'La hizo otro del equipo y su celular aún no lo sube. Sale solo cuando ese celular tenga señal.', '📄'); aviso('No se pudo abrir', 'Revisa tu conexión e inténtalo de nuevo.', '📄'); });
+}
+function _inspPar(id){ return '<div style="display:flex;gap:8px;margin:10px 0 0"><button class="btn" style="margin:0;flex:1" onclick="inspVerR(\''+escA(id)+'\')">👁 <span>Ver</span></button><button class="btn sec" style="margin:0;flex:1" onclick="inspCompartir(\''+escA(id)+'\',this)">'+(_inspPuedeComp() ? '📤 <span>Compartir</span>' : '⬇️ <span>Descargar</span>')+'</button></div>'; }
+/* los dos botones de una inspección: ver y compartir (en la computadora, descargar) */
+function _inspDosBt(ver, comp){
+  var c=_inspPuedeComp(), sv=function(p){ return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'; };
+  return '<span class="insp-2b"><button type="button" onclick="'+ver+'">'+sv('<path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800"/>')+'<span>Ver</span></button><button type="button" onclick="'+comp+'">'+(c ? sv('<circle cx="18" cy="5" r="2.600"/><circle cx="6" cy="12" r="2.600"/><circle cx="18" cy="19" r="2.600"/><path d="M8.300 10.700l7.400-4.300M8.300 13.300l7.400 4.300"/>')+'<span>Compartir</span>' : sv('<path d="M12 4v11M7 11l5 5 5-5M4 20h16"/>')+'<span>Descargar</span>')+'</button></span>';
 }
 /* 25/12/2026 · Marcelo: «después de toda inspección debe ir un panel fotográfico sí o sí, aparte, en la segunda hoja, de 2 a 4 fotos». Cierra el PDF
    de cualquier inspección (la de puntos, la de EPP y la de antes y después): el panel y, si las hubo, las fotos de cada unidad; cuatro por hoja. */
@@ -116347,7 +116385,7 @@ function _esc2Guardar(){
       nombre:d.nombre, creado:d.creado, guardado:d.guardado || '', entregado:d.entregado || 0,
       pags:d.pags.map(function(p){
         return { id:p.id, sw:p.sw, sh:p.sh, q:p.q, qAuto:p.qAuto, giro:p.giro, filtro:p.filtro,
-                 ow:p.ow || 0, oh:p.oh || 0, mini:p.mini || '', hecho:p.hecho || '', conf:p.conf || 0 };
+                 ow:p.ow || 0, oh:p.oh || 0, mini:p.mini || '', hecho:p.hecho || '', conf:p.conf || 0, fir:p.fir || [], miniF:p.miniF || '' };
       })
     });
   }, 350);
@@ -116369,7 +116407,7 @@ function _esc2Recuperar(){
       return Promise.all([_esc2Get('blob', pm.id + ':src'), _esc2Get('blob', pm.id + ':out')]).then(function(b){
         if(!b[0]) return null;
         var p = { id:pm.id, sw:pm.sw, sh:pm.sh, q:pm.q, qAuto:pm.qAuto, giro:pm.giro || 0,
-                  filtro:pm.filtro || 'mejorar', ow:pm.ow, oh:pm.oh, mini:pm.mini, src:b[0], out:b[1] || null, conf:pm.conf || 0,
+                  filtro:pm.filtro || 'mejorar', ow:pm.ow, oh:pm.oh, mini:pm.mini, src:b[0], out:b[1] || null, conf:pm.conf || 0, fir:pm.fir || [], miniF:pm.miniF || '',
                   hecho:b[1] ? (pm.hecho || '') : '' };
         return p;
       });
@@ -117837,6 +117875,8 @@ function _esc2Final(p){
     p.ow = r.w; p.oh = r.h; p.mini = _esc2Mini(cv, 260);
     return _esc2Blob(cv, 0.86).then(function(b){
       p.out = b; p.hecho = cl;
+      return p.fir && p.fir.length ? _esc2MiniFir(p) : null;
+    }).then(function(){
       _esc2GuardarBlob(p, 'out'); _esc2Guardar();
       return p;
     });
@@ -117907,7 +117947,7 @@ function _esc2FilPintar(){
   $('esc2-fil-giro').className = 'esc2-giro si';
   _esc2VistaFiltrada(p).then(function(cv){
     if(!ESC2.fil || tick !== ESC2.fil.tick) return;
-    _esc2Blob(cv, 0.88).then(function(b){
+    (p.fir && p.fir.length ? fhjSella(cv, p.fir) : Promise.resolve(cv)).then(function(){ return _esc2Blob(cv, 0.88); }).then(function(b){
       if(!ESC2.fil || tick !== ESC2.fil.tick) return;
       var u = URL.createObjectURL(b), img = $('esc2-fil-img');
       img.onload = function(){ if(ESC2.fil && ESC2.fil.url && ESC2.fil.url !== u){ try{ URL.revokeObjectURL(ESC2.fil.url); }catch(e){} } if(ESC2.fil) ESC2.fil.url = u; };
@@ -117940,6 +117980,7 @@ function esc2FilTodas(v){
 function esc2FilGirar(){
   var p = _esc2FilPag(); if(!p) return;
   p.giro = ((p.giro || 0) + 270) % 360;
+  _esc2FirGira(p);
   _esc2Cambio();
   _esc2Guardar(); _esc2FilPintar();
 }
@@ -118203,13 +118244,14 @@ function _pintarScan(c){
   if(ord) h += '<p class="sub" style="margin:-4px 0 12px">' + (n > 1
       ? 'Toca las hojas que quieres mover y elige abajo a dónde van. O mantén una presionada y arrástrala.'
       : 'Con una sola hoja no hay nada que ordenar.') + '</p>';
+  if(!ord && ESC2.panel !== 'guardar') h += '<div class="dos e2d-toca" style="margin:0 0 14px;align-items:stretch"><button type="button" class="btn sec" style="margin:0;font-size:15px;padding:13px 6px" onclick="esc2Firmar()">✍️ ' + (D.pags.some(function(p){ return p.fir && p.fir.length; }) ? 'Ver o mover la firma' : 'Firmar') + '</button><button type="button" class="btn sec" style="margin:0;font-size:15px;padding:13px 6px" onclick="esc2Corregir()">🔤 Corregir el texto</button></div>';
   h += '<div class="e2d-rej' + (ord ? ' ord' : '') + '" id="e2d-rej">';
   D.pags.forEach(function(p, i){
     var listo = p.out && p.hecho === _esc2Clave(p), esSel = ord && !!sel[p.id];
     h += '<div class="e2d-pag' + (esSel ? ' sel' : '') + '" role="button" tabindex="0" data-i="' + i + '" data-id="' + escA(p.id) + '"' +
          (ord ? ' aria-pressed="' + esSel + '" onclick="esc2OrdTocar(' + i + ')"' : ' onclick="esc2VerPagina(' + i + ')"') +
          ' onkeydown="_esc2PagTecla(event,' + i + ')" aria-label="Página ' + (i+1) + '">' +
-         (p.mini ? '<img src="' + p.mini + '" alt="" draggable="false">' : '') +
+         (p.mini ? '<img src="' + (p.miniF || p.mini) + '" alt="" draggable="false">' : '') +
          (listo ? '' : '<span class="esc2-giro si" aria-hidden="true"></span>') +
          '<span class="n">' + (i+1) + '</span>' +
          (ord ? '<span class="ck" aria-hidden="true">' + (esSel ? '✓' : '') + '</span>' : '') +
@@ -119337,6 +119379,13 @@ function _esc2PdfPaginaHacer(p, cl){
 }
 /* cada página del tamaño de su hoja (una A4 sale A4; un recibo sale
    angosto), sin márgenes blancos inventados */
+/* el tamaño de la hoja en el PDF, en puntos: [ancho, alto] */
+function _esc2PtDe(p){
+  var w = p.ow || 1240, h = p.oh || 1754, pw, ph;
+  if(h >= w){ pw = 595.28; ph = pw*h/w; if(Math.abs(ph - 841.89) < 841.89*0.025) ph = 841.89; }
+  else { ph = 595.28; pw = ph*w/h; if(Math.abs(pw - 841.89) < 841.89*0.025) pw = 841.89; }
+  return [pw, ph];
+}
 function esc2Pdf(D, alAvance){
   D = D || ESC2.doc;
   if(!D || !D.pags.length) return Promise.reject('vacio');
@@ -119352,14 +119401,16 @@ function esc2Pdf(D, alAvance){
     });
     return cadena.then(function(){ return out; });
   }).then(function(hojas){
+    /* 30/12/2026 · las firmas (FIRMA-HOJA): encima de la hoja, en su color aunque la hoja sea B/N */
+    return Promise.all(D.pags.map(function(p){ var m = _esc2PtDe(p); return _esc2FirPdf(p, m[0], m[1]); })).then(function(f){ return [hojas, f]; });
+  }).then(function(hf){
+    var hojas = hf[0], firmas = hf[1];
     var J = window.jspdf && window.jspdf.jsPDF;
     if(!J) throw new Error('sin jsPDF');
     var armar = function(){
       var doc = null;
       D.pags.forEach(function(p, i){
-        var w = p.ow || 1240, h = p.oh || 1754, pw, ph;
-        if(h >= w){ pw = 595.28; ph = pw*h/w; if(Math.abs(ph - 841.89) < 841.89*0.025) ph = 841.89; }
-        else { ph = 595.28; pw = ph*w/h; if(Math.abs(pw - 841.89) < 841.89*0.025) pw = 841.89; }
+        var m = _esc2PtDe(p), pw = m[0], ph = m[1];
         var ori = pw > ph ? 'l' : 'p';
         if(!doc) doc = new J({ unit:'pt', format:[pw, ph], orientation:ori, compress:true });
         else doc.addPage([pw, ph], ori);
@@ -119367,6 +119418,7 @@ function esc2Pdf(D, alAvance){
         /* 14/10/2026 · el PNG con «SLOW» (predictor Paeth): el B/N de 1 bit pesa ~18 % menos que con «MEDIUM» */
         if(H.tipo === 'CAPAS') esc2PdfCapas(doc, H, 0, 0, pw, ph);
         else doc.addImage(H.bytes, H.tipo, 0, 0, pw, ph, undefined, H.tipo === 'PNG' ? 'SLOW' : 'FAST');
+        firmas[i].forEach(function(f){ doc.addImage(f.png, 'PNG', f.x, f.y, f.w, f.h, undefined, 'FAST'); });
       });
       try{ doc.setProperties({ title:D.nombre, creator:'OBRASST', subject:'Documento escaneado' }); }catch(e){}
       return doc.output('blob');
@@ -119434,6 +119486,8 @@ function esc2Mas(){
     '<div class="sepa"></div>' +
     (n > 1 ? op('↕️', 'Cambiar el orden de las hojas', 'Elige y mueve, o arrastra', 'esc2Ordenar(true)') : '') +
     op('✏️', 'Editar las hojas', 'Filtro, giro y recorte', 'esc2VerPagina(0)') +
+    op('✍️', 'Firmar', 'Con el dedo, del tamaño que quieras', 'esc2Firmar()') +
+    op('🔤', 'Corregir el texto', 'Lee las letras de la hoja y las cambias', 'esc2Corregir()') +
     op('✎', 'Cambiar el nombre', '', 'esc2Renombrar()') +
     op('🖼️', 'Importar fotos de la galería', '', 'esc2Importar()') +
     '<div class="sepa"></div>' +
@@ -119697,7 +119751,7 @@ function esc2GuardarEnObra(){
   if(m){ m.style.color = 'var(--gris)'; m.textContent = 'Armando el PDF…'; }
   esc2PdfPreparar().then(function(r){      /* 13/11/2026 · el mismo PDF que ya se armó de fondo, si está */
     var reg = { id:'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-                nombre:nom, fecha:fecha, clase:clase, firmas:firmas, img:'', mini:D.pags[0].mini || '',
+                nombre:nom, fecha:fecha, clase:clase, firmas:firmas, img:'', mini:D.pags[0].miniF || D.pags[0].mini || '',
                 pdf:1, pags:D.pags.length, url:'', sync:0 };
     return _esc2Put('blob', 'pdf:' + reg.id, r.blob).then(function(okIdb){
       /* sin IndexedDB (navegación privada en algunos iPhone) el PDF queda
@@ -119768,6 +119822,443 @@ function esc2PdfDeRegistro(x){
   });
 }
 /* <<< ESCANER2-FIN >>> */
+/* >>> FIRMA-HOJA-INI <<< */
+/* ═══ 30/12/2026 · FIRMAR Y CORREGIR LO ESCANEADO ════════════════════════════════════════════════════════════════════
+   Marcelo: «lo que escaneamos por celular también tendría que tener esa opción de OCR por si querrían alguna modificación.
+   Y tener la opción de agregar firma, y que se firme con el celular, salga el garabato y tener la potestad de achicar o
+   agrandar la firma, de acuerdo a como gustes».
+   · Firmar: se dibuja con el dedo, cae sobre la hoja, se arrastra a su lugar y se agranda o achica (con dos dedos, con la
+     esquina o con la barra). Anda sin señal. La firma no se guarda en el celular: el que firma puede ser otra persona.
+   · Corregir el texto: el mismo editor de las Herramientas PDF de la web (portal/pdf-*.js), que lee las letras de la foto. */
+var FHJ = null;
+var FHJ_TX = function(t){ return typeof _esc2T === 'function' ? _esc2T(t) : t; };
+function _fhjCss(){
+  if($('fhj-css')) return;
+  var st = document.createElement('style'); st.id = 'fhj-css';
+  st.textContent =
+    '#fhj{position:fixed;inset:0;z-index:2320;background:#0B1C26;color:#fff;display:flex;flex-direction:column;font-family:inherit;-webkit-user-select:none;user-select:none}' +
+    '#fhj button{font:inherit;cursor:pointer}' +
+    '.fhj-cab{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:#0B2A3A}' +
+    '.fhj-cab b{flex:1;min-width:0;font-size:16px;text-align:center;line-height:1.25}.fhj-cab small{display:block;font-weight:400;font-size:12.5px;color:#C9D8E1}' +
+    '.fhj-cab button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;font-weight:700;font-size:14.5px}' +
+    '#fhj button.pri{background:#F5B700;border-color:#F5B700;color:#0B2A3A;font-weight:800}#fhj button:disabled{opacity:.4}' +
+    '.fhj-area{flex:1;min-height:0;overflow:auto;display:flex;padding:12px;overscroll-behavior:contain}' +
+    '.fhj-hoja{position:relative;margin:auto;flex:none;background:#fff;box-shadow:0 4px 22px rgba(0,0,0,.5)}.fhj-hoja>img,.fhj-hoja>canvas{display:block;width:100%;height:100%;pointer-events:none}' +
+    '.fhj-f{position:absolute;touch-action:none;cursor:move;transform-origin:50% 50%}.fhj-f img{display:block;width:100%;height:100%;pointer-events:none}' +
+    '.fhj-f.on{outline:2px dashed #1273C4;outline-offset:4px;border-radius:2px}.fhj-f i{display:none;position:absolute;right:-24px;bottom:-24px;width:40px;height:40px;border-radius:50%;background:#1273C4;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);touch-action:none;cursor:nwse-resize}' +
+    '.fhj-f i:after{content:"⤡";display:block;color:#fff;font:700 20px/34px system-ui,sans-serif;text-align:center}.fhj-f.on i{display:block}' +
+    '.fhj-pie{padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:#0B2A3A;display:grid;gap:9px}' +
+    '.fhj-pie .r{display:flex;gap:8px;align-items:center}.fhj-pie .r>button{flex:1 1 0;min-width:0;min-height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);color:#fff;font-weight:700;font-size:14px;line-height:1.2;padding:4px 6px}' +
+    '.fhj-pie .r>button.g{flex:2 1 0}.fhj-pie .r>button.c{flex:0 0 48px;font-size:22px}' +
+    '.fhj-pie .t{display:flex;align-items:center;gap:10px;font-size:13.5px}.fhj-pie input[type=range]{flex:1;min-width:0;height:34px;margin:0;padding:0;accent-color:#F5B700;background:transparent;border:0}' +
+    '.fhj-pie p{margin:0;text-align:center;font-size:13.5px;color:#C9D8E1}' +
+    '.fhj-dib{position:absolute;inset:0;background:#0B1C26;display:flex;flex-direction:column;z-index:2}.fhj-dib .fhj-pad{margin-block:auto}' +
+    '.fhj-pad{flex:1;min-height:0;margin:12px;position:relative;background:#fff;border-radius:16px;overflow:hidden;max-height:96vw}.fhj-pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}' +
+    '.fhj-pad:before{content:"";position:absolute;left:9%;right:9%;top:68%;border-top:2px dashed #B9C7D0}.fhj-pad span{position:absolute;left:0;right:0;top:calc(68% + 10px);text-align:center;color:#5B6B76;font-size:14px;pointer-events:none}' +
+    '.fhj-pie .col{flex:0 0 48px!important;padding:0!important}.fhj-pie .col u{display:block;width:26px;height:26px;margin:auto;border-radius:50%;border:2px solid #fff}.fhj-pie .col.on,.fhj-pie .gro.on{border-color:#F5B700!important;box-shadow:0 0 0 2px #F5B700}.fhj-pie .gro u{display:block;width:30px;margin:auto;border-radius:9px;background:#fff}' +
+    '@media(min-width:760px){.fhj-pie{padding-left:max(12px,calc(50% - 340px));padding-right:max(12px,calc(50% - 340px))}.fhj-pad{width:min(900px,calc(100% - 24px));margin:12px auto;max-height:440px;align-self:center}}';
+  document.head.appendChild(st);
+}
+/* pags: [{ w, h, src() → promesa de una dirección de imagen, fir:[…] }] → promesa con las firmas de cada hoja, o null si canceló.
+   Una firma: { png, a (alto/ancho), x, y (su centro, de 0 a 1 en la hoja), w (ancho, de 0 a 1), r (grados) } */
+function firmarHojas(pags, op){
+  op = op || {};
+  if(FHJ) _fhjFin(null);
+  return new Promise(function(ok){
+    _fhjCss();
+    var d = document.createElement('div'); d.id = 'fhj'; d.className = 'trad-capa'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Firmar la hoja');
+    d.innerHTML = '<div class="fhj-cab"><button type="button" onclick="fhjCancelar()">Cancelar</button><b><span>Firmar</span><small id="fhj-n"></small></b><button type="button" class="pri" id="fhj-ok" onclick="fhjListo()">✓ Listo</button></div>' +
+      '<div class="fhj-area" id="fhj-area"></div><div class="fhj-pie" id="fhj-pie"></div>';
+    _fhjCasa().appendChild(d);
+    FHJ = { pags:pags, i:Math.max(0, Math.min(pags.length - 1, op.i || 0)), sel:-1, zoom:1, ok:ok, t:0, col:'#10264D', gro:2, tocado:false,
+            fir:pags.map(function(p){ return (p.fir || []).map(function(f){ return Object.assign({}, f); }); }) };
+    _fhjPinta();
+    if(!FHJ.fir.some(function(l){ return l.length; })) fhjDibujar();
+  });
+}
+/* junto a los avisos de la app: así «¿Salir sin guardar?» sale encima */
+function _fhjCasa(){ var a = $('avisof'); return (a && a.parentNode) || document.body; }
+function _fhjFin(r){ var F = FHJ; if(!F) return; FHJ = null; var d = $('fhj'); if(d) d.remove(); if(F.ro) try{ F.ro.disconnect(); }catch(_r){} F.ok(r); }
+function fhjListo(){ if(FHJ) _fhjFin(FHJ.fir); }
+function fhjCancelar(){
+  if(!FHJ) return;
+  if(!FHJ.tocado){ _fhjFin(null); return; }
+  confirmar('¿Salir sin guardar la firma?', 'Lo que pusiste en esta hoja se pierde.', function(){ _fhjFin(null); }, { si:'Salir', no:'Seguir firmando', icono:'✍️' });
+}
+function fhjAtras(){
+  if(!FHJ) return false;
+  if($('fhj-dib')){ $('fhj-dib').remove(); return true; }
+  fhjCancelar(); return true;
+}
+function _fhjTrad(){ try{ if(idiomaActual() !== 'es') _tradRama($('fhj'), false); }catch(_t){} }
+function _fhjMide(){
+  var a = $('fhj-area'), h = $('fhj-hoja'), F = FHJ; if(!a || !h || !F) return;
+  var p = F.pags[F.i], W = a.clientWidth - 24, H = a.clientHeight - 24, k = Math.min(W/p.w, H/p.h);
+  if(!(k > 0)) return;
+  h.style.width = Math.round(p.w*k*F.zoom) + 'px'; h.style.height = Math.round(p.h*k*F.zoom) + 'px';
+}
+function _fhjPinta(){
+  var F = FHJ; if(!F) return;
+  var a = $('fhj-area'), p = F.pags[F.i], n = F.pags.length, t = ++F.t;
+  $('fhj-n').innerHTML = n > 1 ? '<span>Hoja</span> <span data-sin-trad>' + (F.i + 1) + ' / ' + n + '</span>' : '';
+  a.innerHTML = '<div class="fhj-hoja" id="fhj-hoja"></div>';
+  var h = $('fhj-hoja'); _fhjMide(); _fhjOir(h);
+  p.src().then(function(u){ if(!FHJ || FHJ.t !== t || !$('fhj-hoja')) return; var im = new Image(); im.alt = ''; im.src = u; h.insertBefore(im, h.firstChild); }, function(){ tostada(FHJ_TX('No se pudo abrir la hoja')); });
+  _fhjFirmas(); _fhjPie();
+}
+function _fhjFirmas(){
+  var F = FHJ, h = $('fhj-hoja'); if(!F || !h) return;
+  Array.prototype.forEach.call(h.querySelectorAll('.fhj-f'), function(e){ e.remove(); });
+  F.fir[F.i].forEach(function(f, k){
+    var e = document.createElement('div'); e.className = 'fhj-f' + (k === F.sel ? ' on' : ''); e.setAttribute('data-k', k);
+    var im = new Image(); im.alt = 'Firma'; im.src = f.png; e.appendChild(im); e.appendChild(document.createElement('i'));
+    h.appendChild(e); _fhjLugar(e, f);
+  });
+}
+function _fhjLugar(e, f){
+  var p = FHJ.pags[FHJ.i], hh = f.w*f.a*p.w/p.h;      /* el alto, en partes del alto de la hoja */
+  e.style.width = (f.w*100) + '%'; e.style.height = (hh*100) + '%';
+  e.style.left = ((f.x - f.w/2)*100) + '%'; e.style.top = ((f.y - hh/2)*100) + '%';
+  e.style.transform = f.r ? 'rotate(' + f.r + 'deg)' : '';
+}
+function _fhjSel(){ var F = FHJ; return F && F.sel > -1 ? F.fir[F.i][F.sel] : null; }
+var FHJ_MIN = 0.05, FHJ_MAX = 0.95;
+function _fhjPie(){
+  var F = FHJ, c = $('fhj-pie'); if(!F || !c) return;
+  var f = _fhjSel(), n = F.pags.length, hay = F.fir.some(function(l){ return l.length; });
+  $('fhj-ok').disabled = !F.tocado;
+  c.innerHTML = f
+    ? '<div class="t"><span>Tamaño</span><button type="button" style="flex:0 0 44px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;font-size:22px" onclick="fhjTam(-1)" aria-label="Más chica">−</button>' +
+        '<input type="range" id="fhj-tam" min="0" max="100" step="1" value="' + _fhjAPaso(f.w) + '" aria-label="Tamaño de la firma" oninput="fhjTamA(this.value)">' +
+        '<button type="button" style="flex:0 0 44px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;font-size:22px" onclick="fhjTam(1)" aria-label="Más grande">＋</button></div>' +
+      '<div class="r"><button type="button" onclick="fhjGira()">↻ Girar</button><button type="button" onclick="fhjCopia()">⧉ Otra igual</button>' + (n > 1 ? '<button type="button" onclick="fhjTodas()">📄 En todas</button>' : '') + '<button type="button" onclick="fhjQuita()">🗑️ Quitar</button></div>'
+    : '<p>' + (hay ? 'Toca una firma para moverla o cambiar su tamaño.' : 'Dibuja la firma y ponla en su lugar.') + '</p>';
+  c.innerHTML += '<div class="r">' + (n > 1 ? '<button type="button" class="c" onclick="fhjIr(-1)"' + (F.i ? '' : ' disabled') + ' aria-label="Hoja anterior">‹</button>' : '') +
+    '<button type="button" class="g' + (hay ? '' : ' pri') + '" onclick="fhjDibujar()">✍️ ' + (hay ? 'Agregar otra firma' : 'Dibujar la firma') + '</button>' +
+    '<button type="button" onclick="fhjZoom()">' + (F.zoom > 1 ? '🔍 Alejar' : '🔍 Acercar') + '</button>' +
+    (n > 1 ? '<button type="button" class="c" onclick="fhjIr(1)"' + (F.i < n - 1 ? '' : ' disabled') + ' aria-label="Hoja siguiente">›</button>' : '') + '</div>';
+  _fhjTrad(); _fhjMide();
+}
+/* la barra: de 5 % a 95 % del ancho, más fina en lo chico */
+function _fhjAPaso(w){ return Math.round(100*Math.log(w/FHJ_MIN)/Math.log(FHJ_MAX/FHJ_MIN)); }
+function _fhjDePaso(v){ return FHJ_MIN*Math.pow(FHJ_MAX/FHJ_MIN, v/100); }
+function _fhjPon(f){ f.w = Math.max(FHJ_MIN, Math.min(FHJ_MAX, f.w)); f.x = Math.max(0.01, Math.min(0.99, f.x)); f.y = Math.max(0.01, Math.min(0.99, f.y)); FHJ.tocado = true; $('fhj-ok').disabled = false; var e = document.querySelector('#fhj-hoja .fhj-f[data-k="' + FHJ.sel + '"]'); if(e) _fhjLugar(e, f); }
+function fhjTamA(v){ var f = _fhjSel(); if(!f) return; f.w = _fhjDePaso(+v); _fhjPon(f); }
+function fhjTam(d){ var f = _fhjSel(); if(!f) return; f.w *= d > 0 ? 1.12 : 1/1.12; _fhjPon(f); var r = $('fhj-tam'); if(r) r.value = _fhjAPaso(f.w); }
+function fhjGira(){ var f = _fhjSel(); if(!f) return; f.r = (Math.round((f.r || 0)/15)*15 + 15) % 360; _fhjPon(f); }
+function fhjQuita(){ var F = FHJ; if(!_fhjSel()) return; F.fir[F.i].splice(F.sel, 1); F.sel = -1; F.tocado = true; _fhjFirmas(); _fhjPie(); }
+function fhjCopia(){ var F = FHJ, f = _fhjSel(); if(!f) return; var g = Object.assign({}, f); g.x = Math.min(0.95, f.x + 0.06); g.y = Math.min(0.97, f.y + 0.05); F.fir[F.i].push(g); F.sel = F.fir[F.i].length - 1; F.tocado = true; _fhjFirmas(); _fhjPie(); }
+function fhjTodas(){
+  var F = FHJ, f = _fhjSel(); if(!f) return; var n = 0;
+  F.fir.forEach(function(l, i){ if(i === F.i || l.some(function(g){ return g.png === f.png; })) return; l.push(Object.assign({}, f)); n++; });
+  F.tocado = true; tostada(FHJ_TX(n ? 'La firma quedó en todas las hojas, en el mismo lugar' : 'Ya está en todas las hojas'));
+}
+function fhjIr(d){ var F = FHJ, j = F.i + d; if(j < 0 || j >= F.pags.length) return; F.i = j; F.sel = -1; _fhjPinta(); }
+function fhjZoom(){
+  var F = FHJ, a = $('fhj-area'), f = _fhjSel(); F.zoom = F.zoom > 1 ? 1 : 2.4; _fhjPie(); _fhjMide();
+  var h = $('fhj-hoja'); if(F.zoom > 1 && h){ a.scrollLeft = (f ? f.x : .5)*h.offsetWidth - a.clientWidth/2 + 12; a.scrollTop = (f ? f.y : .8)*h.offsetHeight - a.clientHeight/2 + 12; }
+}
+/* un dedo mueve; dos dedos agrandan, achican y giran; la esquina azul agranda y achica */
+function _fhjOir(h){
+  var P = {}, g = null;
+  var k2 = function(){ var ks = Object.keys(P); return ks.length > 1 ? [P[ks[0]], P[ks[1]]] : null; };
+  var arranca = function(){
+    var F = FHJ, f = _fhjSel(), d = k2(), R = h.getBoundingClientRect(); if(!f) { g = null; return; }
+    if(d){ g = { t:'2', d:Math.hypot(d[0][0]-d[1][0], d[0][1]-d[1][1]) || 1, an:Math.atan2(d[1][1]-d[0][1], d[1][0]-d[0][0]), w:f.w, r:f.r || 0, mx:(d[0][0]+d[1][0])/2, my:(d[0][1]+d[1][1])/2, x:f.x, y:f.y }; return; }
+    var q = P[Object.keys(P)[0]]; if(!q){ g = null; return; }
+    g = q[2] ? { t:'e', cx:R.left + f.x*R.width, cy:R.top + f.y*R.height, w:f.w } : { t:'1', px:q[0], py:q[1], x:f.x, y:f.y };
+    if(g.t === 'e') g.d = Math.hypot(q[0] - g.cx, q[1] - g.cy) || 1;
+  };
+  h.addEventListener('pointerdown', function(ev){
+    var F = FHJ, e = ev.target.closest && ev.target.closest('.fhj-f'); if(!F) return;
+    if(!e && !(Object.keys(P).length)){ if(F.sel > -1){ F.sel = -1; _fhjFirmas(); _fhjPie(); } return; }
+    if(e && !Object.keys(P).length){ var k = +e.getAttribute('data-k'); if(k !== F.sel){ F.sel = k; Array.prototype.forEach.call(h.querySelectorAll('.fhj-f'), function(z){ z.classList.toggle('on', +z.getAttribute('data-k') === k); }); _fhjPie(); } }
+    ev.preventDefault(); P[ev.pointerId] = [ev.clientX, ev.clientY, ev.target.tagName === 'I'];
+    try{ h.setPointerCapture(ev.pointerId); }catch(_c){}
+    arranca();
+  });
+  h.addEventListener('pointermove', function(ev){
+    if(!P[ev.pointerId] || !g) return; P[ev.pointerId][0] = ev.clientX; P[ev.pointerId][1] = ev.clientY;
+    var f = _fhjSel(), R = h.getBoundingClientRect(), d = k2(); if(!f) return;
+    if(g.t === '2' && d){
+      f.w = g.w*Math.hypot(d[0][0]-d[1][0], d[0][1]-d[1][1])/g.d;
+      var r = g.r + (Math.atan2(d[1][1]-d[0][1], d[1][0]-d[0][0]) - g.an)*180/Math.PI; r = ((r % 360) + 360) % 360; var c = Math.round(r/90)*90; f.r = Math.abs(r - c) < 9 ? c % 360 : Math.round(r);
+      f.x = g.x + ((d[0][0]+d[1][0])/2 - g.mx)/R.width; f.y = g.y + ((d[0][1]+d[1][1])/2 - g.my)/R.height;
+    } else if(g.t === 'e') f.w = g.w*Math.hypot(ev.clientX - g.cx, ev.clientY - g.cy)/g.d;
+    else if(g.t === '1'){ f.x = g.x + (ev.clientX - g.px)/R.width; f.y = g.y + (ev.clientY - g.py)/R.height; }
+    _fhjPon(f); var b = $('fhj-tam'); if(b) b.value = _fhjAPaso(f.w);
+  });
+  var fin = function(ev){ if(!P[ev.pointerId]) return; delete P[ev.pointerId]; if(Object.keys(P).length) arranca(); else g = null; };
+  h.addEventListener('pointerup', fin); h.addEventListener('pointercancel', fin);
+  /* con un dedo sobre la firma, el segundo puede caer fuera de ella: que no mueva la hoja */
+  h.addEventListener('touchmove', function(ev){ if(g) ev.preventDefault(); }, { passive:false });
+}
+window.addEventListener('resize', function(){ if(FHJ) _fhjMide(); });
+/* ── el garabato ── */
+function fhjDibujar(){
+  var F = FHJ; if(!F || $('fhj-dib')) return;
+  var d = document.createElement('div'); d.id = 'fhj-dib'; d.className = 'fhj-dib';
+  d.innerHTML = '<div class="fhj-cab"><button type="button" onclick="$(\'fhj-dib\').remove()">Volver</button><b>Firma con el dedo</b><button type="button" class="pri" id="fhj-usa" disabled>✓ Usarla</button></div>' +
+    '<div class="fhj-pad"><span>Firma sobre la línea</span><canvas id="fhj-cv" aria-label="Espacio para firmar"></canvas></div>' +
+    '<div class="fhj-pie"><div class="r"><button type="button" class="col" data-c="#10264D" aria-label="Tinta azul"><u style="background:#1D4FA3"></u></button><button type="button" class="col" data-c="#111111" aria-label="Tinta negra"><u style="background:#111"></u></button>' +
+    '<button type="button" class="col gro" data-g="1" aria-label="Trazo fino"><u style="height:2px"></u></button><button type="button" class="col gro" data-g="2" aria-label="Trazo medio"><u style="height:5px"></u></button><button type="button" class="col gro" data-g="3" aria-label="Trazo grueso"><u style="height:9px"></u></button>' +
+    '<button type="button" id="fhj-borra">🧽 Borrar</button></div></div>';
+  $('fhj').appendChild(d);
+  var cv = $('fhj-cv'), x = cv.getContext('2d'), tr = [], act = null, k = Math.min(3, window.devicePixelRatio || 1);
+  var tinta = function(){ return F.col === '#111111' ? '#111111' : '#1B3F8B'; };
+  var lw = function(){ return [0, 1.8, 3.2, 5][F.gro]; };
+  var mide = function(){ var r = cv.getBoundingClientRect(); cv.width = Math.round(r.width*k); cv.height = Math.round(r.height*k); dib(); };
+  var linea = function(c, p){ c.beginPath(); if(p.length < 3){ c.arc(p[0][0], p[0][1], c.lineWidth*.62, 0, 7); c.fill(); return; } c.moveTo(p[0][0], p[0][1]); for(var i = 1; i < p.length - 1; i++) c.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i+1][0])/2, (p[i][1] + p[i+1][1])/2); c.lineTo(p[p.length-1][0], p[p.length-1][1]); c.stroke(); };
+  var estilo = function(c, m){ c.strokeStyle = c.fillStyle = tinta(); c.lineWidth = lw()*m; c.lineCap = c.lineJoin = 'round'; };
+  var dib = function(){ x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, cv.width, cv.height); estilo(x, 1); tr.forEach(function(p){ linea(x, p); }); $('fhj-usa').disabled = !tr.some(function(p){ return p.length > 2; }); d.querySelector('.fhj-pad span').style.visibility = tr.length ? 'hidden' : ''; };
+  var pt = function(ev){ var r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  cv.onpointerdown = function(ev){ if(act) return; ev.preventDefault(); act = { id:ev.pointerId, p:[pt(ev)] }; tr.push(act.p); try{ cv.setPointerCapture(ev.pointerId); }catch(_c){} dib(); };
+  cv.onpointermove = function(ev){ if(!act || ev.pointerId !== act.id) return; var L = ev.getCoalescedEvents ? ev.getCoalescedEvents() : []; (L.length ? L : [ev]).forEach(function(e){ var q = pt(e), u = act.p[act.p.length - 1]; if(Math.hypot(q[0]-u[0], q[1]-u[1]) > 1.2) act.p.push(q); }); dib(); };
+  cv.onpointerup = cv.onpointercancel = function(ev){ if(act && ev.pointerId === act.id) act = null; };
+  var marca = function(){ Array.prototype.forEach.call(d.querySelectorAll('[data-c]'), function(b){ var on = b.getAttribute('data-c') === F.col; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); Array.prototype.forEach.call(d.querySelectorAll('[data-g]'), function(b){ var on = +b.getAttribute('data-g') === F.gro; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+  d.querySelector('.fhj-pie').onclick = function(ev){ var b = ev.target.closest('button'); if(!b) return; if(b.id === 'fhj-borra') tr = []; if(b.getAttribute('data-c')) F.col = b.getAttribute('data-c'); if(b.getAttribute('data-g')) F.gro = +b.getAttribute('data-g'); marca(); dib(); };
+  $('fhj-usa').onclick = function(){
+    var a = 1e9, b = 1e9, c = -1e9, e = -1e9; tr.forEach(function(p){ p.forEach(function(q){ a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[0]); e = Math.max(e, q[1]); }); });
+    var m = lw() + 1, w = c - a + 2*m, h = e - b + 2*m, z = Math.min(4, 1000/Math.max(w, h)), o = document.createElement('canvas'); o.width = Math.max(1, Math.round(w*z)); o.height = Math.max(1, Math.round(h*z));
+    var y = o.getContext('2d'); y.setTransform(z, 0, 0, z, (m - a)*z, (m - b)*z); estilo(y, 1); tr.forEach(function(p){ linea(y, p); });
+    /* entra del tamaño de una firma de verdad (~45 mm en una A4), en el medio de lo que se está viendo */
+    var pg = F.pags[F.i], an = Math.min(pg.w, pg.h)*0.24/pg.w, ar = o.height/o.width; if(ar > .7) an *= .7/ar;
+    var A = $('fhj-area').getBoundingClientRect(), R = $('fhj-hoja').getBoundingClientRect(), cx = F.zoom > 1 ? (A.left + A.width/2 - R.left)/R.width : .5, cy = F.zoom > 1 ? (A.top + A.height/2 - R.top)/R.height : .62;
+    F.fir[F.i].push({ png:o.toDataURL('image/png'), a:ar, x:cx, y:cy, w:an, r:0 }); F.sel = F.fir[F.i].length - 1; F.tocado = true;
+    d.remove(); _fhjFirmas(); _fhjPie();
+  };
+  marca(); mide(); _fhjTrad();
+  if(window.ResizeObserver){ if(F.ro) F.ro.disconnect(); F.ro = new ResizeObserver(function(){ if($('fhj-cv') === cv) mide(); }); F.ro.observe(d.querySelector('.fhj-pad')); }
+}
+/* ── ponerlas de verdad ── */
+function _fhjImg(u){ return new Promise(function(ok, mal){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = mal; i.src = u; }); }
+/* en un lienzo */
+function fhjSella(cv, fir){
+  var g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  return (fir || []).reduce(function(s, f){ return s.then(function(){ return _fhjImg(f.png); }).then(function(im){ var w = f.w*W, h = w*f.a; g.save(); g.translate(f.x*W, f.y*H); g.rotate((f.r || 0)*Math.PI/180); g.drawImage(im, -w/2, -h/2, w, h); g.restore(); }); }, Promise.resolve()).then(function(){ return cv; });
+}
+/* ya girada, con la caja que ocupa en una hoja de pw × ph: { png, x, y, w, h } */
+function fhjCaja(f, pw, ph){
+  return _fhjImg(f.png).then(function(im){
+    var w = f.w*pw, h = w*f.a, t = (f.r || 0)*Math.PI/180, c = Math.abs(Math.cos(t)), s = Math.abs(Math.sin(t)), bw = w*c + h*s, bh = w*s + h*c;
+    if(!f.r) return { png:f.png, x:f.x*pw - w/2, y:f.y*ph - h/2, w:w, h:h };
+    var z = im.width/w, o = document.createElement('canvas'); o.width = Math.ceil(bw*z); o.height = Math.ceil(bh*z); var g = o.getContext('2d'); g.translate(o.width/2, o.height/2); g.rotate(t); g.drawImage(im, -im.width/2, -im.height/2);
+    return { png:o.toDataURL('image/png'), x:f.x*pw - bw/2, y:f.y*ph - bh/2, w:bw, h:bh };
+  });
+}
+function _fhjGuion(src, listo){
+  if(listo()) return Promise.resolve();
+  return new Promise(function(ok, mal){ var s = document.createElement('script'); s.src = src; s.onload = function(){ if(listo()) ok(); else mal('guion'); }; s.onerror = function(){ s.remove(); mal('guion'); }; document.head.appendChild(s); });
+}
+function _fhjPdfLib(){ return _fhjGuion('portal/pdflib/pdf-lib.min.js?v=1.17.1', function(){ return !!window.PDFLib; }).then(function(){ return window.PDFLib; }); }
+function _fhjAbre(blob){ return Promise.all([blob.arrayBuffer(), pdfjsA()]).then(function(r){ return r[1].getDocument({ data:new Uint8Array(r[0]), isEvalSupported:false, wasmUrl:new URL('portal/pdfjs/wasm/', location.href).href }).promise; }); }
+function _fhjLienzo(doc, i, ancho){ return doc.getPage(i + 1).then(function(pg){ var v = pg.getViewport({ scale:1 }), vp = pg.getViewport({ scale:ancho/v.width }), cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height); return pg.render({ canvasContext:cv.getContext('2d'), canvas:cv, viewport:vp }).promise.then(function(){ return cv; }); }); }
+/* firmar un PDF que ya está hecho → { blob, n, mini } o null */
+function firmarPdf(blob){
+  var doc, vps = [];
+  return _fhjAbre(blob).then(function(d){ doc = d; var s = Promise.resolve(); for(var i = 0; i < d.numPages; i++) (function(i){ s = s.then(function(){ return d.getPage(i + 1); }).then(function(p){ vps[i] = p.getViewport({ scale:1 }); }); })(i); return s; })
+    .then(function(){ return firmarHojas(vps.map(function(v, i){ var u = null; return { w:v.width, h:v.height, src:function(){ return u ? Promise.resolve(u) : _fhjLienzo(doc, i, Math.min(1700, Math.max(1100, (window.innerWidth || 390)*2.4*Math.min(2, window.devicePixelRatio || 1)))).then(function(cv){ return (u = cv.toDataURL('image/jpeg', .88)); }); } }; })); })
+    .then(function(R){
+      if(!R || !R.some(function(l){ return l.length; })){ try{ doc.destroy(); }catch(_d){} return null; }
+      return Promise.all([_fhjPdfLib(), blob.arrayBuffer()]).then(function(z){
+        var L = z[0]; return L.PDFDocument.load(z[1], { ignoreEncryption:false }).then(function(pd){
+          var s = Promise.resolve(), PP = pd.getPages();
+          R.forEach(function(l, i){ l.forEach(function(f){ s = s.then(function(){ return fhjCaja(f, vps[i].width, vps[i].height); }).then(function(c){ return pd.embedPng(c.png).then(function(im){
+            /* la esquina de abajo a la izquierda, de lo que se ve al papel del PDF (con su giro y su recorte) */
+            var p = vps[i].convertToPdfPoint(c.x, c.y + c.h); PP[i].drawImage(im, { x:p[0], y:p[1], width:c.w, height:c.h, rotate:L.degrees(((vps[i].rotation || 0) % 360)) }); }); }); }); });
+          return s.then(function(){ return pd.save(); });
+        });
+      }).then(function(b){ try{ doc.destroy(); }catch(_d){} return _fhjHecho(new Blob([b], { type:'application/pdf' })); });
+    });
+}
+/* lo que hace falta para guardarlo: cuántas hojas y la miniatura de la primera */
+function _fhjHecho(blob){ return _fhjAbre(blob).then(function(d){ var n = d.numPages; return _fhjLienzo(d, 0, 320).then(function(cv){ try{ d.destroy(); }catch(_x){} return { blob:blob, n:n, mini:cv.toDataURL('image/jpeg', .72) }; }); }, function(){ return { blob:blob, n:0, mini:'' }; }); }
+
+/* ── CORREGIR EL TEXTO: el editor de PDF de la web, aquí mismo ── */
+var FHJEST_V='5201278059';
+var FHJMOT_V='95e2764d6e';
+var FHJEDI_V='2838f9f0ea';
+var FHJFOT_V='cff50ffd8c';
+var FHJFOW_V='1dd21d9ae5';
+var FHJLET_V='314677367a';   /* los pone herr/huellas.py */
+var FHJ_VER = { estudio:FHJEST_V, motor:FHJMOT_V, editor:FHJEDI_V, foto:FHJFOT_V, fotow:FHJFOW_V, letras:FHJLET_V };
+function _fhjEstudio(){
+  var b = 'portal/';
+  if(!window.pdfjsP) window.pdfjsP = function(){ return pdfjsA().then(function(m){ var p = Object.create(m), wa = new URL('portal/pdfjs/wasm/', location.href).href; Object.defineProperty(p, 'getDocument', { value:function(o){ if(typeof o === 'string' || o instanceof URL) o = { url:o }; else if(o instanceof ArrayBuffer || ArrayBuffer.isView(o)) o = { data:o }; return m.getDocument(Object.assign({ wasmUrl:wa }, o)); } }); return p; }); };
+  if(!window.cargarPdfLib) window.cargarPdfLib = _fhjPdfLib;
+  window.pdfEditorUrls = function(){ return [b + 'pdf-motor.js?v=' + FHJ_VER.motor, b + 'pdf-editor.js?v=' + FHJ_VER.editor]; };
+  window.pdfFotoUrl = function(k){ return b + (k === 'w' ? 'pdf-foto-w.js?v=' + FHJ_VER.fotow : (k === 'l' ? 'pdfocr/letras.js?v=' + FHJ_VER.letras : 'pdf-foto.js?v=' + FHJ_VER.foto)); };
+  window.PDF_FOTO_BASE = b + 'pdfocr/';
+  return _fhjGuion(b + 'zip-mini.js', function(){ return typeof window.JSZip === 'function'; }).then(function(){ return _fhjGuion(b + 'pdf-estudio.js?v=' + FHJ_VER.estudio, function(){ return !!window.OBRASST_PDF_ESTUDIO; }); });
+}
+/* → { blob, cambios:[true|false por hoja, o null si cambió la cantidad u orden] } o null si salió sin cambios */
+function corregirPdf(blob, nombre){
+  tostada(FHJ_TX('Abriendo el editor…'));
+  return _fhjEstudio().then(function(){ return new Promise(function(ok){
+    window.OBRASST_PDF_ESTUDIO.abrir({ tab:'edit', file:new File([blob], (nombre || 'documento') + '.pdf', { type:'application/pdf' }), app:{ fin:ok, pregunta:function(si){ confirmar('¿Salir sin guardar los cambios?', 'El documento queda como estaba.', si, { si:'Salir', no:'Seguir corrigiendo', icono:'✏️' }); } } });
+    _fhjCasa().appendChild($('pdfe-modal'));
+  }); });
+}
+function fhjEstudioAtras(){ var m = $('pdfe-modal'); if(!m || m.hidden || !window.OBRASST_PDF_ESTUDIO || !window.OBRASST_PDF_ESTUDIO.atras) return false; window.OBRASST_PDF_ESTUDIO.atras(); return true; }
+function _fhjNoPudo(e){
+  var red = e === 'guion' || navigator.onLine === false || /import|fetch|worker/i.test(String(e && e.message || e));
+  aviso(red ? 'Hace falta señal' : 'No se pudo', red ? 'La primera vez se baja lo que hace falta para trabajar el PDF. Inténtalo cuando tengas señal.' : 'Este documento no se deja cambiar en este celular.', red ? '📡' : '📄');
+}
+
+/* ── EN EL ESCÁNER (el documento que se está armando) ── */
+function esc2Firmar(i){
+  var D = ESC2.doc; if(!D || !D.pags.length || ESC2.ordenar) return;
+  if(D.pags.some(function(p){ return !(p.out && p.hecho === _esc2Clave(p)); })) tostada(FHJ_TX('Preparando las hojas…'));
+  _esc2Todo(D).then(function(){
+    var us = [];
+    return firmarHojas(D.pags.map(function(p){ return { w:p.ow || 1240, h:p.oh || 1754, fir:p.fir, src:function(){ var u = URL.createObjectURL(p.out); us.push(u); return Promise.resolve(u); } }; }), { i:i || 0 }).then(function(R){
+      us.forEach(function(u){ try{ URL.revokeObjectURL(u); }catch(_u){} });
+      if(!R || ESC2.doc !== D) return;
+      D.pags.forEach(function(p, k){ p.fir = R[k] || []; p.firPdf = null; });
+      _esc2Cambio();
+      return D.pags.reduce(function(s, p){ return s.then(function(){ return _esc2MiniFir(p); }); }, Promise.resolve()).then(function(){ _esc2Guardar(); pintarScan(); });
+    });
+  }).catch(function(){ pintarScan(); });
+}
+/* la miniatura con sus firmas */
+function _esc2MiniFir(p){
+  if(!p.fir || !p.fir.length || !p.out){ p.miniF = ''; return Promise.resolve(); }
+  return _esc2ALienzo(p.out, 420).then(function(cv){ var c = _esc2Lienzo(cv.width, cv.height); c.getContext('2d').drawImage(cv, 0, 0); return fhjSella(c, p.fir); }).then(function(c){ p.miniF = c.toDataURL('image/jpeg', .78); }, function(){ p.miniF = ''; });
+}
+/* las firmas de una hoja, listas para el PDF (pw × ph, en puntos) */
+function _esc2FirPdf(p, pw, ph){ return Promise.all((p.fir || []).map(function(f){ return fhjCaja(f, pw, ph); })); }
+/* si la hoja se gira 90° a la izquierda, sus firmas giran con ella */
+function _esc2FirGira(p){ if(!p.fir || !p.fir.length) return; var W = p.ow || 1240, H = p.oh || 1754; p.fir = p.fir.map(function(f){ return { png:f.png, a:f.a, x:f.y, y:1 - f.x, w:f.w*W/H, r:((f.r || 0) + 270) % 360 }; }); p.ow = H; p.oh = W; p.miniF = ''; }
+function esc2Corregir(){
+  var D = ESC2.doc; if(!D || !D.pags.length || ESC2.ordenar) return;
+  _esc2ConPdf('corregir').then(function(r){ _esc2HojaCerrar('pdf'); return corregirPdf(r.blob, D.nombre); }).then(function(R){
+    if(!R || ESC2.doc !== D) return;
+    tostada(FHJ_TX('Guardando los cambios…'));
+    return _fhjAbre(R.blob).then(function(doc){
+      var L = R.orden || [], s = Promise.resolve(), nuevas = [];
+      for(var i = 0; i < doc.numPages; i++) (function(i){
+        var o = L[i] || {}, p0 = D.pags[o.de];
+        if(p0 && !o.cambio){ nuevas.push(p0); return; }
+        s = s.then(function(){ return doc.getPage(i + 1); }).then(function(pg){ var v = pg.getViewport({ scale:1 }); return _fhjLienzo(doc, i, Math.round(ESC2_TOPE_HOJA*v.width/Math.max(v.width, v.height))); }).then(function(cv){
+          return _esc2Blob(cv, .94).then(function(b){
+            var bn = p0 && p0.filtro === 'bn' && !_fhjConColor(cv);
+            var p = { id:'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), src:b, sw:cv.width, sh:cv.height, q:[[2, 2], [cv.width - 2, 2], [cv.width - 2, cv.height - 2], [2, cv.height - 2]], qAuto:null, giro:0, filtro:bn ? 'bn' : 'original', conf:1, mini:'', out:null, hecho:'', fir:[], ow:cv.width, oh:cv.height };
+            nuevas[i] = p;
+          });
+        });
+        nuevas.push(null);
+      })(i);
+      return s.then(function(){ try{ doc.destroy(); }catch(_d){}
+        D.pags.forEach(function(p){ if(nuevas.indexOf(p) < 0) _esc2BorrarBlobs(p); });
+        D.pags = nuevas; _esc2Cambio(); D.pags.forEach(function(p){ if(!p.out){ _esc2GuardarBlob(p, 'src'); esc2Encolar(p); } });
+        _esc2Guardar(); pintarScan(); tostada(FHJ_TX('Listo: el documento quedó corregido')); });
+    });
+  }).catch(function(e){ _esc2HojaCerrar('pdf'); _fhjNoPudo(e); });
+}
+function _fhjConColor(cv){ var d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, n = 0; for(var i = 0; i < d.length; i += 28){ if(Math.max(d[i], d[i+1], d[i+2]) - Math.min(d[i], d[i+1], d[i+2]) > 50 && ++n > 40) return true; } return false; }
+
+/* ── EN LO QUE YA ESTÁ GUARDADO ── */
+/* o: { nombre, blob() , reemplaza(R), copia(R) }; R: { blob, n, mini } */
+var FHJ_DOC = null;
+function _docToca(o, que){
+  o.blob().then(function(b){
+    if(!b){ aviso('No se pudo abrir', 'El PDF no está en este celular y no hay señal para bajarlo.', '📡'); return; }
+    return (que === 'firmar' ? firmarPdf(b) : corregirPdf(b, o.nombre).then(function(R){ return R ? _fhjHecho(R.blob) : null; })).then(function(R){
+      if(!R) return;
+      FHJ_DOC = { o:o, R:R }; _docTocaPide();
+    });
+  }).catch(_fhjNoPudo);
+}
+function _docTocaPide(){
+  var o = FHJ_DOC.o;
+  _esc2HojaAbrir('doc-toca', '<h3>¿Cómo lo guardas?</h3><p class="sub" data-sin-trad>' + esc(o.nombre) + '</p>' +
+    '<img src="' + FHJ_DOC.R.mini + '" alt="" style="display:block;max-width:150px;max-height:190px;margin:0 auto 12px;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,.4)">' +
+    '<button type="button" class="btn" id="dt-r" onclick="docTocaGuarda(\'reemplaza\')">💾 Guardar en este documento</button>' +
+    '<button type="button" class="btn sec" id="dt-c" onclick="docTocaGuarda(\'copia\')">📄 Guardar como copia</button>' +
+    '<button type="button" class="btn sec" onclick="docTocaVer()">👁️ Verlo antes de guardar</button>' +
+    '<p class="sub" id="dt-m" role="status" style="margin:0 0 8px">«Guardar en este documento» cambia el que ve todo el equipo. La copia deja el original como está.</p>' +
+    '<button type="button" class="btn sec" style="margin:0" onclick="docTocaBota()">Descartar</button>');
+}
+/* se mira en el visor de la app; al volver, sigue la pregunta */
+function docTocaVer(){ if(!FHJ_DOC) return; _esc2HojaCerrar('doc-toca'); FHJ_DOC.va = 1; if(!docVerPDF(FHJ_DOC.R.blob, _nombreSano(FHJ_DOC.o.nombre) + '.pdf', { titulo:FHJ_DOC.o.nombre })) _docTocaPide(); }
+function docTocaBota(){ _esc2HojaCerrar('doc-toca'); confirmar('¿Descartar los cambios?', 'El documento queda como estaba.', function(){ FHJ_DOC = null; }, { si:'Descartar', no:'Volver', icono:'🗑️', alNo:_docTocaPide }); }
+function docTocaGuarda(k){
+  var X = FHJ_DOC, m = $('dt-m'); if(!X || X.sube) return; X.sube = 1;
+  ['dt-r', 'dt-c'].forEach(function(i){ if($(i)) $(i).disabled = true; }); if(m){ m.style.color = ''; m.textContent = FHJ_TX('Guardando…'); }
+  X.o[k](X.R).then(function(t){ FHJ_DOC = null; _esc2HojaCerrar('doc-toca'); tostada(FHJ_TX(t || 'Guardado')); }, function(e){
+    X.sube = 0; ['dt-r', 'dt-c'].forEach(function(i){ if($(i)) $(i).disabled = false; }); if(m){ m.style.color = 'var(--mal)'; m.textContent = FHJ_TX(e === 'permiso' ? 'Ese documento lo subió otra persona y no puedes cambiarlo: guárdalo como copia.' : (e === 'memoria' ? 'No se pudo guardar: la memoria del celular está llena.' : 'No se pudo guardar. Revisa la señal e inténtalo otra vez.')); }
+  });
+}
+/* cambiar una fila y comprobar que de verdad cambió (si no es de uno, el servidor responde bien pero no toca nada) */
+function _sbCambia(path, obj){
+  var h = sbH(); h['Prefer'] = 'return=representation';
+  return fetch(SB.url + '/rest/v1/' + path, { method:'PATCH', headers:h, body:JSON.stringify(obj) }).then(function(r){ if(!r.ok) return Promise.reject(r.status === 401 || r.status === 403 ? 'permiso' : r.status); return r.json().catch(function(){ return null; }); }).then(function(f){ return Array.isArray(f) && !f.length ? Promise.reject('permiso') : true; });
+}
+function _escToca(){
+  var x = escLocal()[ESC_VER]; if(!x) return null; var id = x.id;
+  var de = function(){ var a = escLocal(), y = null; a.forEach(function(z){ if(z.id === id) y = z; }); return { a:a, x:y }; };
+  return { nombre:x.nombre, blob:function(){ return x.pdf ? esc2PdfDeRegistro(x) : _escFotoPdf(x); },
+    reemplaza:function(R){
+      return _esc2Put('blob', 'pdf:' + id, R.blob).then(function(ok){ if(!ok) _E2_PDF_MEM[id] = R.blob; else delete _E2_PDF_MEM[id];
+        var q = de(), y = q.x; if(!y) return Promise.reject('memoria');
+        y.pdf = 1; y.pags = R.n || y.pags || 1; y.img = ''; y.mini = R.mini; y.miniUrl = ''; if(y.sync) y.camb = 1;
+        if(!escSet(q.a)) return Promise.reject('memoria');
+        var fin = function(t){ if((document.querySelector('.pantalla.activa') || {}).id === 'p-escaneo-ver') pintarEscaneoVer(); return t; };
+        if(!hayCuenta()) return fin('Guardado en este celular');
+        return (y.sync ? _escSubeCambio(y) : subirEscaneo(y)).then(function(){ return fin('Guardado: ya lo ve todo el equipo'); }, function(e){ if(e === 'permiso'){ fin(); return Promise.reject(e); } return fin('Quedó en el celular: se sube solo cuando vuelva la señal'); });
+      });
+    },
+    copia:function(R){
+      var y = { id:'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), nombre:(x.nombre + ' (copia)').slice(0, 90), fecha:x.fecha, clase:x.clase, firmas:x.firmas || 0, img:'', mini:R.mini, pdf:1, pags:R.n || 1, url:'', sync:0 };
+      return _esc2Put('blob', 'pdf:' + y.id, R.blob).then(function(ok){ if(!ok) _E2_PDF_MEM[y.id] = R.blob; var a = escLocal(); a.unshift(y); if(!escSet(a)) return Promise.reject('memoria'); ESC_VER = 0;
+        if((document.querySelector('.pantalla.activa') || {}).id === 'p-escaneo-ver') pintarEscaneoVer();
+        return subirEscaneo(y).then(function(){ return 'Guardado como copia'; }, function(){ return 'Quedó en el celular: se sube solo cuando vuelva la señal'; }); });
+    } };
+}
+function escFirmar(){ var o = _escToca(); if(o) _docToca(o, 'firmar'); }
+function escCorregir(){ var o = _escToca(); if(o) _docToca(o, 'corregir'); }
+/* una hoja de las de antes (una sola foto) → su PDF */
+function _escFotoPdf(x){
+  var u = x.img || x.url; if(!u) return Promise.resolve(null);
+  return (/^data:/.test(u) ? Promise.resolve(_dataURLaFile(u, 'h.jpg')) : fetch(u).then(function(r){ return r.ok ? r.blob() : Promise.reject('red'); })).then(function(b){ return _esc2ALienzo(b, 2400); }).then(function(cv){
+    var J = window.jspdf.jsPDF, w = cv.width, h = cv.height, pw = h >= w ? 595.28 : 595.28*w/h, ph = pw*h/w, d = new J({ unit:'pt', format:[pw, ph], orientation:pw > ph ? 'l' : 'p', compress:true });
+    d.addImage(cv.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, pw, ph, undefined, 'FAST'); return d.output('blob'); });
+}
+/* lo cambiado de un registro que ya estaba en la nube: archivo nuevo y la misma fila apuntando a él */
+function _escSubeCambio(reg){
+  var e = empActiva(); if(!e || !hayCuenta()) return Promise.reject('sin_cuenta');
+  var viejo = reg.url;
+  return esc2PdfDeRegistro(reg).then(function(blob){ if(!blob) return Promise.reject('sin_pdf');
+    var mini = null; try{ mini = reg.mini ? _dataURLaFile(reg.mini, 'mini-' + reg.id + '.jpg') : null; }catch(_m){}
+    return Promise.all([subirFoto('asistencias', new File([blob], _nombreSano(reg.nombre || 'documento') + '.pdf', { type:'application/pdf' })), mini ? subirFoto('asistencias', mini).catch(function(){ return ''; }) : '']);
+  }).then(function(u){
+    if(!u[0]) return Promise.reject('sin_url');
+    return _sbCambia('sst_doc?' + (reg.nubeId ? 'id=eq.' + encodeURIComponent(reg.nubeId) : 'empresa=eq.' + encodeURIComponent(e.id) + '&url=eq.' + encodeURIComponent(viejo)), { url:u[0], nota:(reg.fecha || '') + '|' + reg.clase + '|' + (reg.firmas || 0) + '|pdf' + (reg.pags || 1) + '|' + (u[1] || '') }).then(function(){
+      var a = escLocal(); a.forEach(function(z){ if(z.id === reg.id){ z.url = u[0]; z.miniUrl = u[1] || ''; z.camb = 0; z.sync = 1; if(u[1]) z.mini = ''; } }); escSet(a);
+      try{ if(typeof capPapelEscaneoSubido === 'function') capPapelEscaneoSubido(reg.id); }catch(_c){}
+      try{ if(typeof inspPapelEscaneoSubido === 'function') inspPapelEscaneoSubido(reg.id); }catch(_i){}
+      return u[0];
+    }, function(err){
+      /* no es suyo: vuelve a lo que ve el equipo */
+      if(err === 'permiso'){ var a = escLocal(); a.forEach(function(z){ if(z.id === reg.id) z.camb = 0; }); escSet(a); delete _E2_PDF_MEM[reg.id]; return _esc2Put('blob', 'pdf:' + reg.id, null).then(function(){ return Promise.reject(err); }); }
+      return Promise.reject(err);
+    });
+  });
+}
+/* un escaneado que está en una carpeta de la obra (sst_doc) */
+function _docxEsEscaneo(f){ return /\.pdf($|\?)/i.test(f.url || '') && (f.hoja === 'asistencia' || /^Escane/i.test(String(f.nota || ''))); }
+function docxToca(id, que){
+  var f = _docxFila1(id); if(!f) return;
+  tostada(FHJ_TX('Abriendo…'));
+  var sube = function(R){ return Promise.resolve(subirFoto(f.hoja === 'asistencia' ? 'asistencias' : 'docs', new File([R.blob], _nombreSano(f.nombre || 'documento') + '.pdf', { type:'application/pdf' }))).then(function(u){ return u || Promise.reject('sin_url'); }); };
+  var nota = function(R){ if(f.hoja !== 'asistencia') return f.nota || null; var t = String(f.nota || '').split('|'); return (t[0] || '') + '|' + (t[1] || 'otro') + '|' + (t[2] || 0) + '|pdf' + (R.n || 1) + '|'; };
+  var listo = function(){ try{ guardar(_docxLS('filas'), (DOCX.filas || []).slice(0, 1500)); }catch(_g){} _docxRepintar(); };
+  _docToca({ nombre:f.nombre || 'Documento', blob:function(){ return _docxBlob(f); },
+    reemplaza:function(R){ return sube(R).then(function(u){ var c = { url:u, nota:nota(R) }; return _sbCambia('sst_doc?id=eq.' + encodeURIComponent(f.id), c).then(function(){ f.url = u; f.nota = c.nota; listo(); return 'Guardado: ya lo ve todo el equipo'; }); }); },
+    copia:function(R){ return sube(R).then(function(u){ return sbPost('sst_doc', { empresa:DOCX.emp || empActiva().id, hoja:f.hoja, nombre:((f.nombre || 'Documento') + ' (copia)').slice(0, 120), url:u, nota:nota(R) }); }).then(function(){ DOCX.ts = 0; docxBajar().then(listo); return 'Guardado como copia'; }); }
+  }, que);
+}
+/* <<< FIRMA-HOJA-FIN >>> */
 /* ═══ 23/11/2026 · LAS CARPETAS DE LA OBRA, IGUAL QUE EN LA WEB (DOCX) ═══════════════════════════════════════════════
    Marcelo: «eso también tiene que estar para la app… ver, compartir, descargar o mover, y sincronizado. También al momento
    de escanear… una tira ordenada de las carpetas, que entren a subcarpetas y al final donde quiera ir (informe › mes…), la
@@ -120053,7 +120544,7 @@ function docxPintar(){
   if(!DOCX.bajando && Date.now() - DOCX.ts > 15000) docxBajar().then(function(ok){ if(ok && (document.querySelector('.pantalla.activa') || {}).id === 'p-carpetas-obra') _docxPintarEn($('docx-cuerpo')); });
 }
 function _docxFila1(id){ var r = null; (DOCX.filas || []).forEach(function(f){ if(String(f.id) === String(id)) r = f; }); return r; }
-function docxVer(id){ var f = _docxFila1(id); if(!f || !f.url) return; try{ window.open(f.url, '_blank', 'noopener'); }catch(_w){} }
+function docxVer(id){ var f = _docxFila1(id); if(!f || !f.url) return; if(typeof verDocApp === 'function' && verDocApp(f.url, f.nombre)) return; try{ window.open(f.url, '_blank', 'noopener'); }catch(_w){} }
 function _docxBlob(f){ return fetch(f.url, { credentials:'omit' }).then(function(r){ return r.ok ? r.blob() : Promise.reject(r.status); }); }
 function _docxNombre(f){
   var ext = (String(f.url || '').split(/[?#]/)[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1] || 'pdf';
@@ -120071,6 +120562,7 @@ function docxMenu(id){
     '<button class="btn" style="margin:0 0 8px" onclick="_docxCerrarMenu();docxCompartir(\'' + escA(id) + '\',\'otra\')">📲 Compartir</button>' +
     '<button class="btn sec" style="margin:0 0 8px" onclick="_docxCerrarMenu();docxCompartir(\'' + escA(id) + '\',\'bajar\')">⬇️ Descargar</button>' +
     '<button class="btn sec" style="margin:0 0 8px" onclick="_docxCerrarMenu();docxVer(\'' + escA(id) + '\')">👁️ Ver</button>' +
+    (_docxEsEscaneo(f) ? '<button class="btn sec" style="margin:0 0 8px" onclick="_docxCerrarMenu();docxToca(\'' + escA(id) + '\',\'firmar\')">✍️ Firmar</button><button class="btn sec" style="margin:0 0 8px" onclick="_docxCerrarMenu();docxToca(\'' + escA(id) + '\',\'corregir\')">🔤 Corregir el texto</button>' : '') +
     '<button class="btn sec" style="margin:0" onclick="_docxCerrarMenu();docxMover(\'' + escA(id) + '\')">📂 Mover a otra carpeta</button>';
   _esc2HojaAbrir('docx-menu', '<div class="e2g-picker-head"><h3>📄 Archivo</h3></div>' + h);
 }
@@ -129540,11 +130032,11 @@ function diccionario(){
    con cualquier texto que no tiene traducción, nunca una llave ni un
    hueco. IDIOMA_PT_V e IDIOMA_FR_V los pone armar.py: cambian cuando
    cambia el archivo, y ningún cache viejo lo tapa. */
-var IDIOMA_PT_V = '64011c9ae7';
-var IDIOMA_FR_V = 'e4fa4b4fd8';
+var IDIOMA_PT_V = 'bcf001c538';
+var IDIOMA_FR_V = 'a9d5a21ba7';
 /* 08/10/2026 · el inglés, igual: pesaba 760 KB dentro del index (que tiene tope de 10 MiB para subirlo) y solo lo usa
    quien eligió el inglés. Va en idioma-en.js, al lado del index; el service worker lo guarda al instalar. */
-var IDIOMA_EN_V = 'abb51d80bb';
+var IDIOMA_EN_V = 'cf912090b7';
 var _IDIOMA_APARTE = {
   en: { archivo:'idioma-en.js', v:function(){ return IDIOMA_EN_V; },
         dic:function(){ return (typeof TRAD_EN === 'object') ? TRAD_EN : null; } },
@@ -146062,7 +146554,7 @@ window.addEventListener('load', function(){ try{ pintarInstalar(); }catch(e){} }
    18/09/2026 al publicar el arreglo de las notificaciones.
    Los dos se cambian juntos, y `armar.py` lo verifica antes de dejar
    publicar. No se toca uno solo. */
-var SELLO_APP='3c629a79e7';
+var SELLO_APP='a2e26075b6';
 var ACT_CADA=6*60*1000;
 var _ACT_LISTA=false, _ACT_PEDIDO=0, _ACT_SELLO_NUEVO='';
 var LS_ACT_RECARGA='sstc_recargada';

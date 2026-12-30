@@ -1,4 +1,4 @@
-var CACHE = 'sstc-3c629a79e7-a';
+var CACHE = 'sstc-a2e26075b6-a';
 /* caja aparte para lo que llega por «Compartir»: NO se borra al activar
    un service worker nuevo, porque el usuario puede estar compartiendo
    justo cuando entra una actualizacion. */
@@ -15,7 +15,7 @@ var PDFJS = 'obrasst-pdfjs-1';
    entera se guarda en install, antes de activar.
    28/10/2026 · también el lector de QR (lector-qr.js, jsQR) para los celulares que no traen uno
    (iPhone): «Escanear QR» lee sin señal desde el primer día. */
-var BASE = ['./', './index.html', './temas.js?v=c2b67bc134', './ubigeo-pe.js?v=6d135322d0', './idioma-en.js?v=abb51d80bb', './exige.js?v=35cd514ecd', './idioma-fr.js?v=e4fa4b4fd8', './procedimientos.js?v=fdf355c008', './idioma-pt.js?v=64011c9ae7', './imagenes.js?v=0ab620822d', './iconos.js?v=69245bba1f', './figuras.js?v=5d9fdcc169', './lector-qr.js?v=7be46afe22', './riesgos.js?v=03939d6c90', './manifest.webmanifest', './icono-192.png', './icono-512.png',
+var BASE = ['./', './index.html', './temas.js?v=c2b67bc134', './ubigeo-pe.js?v=6d135322d0', './idioma-en.js?v=cf912090b7', './exige.js?v=35cd514ecd', './idioma-fr.js?v=a9d5a21ba7', './procedimientos.js?v=fdf355c008', './idioma-pt.js?v=bcf001c538', './imagenes.js?v=0ab620822d', './iconos.js?v=69245bba1f', './figuras.js?v=5d9fdcc169', './lector-qr.js?v=7be46afe22', './riesgos.js?v=03939d6c90', './manifest.webmanifest', './icono-192.png', './icono-512.png',
             './icono-mask-192.png', './icono-mask-512.png', './apple-touch-icon.png', './fondo.jpg',
             './intro.mp4'];
 self.addEventListener('install', function(e){
@@ -98,7 +98,8 @@ self.addEventListener('fetch', function(e){
   catch(_x){ _mio = false; }
   if (!_mio) return;
   /* el pdf.js: de su caja si ya está; si no, de la red, y queda guardado */
-  if (_u && /\/portal\/pdfjs\/pdf(\.worker)?\.min\.mjs$/.test(_u.pathname)){
+  /* 30/12/2026 · y el lector de letras (corregir lo escaneado): pesa 8 MB, se baja una sola vez y no en cada versión de la app */
+  if (_u && /\/portal\/(pdfjs\/pdf(\.worker)?\.min\.mjs|pdfocr\/[\w.-]+\.(js|gz)|pdfjs\/wasm\/[\w.-]+)$/.test(_u.pathname)){
     e.respondWith(caches.open(PDFJS).then(function(c){
       return c.match(e.request).then(function(r){
         if (r) return r;
