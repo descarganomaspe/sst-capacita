@@ -8148,7 +8148,7 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
 <section class="pantalla" id="p-comite">
   <div class="barra"><span>Comité de SST</span></div>
   <h2>Comité de Seguridad y Salud en el Trabajo</h2>
-  <p class="sub">Lo primero no es llenar un formato: es saber qué te toca. Contesta dos preguntas y la app te dice si en <b>esta obra</b> va un <b>Comité de SST</b>, un <b>Sub-comité</b> o un <b>Supervisor de SST</b>, con cuántos miembros y por qué artículo.</p>
+  <p class="sub" id="com-intro">Lo primero no es llenar un formato: es saber qué te toca. Contesta dos preguntas y la app te dice si en <b>esta obra</b> va un <b>Comité de SST</b>, un <b>Sub-comité</b> o un <b>Supervisor de SST</b>, con cuántos miembros y por qué artículo.</p>
   <div id="comite-cuerpo"></div>
 </section>
 
@@ -9836,14 +9836,15 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
   <label>¿A quién inspeccionas?</label>
   <div class="ke-seg" id="i-quien-seg" role="group" aria-label="A quién inspeccionas"><button type="button" class="ke-op on" data-q="propia" onclick="inspQuien('propia')">Nuestra empresa</button><button type="button" class="ke-op" data-q="sub" onclick="inspQuien('sub')">Una subcontrata</button></div>
   <div id="i-sub-c" hidden><label for="i-sub">Subcontrata <small>(obligatorio)</small></label><input id="i-sub" list="i-sub-l" maxlength="120" autocomplete="off" placeholder="Elige o escribe la subcontrata"><datalist id="i-sub-l"></datalist></div>
-  <div class="dos">
+  <div class="dos insp-un">
     <div><label>Frente <small>(obligatorio)</small></label><input id="i-area" list="i-area-l" placeholder="Elige el frente: Torre A, almacén…"><datalist id="i-area-l"></datalist></div>
-    <div><label>Actividad</label><input id="i-activ" placeholder="Qué se hace ahí"></div>
+    <div class="insp-op"><label>Actividad</label><input id="i-activ" placeholder="Qué se hace ahí"></div>
   </div>
   <label>Ubicación exacta</label><input id="i-ubica" placeholder="Nivel 3, eje C-4, sector norte">
   <input type="hidden" id="i-planeada" value="noplaneada">
-  <label>Objetivo de la inspección</label><input id="i-obj" placeholder="Qué se busca verificar">
-  <label>Cantidad de personas <small>(en el área o frente inspeccionado)</small></label><input id="i-personas" type="number" min="0" max="9999" inputmode="numeric" placeholder="Ej.: 18">
+  <button type="button" class="eq-link" id="insp-mas-b" onclick="INSP.masD=1;inspCorta()">＋ <span>Más datos: actividad, objetivo, personas, causa y conclusiones</span></button>
+  <div class="insp-op"><label>Objetivo de la inspección</label><input id="i-obj" placeholder="Qué se busca verificar">
+  <label>Cantidad de personas <small>(en el área o frente inspeccionado)</small></label><input id="i-personas" type="number" min="0" max="9999" inputmode="numeric" placeholder="Ej.: 18"></div>
 
   <div class="sec-tit" style="margin-top:20px">Verificación</div>
   <p class="sub" id="insp-ley" style="margin-top:-4px">C: cumple &nbsp;·&nbsp; NC: no cumple &nbsp;·&nbsp; NA: no aplica</p>
@@ -9855,10 +9856,10 @@ setTimeout(function(){ try{ quitarArranque(true); }catch(_q){ var a=document.get
   <div id="insp-panel"></div></div>
 
   <div class="sec-tit" style="margin-top:20px">Cierre</div>
-  <label>Por qué salió lo que salió</label>
+  <div class="insp-op"><label>Por qué salió lo que salió</label>
   <textarea id="i-causa" placeholder="Por qué pasó lo que encontraste"></textarea>
   <label>Conclusiones y recomendaciones</label>
-  <textarea id="i-concl" placeholder="Qué concluyes y qué recomiendas"></textarea>
+  <textarea id="i-concl" placeholder="Qué concluyes y qué recomiendas"></textarea></div>
   <div class="dos">
     <div><label>Inspector</label><input id="i-inspector" placeholder="Tu nombre"></div>
     <div><label>Cargo</label><input id="i-cargo" placeholder="Tu cargo"></div>
@@ -55548,7 +55549,7 @@ function infbPartes(tipo, S, P){
     /* 10/11/2026 · la Vida Ley (D. Leg. 688): su póliza vigente, aparte del SCTR */
     L.push({ k:'vida', ic:'💙', n:'Vida Ley', est:(S.vida && S.vida.vig) ? 'ok' : 'falta', tx:(S.vida && S.vida.vig) ? ['Póliza vigente'] : ['Falta la póliza vigente'],
       app:{ bt:'Subir', fn:'sctrAbrir', arg:'vida', ir:'p-sctr' }, web:{ bt:'Subir', fn:'sctrSegIr', arg:'vida', v:'sctr' } });
-    if(S.com) L.push({ k:'com', ic:'🏛️', n:'Comité de SST', est:S.com.n ? 'ok' : 'falta', tx:S.com.n ? infbN(S.com.n, 'reunión', 'reuniones') : ['Sin reunión este mes'],
+    if(S.com) L.push({ k:'com', ic:'🏛️', n:'Comité de SST', est:S.com.n && S.com.i!==0 ? 'ok' : 'falta', tx:(S.com.n ? infbN(S.com.n, 'acta', 'actas') : ['Falta el acta']).concat(S.com.i==null ? [] : [INFB_SEP].concat(S.com.i ? infbN(S.com.i, 'inspección', 'inspecciones') : ['falta su inspección'])),
       app:{ bt:'Abrir', ir:'p-comite' }, web:{ bt:'Abrir', v:'comite' } });
     L.push(infbFotoParte('sst', S, 'foto'));
     L.push({ k:'prog', ic:'📆', n:'Programas y objetivos', est:'web', tx:['Se arman en la web; lo hecho se cuenta solo'],
@@ -57174,6 +57175,11 @@ function comiteFusion(mio, ajeno){
     out.actas.push(por[k]);
   }
   out.actas.sort(function(x,y){ return String(y.fecha||'').localeCompare(String(x.fecha||'')); });
+  /* 31/12/2026 · las inspecciones del mes que se suben (las hechas en la app viven en sst_inspeccion): igual que las actas, por su id */
+  if(Array.isArray(mio.insps) || Array.isArray(ajeno.insps)){
+    var pi={}; (mio.insps||[]).concat(ajeno.insps||[]).forEach(function(x){ if(x && x.id && (!pi[x.id] || (+x.ts||0) > (+pi[x.id].ts||0))) pi[x.id]=x; });
+    out.insps=Object.keys(pi).map(function(k){ return pi[k]; }).filter(function(x){ return !(qt[x.id] && qt[x.id] >= (+x.ts||0)); }).sort(function(x,y){ return String(y.fecha||'').localeCompare(String(x.fecha||'')); });
+  }
   /* y lo que el documento traiga que esta función todavía no conozca
      viaja igual (dos veces ya se perdió algo por no estar en la lista):
      el del más nuevo; si ese no lo trae, el del otro */
@@ -57332,6 +57338,7 @@ function comiteDiasDeMandato(){
 function comiteQuorum(){
   /* el Manual-Guía dominicano no fija quórum: la app no lo inventa */
   if(typeof esRD==='function' && esRD()) return 0;
+  if(comiteLoQueToca(comiteCuantos()).tipo==='supervisor') return 0;   /* 31/12/2026 · el supervisor es uno solo */
   var tot=comiteLocal().miembros.filter(function(m){ return !m.sup; }).length;
   return tot ? Math.floor(tot/2)+1 : 0;
 }
@@ -57345,12 +57352,21 @@ function comiteActasDe(anio){
   return comiteLocal().actas.filter(function(a){ return String(a.fecha||'').slice(0,4)===String(anio); })
     .sort(function(x,y){ return String(x.fecha||'').localeCompare(String(y.fecha||'')); });
 }
+/* 31/12/2026 · desde cuándo se le pide: la instalación, el inicio del mandato, la elección o su primera acta. Antes de eso no hay nada que reclamarle */
+function comiteDesdeYm(){ var c=comiteLocal(), L=[c.instalacion, c.desde, c.eleccion].concat(c.actas.map(function(a){ return a.fecha; }), (c.insps||[]).map(function(x){ return x.fecha; })).map(function(f){ return String(f||'').slice(0,7); }).filter(function(f){ return /^\d{4}-\d{2}$/.test(f); }).sort(); return L[0]||''; }
+/* las inspecciones del comité, mes a mes: las que se hicieron en la app (L: [{ id, fecha, t }]) y las que se subieron */
+function comiteInspsDe(anio, L){ return (L||[]).concat((comiteLocal().insps||[]).map(function(x){ return { id:x.id, fecha:x.fecha, t:x.t||'Inspección', url:x.url, archivo:x.archivo, sub:1 }; })).filter(function(x){ return x && String(x.fecha||'').slice(0,4)===String(anio); }).sort(function(a,b){ return String(a.fecha).localeCompare(String(b.fecha)); }); }
+function comiteInspMeses(anio, L){
+  var I=comiteInspsDe(anio, L), ymHoy=hoyISO().slice(0,7), de=comiteDesdeYm(), out=[];
+  for(var m=1;m<=12;m++){ var ym=anio+'-'+dosD(m), h=I.filter(function(x){ return String(x.fecha).slice(0,7)===ym; }); out.push({ mes:m, ym:ym, l:h, estado:h.length ? 'hecha' : (ym>ymHoy ? 'futura' : (ym===ymHoy ? 'toca' : (!de || ym<=de ? 'antes' : 'perdida'))) }); }
+  return out;
+}
 function comiteMesesDelAnio(anio){
-  var act=comiteActasDe(anio), hoy=hoyISO(), ymHoy=hoy.slice(0,7), out=[];
+  var act=comiteActasDe(anio), hoy=hoyISO(), ymHoy=hoy.slice(0,7), de=comiteDesdeYm(), out=[];
   for(var m=1;m<=12;m++){
     var ym=anio+'-'+dosD(m);
     var ord=act.filter(function(a){ return String(a.fecha).slice(0,7)===ym && a.tipo!=='extraordinaria' && a.tipo!=='eleccion'; })[0]||null;
-    var estado = ord ? 'hecha' : (ym < ymHoy ? 'perdida' : (ym===ymHoy ? 'toca' : 'futura'));
+    var estado = ord ? 'hecha' : (ym < ymHoy ? (!de || ym < de ? 'antes' : 'perdida') : (ym===ymHoy ? 'toca' : 'futura'));
     out.push({ mes:m, ym:ym, acta:ord, estado:estado,
                extra: act.filter(function(a){ return String(a.fecha).slice(0,7)===ym && a.tipo==='extraordinaria'; }) });
   }
@@ -57415,7 +57431,7 @@ function pintarComite(){
          '<button class="ch-chip'+(d.variasEmpresas===false?' on':'')+'" type="button" onclick="comitePonContexto(\'variasEmpresas\',false)">No, solo la mía</button>'+
        '</div></div>';
   } else
-  h+='<div class="caja vidrio" style="padding:15px">'+
+  h+=(d.variasObras!=null && d.variasEmpresas!=null ? '<details class="com-preg"><summary class="sub" style="cursor:pointer;margin:0 2px 10px">Cambiar las dos respuestas (varias obras, varias empresas)</summary>' : '<details class="com-preg" open><summary hidden></summary>')+'<div class="caja vidrio" style="padding:15px">'+
      '<div class="sec-tit" style="margin:0 0 4px">Dos preguntas, y te digo qué te toca</div>'+
      '<p class="sub" style="margin:0 0 10px">De esto depende si acá va un comité, un sub-comité o un supervisor. Se contesta una vez.</p>'+
      '<p class="sub" style="margin:0 0 5px"><b>1.</b> ¿Tu empresa lleva más de una obra al mismo tiempo?</p>'+
@@ -57428,7 +57444,7 @@ function pintarComite(){
        '<button class="ch-chip'+(d.variasEmpresas===true?' on':'')+'" type="button" onclick="comitePonContexto(\'variasEmpresas\',true)">Sí, varias empresas</button>'+
        '<button class="ch-chip'+(d.variasEmpresas===false?' on':'')+'" type="button" onclick="comitePonContexto(\'variasEmpresas\',false)">No, solo la mía</button>'+
      '</div>'+
-     '</div>';
+     '</div></details>';
 
   /* 2 · la respuesta, antes que cualquier formulario */
   h+='<div class="caja vidrio" style="padding:15px;margin-top:14px;border-color:var(--oro)">'+
@@ -57507,6 +57523,8 @@ function pintarComite(){
   /* 17/10/2026 · lote 16 · la elección: organizarla, seguirla o ver la que ya se hizo */
   try{ if(!(typeof esRD==='function' && esRD())) h+=_comiteElecHTML(d, toca); }catch(_el){}
 
+  /* 31/12/2026 · Marcelo: «actas, acuerdos e inspección cada mes de cualquiera de los tres, y eso se suma al informe» */
+  h=comiteMesHTML(esComite)+h; comiteInspBaja(); if($('com-intro')) $('com-intro').hidden=!!d.miembros.length;
   /* 5 · lo que falta para estar en regla */
   var f=comiteFaltas();
   if(f.length){
@@ -57520,33 +57538,31 @@ function pintarComite(){
      celulares de la obra: la vuelta de acá abajo cortaba antes del botón,
      y en la obra chica —la que tiene supervisor y no comité— nadie podía
      mostrarle a su gente quién la representa (D.S. 005-2012-TR, art. 45). */
-  if(!esComite){ if(d.miembros.length) h+=_quiBotonPublicar('comite'); c.innerHTML=h; comitePieSupervisor(c); return; }
+  if(!esComite && !(typeof puede==='function' && puede('comite'))){ if(d.miembros.length) h+=_quiBotonPublicar('comite'); c.innerHTML=h; comitePieSupervisor(c); return; }
 
   /* 6 · las doce reuniones del año, de un vistazo */
   var anio=hoyISO().slice(0,4), meses=comiteMesesDelAnio(anio);
   var hechas=meses.filter(function(m){ return m.estado==='hecha'; }).length;
   var perdidas=meses.filter(function(m){ return m.estado==='perdida'; }).length;
-  h+='<div class="sec-tit" style="margin-top:22px">Las reuniones de '+anio+'</div>';
-  h+='<p class="sub" style="margin:4px 0 8px">Una ordinaria al mes, en día fijado (<span class="ley">D.S. 005-2012-TR, art. 68</span>). '+
+  h+='<div class="sec-tit" style="margin-top:22px">'+(esComite ? 'Las reuniones de '+anio : 'Las actas de '+anio)+'</div>';
+  h+='<p class="sub" style="margin:4px 0 8px">'+(esComite ? 'Una ordinaria al mes, en día fijado (<span class="ley">D.S. 005-2012-TR, art. 68</span>). ' : 'Una al mes: lo que revisó con la empresa y lo que se acordó. ')+
      'Llevas <b>'+hechas+' de 12</b>'+(perdidas?(' y se te pasaron <b style="color:var(--mal)">'+perdidas+'</b>'):'')+'.</p>';
   h+='<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:7px">';
-  meses.forEach(function(m){
-    var cl = m.estado==='hecha' ? 'var(--ok)' : (m.estado==='perdida' ? 'var(--mal)' : (m.estado==='toca' ? 'var(--oro)' : 'rgba(148,162,172,.45)'));
-    var ic = m.estado==='hecha' ? '✓' : (m.estado==='perdida' ? '✕' : (m.estado==='toca' ? '!' : '·'));
-    var accion = m.acta ? ('verActaComite(\''+m.acta.id+'\')') : ('nuevaActaComite(\''+m.ym+'\')');
-    h+='<button class="btn sec" style="margin:0;padding:9px 2px;border-color:'+cl+';min-width:0" onclick="'+accion+'">'+
-       '<span style="display:block;font-size:11px;opacity:.75">'+MESES_3[m.mes-1]+'</span>'+
-       '<span style="display:block;font-size:15px;color:'+cl+'">'+ic+'</span></button>';
-  });
+  var _mi=function(m, accion){ var x={ hecha:['var(--ok)','✓'], perdida:['var(--mal)','✕'], toca:['var(--oro)','!'] }[m.estado]||['rgba(148,162,172,.45)', m.estado==='antes' ? '–' : '·']; return '<button class="btn sec" style="margin:0;padding:9px 2px;border-color:'+x[0]+';min-width:0" onclick="'+accion+'"><span style="display:block;font-size:11px;opacity:.75">'+MESES_3[m.mes-1]+'</span><span style="display:block;font-size:15px;color:'+x[0]+'">'+x[1]+'</span></button>'; };
+  meses.forEach(function(m){ h+=_mi(m, m.acta ? 'verActaComite(\''+m.acta.id+'\')' : 'nuevaActaComite(\''+m.ym+'\')'); });
   h+='</div>';
   h+='<button class="btn" style="margin-top:12px" onclick="nuevaActaComite(\'\')">➕ Levantar un acta</button>';
+  var _im=comiteInspMeses(anio, comiteInspApp()), _ih=_im.filter(function(m){ return m.estado==='hecha'; }).length;
+  h+='<div class="sec-tit" style="margin-top:22px">Sus inspecciones de '+anio+'</div><p class="sub" style="margin:4px 0 8px">Una al mes. Llevas <b>'+_ih+' de 12</b>.</p><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:7px">'+
+    _im.map(function(m){ return _mi(m, m.l.length ? 'comiteInspVer(\''+escA(m.l[m.l.length-1].id)+'\')' : (m.ym===hoyISO().slice(0,7) ? 'comiteInspHaz()' : 'comiteSubirActa(\'inspeccion\',\''+m.ym+'\')')); }).join('')+'</div>'+
+    '<div class="dos" style="margin-top:12px"><button class="btn" style="margin:0" onclick="comiteInspHaz()">🔎 <span>Hacerla ahora</span></button><button class="btn sec" style="margin:0" onclick="comiteSubirActa(\'inspeccion\')">📎 <span>Subir una hecha</span></button></div>';
   /* 17/10/2026 · lote 16 · la próxima reunión, la que dejó dicha la última acta */
   var _px=comiteProxima();
   if(_px) h+='<div class="aviso" style="margin-top:12px">📅 <b>Próxima reunión:</b> <span data-sin-trad>'+esc(fechaLarga(_px.f))+(_px.h?' · '+esc(_px.h):'')+(_px.l?' · '+esc(_px.l):'')+'</span></div>';
 
   /* 7 · los acuerdos, que es lo único que el comité produce de verdad */
   var ac=comiteAcuerdosPendientes();
-  h+='<div class="sec-tit" style="margin-top:22px">Acuerdos pendientes</div>';
+  h+='<div class="sec-tit" id="com-acu-t" style="margin-top:22px">Acuerdos pendientes</div>';
   if(!ac.length){
     h+='<p class="sub" style="margin:6px 0 0">No hay acuerdos sin cerrar.</p>';
   } else {
@@ -57561,13 +57577,29 @@ function pintarComite(){
 
   /* 8 · el libro */
   h+='<div class="sec-tit" style="margin-top:22px">El Libro de Actas</div>';
-  h+='<p class="sub" style="margin:4px 0 8px">La constitución, la instalación, las reuniones y los acuerdos van todos al mismo libro '+
-     '(<span class="ley">D.S. 005-2012-TR, arts. 51 y 53</span>). Este PDF es para imprimirlo y pegarlo en el libro legalizado, o para mandarlo entero.</p>';
+  h+='<p class="sub" style="margin:4px 0 8px">'+(esComite ? 'La constitución, la instalación, las reuniones y los acuerdos van todos al mismo libro '+
+     '(<span class="ley">D.S. 005-2012-TR, arts. 51 y 53</span>). ' : '')+'Este PDF es para imprimirlo y pegarlo en el libro legalizado, o para mandarlo entero.</p>';
   h+='<button class="btn sec" style="margin:0" onclick="comiteLibroPDF()">📕 Descargar el Libro de Actas '+anio+'</button>';
   /* 17/10/2026 · lote 16 · «cargar lo que ya tengan»: las actas firmadas que ya existen */
   h+='<button class="btn sec" style="margin:9px 0 0" onclick="comiteSubirActa()">📎 Subir un acta que ya tengo</button>';
   h+=_quiBotonPublicar('comite');
-  c.innerHTML=h;
+  c.innerHTML=h; if(!esComite) comitePieSupervisor(c);
+}
+/* las inspecciones hechas en la app «Del Comité o Supervisor SST» (de este celular y del equipo) */
+var _COM_INSP_T=0;
+function comiteInspBaja(){ if(Date.now()-_COM_INSP_T<60000 || typeof bajarInspecciones!=='function') return; _COM_INSP_T=Date.now(); var n=comiteInspApp().length; try{ bajarInspecciones().then(function(){ var p=$('p-comite'); if(comiteInspApp().length!==n && p && p.classList.contains('activa')) pintarComite(); }, function(){}); }catch(_b){} }
+function comiteInspApp(){ return inspecGuardadas().filter(function(r){ return r && r.mot==='comite'; }).map(function(r){ return { id:r.id, fecha:r.fecha, t:r.tema||r.nombre }; }); }
+function comiteInspHaz(){ if(soloConCodigo('Las inspecciones de obra', 'inspecciones')) return; INSPV.tab='no'; INSPV.q=''; INSPV.nueva={ mot:'comite', tema:'', k:'' }; ir('p-inspec'); }
+function comiteInspVer(id){ var x=(comiteLocal().insps||[]).filter(function(z){ return z.id===id; })[0]; if(x){ if(x.url) window.open(x.url, '_blank', 'noopener'); return; } inspVerR(id); }
+/* este mes, de un vistazo: el acta, la inspección y los acuerdos */
+function comiteMesHTML(esComite){
+  if(!(typeof puede==='function' && puede('comite')) || !comiteLocal().miembros.length) return '';
+  var ym=hoyISO().slice(0,7), a=comiteMesesDelAnio(ym.slice(0,4))[+ym.slice(5)-1], i=comiteInspMeses(ym.slice(0,4), comiteInspApp())[+ym.slice(5)-1], ac=comiteAcuerdosPendientes(), ve=ac.filter(function(x){ return x.vencido; }).length;
+  var f=function(ok, t, s, acc){ return '<button type="button" class="insp-pr" style="width:100%" onclick="'+acc+'"><span class="insp-pr-e">'+(ok ? '✅' : '⏳')+'</span><span class="insp-pr-t"><b>'+t+'</b><small>'+s+'</small></span><span class="insp-pr-h">›</span></button>'; }; try{ _inspTabsEstilos(); _insp3Css(); }catch(_c){}
+  return '<div id="com-mes" style="margin:0 0 18px"><div class="sec-tit" style="margin:0 0 8px">Este mes</div>'+f(!!a.acta, esComite ? 'La reunión y su acta' : 'El acta del mes', a.acta ? '<span>Hecha el</span> <span data-sin-trad>'+esc(fechaLarga(a.acta.fecha)||a.acta.fecha)+'</span>' : 'Falta', a.acta ? 'verActaComite(\''+a.acta.id+'\')' : 'nuevaActaComite(\'\')')+
+    f(!!i.l.length, 'La inspección', i.l.length ? '<span>Hecha el</span> <span data-sin-trad>'+esc(fechaLarga(i.l[0].fecha)||i.l[0].fecha)+'</span>' : 'Falta', i.l.length ? 'comiteInspVer(\''+escA(i.l[0].id)+'\')' : 'comiteInspHaz()')+
+    (ac.length ? f(!ve, 'Los acuerdos', '<span data-sin-trad>'+ac.length+'</span> <span>sin cerrar</span>'+(ve ? ' · <b style="color:var(--mal)"><span data-sin-trad>'+ve+'</span> <span>fuera de plazo</span></b>' : ''), 'document.getElementById(\'com-acu-t\').scrollIntoView({behavior:\'smooth\'})') : '')+
+    '<p class="sub" style="margin:8px 2px 0;font-size:12.5px">El acta y la inspección entran solas al informe del mes.</p></div>';
 }
 function comitePieSupervisor(c){
   var h=document.createElement('div');
@@ -57586,6 +57618,8 @@ function comitePieSupervisor(c){
 
 /* ══════════ EL PADRÓN ═══════════════════════════════════════════ */
 var COM_EDITA=null;      /* id del miembro que se está editando */
+var COM_FOTO='';         /* 31/12/2026 · la foto que se acaba de tomar para él (chica: va dentro del comité) */
+function fotoMiembroComite(){ var v={}; ['cm-nombre', 'cm-dni', 'cm-puesto', 'cm-lado', 'cm-sup'].forEach(function(k){ if($(k)) v[k]=$(k).value; }); tomarFoto({ max:300, calidad:.72, titulo:'Foto para el cartel' }).then(function(du){ if(!du) return; COM_FOTO=du; pintarComiteArmar(); Object.keys(v).forEach(function(k){ if($(k)) $(k).value=v[k]; }); }); }
 function pintarComiteArmar(){
   var c=$('comite-armar'); if(!c) return;
   var d=comiteLocal(), n=comiteCuantos(), toca=comiteLoQueToca(n);
@@ -57625,8 +57659,8 @@ function pintarComiteArmar(){
        (esSub ? '' : '<p class="sub" style="margin:5px 0 0;font-size:12.5px">Los nuevos miembros inician funciones dentro de los 10 días hábiles de terminada la elección.</p>');
   }
   h+='<div style="display:flex;gap:10px;margin-top:12px">'+
-     '<div style="flex:1"><label class="sec-tit" style="margin:0 0 5px">Desde</label><input id="cm-desde" type="date" value="'+esc(d.desde||'')+'"></div>'+
-     '<div style="flex:1"><label class="sec-tit" style="margin:0 0 5px">Hasta</label><input id="cm-hasta" type="date" value="'+esc(d.hasta||'')+'"></div>'+
+     '<div style="flex:1;min-width:0"><label class="sec-tit" style="margin:0 0 5px">Desde</label><input style="min-width:0;padding-left:10px;padding-right:8px" id="cm-desde" type="date" value="'+esc(d.desde||'')+'"></div>'+
+     '<div style="flex:1;min-width:0"><label class="sec-tit" style="margin:0 0 5px">Hasta</label><input style="min-width:0;padding-left:10px;padding-right:8px" id="cm-hasta" type="date" value="'+esc(d.hasta||'')+'"></div>'+
      '</div>'+
      /* en la obra (sub-comité o supervisor de obra) el mandato no es de
         1 a 2 años: dura lo que dura la obra, lo mismo que ya dice la
@@ -57659,8 +57693,8 @@ function pintarComiteArmar(){
            '<button class="btn sec" style="margin:0;flex:1;min-width:110px;padding:8px" onclick="cargoComite(\''+m.id+'\',\'secretario\')">'+
            (m.cargo==='secretario'?'✒️ Secretario':'Hacer Secretario')+'</button>';
       }
-      h+='<button class="btn sec" style="margin:0;padding:8px" onclick="editarMiembroComite(\''+m.id+'\')">✏️</button>'+
-         '<button class="btn sec" style="margin:0;padding:8px" onclick="quitarMiembroComite(\''+m.id+'\')">🗑️</button>'+
+      h+='<button class="btn sec" style="margin:0;padding:8px;flex:1;min-width:110px" aria-label="Editar" onclick="editarMiembroComite(\''+m.id+'\')">✏️</button>'+
+         '<button class="btn sec" style="margin:0;padding:8px;flex:1;min-width:110px" aria-label="Quitar" onclick="quitarMiembroComite(\''+m.id+'\')">🗑️</button>'+
          '</div></div>';
     });
   });
@@ -57683,7 +57717,8 @@ function pintarComiteArmar(){
        '<option value="0"'+(ed&&ed.sup?'':' selected')+'>Titular</option>'+
        '<option value="1"'+(ed&&ed.sup?' selected':'')+'>Suplente</option></select>';
   }
-  h+='<div id="cm-msg" style="font-size:13.5px;margin:11px 0 0"></div>'+
+  h+='<div style="display:flex;gap:10px;align-items:center;margin-top:12px">'+(COM_FOTO||(ed && ed.foto) ? '<img src="'+escA(COM_FOTO||ed.foto)+'" alt="" style="width:52px;height:62px;object-fit:cover;border-radius:9px">' : '')+'<button type="button" class="btn sec" style="margin:0;width:auto" onclick="fotoMiembroComite()">📷 <span>'+(COM_FOTO||(ed && ed.foto) ? 'Cambiar la foto' : 'Su foto para el cartel')+'</span></button></div><p class="sub" style="margin:6px 0 0;font-size:12.5px">No hace falta que tenga cuenta ni que esté en «Mi personal»: con su nombre, su puesto y su foto sale en el cartel.</p>'+
+     '<div id="cm-msg" style="font-size:13.5px;margin:11px 0 0"></div>'+
      '<button class="btn" style="margin-top:10px" onclick="guardarMiembroComite()">'+(ed?'Guardar los cambios':'Agregar')+'</button>'+
      (ed?'<button class="btn sec" style="margin-top:8px" onclick="COM_EDITA=null;pintarComiteArmar()">Cancelar</button>':'')+
      '</div>';
@@ -57731,13 +57766,13 @@ function guardarMiembroComite(){
   var m = COM_EDITA ? (d.miembros.filter(function(x){ return x.id===COM_EDITA; })[0]) : null;
   if(!m){ m={ id:'cm'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), cargo:'miembro' }; d.miembros.push(m); }
   m.nombre=nom; m.dni=($('cm-dni').value||'').trim(); m.puesto=($('cm-puesto').value||'').trim();
-  m.lado=lado; m.sup=sup;
+  m.lado=lado; m.sup=sup; if(COM_FOTO) m.foto=COM_FOTO; COM_FOTO='';
   if(sup) m.cargo='miembro';
   COM_EDITA=null;
   comiteGuardar(d, false, 'padron');
   pintarComiteArmar();
 }
-function editarMiembroComite(id){ COM_EDITA=id; pintarComiteArmar(); window.scrollTo(0,document.body.scrollHeight); }
+function editarMiembroComite(id){ COM_EDITA=id; COM_FOTO=''; pintarComiteArmar(); window.scrollTo(0,document.body.scrollHeight); }
 function quitarMiembroComite(id){
   var d=comiteLocal(), m=d.miembros.filter(function(x){ return x.id===id; })[0];
   confirmar('¿Quitar a '+(m?m.nombre:'esta persona')+'?','Sale del padrón. Las actas donde ya firmó no se tocan.', function(){
@@ -57957,7 +57992,7 @@ function pintarComiteVer(){
     $('comite-det').innerHTML=h; return;
   }
   var q=comiteQuorum(), n=(a.asistentes||[]).length;
-  if((typeof esRD==='function' && esRD())) h+='<div class="aviso">👥 Asistieron '+n+' de '+d.miembros.filter(function(m){return !m.sup;}).length+' titulares.</div>';
+  if(!q) h+=(typeof esRD==='function' && esRD()) ? '<div class="aviso">👥 Asistieron '+n+' de '+d.miembros.filter(function(m){return !m.sup;}).length+' titulares.</div>' : '';
   else
   h+='<div class="aviso" style="border-color:'+(comiteHuboQuorum(a)?'var(--ok)':'var(--oro)')+'">'+
      (comiteHuboQuorum(a)?'✅':'⚠️')+' Asistieron '+n+' de '+d.miembros.filter(function(m){return !m.sup;}).length+
@@ -57987,6 +58022,11 @@ function pintarComiteVer(){
        (ac.hecho?'Marcar como pendiente':'Marcar cumplido')+'</button></div>';
   });
   if(a.prox && a.prox.f) h+='<div class="aviso" style="margin-top:14px">📅 <b>Próxima reunión:</b> <span data-sin-trad>'+esc(fechaLarga(a.prox.f))+(a.prox.h?' · '+esc(a.prox.h):'')+(a.prox.l?' · '+esc(a.prox.l):'')+'</span></div>';
+  /* 31/12/2026 · el acta firmada (la de OBRASST o la del formato de la empresa): es la que va al informe */
+  var _fm=d.fmt && d.fmt.url;
+  h+='<div class="sec-tit" style="margin-top:20px">El acta firmada</div>'+(a.firm && a.firm.url ? '<div class="aviso">✍️ <span data-sin-trad>'+esc(a.firm.archivo||'')+'</span> <span>Es la que va al informe.</span></div><a class="btn sec" style="margin-top:9px;text-align:center" target="_blank" rel="noopener" href="'+escA(a.firm.url)+'">Abrir el archivo</a>'
+    : '<p class="sub" style="margin:6px 0 0">Cuando esté firmada, súbela escaneada o en foto: esa es la que va al informe.</p>'+(_fm ? '<a class="btn sec" style="margin-top:9px;text-align:center" target="_blank" rel="noopener" href="'+escA(d.fmt.url)+'">⬇️ Bajar el formato de mi empresa</a>' : ''))+
+     '<label class="btn sec" style="margin-top:9px;display:block;text-align:center"><span>'+(a.firm && a.firm.url ? 'Cambiar el archivo' : '📎 Adjuntar el acta firmada')+'</span><input type="file" accept="application/pdf,image/*" hidden onchange="comiteFirmada(\''+a.id+'\', this)"></label>';
   h+='<div class="sec-tit" style="margin-top:20px">El papel</div>'+
      '<button class="btn" style="margin-top:8px" onclick="comiteActaPDF(\''+a.id+'\')">📄 Descargar el acta en PDF</button>'+
      '<p class="sub" style="margin-top:8px">'+((typeof esRD==='function' && esRD())
@@ -57995,6 +58035,14 @@ function pintarComiteVer(){
      '<button class="btn sec" style="margin-top:14px" onclick="editarActaComite(\''+a.id+'\')">✏️ Editar el acta</button>'+
      '<button class="btn sec" style="margin-top:9px" onclick="quitarActaComite(\''+a.id+'\')">Quitar esta acta</button>';
   $('comite-det').innerHTML=h;
+}
+function comiteFirmada(id, inp){
+  var f=inp.files && inp.files[0], noVa=f && archivoNoVa(f); inp.value=''; if(!f) return;
+  if(noVa){ tostada(noVa); return; }
+  if(!empActiva() || !hayCuenta()){ tostada('Primero entra a tu obra, con señal.'); return; }
+  tostada('Subiendo…');
+  subirFoto('docs', f).then(function(url){ var d=comiteLocal(), a=d.actas.filter(function(x){ return x.id===id; })[0]; if(!a) return; a.firm={ url:url, archivo:String(f.name||'acta').replace(/\s+/g, ' ').slice(0, 120) }; a.ts=Date.now(); comiteGuardar(d); pintarComiteVer(); tostada('Acta firmada adjunta'); },
+    function(err){ tostada((err==='muy-grande' || err==='video') ? porQue(err) : 'No se pudo subir. Revisa la señal e inténtalo otra vez.'); });
 }
 function cerrarAcuerdoComite(idActa, i){
   var d=comiteLocal(), a=null;
@@ -58026,7 +58074,8 @@ function quitarActaComite(id){
 function _comHoja(doc, W, M, titulo, sub){
   doc.setFillColor(11,42,58); doc.rect(0,0,W,74,'F');
   doc.setTextColor(245,183,0); doc.setFont('helvetica','bold'); doc.setFontSize(8.5);
-  doc.text('OBRASST · COMITÉ DE SEGURIDAD Y SALUD EN EL TRABAJO', M, 28);
+  var _ct=comiteLoQueToca(comiteCuantos()).tipo;
+  doc.text('OBRASST · '+(_ct==='supervisor' ? 'SUPERVISOR' : (_ct==='subcomite' ? 'SUBCOMITÉ' : 'COMITÉ'))+' DE SEGURIDAD Y SALUD EN EL TRABAJO', M, 28);
   doc.setTextColor(255,255,255); doc.setFontSize(15);
   doc.text(doc.splitTextToSize(titulo, W-2*M)[0], M, 50);
   doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(200,215,225);
@@ -58076,9 +58125,9 @@ function comiteActaPDF(id){
   /* quórum: el dato que decide si la reunión valió */
   var tit=d.miembros.filter(function(m){ return !m.sup; }).length;
   var asis=(a.asistentes||[]).length, q=comiteQuorum();
-  if((typeof esRD==='function' && esRD())){
+  if(!q){   /* sin quórum que contar: RD, o el supervisor, que es uno solo */
     titulo('Asistencia');
-    parrafo('Asistieron '+asis+' de '+tit+' integrantes titulares.');
+    parrafo(tit===1 && asis===1 ? 'Asistió el Supervisor de SST.' : 'Asistieron '+asis+' de '+tit+' integrantes titulares.');
   } else {
   titulo('Quórum');
   parrafo('Asistieron '+asis+' de '+tit+' integrantes titulares. El quórum mínimo es de '+q+
@@ -58220,7 +58269,7 @@ function comiteLibroPDF(anio0){
     /* 17/10/2026 · lote 16 · la que se subió escaneada: el papel firmado es el archivo */
     if(a.subida){ parrafoLibro('Acta escaneada'+(a.archivo?': '+a.archivo:'')+'. El documento firmado es el archivo subido.'); y+=6; return; }
     linea('Asistencia', (a.asistentes||[]).length+' de '+d.miembros.filter(function(m){return !m.sup;}).length+
-                        ((typeof esRD==='function' && esRD()) ? '' : '  ·  '+(comiteHuboQuorum(a)?'con quórum':'SIN quórum')));
+                        (!comiteQuorum() ? '' : '  ·  '+(comiteHuboQuorum(a)?'con quórum':'SIN quórum')));
     var _inv=(a.inv||[]).filter(function(x){ return x && x.n; });
     if(_inv.length) linea('Invitados', _inv.map(function(x){ return x.n+(x.c?' ('+x.c+')':''); }).join(' · '));
     if(a.agenda) parrafoLibro('Agenda: '+a.agenda);
@@ -59292,16 +59341,17 @@ function _comiteElecHTML(d, toca){
   return h;
 }
 /* «cargar lo que ya tengan»: el acta firmada que ya existe, escaneada o en foto */
-function comiteSubirActa(){
+function comiteSubirActa(tipo0, ym){
   if(soloConCodigo('El Libro de Actas del Comité', 'comite')) return;
   var d = $('com-subir-dlg');
   if(!d){ d = document.createElement('div'); d.id = 'com-subir-dlg'; d.className = 'eppo-dlg'; document.body.appendChild(d); }
-  d.innerHTML = '<div class="eppo-dlg-c"><b>Subir un acta que ya tengo</b>' +
-    '<p class="sub" style="margin:6px 0 10px">La que ya está firmada, escaneada o en foto. Queda en el Libro de Actas del comité y en la carpeta «Comité de SST».</p>' +
+  tipo0 = tipo0 || 'ordinaria';
+  d.innerHTML = '<div class="eppo-dlg-c"><b>' + (tipo0 === 'inspeccion' ? 'Subir una inspección que ya tengo' : 'Subir un acta que ya tengo') + '</b>' +
+    '<p class="sub" style="margin:6px 0 10px">La que ya está firmada, escaneada o en foto. Queda en su mes y en la carpeta «Comité de SST».</p>' +
     '<label class="sec-tit" style="margin:0 0 5px" for="csa-tipo">Tipo</label><select id="csa-tipo">' +
-    ['eleccion', 'instalacion', 'ordinaria', 'extraordinaria'].map(function(k){ return '<option value="' + k + '"' + (k === 'ordinaria' ? ' selected' : '') + '>' + esc(COMITE_TIPOS[k]) + '</option>'; }).join('') + '</select>' +
+    ['eleccion', 'instalacion', 'ordinaria', 'extraordinaria', 'inspeccion'].map(function(k){ return '<option value="' + k + '"' + (k === tipo0 ? ' selected' : '') + '>' + esc(k === 'inspeccion' ? 'Inspección del mes' : COMITE_TIPOS[k]) + '</option>'; }).join('') + '</select>' +
     '<div style="display:flex;gap:10px;margin-top:10px"><div style="flex:1;min-width:0"><label class="sec-tit" style="margin:0 0 5px" for="csa-n">N° de acta</label><input id="csa-n" maxlength="12" placeholder="Ej.: 007"></div>' +
-    '<div style="flex:2;min-width:0"><label class="sec-tit" style="margin:0 0 5px" for="csa-f">Fecha</label><input id="csa-f" type="date" value="' + escAt(hoyISO()) + '"></div></div>' +
+    '<div style="flex:2;min-width:0"><label class="sec-tit" style="margin:0 0 5px" for="csa-f">Fecha</label><input id="csa-f" type="date" value="' + escAt(ym ? ym + '-15' : hoyISO()) + '"></div></div>' +
     '<label class="sec-tit" style="margin:10px 0 5px" for="csa-a">El archivo (PDF o foto)</label><input id="csa-a" type="file" accept="application/pdf,image/*">' +
     '<div id="csa-msg" style="font-size:13.5px;margin:10px 0 0"></div>' +
     '<div class="dos" style="margin-top:12px"><button class="btn" id="csa-ok" style="margin:0" onclick="comiteSubirActaGuardar()">Subir</button><button class="btn sec" style="margin:0" onclick="comiteSubirActaCerrar()">Cancelar</button></div></div>';
@@ -59321,14 +59371,15 @@ function comiteSubirActaGuardar(){
   var nom = String(f.name || 'acta').replace(/\s+/g, ' ').trim().slice(0, 120);
   subirFoto('docs', f).then(function(url){
     var d = comiteLocal();
-    d.actas.push({ id:'ca' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), n:n, tipo:tipo, fecha:fecha, subida:1, url:url, archivo:nom, asistentes:[], acuerdos:[], ts:Date.now() });
+    if(tipo === 'inspeccion'){ d.insps = d.insps || []; d.insps.push({ id:'ci' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), fecha:fecha, t:nom.replace(/\.[a-z0-9]{2,5}$/i, ''), url:url, archivo:nom, ts:Date.now() }); }
+    else d.actas.push({ id:'ca' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), n:n, tipo:tipo, fecha:fecha, subida:1, url:url, archivo:nom, asistentes:[], acuerdos:[], ts:Date.now() });
     d.actas.sort(function(x, y){ return String(y.fecha || '').localeCompare(String(x.fecha || '')); });
     if(tipo === 'eleccion' && !d.eleccion) d.eleccion = fecha;
     if(tipo === 'instalacion' && !d.instalacion) d.instalacion = fecha;
     comiteGuardar(d);
     /* y en la carpeta «Comité de SST» (la que abre el cartel QR y la web), para que no haya que subirla dos veces */
-    try{ sbPost('sst_doc', { empresa:e.id, hoja:'comite', nombre:'Acta ' + (n ? 'N° ' + n + ' · ' : '') + COMITE_TIPOS[tipo] + ' · ' + fechaLarga(fecha), url:url, nota:null }).catch(function(){}); }catch(_s){}
-    comiteSubirActaCerrar(); tostada('Acta subida'); pintarComite();
+    try{ sbPost('sst_doc', { empresa:e.id, hoja:'comite', nombre:(tipo === 'inspeccion' ? 'Inspección del comité' : 'Acta ' + (n ? 'N° ' + n + ' · ' : '') + COMITE_TIPOS[tipo]) + ' · ' + fechaLarga(fecha), url:url, nota:null }).catch(function(){}); }catch(_s){}
+    comiteSubirActaCerrar(); tostada(tipo === 'inspeccion' ? 'Inspección subida' : 'Acta subida'); pintarComite();
   }, function(err){
     if(bt) bt.disabled = false;
     mal((err === 'muy-grande' || err === 'video') ? porQue(err) : 'No se pudo subir. Revisa la señal e inténtalo otra vez.');
@@ -80845,7 +80896,7 @@ function _asisPropia(s, delServidor, A){
   var n=0, va=function(){ var e=(typeof empActiva==='function') ? empActiva() : null; if(!(e && e.id && hayCuenta() && ROL==='emp') || _hayAvisoAbierto()){ if(++n<40) setTimeout(va, 1500); return; }
     try{ history.replaceState(null, '', location.pathname); }catch(_h){} if(cap){ ir('p-cap-prog'); if(e.id!==m[2]){ aviso('Es de otra obra', 'Esa capacitación es de otra obra. Cámbiate a ella y ábrela en «Las de tu programa».', '🏗️'); return; }
       capProgTraer(true).then(function(){ var x=capProgDelMes().concat(capProgAntes()).filter(function(z){ return z.it.id===m[1]; })[0]; if(x) capProgAbrir(m[1], x.m); }); return; }
-    if(soloConCodigo('Las inspecciones de obra', 'inspecciones')) return; INSPV.tab='prog'; ir('p-inspec');
+    if(soloConCodigo('Las inspecciones de obra', 'inspecciones')) return; if(m[1]==='comite' && e.id===m[2]){ comiteInspHaz(); return; } INSPV.tab='prog'; ir('p-inspec');
     if(e.id!==m[2]){ aviso('Es de otra obra', 'Esa inspección es de otra obra. Cámbiate a ella y ábrela en «Programadas».', '🏗️'); return; }
     inspProgTraer().then(function(){ var x=inspProgDelMes().filter(function(z){ return z.it.id===m[1]; })[0]; if(x) inspProgAbrir(m[1]); }); };
   window.addEventListener('load', function(){ setTimeout(va, 2500); });
@@ -80879,8 +80930,8 @@ function inspClasePropone(){ var c=/^prog-libre/.test(INSP.k) ? null : inspProgC
 function inspClase(si){ var c=inspProgCandidata(); INSP.prog=(si && c) ? { id:c.it.id, n:c.it.n, fo:c.it.fo, al:c.it.al } : null; inspClasePintar(); inspPanelPintar(); }
 function inspClasePintar(){
   var c=$('insp-clase'); if(!c) return; var cand=INSP.prog || inspProgCandidata(), P=INSP.prog; $('i-planeada').value=P ? 'planeada' : 'noplaneada';
-  c.innerHTML='<div class="insp-cl '+(P ? 'si' : '')+'"><b>'+(P ? '📅 <span>Programada</span>' : '⚡ <span>No programada</span>')+'</b><small>'+(P ? '<span>Del programa anual:</span> <span data-sin-trad>'+esc(P.n)+'</span>' : '<span>No cuenta en el programa del mes.</span>')+'</small>'+
-    (P ? '' : '<label for="insp-mot" style="margin-top:8px">¿Por qué la haces? <small>(obligatorio)</small></label><select id="insp-mot" onchange="INSP.mot=this.value"><option value="">Elige…</option>'+INSP_MOT.map(function(m){ return '<option value="'+m[0]+'"'+(INSP.mot===m[0] ? ' selected' : '')+'>'+m[2]+'</option>'; }).join('')+'</select>')+
+  c.innerHTML='<div class="insp-cl '+(P ? 'si' : '')+'"><b>'+(P ? '📅 <span>Programada</span>' : '⚡ <span>No programada</span>')+'</b><small>'+(P ? '<span>Del programa anual:</span> <span data-sin-trad>'+esc(P.n)+'</span>' : (INSP.motOk ? '<span>'+inspMotN(INSP.mot)+'</span> · ' : '')+'<span>No cuenta en el programa del mes.</span>')+'</small>'+
+    (P || INSP.motOk ? '' : '<label for="insp-mot" style="margin-top:8px">¿Por qué la haces? <small>(obligatorio)</small></label><select id="insp-mot" onchange="INSP.mot=this.value"><option value="">Elige…</option>'+INSP_MOT.map(function(m){ return '<option value="'+m[0]+'"'+(INSP.mot===m[0] ? ' selected' : '')+'>'+m[2]+'</option>'; }).join('')+'</select>')+
     (cand ? '<button type="button" class="eq-link" onclick="inspClase('+(P ? 'false' : 'true')+')">'+(P ? 'Es una extra, no la programada' : 'Es la programada de este mes')+'</button>' : '')+'</div>';
 }
 /* el panel fotográfico: de 2 a 4 fotos en toda inspección, con lo que muestra cada una si se quiere */
@@ -80979,7 +81030,7 @@ function _inspFilaHTML(t, est, ult){
    equipos, herramientas, maquinarias y vehículos: solo los trabajadores lo hacen, y a supervisores y producción les aparece para firmarlo y
    para tenerlo en el celular ya firmado durante el día. Todo se tiene que guardar». Las diarias viven en sst_equipo_insp (no se borran); las
    otras, en sst_inspeccion con su PDF. Un solo recorrido: elegir → llenar (se guarda solo mientras tanto) → panel → firmas → verla. */
-var INSP_MOT = [['recorrido', '🚶', 'Recorrido'], ['observacion', '👁️', 'Por una observación'], ['estandar', '📘', 'Estándar de la empresa'], ['levantamiento', '🔧', 'Levantamiento de observación'], ['otro', '✏️', 'Otro']];
+var INSP_MOT = [['recorrido', '🚶', 'Recorrido'], ['observacion', '👁️', 'Por una observación'], ['estandar', '📘', 'Estándar de la empresa'], ['levantamiento', '🔧', 'Levantamiento de observación'], ['comite', '🤝', 'Del Comité o Supervisor SST'], ['otro', '✏️', 'Otro']];
 function inspMotN(k){ var r=''; INSP_MOT.forEach(function(m){ if(m[0]===k) r=m[2]; }); return r; }
 function _insp3Css(){
   if($('insp3-css')) return; var s=document.createElement('style'); s.id='insp3-css';
@@ -81005,7 +81056,7 @@ function _insp3Arriba(){
 /* las que esperan MI firma (de cualquier celular de la obra): el responsable del área, la suya; SST, su V°B° */
 function _inspPorFirmaHTML(){ var n=inspecGuardadas().filter(inspMeFalta).length; return n ? '<button type="button" class="ins-pre" id="insp-porfirma" onclick="ir(\'p-inspec-hechas\')"><span class="ins-tag falta">✍️</span><span><b><span data-sin-trad>'+n+'</span> <span>'+(n===1 ? 'inspección espera una firma' : 'inspecciones esperan una firma')+'</span></b><small>Toca para firmarlas: con todas, quedan en el Historial.</small></span></button>' : ''; }
 /* lo que espera de ti: va justo debajo del avance, antes de la lista */
-function _inspTiras(){ var ab=hallazgosAbiertos(); return _inspPorFirmaHTML()+(ab ? '<button type="button" class="ins-pre" onclick="ir(\'p-inspec-hallaz\')"><span class="ins-tag falta">🔧</span><span><b><span data-sin-trad>'+ab+'</span> <span>'+(ab===1 ? 'observación por levantar' : 'observaciones por levantar')+'</span></b><small>De toda la obra: con su foto del después, se cierran.</small></span></button>' : ''); }
+function _inspTiras(){ var ab=hallazgosAbiertos(), ll=levLlego(); setTimeout(levTrae, 0); return '<div id="insp-tiras">'+_inspPorFirmaHTML()+(ll ? '<button type="button" class="ins-pre" id="insp-llego" onclick="ir(\'p-inspec-hallaz\')"><span class="ins-tag ok">📥</span><span><b><span data-sin-trad>'+ll+'</span> <span>'+(ll===1 ? 'foto del después por revisar' : 'fotos del después por revisar')+'</span></b><small>Te la mandaron: mírala y dala por levantada.</small></span></button>' : '')+(ab ? '<button type="button" class="ins-pre" onclick="ir(\'p-inspec-hallaz\')"><span class="ins-tag falta">🔧</span><span><b><span data-sin-trad>'+ab+'</span> <span>'+(ab===1 ? 'observación por levantar' : 'observaciones por levantar')+'</span></b><small>De toda la obra: con su foto del después, se cierran.</small></span></button>' : '')+'</div>'; }
 /* ── 📅 programadas ── */
 function _inspTabProg(){
   try{ setTimeout(function(){ inspProgTraer().then(function(){ if(!INSPV.nc && !document.querySelector('#ins-prog .insp-v')) inspProgRepinta(); }); if(!INSP_BAJ_T || Date.now()-INSP_BAJ_T>60e3){ INSP_BAJ_T=Date.now(); bajarInspecciones(); } }, 0); }catch(_ipr){}
@@ -81058,36 +81109,71 @@ function _inspFilaR(r){
 function _inspTabNo(){
   if(INSPV.nueva) return _inspNuevaHTML(); inspBorrMira();
   var ym=hoyISO().slice(0, 7), L=inspecGuardadas().filter(function(r){ return r && String(r.fecha||'').slice(0, 7)===ym && (r.cl==='no' || (!r.cl && r.planeada!=='planeada')); });
-  return '<div id="insp-bo"></div><p class="sub" style="margin:0 2px 10px">Lo que inspeccionas además del programa: un recorrido, una observación, un estándar de tu empresa.</p><button type="button" class="btn" id="ins-nueva" style="margin-top:0" onclick="INSPV.nueva={mot:\'\',tema:\'\',k:\'\'};pintarInspec()">＋ <span>Nueva inspección</span></button>'+_inspPorFirmaHTML()+
+  return '<div id="insp-bo"></div><p class="sub" style="margin:0 2px 10px">Lo que inspeccionas además del programa: un recorrido, una observación, un estándar de tu empresa.</p><button type="button" class="btn" id="ins-nueva" style="margin-top:0" onclick="INSPV.nueva={mot:\'recorrido\',tema:\'\',k:\'\'};pintarInspec()">＋ <span>Nueva inspección</span></button>'+_inspTiras()+
     '<div class="sec-tit" style="margin-top:20px"><span>Este mes</span> · <span data-sin-trad>'+L.length+'</span></div>'+(L.length ? L.slice(0, 40).map(_inspFilaR).join('') : '<p class="sub">Todavía ninguna.</p>');
 }
+/* 31/12/2026 · Marcelo: «si quiero hacer una inspección de un andamio, tengo un abanico de opciones de formatos para hacerlo: el antes y después, el de
+   OBRASST, el propio de la empresa… pero ordenado». Se dice qué se va a inspeccionar y salen, en tres grupos, los formatos que sirven para eso. */
+var INSP_TEMAS=['Andamio', 'Escalera', 'Arnés', 'Extintor', 'Botiquín', 'Tablero eléctrico', 'Herramientas', 'EPP', 'Excavación', 'Orden y limpieza', 'Izaje', 'Trabajo en altura'];
+var _INSP_SIN=[[/\be ?e\b/g, 'estacion emergencia'], [/\bs ?s ?(b ?b|h ?h)\b|\bbanos?\b/g, 'servicio bienestar'], [/\be ?p ?c\b/g, 'proteccion colectiva'], [/\bo ?y ?l\b|\b5 ?s\b/g, 'orden limpieza'], [/\bequipos? de proteccion (personal|individual)\b/g, 'epp'], [/\btableros?( electricos?)?\b/g, 'instalacion electrica'], [/\bandamios?\b/g, 'andamio altura'], [/\b(arnes|arneses|linea de vida|lineas de vida)\b/g, 'arnes altura'], [/\b(amoladora|taladro|esmeril|sierra|rotomartillo)s?\b/g, 'herramienta poder'], [/\b(eslinga|estrobo|grillete|grua|tecle)s?\b/g, 'izaje maniobra'], [/\b(excavadora|retroexcavadora|cargador|volquete|rodillo|minicargador)e?s?\b/g, 'maquinaria pesada'], [/\b(oxicorte|soldadura|corte y soldadura)\b/g, 'trabajo caliente'], [/\bzanjas?\b/g, 'excavacion'], [/\bbarandas?\b/g, 'proteccion colectiva']];
+function _inspPal(n){ n=' '+_ipNrm(String(n||'').replace(/^\s*insp(ecc?)?\b\.?/i, ''))+' '; _INSP_SIN.forEach(function(q){ n=n.replace(q[0], q[1]); }); var v={}; return n.split(' ').filter(function(w){ return w.length>2 && !/^(del?|las?|los|el|en|al|para|con|por|tipo|general(es)?|etc|insp|inspecc?ion(es)?|check|list|lista|verificacion|formato|registro|control|mensual|semanal|diari[oa]|trimestral|pre|uso|primeros|auxilios|equipos?|basicos?|especificos?|estado|area|areas|rev|obra|personal|trabajos?)$/.test(w); }).map(function(w){ return w.length>5 ? w.replace(/(ciones|cion|es|as|os|s|a|o)$/, '') : w.replace(/s$/, ''); }).filter(function(w){ if(v[w]) return false; v[w]=1; return true; }); }
+/* cuánto se parece un formato a lo que se quiere inspeccionar: 0 nada · 1 algo · más, mejor */
+function _inspParece(tema, nombres){
+  var a=_inspPal(tema), q=_ipNrm(tema), mj=0; if(!q) return 0;
+  nombres.forEach(function(n){ if(!n) return; var k=_ipNrm(n), b=_inspPal(n), v=0; if(q.length>2 && (k===q || (' '+k).indexOf(' '+q)>=0)) v=2+q.length/Math.max(q.length, k.length); if(a.length && b.length){ var co=a.filter(function(w){ return b.some(function(z){ return z===w || (w.length>4 && z.length>4 && (z.indexOf(w)===0 || w.indexOf(z)===0)); }); }).length; if(co) v=Math.max(v, co/a.length+co/b.length*.4+(b.indexOf(a[0])>=0 ? .5 : 0)); } mj=Math.max(mj, v); });
+  return mj;
+}
+function inspParaTema(tema){
+  var P=[], O=[], cat=(INSP_CAT[sectorInspec()]||{ i:[] }).i||[];
+  inspPropias().forEach(function(x){ var t=inspPropia(x.k), v=_inspParece(tema, [x.n].concat(x.pn||[])); if(t) P.push({ t:t, v:v }); });
+  cat.forEach(function(t){ if(t.k==='antes-y-despues') return; var v=_inspParece(tema, [t.n]); if(v>=(t.oculto ? 1 : .8)) O.push({ t:t, v:v-(t.oculto ? .3 : 0) }); });
+  var T=inspTipoDe(tema), X=T ? (T.charAt(0)==='*' ? eqFormatoLote({ tipo:T==='*man' ? 'Martillo' : 'Amoladora' }) : eqFormatoDe({ tipo:T })) : null; if(X && X.t && X.k!==EQ_GENERAL.k && !O.some(function(o){ return o.t.k===X.k; })) O.push({ t:X.t, v:1.5 });
+  var ord=function(a, b){ return b.v-a.v; }; return { mios:P.filter(function(x){ return x.v>=.6; }).sort(ord), otros:P.filter(function(x){ return x.v<.6; }), ob:O.sort(ord).slice(0, 6) };
+}
+function _inspOpFila(t, mio){ var c=inspCodDe(t.k), n=0; bloquesDe(t).forEach(function(b){ n+=b[1].length; }); return '<button type="button" class="insp-pr" onclick="inspNuevaAbre(\''+escA(t.k)+'\')"><span class="insp-pr-e">'+(mio ? '🏢' : '📋')+'</span><span class="insp-pr-t"><b'+(mio ? ' data-sin-trad' : '')+'>'+esc(t.n)+'</b><small><span data-sin-trad>'+esc(c.cod)+' · v'+esc(c.rev)+'</span>'+(n ? ' · <span data-sin-trad>'+n+'</span> <span>'+(n===1 ? 'punto' : 'puntos')+'</span>' : '')+'</small></span><span class="insp-pr-h">›</span></button>'; }
+function inspOpsHTML(){
+  var N=INSPV.nueva||{}, tema=String(N.tema||'').trim(), hay=tema.length>2, R=hay ? inspParaTema(tema) : { mios:[], otros:[], ob:[] }, gr=function(t){ return '<div class="sec-tit" style="margin:16px 0 8px"><span>'+t+'</span></div>'; };
+  var pr=null; if(hay) try{ pr=inspProgDelMes().filter(function(x){ return !x.hechas && !x.mano && _inspParece(tema, [x.it.n])>=1; })[0]; }catch(_p){}
+  if(!hay) return '<p class="sub" id="ins-ops-v" style="margin:14px 2px 0">Dilo o toca uno de arriba: salen las formas de hacerla.</p>';
+  return (pr ? '<button type="button" class="ins-pre" id="ins-esprog" style="margin-top:14px" onclick="INSPV.nueva=null;inspProgAbrir(\''+escA(pr.it.id)+'\')"><span class="ins-tag falta">📅</span><span><b>Esta te toca en tu programa de este mes</b><small><span data-sin-trad>'+esc(pr.it.n)+'</span> · <span>Hazla desde aquí y cuenta en tu avance.</span></small></span></button>' : '')+
+    gr('Con fotos')+'<button type="button" class="insp-pr" id="ins-op-ad" onclick="inspNuevaAbre(\'\')"><span class="insp-pr-e">📷</span><span class="insp-pr-t"><b>Antes y después</b><small>Tomas la foto de lo que está mal. La foto de cómo quedó la pones tú o te la mandan.</small></span><span class="insp-pr-h">›</span></button>'+
+    (R.mios.length ? gr(R.mios.length===1 ? 'Con el formato de tu empresa' : 'Con un formato de tu empresa')+R.mios.map(function(x){ return _inspOpFila(x.t, true); }).join('') : '')+
+    (R.ob.length ? gr('Con un formato de OBRASST')+R.ob.map(function(x){ return _inspOpFila(x.t); }).join('') : '')+
+    (R.otros.length ? '<details class="iq-det" style="margin-top:14px"><summary><span>Otros formatos de tu empresa</span> <small data-sin-trad>'+R.otros.length+'</small></summary>'+R.otros.map(function(x){ return _inspOpFila(x.t, true); }).join('')+'</details>' : '');
+}
+function inspTemaPon(v, chip){ if(!INSPV.nueva) return; INSPV.nueva.tema=v; if(chip && $('ins-tema')) $('ins-tema').value=v; Array.prototype.forEach.call(document.querySelectorAll('#ins-temas button'), function(b){ b.className=b.getAttribute('data-v')===v ? 'on' : ''; }); var z=$('ins-ops'), m=$('ins-nv-m'); if(m) m.textContent=''; if(z) z.innerHTML=inspOpsHTML(); }
 function _inspNuevaHTML(){
-  var N=INSPV.nueva;
-  return '<button type="button" class="insp-v" onclick="INSPV.nueva=null;pintarInspec()">‹ <span>Volver</span></button><h2 style="margin:4px 0 12px">Nueva inspección</h2><label style="margin-top:0">¿Por qué la haces?</label><div class="insp-chs">'+INSP_MOT.map(function(m){ return '<button type="button" class="'+(N.mot===m[0] ? 'on' : '')+'" onclick="inspNuevaLee();INSPV.nueva.mot=\''+m[0]+'\';pintarInspec()">'+m[1]+' <span>'+m[2]+'</span></button>'; }).join('')+'</div>'+
-    (N.mot==='levantamiento' && hallazgosAbiertos() ? '<button type="button" class="ins-pre" id="ins-lev" onclick="INSPV.nueva=null;ir(\'p-inspec-hallaz\')"><span class="ins-tag falta">🔧</span><span><b><span data-sin-trad>'+hallazgosAbiertos()+'</span> <span>por levantar en la obra</span></b><small>Si es una de esas, ciérrala ahí con su foto: no hace falta otra inspección.</small></span></button>' : '')+
-    '<label for="ins-tema">Tema <small>(como quieras llamarla)</small></label><input id="ins-tema" maxlength="100" value="'+escA(N.tema)+'" placeholder="Orden en el almacén, bordes de la losa…" oninput="INSPV.nueva.tema=this.value">'+
-    '<label style="margin-top:14px">Con qué formato</label><button type="button" class="insp-pr" onclick="inspNuevaAbre(\'\')"><span class="insp-pr-e">📷</span><span class="insp-pr-t"><b>Observaciones con foto</b><small>Sirve para cualquier tema: anotas lo que ves, con su foto.</small></span><span class="insp-pr-h"><span>Empezar</span> ›</span></button>'+
-    '<p class="sub" style="margin:14px 2px 0">O con la lista de un formato:</p><div class="cart-busca"><span>🔎</span><input id="ins-q" placeholder="Buscar un formato: andamio, extintor, eléctrico…" autocomplete="off" value="'+escA(INSPV.q)+'" oninput="inspBuscar(this.value)"></div><div id="ins-lista">'+_inspListaHTML()+'</div>'+
-    '<div class="ins-sector"><label for="insp-sector">Sector de los formatos</label><select id="insp-sector" onchange="ponerSectorInspec(this.value)">'+['construccion', 'mineria', 'hidrocarburos', 'industria', 'salud', 'educacion', 'oficinas', 'agro', 'pesca'].map(function(k){ return INSP_CAT[k] ? '<option value="'+escA(k)+'"'+(k===sectorInspec() ? ' selected' : '')+'>'+esc(INSP_CAT[k].n)+'</option>' : ''; }).join('')+'</select></div>'+
-    '<p class="sub" id="ins-nv-m" style="color:var(--mal)"></p>';
+  var N=INSPV.nueva; if(!N.mot) N.mot='recorrido';
+  return '<button type="button" class="insp-v" onclick="INSPV.nueva=null;pintarInspec()">‹ <span>Volver</span></button><h2 style="margin:4px 0 12px">Nueva inspección</h2>'+
+    '<label for="ins-tema" style="margin-top:0">¿Qué vas a inspeccionar?</label><input id="ins-tema" maxlength="100" autocomplete="off" value="'+escA(N.tema)+'" placeholder="Andamio de la Torre A, bordes de la losa…" oninput="inspTemaPon(this.value)">'+
+    '<div class="insp-chs" id="ins-temas" style="margin:9px 0 14px">'+INSP_TEMAS.map(function(t){ var v=trad(t); return '<button type="button" data-v="'+escA(v)+'" class="'+(N.tema===v ? 'on' : '')+'" onclick="inspTemaPon(this.getAttribute(\'data-v\'), 1)">'+t+'</button>'; }).join('')+'</div>'+
+    '<label style="margin-top:0">¿Por qué la haces?</label><div class="insp-chs" id="ins-mots" style="margin-bottom:0">'+INSP_MOT.map(function(m){ return '<button type="button" class="'+(N.mot===m[0] ? 'on' : '')+'" onclick="inspNuevaLee();INSPV.nueva.mot=\''+m[0]+'\';pintarInspec()">'+m[1]+' <span>'+m[2]+'</span></button>'; }).join('')+'</div>'+
+    (N.mot==='levantamiento' && hallazgosAbiertos() ? '<button type="button" class="ins-pre" id="ins-lev" style="margin-top:10px" onclick="INSPV.nueva=null;ir(\'p-inspec-hallaz\')"><span class="ins-tag falta">🔧</span><span><b><span data-sin-trad>'+hallazgosAbiertos()+'</span> <span>por levantar en la obra</span></b><small>Si es una de esas, ciérrala ahí con su foto: no hace falta otra inspección.</small></span></button>' : '')+
+    '<p class="sub" id="ins-nv-m" style="color:var(--mal);margin:8px 0 0"></p><div id="ins-ops">'+inspOpsHTML()+'</div>'+
+    '<details class="iq-det" id="ins-todos" style="margin-top:18px"'+(INSPV.q ? ' open' : '')+'><summary><span>Ver todos los formatos</span></summary><div class="cart-busca"><span>🔎</span><input id="ins-q" placeholder="Buscar un formato: andamio, extintor, eléctrico…" autocomplete="off" value="'+escA(INSPV.q)+'" oninput="inspBuscar(this.value)"></div><div id="ins-lista">'+_inspListaHTML()+'</div>'+
+    '<div class="ins-sector"><label for="insp-sector">Sector de los formatos</label><select id="insp-sector" onchange="ponerSectorInspec(this.value)">'+['construccion', 'mineria', 'hidrocarburos', 'industria', 'salud', 'educacion', 'oficinas', 'agro', 'pesca'].map(function(k){ return INSP_CAT[k] ? '<option value="'+escA(k)+'"'+(k===sectorInspec() ? ' selected' : '')+'>'+esc(INSP_CAT[k].n)+'</option>' : ''; }).join('')+'</select></div></details>';
 }
 function inspNuevaLee(){ var t=$('ins-tema'); if(t && INSPV.nueva) INSPV.nueva.tema=t.value; }
 /* la lista de formatos, sin las diarias: esas son de los equipos y las hace el trabajador */
 function _inspListaHTML(){
   var q=_insN(INSPV.q), ps=q.split(' '), L=_inspTodos().filter(function(t){ if(t.oculto) return false; if(!q) return true; var s=_insN(t.n+' '+(t.base||'')); return ps.every(function(p){ return s.indexOf(p)>=0; }); });
-  if(!L.length) return '<p class="sub" style="margin:14px 0 0">Ningún formato con «<span data-sin-trad>'+esc(INSPV.q)+'</span>». Usa «Observaciones con foto» o sube el tuyo en la web.</p>';
+  if(!L.length) return '<p class="sub" style="margin:14px 0 0">Ningún formato con «<span data-sin-trad>'+esc(INSPV.q)+'</span>». Usa «Antes y después» o sube el tuyo en la web.</p>';
   var n=q || INSPV.todosF ? L.length : 8;
   return L.slice(0, n).map(function(t){ var c=inspCodDe(t.k); return '<button type="button" class="insp-pr" onclick="inspNuevaAbre(\''+escA(t.k)+'\')"><span class="insp-pr-e">📋</span><span class="insp-pr-t"><b'+(t._propio ? ' data-sin-trad' : '')+'>'+esc(t.n)+'</b><small>'+(t._propio ? '<span class="insp-ft mio">Tu formato</span> ' : '')+'<span data-sin-trad>'+esc(c.cod)+' · v'+esc(c.rev)+'</span></small></span><span class="insp-pr-h">›</span></button>'; }).join('')+
     (L.length>n ? '<button type="button" class="eq-link" onclick="INSPV.todosF=1;inspBuscar(INSPV.q)"><span>Ver los</span> <span data-sin-trad>'+L.length+'</span> <span>formatos</span></button>' : '');
 }
 function inspNuevaAbre(k){
   inspNuevaLee(); var N=INSPV.nueva||{ mot:'', tema:'' }, m=$('ins-nv-m'); N.tema=String(N.tema||'').replace(/\s+/g, ' ').trim();
-  if(!N.mot){ if(m) m.textContent=trad('Primero elige por qué la haces.'); try{ window.scrollTo(0, 0); tostada('Primero elige por qué la haces'); }catch(_s){} return; }
-  if(!k){ if(N.tema.length<3){ if(m) m.textContent=trad('Ponle un tema.'); try{ $('ins-tema').focus(); }catch(_f){} return; }
-    k='prog-libre'; IPROG.virt[k]={ k:k, n:N.tema, f:'porEvento', base:'Inspección no programada', ft:'', m:'observaciones', prog:true }; }
+  if(!N.mot) N.mot='recorrido';
+  if(!k){ if(N.tema.length<3){ if(m) m.textContent=trad('Primero di qué vas a inspeccionar.'); try{ $('ins-tema').focus(); }catch(_f){} return; }
+    k='prog-libre'; IPROG.virt[k]={ k:k, n:N.tema, f:'porEvento', base:'Inspección no programada', ft:'', m:'observaciones', prog:true, maxObs:20 }; }
   abrirInspec(k); if(!INSP || INSP.k!==k) return;
-  INSP.prog=null; INSP.mot=N.mot; INSP.tema=N.tema; INSPV.nueva=null; INSPV.q=''; inspClasePintar(); inspPanelPintar();
+  INSP.prog=null; INSP.mot=N.mot; INSP.motOk=1; INSP.tema=N.tema; INSPV.nueva=null; INSPV.q=''; inspClasePintar(); inspPanelPintar(); inspCorta();
   if(N.tema) $('insp-h').textContent=N.tema;
+}
+/* la de antes y después que nace en el momento: lo que hace falta a la vista y lo demás, en «Más datos» */
+function inspCorta(){
+  var si=!!(INSP && INSP.t && !INSP.prog && modoDe(INSP.t)==='observaciones'), P=$('p-inspec-nueva'); if(!P) return; P.classList.toggle('insp-corta', si && !INSP.masD); if(!$('insp-corta-css')){ var s=document.createElement('style'); s.id='insp-corta-css'; s.textContent='#insp-mas-b{display:none}.insp-corta #insp-mas-b{display:block}.insp-corta .insp-op,.insp-corta #insp-ley{display:none!important}.insp-corta .dos.insp-un{grid-template-columns:1fr}'; document.head.appendChild(s); }
 }
 /* ── ☀️ diarias: las hace el trabajador; aquí se firman y se tienen a la mano ── */
 function _inspTabDia(){ setTimeout(function(){ if(_pantAct()==='p-inspec') iqListaPintar(); }, 0); return '<div id="iql-aqui"><p class="sub">Cargando…</p></div>'; }
@@ -81216,7 +81302,7 @@ function inspBorrMira(){ inspBorrLee().then(function(L){ var z=$('insp-bo'); if(
 function inspBorrTira(i){ var x=IBORR.L[i]; if(x) confirmar('¿La descartas?', 'Se borra lo que habías llenado.', function(){ inspBorrQuita(x.id).then(pintarInspec); }, { si:'Descartar' }); }
 function inspBorrSigue(x){
   if(!x) return Promise.resolve(); if(x.virt) IPROG.virt[x.k]=x.virt; IBORR.yendo=true; try{ abrirInspec(x.k, x.sec); }finally{ IBORR.yendo=false; } if(!INSP || INSP.k!==x.k) return Promise.resolve();
-  if(x.multi) INSP.t=_inspMultiT(INSP.t); ['multi', 'unidades', 'eq', 'fuera', 'obs', 'mat', 'pf', 'prog', 'mot', 'tema', 'tabla', 'hoja', 'cx', 'autoriza', 'volverA', 'fr', 'frs'].forEach(function(k){ if(x[k]!==undefined) INSP[k]=x[k]; }); INSP.tocada=true;
+  if(x.multi) INSP.t=_inspMultiT(INSP.t); ['multi', 'unidades', 'eq', 'fuera', 'obs', 'mat', 'pf', 'prog', 'mot', 'tema', 'tabla', 'hoja', 'cx', 'autoriza', 'volverA', 'fr', 'frs'].forEach(function(k){ if(x[k]!==undefined) INSP[k]=x[k]; }); INSP.tocada=true; inspCorta();
   INSP_FIRMAS=x.firmas||INSP_FIRMAS; if($('i-sub')) $('i-sub').value=x.c['i-sub']||''; inspQuien(x.quien||'propia', true); IBORR_C.forEach(function(k){ if($(k)) $(k).value=x.c[k]||''; });
   $('insp-h').textContent=x.n||INSP.t.n; pintarCuerpoInspec(); pintarFirmasInsp(); inspClasePintar(); inspPanelPintar(); return Promise.resolve();
 }
@@ -81763,7 +81849,7 @@ function abrirInspec(k, secForzado){
   /* 20/11/2026 · los frentes de la obra, para elegir: así la web ordena las inspecciones por frente con el mismo nombre */
   try{ var _dl=$('i-area-l'); if(_dl && typeof tarFrentes==='function') _dl.innerHTML=tarFrentes().map(function(n){ return '<option value="'+escA(n)+'">'; }).join(''); }catch(_fl){}
   $('i-obj').value=''; $('i-causa').value=''; $('i-concl').value=''; if($('i-personas')) $('i-personas').value='';
-  INSP.pf=[]; INSP.prog=null; INSP.mot=''; INSP.tema=''; INSP.volverA='p-inspec'; inspClasePropone();
+  INSP.pf=[]; INSP.prog=null; INSP.mot=''; INSP.tema=''; INSP.volverA='p-inspec'; inspClasePropone(); inspCorta();
   /* lo último elegido se queda (se suele hacer varias a la misma empresa seguidas) */
   if($('i-sub')) $('i-sub').value=INSP_QUIEN.n||'';
   inspQuien(INSP_QUIEN.t, true);
@@ -82134,7 +82220,7 @@ function inspResumen(){
   var t=INSP.t;
   if(modoDe(t)==='observaciones'){
     var n=INSP.obs.filter(function(o){ return (o.desc||'').trim(); }).length;
-    el.innerHTML='<b>'+n+'</b> observación'+(n===1?'':'es')+' de hasta '+(t.maxObs||3)+'.';
+    el.innerHTML='<b>'+n+'</b> '+(n===1?'observación':'observaciones')+' de hasta '+(t.maxObs||3)+'.';
     return;
   }
   if(modoDe(t)==='matriz' && INSP.mat){ el.innerHTML=_eppmResumen(); return; }
@@ -82147,7 +82233,7 @@ function inspResumen(){
   var mal=cuenta[E.malo]||0;
   el.innerHTML=partes.join(' &nbsp; ')+
     (INSP.unidades.length>1?' <span style="color:var(--gris)"> · '+INSP.unidades.length+' unidades</span>':'')+
-    (mal? ' <span style="color:var(--gris)"> · van a quedar '+mal+' observación'+(mal===1?'':'es')+' por levantar</span>':'');
+    (mal? ' <span style="color:var(--gris)"> · van a quedar '+mal+(mal===1?' observación':' observaciones')+' por levantar</span>':'');
 }
 
 /* >>> ANTES-DESPUES-MOTOR (24/11/2026) <<<
@@ -82807,7 +82893,7 @@ function obsNueva(){
 function htmlObservaciones(){
   var t=INSP.t, max=t.maxObs||3, h='';
   INSP.obs.forEach(function(o,i){
-    var masD=[o.causa,o.accion,o.responsable,o.fechaProg,o.fechaEjec].filter(Boolean).length, ab=o._ab;
+    var masD=[o.causa,o.accion,o.fechaEjec].filter(Boolean).length, ab=o._ab, pz=obsPlazos();
     var ft=function(c, et, id, op){ return '<div><div class="sec-tit" style="margin:0 0 7px"><span>'+et+'</span>'+(op ? ' <small style="font-weight:400;text-transform:none">'+op+'</small>' : '')+'</div>'+
       '<button type="button" class="btn sec" style="margin:0" onclick="fotoObs('+i+',\''+c+'\')">📷 <span>'+(o[c] ? 'Cambiar' : 'Foto')+'</span></button>'+
       '<div id="'+id+i+'">'+(o[c]?'<img src="'+o[c]+'" alt="" style="width:100%;border-radius:12px;margin-top:8px">':'')+'</div></div>'; };
@@ -82817,28 +82903,31 @@ function htmlObservaciones(){
       '<div class="dos">'+ft('fotoAntes', 'Antes', 'obs-fa')+ft('fotoDespues', 'Después', 'obs-fd', 'si ya se corrigió')+'</div>'+
       '<label for="obs-d'+i+'">¿Qué viste?</label>'+
       '<textarea id="obs-d'+i+'" oninput="INSP.obs['+i+'].desc=this.value;inspResumen()" onchange="inspPanelPintar()" placeholder="Qué viste, dónde y por qué es peligroso">'+esc(o.desc||'')+'</textarea>'+
+      /* 31/12/2026 · quién la corrige y para cuándo: con eso se le manda el enlace para que ponga la foto del después */
+      (o.estado==='cerrado' ? '' : '<label for="obs-r'+i+'">¿Quién la corrige?</label><input id="obs-r'+i+'" list="obs-rl" autocomplete="off" maxlength="90" value="'+escA(o.responsable||'')+'" oninput="INSP.obs['+i+'].responsable=this.value" placeholder="La subcontrata o el trabajador">'+(i ? '' : '<datalist id="obs-rl">'+obsQuienes().map(function(n){ return '<option value="'+escA(n)+'">'; }).join('')+'</datalist>')+
+        '<label>¿Para cuándo?</label><div class="insp-chs" style="margin-bottom:6px">'+pz.map(function(z){ return '<button type="button" class="'+(o.fechaProg===z[1] ? 'on' : '')+'" onclick="INSP.obs['+i+'].fechaProg=\''+z[1]+'\';pintarCuerpoInspec()"><span>'+z[0]+'</span></button>'; }).join('')+'<input type="date" aria-label="Otra fecha" style="width:auto;margin:0;min-height:42px;padding:6px 9px" min="'+hoyISO()+'" value="'+escA(o.fechaProg||'')+'" onchange="INSP.obs['+i+'].fechaProg=this.value;pintarCuerpoInspec()"></div>')+
       /* 24/11/2026 · ANTES-DESPUES · el tipo y la disciplina, que salen en la columna «Tipo / clasificación» */
       '<div class="dos"><div><label>Tipo de hallazgo</label><select onchange="INSP.obs['+i+'].tipo_h=this.value">'+
         '<option value="condicion"'+(o.tipo_h==='acto'?'':' selected')+'>Condición subestándar</option><option value="acto"'+(o.tipo_h==='acto'?' selected':'')+'>Acto subestándar</option></select></div>'+
       '<div><label>Estado</label><select onchange="INSP.obs['+i+'].estado=this.value">'+
           '<option value="pendiente"'+(o.estado==='pendiente'?' selected':'')+'>Pendiente</option>'+
           '<option value="cerrado"'+(o.estado==='cerrado'?' selected':'')+'>Cerrado</option></select></div></div>'+
-      '<details class="iq-det" style="margin-top:12px"'+(ab ? ' open' : '')+' ontoggle="INSP.obs['+i+']._ab=this.open"><summary><span>Causa, corrección, responsable y fechas</span>'+(masD ? ' <small data-sin-trad>'+masD+'/5</small>' : '')+'</summary>'+
+      '<details class="iq-det" style="margin-top:12px"'+(ab ? ' open' : '')+' ontoggle="INSP.obs['+i+']._ab=this.open"><summary><span>Causa, corrección y disciplina</span>'+(masD ? ' <small data-sin-trad>'+masD+'/3</small>' : '')+'</summary>'+
         '<label>Descripción de la causa</label>'+
         '<textarea oninput="INSP.obs['+i+'].causa=this.value" placeholder="Por qué pasó">'+esc(o.causa||'')+'</textarea>'+
         '<label>Acción correctiva</label>'+
         '<textarea oninput="INSP.obs['+i+'].accion=this.value" placeholder="Qué se va a hacer">'+esc(o.accion||'')+'</textarea>'+
-        '<div class="dos"><div><label>Responsable</label><input value="'+escA(o.responsable||'')+'" oninput="INSP.obs['+i+'].responsable=this.value" placeholder="Quién lo levanta"></div>'+
+        '<div class="dos"><div><label>Fecha en que se corrigió</label><input type="date" value="'+escA(o.fechaEjec||'')+'" oninput="INSP.obs['+i+'].fechaEjec=this.value"></div>'+
         '<div><label>Disciplina</label><select onchange="INSP.obs['+i+'].disc=this.value">'+
-          '<option value="sst"'+(o.disc==='ma'?'':' selected')+'>Seguridad (SST)</option><option value="ma"'+(o.disc==='ma'?' selected':'')+'>Medio ambiente (MA)</option></select></div></div>'+
-        '<div class="dos"><div><label>Fecha programada</label><input type="date" value="'+escA(o.fechaProg||'')+'" oninput="INSP.obs['+i+'].fechaProg=this.value"></div>'+
-        '<div><label>Fecha ejecutada</label><input type="date" value="'+escA(o.fechaEjec||'')+'" oninput="INSP.obs['+i+'].fechaEjec=this.value"></div></div></details>'+
+          '<option value="sst"'+(o.disc==='ma'?'':' selected')+'>Seguridad (SST)</option><option value="ma"'+(o.disc==='ma'?' selected':'')+'>Medio ambiente (MA)</option></select></div></div></details>'+
       '</div>';
   });
   if(INSP.obs.length<max) h+='<button type="button" class="btn" id="obs-mas" style="margin-top:10px" onclick="agregarObs()">➕ <span>Agregar otra observación</span></button><p class="sub" style="text-align:center;margin:6px 0 0"><span>Con su antes, su después y su descripción. Van todas en el mismo formato.</span></p>';
   else h+='<p class="sub" style="text-align:center;margin:8px 0 0">Llegaste al máximo de este formato: guárdala y abre otra inspección.</p>';
   return h;
 }
+function obsPlazos(){ var d=function(n){ var x=new Date(hoyISO()+'T12:00:00'); x.setDate(x.getDate()+n); return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2); }; return [['Hoy', d(0)], ['Mañana', d(1)], ['En 3 días', d(3)], ['En 7 días', d(7)]]; }
+function obsQuienes(){ var L=[], v={}, pon=function(n){ n=String(n||'').trim(); var k=n.toLowerCase(); if(n && !v[k]){ v[k]=1; L.push(n); } }; if(INSP_QUIEN.t==='sub') pon(INSP_QUIEN.n); try{ inspSubsConocidas().forEach(pon); }catch(_s){} inspecGuardadas().slice(0, 60).forEach(function(r){ (r.hallazgos||[]).forEach(function(h){ pon(h.responsable); }); }); return L.slice(0, 40); }
 function agregarObs(){ var max=INSP.t.maxObs||3; if(INSP.obs.length>=max) return;
   INSP.obs.push(obsNueva()); pintarCuerpoInspec(); var c=$('obs-c'+(INSP.obs.length-1)); if(c) try{ c.scrollIntoView({ block:'start', behavior:'smooth' }); }catch(_e){} }
 function quitarObs(i){ if(INSP.obs.length<=1) return;
@@ -83149,7 +83238,7 @@ function guardarInspeccion(exportar){
       setTimeout(function(){ ir(abiertas?'p-inspec-hallaz':volverA); try{ pdfDeInspeccion(0); }catch(_e){} }, 500);
       return;
     }
-    setTimeout(function(){ ir(abiertas?'p-inspec-hallaz':volverA); if(abiertas) inspOfrecerObs(reg); },1100);
+    LEVS.ult=abiertas ? reg.id : ''; setTimeout(function(){ ir(abiertas?'p-inspec-hallaz':volverA); if(abiertas) inspOfrecerObs(reg); },1100);
   });
 }
 /* 14/12/2026 · lo observado a una subcontrata enlazada en «Empresas de la obra»: se le puede mandar como observación, con su
@@ -83522,26 +83611,53 @@ function pintarFirmasInsp(){
 }
 
 /* ---- Hallazgos: el antes y el despues ---- */
-function pintarHallaz(){
-  var c=$('hallaz-cuerpo'); if(!c) return;
-  try{ if(!HALLAZ_T || Date.now()-HALLAZ_T>30e3){ HALLAZ_T=Date.now(); bajarInspecciones(); } }catch(_b){}
-  var todas=inspecGuardadas(), h='<h2>⚠️ Observaciones por levantar</h2>';
-  h+='<p class="sub">Las de toda la obra. Cada una se cierra con lo que hiciste, la foto del después y quién la levantó.</p>';
-  var hay=0;
-  todas.forEach(function(r,ri){
-    (r.hallazgos||[]).forEach(function(x,hi){
-      if(x.estado==='cerrado') return; hay++;
-      h+='<div class="tarj vidrio" style="display:block;text-align:left;border-color:rgba(229,72,77,.5)">'+
-        '<div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gris)">'+esc(r.nombre)+' · '+esc(r.fecha)+(r.inspector ? ' · '+esc(r.inspector) : '')+'</div>'+
-        '<b style="display:block;margin:5px 0;line-height:1.35">'+esc(x.t)+'</b>'+
-        '<div style="font-size:13.5px;color:var(--gris);line-height:1.5">'+esc(x.obs)+'</div>'+
-        (x.fotoAntes?'<img src="'+escA(x.fotoAntes)+'" style="width:100%;border-radius:12px;margin:9px 0">':'')+
-        '<button class="btn sec" style="margin:8px 0 0" onclick="abrirLevant('+ri+','+hi+')">Levantar esta observación</button>'+
-        '</div>';
-    });
-  });
-  if(!hay) h+='<div class="caja vidrio" style="padding:18px;text-align:center">Nada pendiente. Todas las observaciones están levantadas.</div>';
+/* 31/12/2026 · Marcelo: «yo solo tengo las fotos de antes; el trabajador o la subcontrata la tiene que levantar y tomar la foto: que ellos la coloquen,
+   o me la pasen y yo la coloco». Dos caminos y nada más: 📲 mandarle el enlace a quien corrige (la foto llega sola aquí, para aprobarla) o 📷 poner
+   yo la foto. El enlace es obrasstapp.com/levanta#… (portal/levanta.html) y no pide cuenta. */
+var LEVS={ t:0, emp:'', L:[], en:{}, dev:'', ult:'' };
+function _levRpc(p){ var e=empActiva(); p.emp=e && e.id; return sbRpc('sst_lev', { p:p }); }
+function levTrae(ya){
+  var e=empActiva(); if(!e || !hayCuenta() || navigator.onLine===false || (!ya && LEVS.emp===e.id && Date.now()-LEVS.t<20e3)) return Promise.resolve(); LEVS.t=Date.now(); if(LEVS.emp!==e.id){ LEVS.emp=e.id; LEVS.L=[]; LEVS.en={}; }
+  return _levRpc({ op:'pend' }).then(function(j){ if(!j || !j.ok || LEVS.emp!==e.id) return; LEVS.L=j.l||[]; LEVS.en={}; (j.en||[]).forEach(function(x){ LEVS.en[x.ext]=x; }); if(_pantAct()==='p-inspec-hallaz') pintarHallaz(1); else if(_pantAct()==='p-inspec' && !INSPV.nueva && levLlego()) { var t=$('insp-tiras'); if(t) t.outerHTML=_inspTiras(); } }, function(){});
+}
+function levLlego(){ return (LEVS.emp===(empActiva()||{}).id ? LEVS.L : []).filter(function(x){ return x.e==='llego' && _levX(x.ext, x.hi, x.t); }).length; }
+function _levX(ext, hi, t){ var r=inspecGuardadas()[_inspLugar(ext)], x=r && (r.hallazgos||[])[hi]; return x && x.estado!=='cerrado' && (t==null || x.t===t) ? x : null; }
+function _levF(f){ f=String(f||'').slice(0, 10).split('-'); return f.length===3 ? f[2]+'/'+f[1] : ''; }
+function pintarHallaz(sin){
+  var c=$('hallaz-cuerpo'); if(!c) return; _insp3Css();
+  try{ if(!HALLAZ_T || Date.now()-HALLAZ_T>30e3){ HALLAZ_T=Date.now(); bajarInspecciones(); } }catch(_b){} if(!sin) levTrae();
+  if(!$('lev-css')){ var s=document.createElement('style'); s.id='lev-css'; s.textContent='.lev-c{border:1px solid rgba(var(--w),.14);background:var(--panel);border-radius:16px;padding:14px;margin:0 0 12px}.lev-c.ya{border-color:var(--ok)}.lev-c>b{display:block;font-size:16px;line-height:1.35}.lev-c>small{display:block;color:var(--gris);font-size:13px;margin-top:2px}.lev-o{display:grid;grid-template-columns:78px minmax(0,1fr);gap:11px;padding:12px 0;border-top:1px solid rgba(var(--w),.1);margin-top:12px}.lev-o+.lev-o{margin-top:0}.lev-o img,.lev-o i{width:78px;height:78px;border-radius:11px;object-fit:cover;background:rgba(var(--w),.08);display:block}.lev-o p{margin:0;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}.lev-o small{display:block;color:var(--gris);font-size:12.5px;margin-top:3px}.lev-o small.v{color:var(--mal);font-weight:700}.lev-o .btn{width:auto;margin:8px 0 0;padding:8px 13px;min-height:40px;font-size:13.5px}.lev-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:11px 0 0}.lev-2 figure{margin:0}.lev-2 img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;display:block;background:rgba(var(--w),.08)}.lev-2 figcaption{font-size:12.5px;font-weight:700;color:var(--gris);margin:0 0 4px}.lev-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}.lev-b .btn{margin:0}'; document.head.appendChild(s); }
+  var todas=inspecGuardadas(), ll=(LEVS.emp===(empActiva()||{}).id ? LEVS.L : []).filter(function(z){ return z.e==='llego' && _levX(z.ext, z.hi, z.t); }), dv={}, h='<h2>Observaciones por levantar</h2>', hay=0; LEVS.L.forEach(function(z){ if(z.e==='devuelta') dv[z.ext+'|'+z.hi]=z; });
+  if(ll.length) h+='<div class="sec-tit"><span>📥 Te mandaron la foto</span> · <span data-sin-trad>'+ll.length+'</span></div>'+ll.map(function(z){ var x=_levX(z.ext, z.hi, z.t), k=z.ext+'|'+z.hi, i=LEVS.L.indexOf(z);
+    return '<div class="lev-c ya" id="lev-ll-'+i+'"><b data-sin-trad>'+esc(x.t)+'</b><small><span data-sin-trad>'+esc(z.quien||'')+' · '+esc(_levF(z.f))+'</span></small><div class="lev-2"><figure><figcaption>Antes</figcaption>'+(x.fotoAntes ? '<img src="'+escA(x.fotoAntes)+'" alt="">' : '<img alt="">')+'</figure><figure><figcaption>Después</figcaption><img src="'+escA(z.foto||'')+'" alt=""></figure></div>'+(z.tx ? '<p class="sub" style="margin:9px 0 0" data-sin-trad>'+esc(z.tx)+'</p>' : '')+
+      (LEVS.dev===k ? '<label for="lev-nota" style="margin-top:12px">¿Qué falta?</label><textarea id="lev-nota" maxlength="300" placeholder="La baranda quedó suelta en el lado norte"></textarea><div class="lev-b"><button type="button" class="btn sec" onclick="LEVS.dev=\'\';pintarHallaz(1)">Cancelar</button><button type="button" class="btn" onclick="levDevuelve('+i+')">Devolverla</button></div>'
+        : '<div class="lev-b"><button type="button" class="btn" onclick="levAcepta('+i+')">✓ <span>Levantada</span></button><button type="button" class="btn sec" onclick="LEVS.dev=\''+escA(k)+'\';pintarHallaz(1)">Falta corregir</button></div>')+'<p class="sub lev-m" style="margin:8px 0 0"></p></div>'; }).join('');
+  var L=[]; todas.forEach(function(r, ri){ var O=[]; (r.hallazgos||[]).forEach(function(x, hi){ if(x.estado!=='cerrado' && !ll.some(function(z){ return z.ext===r.id && z.hi===hi; })) O.push([x, hi]); }); if(O.length) L.push({ r:r, ri:ri, O:O }); }); L.sort(function(a, b){ return (b.r.id===LEVS.ult)-(a.r.id===LEVS.ult); });
+  if(L.length && ll.length) h+='<div class="sec-tit" style="margin-top:20px"><span>Falta la foto del después</span></div>';
+  L.forEach(function(g){ var r=g.r, en=LEVS.en[r.id], sub=r.quien && r.quien.t==='sub' ? r.quien.n : '', nu=r.id===LEVS.ult; hay+=g.O.length;
+    h+='<div class="lev-c"'+(nu ? ' style="border-color:var(--oro)"' : '')+'>'+(nu ? '<span class="sub" style="display:block;margin:0 0 4px;color:var(--ok);font-weight:700">✓ <span>Guardada. Ahora falta que la corrijan.</span></span>' : '')+'<b data-sin-trad>'+esc(r.tema||r.nombre)+'</b><small><span data-sin-trad>'+esc([_levF(r.fecha), sub, r.inspector].filter(Boolean).join(' · '))+'</span></small>'+
+      g.O.map(function(o){ var x=o[0], ven=x.fechaProg && x.fechaProg<hoyISO(), d=dv[r.id+'|'+o[1]]; return '<div class="lev-o">'+(x.fotoAntes ? '<img src="'+escA(x.fotoAntes)+'" alt="">' : '<i></i>')+'<div><p data-sin-trad>'+esc(x.t)+'</p>'+(x.obs && x.obs!==x.t ? '<small data-sin-trad>'+esc(x.obs)+'</small>' : '')+(x.responsable ? '<small><span>La corrige:</span> <span data-sin-trad>'+esc(x.responsable)+'</span></small>' : '')+(x.fechaProg ? '<small'+(ven ? ' class="v"' : '')+'><span>'+(ven ? 'Venció el' : 'Hasta el')+'</span> <span data-sin-trad>'+_levF(x.fechaProg)+'</span></small>' : '')+(d ? '<small class="v"><span>La devolviste:</span> <span data-sin-trad>'+esc(d.nota||'')+'</span></small>' : '')+'<button type="button" class="btn sec" onclick="abrirLevant('+g.ri+','+o[1]+')">📷 <span>Poner la foto</span></button></div></div>'; }).join('')+
+      '<button type="button" class="btn" style="margin:12px 0 0" onclick="levEnlace(\''+escA(r.id)+'\', this)">📲 <span>'+(en ? 'Mandar el enlace otra vez' : 'Mandar a quien la corrige')+'</span></button><p class="sub lev-m" style="margin:7px 0 0">'+(en ? (en.v ? '<span>Ya abrió el enlace el</span> <span data-sin-trad>'+_levF(en.v)+'</span>. <span>Su foto llega aquí.</span>' : '<span>Enlace mandado el</span> <span data-sin-trad>'+_levF(en.f)+'</span>. <span>Todavía no lo abre.</span>') : 'Lo abre sin cuenta, toma la foto de cómo quedó y te llega aquí.')+'</p></div>'; });
+  if(!hay && !ll.length) h+='<div class="caja vidrio" style="padding:18px;text-align:center">Nada pendiente. Todas las observaciones están levantadas.</div>';
   c.innerHTML=h;
+}
+function levEnlace(ext, b){
+  var r=inspecGuardadas()[_inspLugar(ext)], m=b && b.parentNode.querySelector('.lev-m'), di=function(t, mal){ if(m){ m.style.color=mal ? 'var(--mal)' : ''; m.textContent=trad(t); } }; if(!r) return; if(!hayCuenta() || navigator.onLine===false){ di('Para mandar el enlace hace falta señal.', 1); return; }
+  b.disabled=true; di('Preparando el enlace…'); var pide=function(){ return _levRpc({ op:'enlace', ext:ext }); };
+  pide().then(function(j){ return j && !j.ok && j.motivo==='sin_registro' && !r.delEquipo ? subirInspeccion(r).then(pide) : j; }).then(function(j){
+    b.disabled=false; if(!j || !j.ok){ di(j && j.motivo==='sin_registro' ? 'La inspección todavía no termina de subir. Inténtalo en un momento.' : 'No se pudo preparar el enlace. Inténtalo otra vez.', 1); return; }
+    var O=(r.hallazgos||[]).filter(function(x){ return x.estado!=='cerrado'; }), pl=O.map(function(x){ return x.fechaProg; }).filter(Boolean).sort()[0], u='https://obrasstapp.com/levanta#'+j.tok, e=empActiva()||{};
+    var t=trad(O.length===1 ? 'Hola. En la obra encontramos algo por corregir:' : 'Hola. En la obra encontramos cosas por corregir:')+' '+(e.nombre||'')+'\n'+O.slice(0, 6).map(function(x, i){ return (O.length>1 ? (i+1)+'. ' : '')+String(x.t||'').slice(0, 160); }).join('\n')+(pl ? '\n'+trad('Hasta el')+' '+_levF(pl)+'.' : '')+'\n\n'+trad('Cuando esté corregido, toma la foto y mándala aquí (no necesitas cuenta):')+'\n'+u;
+    LEVS.en[ext]={ ext:ext, f:hoyISO() }; di('Enlace listo.'); if(navigator.share){ navigator.share({ text:t }).catch(function(){}); } else try{ window.open('https://wa.me/?text='+encodeURIComponent(t), '_blank'); }catch(_w){}
+  }, function(){ b.disabled=false; di('No se pudo preparar el enlace. Inténtalo otra vez.', 1); });
+}
+function levDevuelve(i){ var z=LEVS.L[i], n=String(($('lev-nota')||{}).value||'').trim(), m=document.querySelector('#lev-ll-'+i+' .lev-m'); if(!z) return; if(n.length<3){ m.style.color='var(--mal)'; m.textContent=trad('Escribe qué falta.'); return; } _levRpc({ op:'devuelve', ext:z.ext, hi:z.hi, nota:n }).then(function(j){ if(!j || !j.ok) return Promise.reject(); z.e='devuelta'; z.nota=n; z.foto=null; LEVS.dev=''; pintarHallaz(1); try{ tostada(trad('Devuelta: lo ve en el mismo enlace')); }catch(_t){} }).catch(function(){ m.style.color='var(--mal)'; m.textContent=trad('No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'); }); }
+function levAcepta(i){
+  var z=LEVS.L[i], T=inspecGuardadas(), r=z && T[_inspLugar(z.ext)], x=z && _levX(z.ext, z.hi, z.t), m=document.querySelector('#lev-ll-'+i+' .lev-m'); if(!r || !x) return; Array.prototype.forEach.call(document.querySelectorAll('#lev-ll-'+i+' .btn'), function(b){ b.disabled=true; });
+  var tx=z.tx || x.levTexto || trad('Corregido, según la foto.'), f=String(z.f||'').slice(0, 10) || hoyISO(), fin=function(){ LEVS.L=LEVS.L.filter(function(y){ return y!==z; }); _levRpc({ op:'listo', ext:z.ext, hi:z.hi }).catch(function(){}); try{ tostada(trad('Levantada, con sus dos fotos')); }catch(_t){} pintarHallaz(1); };
+  if(r.delEquipo){ _inspEqHaz({ op:'lev', emp:r.empresa, ext:r.id, hi:z.hi, t:x.t, lev:tx, resp:z.quien||x.responsable, fprog:x.fechaProg||'', fejec:f, foto:z.foto, cerrar:true }, function(t, mal){ if(m){ m.style.color=mal ? 'var(--mal)' : ''; m.textContent=trad(t); } if(mal) Array.prototype.forEach.call(document.querySelectorAll('#lev-ll-'+i+' .btn'), function(b){ b.disabled=false; }); }, fin); return; }
+  T=inspecGuardadas(); r=T[_inspLugar(z.ext)]; x=r.hallazgos[z.hi]; x.levTexto=tx; x.responsable=z.quien||x.responsable; x.fechaEjec=f; x.fotoDespues=z.foto; x.estado='cerrado'; if(!r.hallazgos.some(function(y){ return y.estado!=='cerrado'; })) r.resultado='levantado'; r.falta=1;
+  if(!guardarInspecLocal(T)){ m.style.color='var(--mal)'; m.textContent=trad('No se pudo guardar: la memoria del celular está llena.'); return; } subirInspeccion(r); fin();
 }
 var LEV={ri:null, hi:null, foto:null};
 function abrirLevant(ri,hi){
@@ -108980,9 +109096,18 @@ function cartElegir(id){
 }
 
 function _cartTrabs(){
-  return (typeof trabsLocal==='function' ? trabsLocal() : [])
+  var L=(typeof trabsLocal==='function' ? trabsLocal() : [])
          .filter(function(t){ return (t.estatus||'activo') !== 'cesado'; });
+  return _cartEsComite() ? _cartDelPadron(L).concat(L) : L;
 }
+/* 31/12/2026 · los del padrón que no están en «Mi personal» (comité de oficina, sin cuenta): salen igual, con la foto que se les puso */
+function _cartEsComite(){ return ['comite', 'subcomite', 'supervisor'].indexOf(CART.tipo)>=0; }
+function _cartPadron(){ try{ return comiteLocal().miembros.filter(function(m){ return m && m.nombre; }); }catch(_p){ return []; } }
+function _cartFicha(m, L){ var d=_docLlave(m.dni), n=_cartNorm(m.nombre).trim(); return L.filter(function(t){ return (d && _docLlave(t.dni)===d) || (!(d && _docLlave(t.dni)) && _cartNorm(t.nombre).trim()===n); })[0]||null; }
+function _cartDelPadron(L){ return _cartPadron().filter(function(m){ return !_cartFicha(m, L); }).map(function(m){ var id='cm:'+m.id; if(m.foto) CART_FOTOS[id]=m.foto; else if(CART_FOTOS[id]===undefined) CART_FOTOS[id]=''; return { id:id, nombre:m.nombre, dni:m.dni||'', puesto:m.puesto||'' }; }); }
+function _cartRolPadron(m){ if(CART.tipo==='supervisor') return m.sup ? 'sup' : 'tit'; if(m.cargo==='presidente') return 'pres'; if(m.cargo==='secretario') return 'sec'; return CART.tipo==='subcomite' ? (m.sup ? 'sup' : 'tit') : (m.sup ? 'sup_' : 'tit_')+(m.lado==='empleador' ? 'e' : 't'); }
+/* «Traer del padrón»: el cartel queda con los del padrón, cada uno en su función */
+function cartTraerPadron(){ var L=(typeof trabsLocal==='function' ? trabsLocal() : []).filter(function(t){ return (t.estatus||'activo') !== 'cesado'; }), P=_cartPadron(), roles=cartelPorK(CART.tipo).roles.map(function(x){ return x.k; }); CART.asig={}; P.forEach(function(m){ var t=_cartFicha(m, L), k=_cartRolPadron(m); if(roles.indexOf(k)<0) k=roles[0]; if(t && m.foto && !CART_FOTOS[t.id]) CART_FOTOS[t.id]=m.foto; CART.asig[t ? t.id : 'cm:'+m.id]=k; }); CART.hoja=0; _cartGuardar(); pintarCartel(true); tostada(trad('Listo: el cartel tiene a los del padrón')); }
 function _cartNorm(s){
   s=String(s||'').toLowerCase();
   try{ s=s.normalize('NFD').replace(/[̀-ͯ]/g,''); }catch(e){}
@@ -109041,6 +109166,7 @@ function pintarCartel(interno){
   h += '<div class="sec-tit" style="margin-top:18px">¿Qué cartel?</div>';
   h += '<div class="ch-chips" id="cart-carteles" role="group" aria-label="Cartel"></div>';
   h += '<p class="sub" style="margin:8px 0 0;font-size:12.5px">' + esc(C.d) + '</p>';
+  if(_cartEsComite() && _cartPadron().length) h += '<button type="button" class="btn sec" id="cart-padron" style="margin:10px 0 0" onclick="cartTraerPadron()">↧ <span>Traer del padrón</span> · <span data-sin-trad>' + _cartPadron().length + '</span></button>';
 
   if(!trabs.length){
     h += '<div class="aviso ojo" style="margin-top:16px"><b>Todavía no hay personal.</b>' +
@@ -126627,7 +126753,7 @@ function cerrarLista(){
   };
   var todas=leer(LS_LISTA,[]); todas.unshift(reg); guardar(LS_LISTA, todas.slice(0,120));
   var txt = reg.gente.length+' firmas, tomadas en '+minutos+' minuto'+(minutos===1?'':'s')+'.';
-  if(avisos.length) txt += '\n\nOJO: el registro queda con '+avisos.length+' observación'+(avisos.length===1?'':'es')+'. No se borran: van impresas en el PDF, porque un registro que se maquilla no sirve de prueba.';
+  if(avisos.length) txt += '\n\nOJO: el registro queda con '+avisos.length+(avisos.length===1?' observación':' observaciones')+'. No se borran: van impresas en el PDF, porque un registro que se maquilla no sirve de prueba.';
   aviso(avisos.length?'Lista cerrada, con observaciones':'Lista cerrada', txt, avisos.length?'⚠️':'✅', function(){
     ir('p-listas'); pintarListas();
   });
@@ -126643,7 +126769,7 @@ function pintarListas(){
       '<div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gris)">'+esc(r.fecha)+' · '+esc(r.inicio)+'</div>'+
       '<b style="display:block;margin:5px 0">'+esc(r.tema||'Reunión de inicio de jornada')+'</b>'+
       '<div style="font-size:13px;color:var(--gris)">'+r.gente.length+' firmas en '+r.minutos+' min'+
-        (r.avisos&&r.avisos.length? ' · ⚠️ '+r.avisos.length+' observación'+(r.avisos.length===1?'':'es'):'')+'</div>'+
+        (r.avisos&&r.avisos.length? ' · ⚠️ '+r.avisos.length+(r.avisos.length===1?' observación':' observaciones'):'')+'</div>'+
       '<button class="btn sec" style="margin:9px 0 0" onclick="pdfDeLista('+i+')">📄 PDF del registro</button>'+
       '</div>';
   });
@@ -129414,11 +129540,11 @@ function diccionario(){
    con cualquier texto que no tiene traducción, nunca una llave ni un
    hueco. IDIOMA_PT_V e IDIOMA_FR_V los pone armar.py: cambian cuando
    cambia el archivo, y ningún cache viejo lo tapa. */
-var IDIOMA_PT_V = 'b11e3bb770';
-var IDIOMA_FR_V = '3d525cff5b';
+var IDIOMA_PT_V = '64011c9ae7';
+var IDIOMA_FR_V = 'e4fa4b4fd8';
 /* 08/10/2026 · el inglés, igual: pesaba 760 KB dentro del index (que tiene tope de 10 MiB para subirlo) y solo lo usa
    quien eligió el inglés. Va en idioma-en.js, al lado del index; el service worker lo guarda al instalar. */
-var IDIOMA_EN_V = '43301f6c02';
+var IDIOMA_EN_V = 'abb51d80bb';
 var _IDIOMA_APARTE = {
   en: { archivo:'idioma-en.js', v:function(){ return IDIOMA_EN_V; },
         dic:function(){ return (typeof TRAD_EN === 'object') ? TRAD_EN : null; } },
@@ -132951,7 +133077,7 @@ function cargoPoner(k){
 }
 /* 30/12/2026 · EL MAPA DE CADA FUNCIÓN (portal/mapas.js, el mismo de la web). Marcelo: «un icono flotante dentro de cada función que muestre un diagrama de flujo… visible únicamente para
    los roles de Supervisor SST y Jefe SST» */
-var MAPAS_V = '7bb7b778cc', _MAPASA = null;   /* lo pone herr/huellas.py: el md5 de portal/mapas.js */
+var MAPAS_V = '3e0143f8e4', _MAPASA = null;   /* lo pone herr/huellas.py: el md5 de portal/mapas.js */
 function cargarMapasA(){ if(typeof MAPAS === 'object') return Promise.resolve(true); if(_MAPASA) return _MAPASA; _MAPASA = new Promise(function(ok, mal){ var s = document.createElement('script'); s.src = 'portal/mapas.js?v=' + MAPAS_V; s.onload = function(){ typeof MAPAS === 'object' ? ok(true) : mal('mapas'); }; s.onerror = function(){ mal('mapas'); }; document.head.appendChild(s); }); _MAPASA.catch(function(){ _MAPASA = null; }); return _MAPASA; }
 function mapaA(p){
   var toca = ROL === 'emp' && !EV && hayCuenta() && !!empActiva() && /^(jefe|sup)$/.test(cargoDe());
@@ -134649,7 +134775,7 @@ function infmTraer(ym){
     q('sst_constancia', rango + '&select=id&limit=4000'),
     q('sst_doc', '&hoja=eq.ats&creado=gte.' + ts(ini, 20) + '&select=id,nombre,nota&order=creado.desc&limit=3000'),
     q('sst_reporte', '&creado=gte.' + ts(ini, 40) + '&select=id,fecha,creado,estado,cerrado,clase,foto_url,foto_cierre&order=creado.desc&limit=3000'),
-    q('sst_inspeccion', rango + '&select=id,tipo&limit=3000'),
+    q('sst_inspeccion', rango + '&select=id,tipo,mot:ficha->>mot&limit=3000'),
     q('sst_kardex', rango + '&select=id&limit=6000'),
     q('sst_accidente', rango + '&select=id,clase&limit=300'),
     q('sst_trabajador', '&select=id,estatus&limit=6000'),
@@ -134739,7 +134865,8 @@ function infmCalcular(ym, r){
   var com = r[15]; D.com = null;
   if(com && typeof com === 'object' && Array.isArray(com.actas) && (com.miembros || []).length){
     var qq = com.quitadas || {};
-    D.com = { n:com.actas.filter(function(a){ return a && a.id && !(qq[a.id] && +qq[a.id] >= (+a.ts || 0)) && infmMesDe(a.fecha) === ym; }).length };
+    D.com = { n:com.actas.filter(function(a){ return a && a.id && !(qq[a.id] && +qq[a.id] >= (+a.ts || 0)) && infmMesDe(a.fecha) === ym; }).length,
+      i:(r[6] || []).filter(function(x){ return x && x.mot === 'comite'; }).length + (com.insps || []).filter(function(x){ return x && x.id && !(qq[x.id] && +qq[x.id] >= (+x.ts || 0)) && infmMesDe(x.fecha) === ym; }).length };
   }
   return D;
 }
@@ -145935,7 +146062,7 @@ window.addEventListener('load', function(){ try{ pintarInstalar(); }catch(e){} }
    18/09/2026 al publicar el arreglo de las notificaciones.
    Los dos se cambian juntos, y `armar.py` lo verifica antes de dejar
    publicar. No se toca uno solo. */
-var SELLO_APP='cbdda4b39b';
+var SELLO_APP='d2f4b9641b';
 var ACT_CADA=6*60*1000;
 var _ACT_LISTA=false, _ACT_PEDIDO=0, _ACT_SELLO_NUEVO='';
 var LS_ACT_RECARGA='sstc_recargada';

@@ -50,6 +50,11 @@
   from = "/envio"
   to = "/envio.html"
   status = 200
+# 31/12/2026 · quien tiene que corregir una observación: obrasstapp.com/levanta#… (portal/levanta.html)
+[[redirects]]
+  from = "/levanta"
+  to = "/levanta.html"
+  status = 200
 # 03/12/2026 · el QR de las cartas a oficinas (plan empresa): obrasstapp.com/videopromocionalgerencia
 #   Abre el video gerencial (planes Central y Corporativo), alojado en sst-capacita/videos/obrasst-gerencia.mp4.
 [[redirects]]
@@ -264,6 +269,22 @@
     Cache-Control = "no-store"
     Referrer-Policy = "no-referrer"
     Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://gwjjkknuiumgysezeatz.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+# 2/11/2026 · V7 · la página pública de cada aliado (obrasstapp.com/a/CODIGO): sin scripts en línea, solo Supabase
+# 31/12/2026 · la página de quien corrige una observación: su propio código, Supabase y la foto de lo observado
+[[headers]]
+  for = "/levanta.html"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://gwjjkknuiumgysezeatz.supabase.co; connect-src 'self' https://gwjjkknuiumgysezeatz.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+[[headers]]
+  for = "/levanta"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://gwjjkknuiumgysezeatz.supabase.co; connect-src 'self' https://gwjjkknuiumgysezeatz.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
 # 2/11/2026 · V7 · la página pública de cada aliado (obrasstapp.com/a/CODIGO): sin scripts en línea, solo Supabase
 [[headers]]
   for = "/aliado.html"

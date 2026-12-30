@@ -1,4 +1,4 @@
-var CACHE = 'sstc-cbdda4b39b-a';
+var CACHE = 'sstc-d2f4b9641b-a';
 /* caja aparte para lo que llega por «Compartir»: NO se borra al activar
    un service worker nuevo, porque el usuario puede estar compartiendo
    justo cuando entra una actualizacion. */
@@ -15,7 +15,7 @@ var PDFJS = 'obrasst-pdfjs-1';
    entera se guarda en install, antes de activar.
    28/10/2026 · también el lector de QR (lector-qr.js, jsQR) para los celulares que no traen uno
    (iPhone): «Escanear QR» lee sin señal desde el primer día. */
-var BASE = ['./', './index.html', './temas.js?v=c2b67bc134', './ubigeo-pe.js?v=6d135322d0', './idioma-en.js?v=43301f6c02', './exige.js?v=35cd514ecd', './idioma-fr.js?v=3d525cff5b', './procedimientos.js?v=fdf355c008', './idioma-pt.js?v=b11e3bb770', './imagenes.js?v=0ab620822d', './iconos.js?v=69245bba1f', './figuras.js?v=5d9fdcc169', './lector-qr.js?v=7be46afe22', './riesgos.js?v=03939d6c90', './manifest.webmanifest', './icono-192.png', './icono-512.png',
+var BASE = ['./', './index.html', './temas.js?v=c2b67bc134', './ubigeo-pe.js?v=6d135322d0', './idioma-en.js?v=abb51d80bb', './exige.js?v=35cd514ecd', './idioma-fr.js?v=e4fa4b4fd8', './procedimientos.js?v=fdf355c008', './idioma-pt.js?v=64011c9ae7', './imagenes.js?v=0ab620822d', './iconos.js?v=69245bba1f', './figuras.js?v=5d9fdcc169', './lector-qr.js?v=7be46afe22', './riesgos.js?v=03939d6c90', './manifest.webmanifest', './icono-192.png', './icono-512.png',
             './icono-mask-192.png', './icono-mask-512.png', './apple-touch-icon.png', './fondo.jpg',
             './intro.mp4'];
 self.addEventListener('install', function(e){
