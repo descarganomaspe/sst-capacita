@@ -132,8 +132,9 @@
     }
     return { m: M, n: n };
   }
+  var OBR = { K: 'Calibri', M: 'Cambria', A: 'Arial', T: 'Times New Roman', C: 'Courier New', N: 'Arial Narrow', V: 'Verdana' };
   function familiaDe(nom){
-    var n = String(nom || '').replace(/^[A-Z]{6}\+/, ''), l = n.toLowerCase();
+    var n = String(nom || '').replace(/^[A-Z]{6}\+/, '').replace(/^Obrasst([KMATCNV])(?=-|$)/, function(_, k){ return OBR[k]; }), l = n.toLowerCase();
     var b = /bold|black|heavy|semibold|demi|negr|[-,_ ]bd\b|bt-bold/.test(l), i = /ital|obliq|curs|[-,_ ]it\b/.test(l);
     var f = n.replace(/[-,_ ]?(PS)?MT\b/g, '').replace(/[-,_ ]*(Bold|Black|Heavy|SemiBold|Semibold|DemiBold|Demi|Italic|Oblique|Regular|Roman|Normal|Medium|Light(?=$|[-,]))+/gi, '').replace(/PS$/, '').replace(/[-,_ ]+$/, '');
     var g = /times|serif(?!.*sans)|georgia|garamond|cambria|roman|book antiqua|palatino|century|liberationserif|dejavuserif|minion/.test(l) && !/sans/.test(l) ? 'T' : (/cour|mono|consol|typewriter|cmtt/.test(l) ? 'C' : 'H');
@@ -268,6 +269,7 @@
     return RG.f[k] = { k: k, F: F, tiene: function(c){ return !!set[c]; }, ancho: function(c){ return set[c] ? F.widthOfTextAtSize(c, 1) : 0; }, cod: function(c){ var h = F.encodeText(c).toString().replace(/[<>]/g, ''), s = ''; for(var z = 0; z < h.length; z += 2) s += String.fromCharCode(parseInt(h.substr(z, 2), 16)); return s; } };
   }
   /* un carácter en una letra de siempre; ≤ ≥ → van en la de símbolos y ✓ ✗ en la de marcas */
+  function enGen(ch, g, b, i){ var F = G.PDF_FOTO, k = F && (STD[g] ? null : g + F.estilo(b, i)), r = k && F.glifo(k, ch); return r || enStd(ch, STD[g] ? g : ({ m: 'T', t: 'T', c: 'C' }[g] || 'H'), b, i); }
   function enStd(ch, g, b, i){ var gs = [g, 'S', 'Z'], n; if(ch === '\t') ch = ' '; if(ch === '✔') ch = '✓'; if(ch === '✘') ch = '✗'; for(n = 0; n < 3; n++){ var r = regla(gs[n], b, i); if(r.tiene(ch)) return { f: 'std:' + r.k, c: r.cod(ch), w: r.ancho(ch) }; } var q = ch.normalize ? ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : ch; r = regla(g, b, i); if(q !== ch && q && r.tiene(q)) return { f: 'std:' + r.k, c: r.cod(q), w: r.ancho(q) }; return { f: 'std:' + r.k, c: r.cod('?'), w: r.ancho('?'), falta: ch }; }
 
   /* ══ RECONOCER QUÉ HAY EN LA HOJA ══ */
@@ -353,7 +355,7 @@
         case 'Do':
           var x = a[0] && a[0].n && dic(xo, desNom(a[0].n)); if(!x || !x.dict) break;
           var sb = nombre(x.dict.lookup(N.of('Subtype')));
-          if(sb === 'Image') objs.push({ t: 'img', ini: ini, fin: fin, st: copia(st), cj: cruza(caja([pto(st.ctm,0,0), pto(st.ctm,1,0), pto(st.ctm,1,1), pto(st.ctm,0,1)]), st.clip), pw: numero(x.dict.lookup(N.of('Width'))), ph: numero(x.dict.lookup(N.of('Height'))) });
+          if(sb === 'Image') objs.push({ t: 'img', mio: /^Ob[RP]/.test(a[0].n), ini: ini, fin: fin, st: copia(st), cj: cruza(caja([pto(st.ctm,0,0), pto(st.ctm,1,0), pto(st.ctm,1,1), pto(st.ctm,0,1)]), st.clip), pw: numero(x.dict.lookup(N.of('Width'))), ph: numero(x.dict.lookup(N.of('Height'))) });
           else if(sb === 'Form'){ var mt = lista(x.dict.lookup(N.of('Matrix'))).map(function(v){ return numero(v); }), bb = lista(x.dict.lookup(N.of('BBox'))).map(function(v){ return numero(v); }), mm = mul(mt.length === 6 ? mt : ID, st.ctm);
             if(bb.length === 4) objs.push({ t: 'form', ini: ini, fin: fin, st: copia(st), cj: cruza(caja([pto(mm,bb[0],bb[1]), pto(mm,bb[2],bb[1]), pto(mm,bb[2],bb[3]), pto(mm,bb[0],bb[3])]), st.clip) }); }
           break;
@@ -377,15 +379,19 @@
         if(o.cj[2] < o.cj[0] || o.cj[3] < o.cj[1]) return;
         if(o.t === 'fig' && self.muchos) return;
         var c = o.cj; o.q = [[c[0], c[1]], [c[2], c[1]], [c[2], c[3]], [c[0], c[3]]];
-        if((c[2]-c[0]) * (c[3]-c[1]) > area * .82) o.fondo = true;
+        if(o.mio || (c[2]-c[0]) * (c[3]-c[1]) > area * .82) o.fondo = true;
         if(o.t === 'fig'){ o.colR = o.rel && o.st.frgb ? hexDe(o.st.frgb) : null; o.colB = o.bor && o.st.srgb ? hexDe(o.st.srgb) : null; }
       }
       out.push(o);
     });
     this.todos = objs; this.objs = out; this.porId = {}; out.forEach(function(o){ self.porId[o.id] = o; });
-    this.escaneada = !out.some(function(o){ return o.t === 'txt'; }) && out.some(function(o){ return o.t === 'img' && (o.cj[2]-o.cj[0]) * (o.cj[3]-o.cj[1]) > area * .5; });
+    /* escaneada: la hoja es una foto grande y casi no trae letras de verdad (a lo más, las que se le cambiaron aquí) */
+    var letras = 0; out.forEach(function(o){ if(o.t === 'txt' && !nuestra(o)) letras += o.tx.trim().length; });
+    this.escaneada = letras < 160 && out.some(function(o){ return o.t === 'img' && !o.mio && (o.cj[2]-o.cj[0]) * (o.cj[3]-o.cj[1]) > area * .5; });
     this.ocr = ocr;
   };
+  /* un texto que se escribió aquí sobre una hoja escaneada: al abrirla otra vez se lee junto con la foto */
+  function nuestra(o){ return !!(o.f && /\+Obrasst[KMATCNV]/.test(o.f.base || '')); }
   function numero2(v){ return typeof v === 'number' ? v : 0; }
   Hoja.prototype.marco = function(){ var self = this, g = function(k){ var a = lista(self.page.node.lookup(L().PDFName.of(k))).map(function(v){ return numero(v); }); return a.length === 4 ? [Math.min(a[0],a[2]), Math.min(a[1],a[3]), Math.max(a[0],a[2]), Math.max(a[1],a[3])] : null; }; var m = g('MediaBox') || [0, 0, 595, 842], c = g('CropBox'); return c ? cruza(m, c) : m; };
 
@@ -415,12 +421,13 @@
   /* un carácter con la letra del documento (o su hermana en negrita/cursiva, o engrosada/inclinada) y, si no lo trae, con una de siempre */
   Hoja.prototype.unaLetra = function(ch, f, fb, fi, e, memo){
     var k = (e.b ? 1 : 0) + (e.i ? 2 : 0), F = f, falsa = {}, g;
-    if(!f){ g = enStd(ch, memo.gen, e.b, e.i); return g; }
+    if(!f){ g = enGen(ch, memo.gen, e.b, e.i); return g; }
+    if(f.es) return (memo.banco && ch !== ' ' && G.PDF_FOTO.delBanco(f, ch, e.b, e.i)) || enGen(ch, f.gen, e.b, e.i);
     if(e.b !== fb || e.i !== fi){
       if(memo[k] === undefined){ var h = this.hermana(f, e.b, e.i, Array.from(memo.tx).filter(function(c){ return c !== '\n'; })); memo[k] = h || ((fb && !e.b) || (fi && !e.i) ? null : f); }
       F = memo[k]; if(F === f){ if(e.b && !fb) falsa.b = 1; if(e.i && !fi) falsa.i = 1; }
     }
-    g = F && enLetra(F, ch); if(!g) return enStd(ch, memo.gen, e.b, e.i);
+    g = F && enLetra(F, ch); if(!g) return enGen(ch, memo.gen, e.b, e.i);
     g.fb = falsa.b; g.fi = falsa.i; return g;
   };
   /* los caracteres de un texto del documento, ya puestos en su sitio, en «emes». Lo que no cambió conserva sus letras y sus espacios */
@@ -429,14 +436,16 @@
     if(it.tx != null){ while(pre < n0 && pre < n1 && t0[pre] === tx[pre]) pre++; while(suf < n0 - pre && suf < n1 - pre && t0[n0-1-suf] === tx[n1-1-suf]) suf++; } else pre = n0;
     var de = [], ac = 0; for(i = 0; i < gl.length; i++){ de.push(ac); ac += gl[i].u.length; }   /* en qué carácter empieza cada letra */
     var esp = [], tc = o.st.Tc / (o.st.Tfs || 1); gl.forEach(function(g, k){ if(g.u === ' ' && k + 1 < gl.length) esp.push(gl[k+1].s - g.s); }); var pe = esp.length ? Math.max(.15, esp.reduce(function(s, v){ return s + v; }, 0) / esp.length) : 0;
-    var memo = { gen: f.gen, tx: tx }, falsoN = o.st.Tr === 2 && !f.b, dentro = {}, k; for(i = 0; i < gl.length; i++) if(gl[i].u.length) dentro[de[i]] = i;
+    if(f.es){ var ge = enGen(' ', f.gen, o.b, o.i); pe = ge.w; }
+    var memo = { gen: f.gen, tx: tx, banco: !!f.es }, falsoN = o.st.Tr === 2 && !f.b, dentro = {}, k, ya = false; for(i = 0; i < gl.length; i++) if(gl[i].u.length) dentro[de[i]] = i;
     x = gl.length ? gl[0].s : 0; var x0 = x;
     for(k = 0; k < n1;){
       var e = comoVa(it, k, o.b, o.i), viejo = -1;
       if(k < pre){ if(dentro[k] !== undefined && k + gl[dentro[k]].u.length <= pre) viejo = dentro[k]; } else if(k >= n1 - suf){ var kk = k - n1 + n0; if(dentro[kk] !== undefined) viejo = dentro[kk]; }
       var g, ch, sig, natural = e.b === o.b && e.i === o.i;
       if(viejo >= 0){
-        g = gl[viejo]; var hasta = viejo + 1; while(hasta < gl.length && !gl[hasta].u.length) hasta++;
+        g = gl[viejo]; if(f.es && k >= n1 - suf && !ya){ ya = true; if(Math.abs(x - g.s) < (n0 === n1 ? .3 : .1)) x = g.s; }   /* en una foto: si lo nuevo ocupa lo mismo, lo demás no se mueve ni un punto */
+        var hasta = viejo + 1; while(hasta < gl.length && !gl[hasta].u.length) hasta++;
         sig = hasta < gl.length ? gl[hasta].s - g.s : g.w; ch = g.u;
         if(natural){ if(g.c != null) r.push({ f: f, c: g.c, s: x, w: g.w, k: k, e: e }); for(i = viejo + 1; i < hasta; i++) if(gl[i].c != null) r.push({ f: f, c: gl[i].c, s: x + gl[i].s - g.s, w: gl[i].w, k: k, e: e }); x += sig; k += ch.length; continue; }
       } else { ch = String.fromCodePoint(tx.codePointAt(k)); sig = null; }
@@ -453,7 +462,7 @@
   };
   /* texto nuevo: en su caja, con saltos de línea y alineación. Origen arriba a la izquierda, en puntos */
   Hoja.prototype.arma = function(it){
-    var self = this, o = /^o:/.test(it.fam || '') ? this.porId[+it.fam.slice(2)] : null, f = (o && o.f) || null, tam = it.tam || 12, an = it.an ? it.an / tam : 0, falta = '', memo = { gen: f ? f.gen : (STD[it.fam] ? it.fam : 'H'), tx: it.tx || '' }, L1 = [], k = 0;
+    var self = this, o = /^o:/.test(it.fam || '') ? this.porId[+it.fam.slice(2)] : null, f = (o && o.f) || null, tam = it.tam || 12, an = it.an ? it.an / tam : 0, falta = '', memo = { gen: f ? f.gen : (STD[it.fam] || /^[kmatcnv]$/.test(it.fam || '') ? it.fam : 'H'), tx: it.tx || '' }, L1 = [], k = 0;
     memo.tx.split('\n').forEach(function(p){
       var act = [], w = 0, pal = [], pw = 0, k0 = k;
       var cierra = function(ult){ L1.push({ g: act, w: w, fin: ult, k: k0 }); act = []; w = 0; };
@@ -475,18 +484,20 @@
   Hoja.prototype.nomLetra = function(f){
     var P = L(), N = P.PDFName, d = this.sub('Font');
     if(typeof f !== 'string') return f.nm;
-    var k = f.slice(4), nm = 'Ob' + k; if(!d.get(N.of(nm))) d.set(N.of(nm), stdEn(this.doc, k).ref); return nm;
+    var k = f.slice(4), nm = 'Ob' + k; if(!d.get(N.of(nm))) d.set(N.of(nm), (f[0] === 't' ? ttfEn : stdEn)(this.doc, k).ref); return nm;
   };
   var CD = typeof WeakMap === 'function' ? new WeakMap() : null;
   function delDoc(doc){ var c = CD.get(doc); if(!c){ c = { f: {}, i: {}, e: {} }; CD.set(doc, c); } return c; }
+  function ttfEn(doc, k){ var c = delDoc(doc); return c.f['ttf' + k] || (c.f['ttf' + k] = G.PDF_FOTO.enDoc(doc, k)); }
   function stdEn(doc, k){ var c = delDoc(doc); return c.f[k] || (c.f[k] = doc.embedStandardFont(L().StandardFonts[k])); }
   Hoja.prototype.eg = function(o){ var P = L(), N = P.PDFName, k = 'Ob' + (o.op == null ? '' : 'a' + Math.round(o.op * 100)) + (o.mul ? 'm' : ''), d = this.sub('ExtGState'); if(!d.get(N.of(k))){ var x = { Type: 'ExtGState' }; if(o.op != null){ x.ca = o.op; x.CA = o.op; } if(o.mul) x.BM = 'Multiply'; d.set(N.of(k), this.ctx.obj(x)); } return '/' + k + ' gs '; };
   /* un renglón de caracteres: cada pedazo con su letra, su color, su negrita y su subrayado */
   Hoja.prototype.renglon = function(gs, M, y, base, trz){
     var o = '', i = 0, self = this, bar = '', tm = Math.hypot(M[2], M[3]);
     while(i < gs.length){
-      var g0 = gs[i], f = g0.f, kl = clave(g0.e), s0 = g0.s, x = s0, arr = '', hx = '', e = g0.e, uk, R = e.fi ? mul([1, 0, .213, 1, 0, 0], [M[0], M[1], M[2], M[3], pto(M, s0, y || 0)[0], pto(M, s0, y || 0)[1]]) : mul([1, 0, 0, 1, s0, y || 0], M);
-      while(i < gs.length && gs[i].f === f && clave(gs[i].e) === kl){ var g = gs[i], d = g.s - x; if(Math.abs(d) > .0004){ if(hx) arr += '<' + hx + '>'; hx = ''; arr += num(-d * 1000); x = g.s; } hx += aHex(g.c); x += this.anchoNat(g); uk = g; i++; }
+      var j0 = i, fx0, g0 = gs[i], f = g0.f, kl = clave(g0.e), s0 = g0.s, x = s0, arr = '', hx = '', e = g0.e, uk, R = e.fi ? mul([1, 0, .213, 1, 0, 0], [M[0], M[1], M[2], M[3], pto(M, s0, y || 0)[0], pto(M, s0, y || 0)[1]]) : mul([1, 0, 0, 1, s0, y || 0], M);
+      while(i < gs.length && gs[i].f === f && clave(gs[i].e) === kl){ var g = gs[i], d = g.s - x; if(Math.abs(d) > .0004){ if(hx) arr += '<' + hx + '>'; hx = ''; arr += num(-d * 1000); x = g.s; } if(!f.es) hx += aHex(g.c); x += this.anchoNat(g); uk = g; i++; }
+      if(f.es){ o += this.recortes(gs.slice(j0, i), M, y || 0, e, base) + 'q ' + (e.col || base.col ? colorOp(e.col || f.es.col) : base.nat || ''); fx0 = uk.s + uk.w; if(i < gs.length && clave(gs[i].e) === kl) fx0 = gs[i].s; if(e.u) o += barra(M, s0, fx0, (y || 0) - .13, .055); if(e.ta) o += barra(M, s0, fx0, (y || 0) + .24, .055); o += 'Q '; continue; }
       if(hx) arr += '<' + hx + '>';
       var tr = e.fb === 1 ? 2 : (e.fb === -1 ? 0 : base.tr), col = e.col ? colorOp(e.col) : base.col;
       if(!col && e.fb === 1) col = base.gordo || '';
@@ -497,7 +508,38 @@
     }
     return o;
   };
-  Hoja.prototype.anchoNat = function(g){ if(typeof g.f === 'string') return g.w; return codigos(g.f, g.c).reduce(function(s, c){ return s + anchoG(g.f, c[0]) / 1000; }, 0); };
+  /* las letras de una hoja escaneada no se vuelven a dibujar: se ponen los mismos puntos de la foto, recortados y sin su fondo. Debajo va el texto
+     invisible, para que se pueda buscar y copiar */
+  Hoja.prototype.recortes = function(gs, M, y, e, base){
+    var o = '', i = 0, F = G.PDF_FOTO, self = this;
+    while(i < gs.length){
+      var g = gs[i], ob = g.f.es, C = g.f.C, h = ob.pg[g.c], ds = g.s - h.s, a = h.a, z = h.z, j = i + 1; while(j < gs.length && gs[j].c === gs[j-1].c + 1 && gs[j].f === g.f && Math.abs(gs[j].s - ob.pg[gs[j].c].s - ds) < 1e-4){ z = ob.pg[gs[j].c].z; j++; }
+      var p = C.pz['r' + ob.es.r], quieta = base.quieta && Math.abs(ds) < 1e-6; if(j - i > 1 || quieta){ z = ob.pg[gs[j-1].c].z; }
+      if(p && !quieta){ var hex = e.col && e.col.toLowerCase() !== ob.col.toLowerCase() ? e.col : '', T = mul(mul([p.w, 0, 0, -p.h, p.x0, p.y0 + p.h], C.P), mul(mul(inv(ob.R), [1, 0, 0, 1, ds, y]), M)); o += 'q ' + poli([pto(M, a + ds, y - 1.2), pto(M, z + ds, y - 1.2), pto(M, z + ds, y + 1.8), pto(M, a + ds, y + 1.8)]) + 'W n ' + mtx(T) + ' cm /' + self.nomFoto(C, p, hex) + ' Do Q '; }
+      i = j;
+    }
+    return o + this.oculto(gs.map(function(g){ return { s: g.s, u: g.f.es.pg[g.c].u, w: g.w }; }), gs[0].f.gen + '0', M, y);
+  };
+  /* texto que no se ve, encima de la foto */
+  Hoja.prototype.oculto = function(L, k, M, y){ var F = G.PDF_FOTO, o = '', act = null, ant = null; L.forEach(function(g){ var c = F.glifo(k, g.u); if(!c) return; if(ant && g.s - ant.s - ant.w > .1){ act.h += '20'; o += cierra(); act = null; } if(!act) act = { s: g.s, h: '' }; act.h += aHex(c.c); ant = g; }); if(act) o += cierra(); return o ? 'q BT 3 Tr /' + this.nomLetra('ttf:' + k) + ' 1 Tf ' + o + 'ET Q ' : ''; function cierra(){ return mtx(mul([1, 0, 0, 1, act.s, y || 0], M)) + ' Tm <' + act.h + '> Tj '; } };
+  Hoja.prototype.nomFoto = function(C, p, hex, pre){ var N = L().PDFName, nm = 'Ob' + (pre || 'R') + C.id + p.k + (hex || '').replace('#', ''), X = this.sub('XObject'), c = delDoc(this.doc).i; nm = nm.replace(/[^A-Za-z0-9]/g, '_'); if(!c[nm]) c[nm] = { ref: G.PDF_FOTO.enPdf(this.ctx, p, hex, this.rapido) }; if(!X.get(N.of(nm))) X.set(N.of(nm), c[nm].ref); return nm; };
+  /* lo que se reconoció en la foto pasa a ser parte de la hoja: textos y firmas como cualquier otro objeto */
+  Hoja.prototype.ponFoto = function(C){
+    if(!C) return this; var self = this; if(!this.foto) this.objs.forEach(function(o){ if(o.t === 'txt' && !o.es && nuestra(o)) o.suelto = true; }); this.foto = C; C.objs.forEach(function(o){ if(self.porId[o.id] === o) return; self.porId[o.id] = o; self.objs.push(o); }); 
+    if(!this.conReglas && C.reglas){ this.conReglas = true; C.reglas.forEach(function(c){ self.todos.push({ t: 'fig', cj: c, id: -1 }); }); }
+    return this;
+  };
+  /* antes de escribir: los recortes y los parches que hacen falta */
+  Hoja.prototype.preparaFoto = function(ed){
+    var C = this.foto, F = G.PDF_FOTO, self = this, q = ed.q || {}, it = ed.it || [], T = {}, par = [], tex = false, S = []; if(it.some(function(x){ return x.t === 'txt' && /^[kmatcnv]$/.test(x.fam || ''); })) S.push(F.letras()); if(!C) return Promise.all(S).then(function(){ return { q: {} }; });
+    var veces = {}, quieta = {}; it.forEach(function(x){ if(x.t === 'org') veces[x.o] = (veces[x.o] || 0) + 1; });
+    it.forEach(function(x){ if(x.t !== 'org') return; var o = self.porId[x.o]; if(!o || !o.es) return; if(o.t === 'img'){ T['i' + o.id] = o.es; return; }
+      var c = self.coloca(x), fijas = {}, n = 0, suyo = veces[x.o] === 1 && q[x.o] && esId(x.m) && !x.col && !x.tr && (x.op == null || x.op >= 1); c.r.forEach(function(g){ if(!g.f.es) return; if(suyo && g.f === o.f && Math.abs(g.s - o.pg[g.c].s) < 1e-6){ fijas[g.c] = 1; n++; } else T['r' + g.f.es.es.r] = g.f.es.es; }); if(n) quieta[x.o] = fijas; });
+    Object.keys(T).forEach(function(k){ S.push(F.trozo(C, T[k])); });
+    Object.keys(q).forEach(function(id){ var o = self.porId[id]; if(!o || !o.es) return; var tr = null; if(o.t === 'txt' && (quieta[id] || o.parte)){ /* solo se limpia debajo de las letras que cambian */ quieta[id] = quieta[id] || {}; tr = []; var ult = null; o.gl.forEach(function(g){ if(g.c == null) return; if(quieta[id][g.c]){ ult = null; return; } if(ult) ult[1] = g.z; else tr.push(ult = [g.a, g.z]); }); if(!tr.length) return; var U = o.U, s = o.x.f.sx; tr = tr.map(function(t){ var a = pto(U, t[0] * s, 0), b = pto(U, t[1] * s, 0); return o.x.ver ? [Math.min(a[1], b[1]), Math.max(a[1], b[1])] : [a[0], b[0]]; }); } S.push(F.tapa(C, o.es, tr).then(function(p){ if(p) par.push([+id, p]); })); });
+    return Promise.all(S).then(function(){ par.sort(function(a, b){ return a[0] - b[0]; }); return { q: quieta, par: par }; });
+  };
+  Hoja.prototype.anchoNat = function(g){ if(typeof g.f === 'string' || g.f.es) return g.w; return codigos(g.f, g.c).reduce(function(s, c){ return s + anchoG(g.f, c[0]) / 1000; }, 0); };
   function poli(q){ return q.map(function(p, i){ return num(p[0]) + ' ' + num(p[1]) + (i ? ' l ' : ' m '); }).join('') + 'h '; }
   function barra(M, x0, x1, y, g){ return poli([pto(M, x0, y), pto(M, x1, y), pto(M, x1, y + g), pto(M, x0, y + g)]) + 'f '; }
 
@@ -508,9 +550,10 @@
       o = this.porId[it.o]; if(!o) return '';
       if(o.t === 'txt'){
         var c = this.coloca(it), R = mul(o.R, m), ek = Math.sqrt(Math.abs(o.st.ctm[0]*o.st.ctm[3] - o.st.ctm[1]*o.st.ctm[2])) * Math.sqrt(Math.abs(m[0]*m[3] - m[1]*m[2]));
-        return 'q ' + estado(o.st) + (it.op != null && it.op < 1 ? this.eg({ op: it.op }) : '') + this.renglon(c.r, R, 0, { tr: o.st.Tr, col: '', w: num(o.st.lw * ek) + ' w ', gordo: trazo(o.st.fcs) + ' ' + trazo(o.st.fc) + ' ' }) + 'Q\n';
+        var qt = o.es && this.quietas && this.quietas[o.id], rr = qt ? c.r.filter(function(g){ return !(g.f === o.f && qt[g.c]); }) : c.r;
+        return 'q ' + estado(o.st) + (it.op != null && it.op < 1 ? this.eg({ op: it.op }) : '') + (qt ? this.oculto(c.r.filter(function(g){ return g.f === o.f && qt[g.c]; }).map(function(g){ return { s: g.s, u: o.pg[g.c].u, w: g.w }; }), o.f.gen + '0', R, 0) : '') + this.renglon(rr, R, 0, { tr: o.st.Tr, col: '', w: num(o.st.lw * ek) + ' w ', gordo: trazo(o.st.fcs) + ' ' + trazo(o.st.fc) + ' ' }) + 'Q\n';
       }
-      s = 'q ' + mtx(m) + ' cm ' + estado(o.st) + (it.op != null && it.op < 1 ? this.eg({ op: it.op }) : '') + this.coloresFig(it) + mtx(o.st.ctm) + ' cm ' + this.recorte(it) + this.base.slice(o.ini, o.fin) + ' Q\n';
+      s = 'q ' + mtx(m) + ' cm ' + estado(o.st) + (it.op != null && it.op < 1 ? this.eg({ op: it.op }) : '') + this.coloresFig(it) + mtx(o.st.ctm) + ' cm ' + this.recorte(it) + (o.es ? this.figFoto(o) : this.base.slice(o.ini, o.fin)) + ' Q\n';
       return s;
     }
     if(it.t === 'txt'){
@@ -542,6 +585,8 @@
     }
     return '';
   };
+  Hoja.prototype.figFoto = function(o){ var C = this.foto, p = C && C.pz[clavF(o.es)]; if(!p) return ''; /* el recorte trae un borde: se acomoda a su sitio */ return mtx(mul(mul([p.w, 0, 0, -p.h, p.x0, p.y0 + p.h], C.P), inv(o.st.ctm))) + ' cm /' + this.nomFoto(C, p) + ' Do'; };
+  function clavF(q){ return q.r ? 'r' + q.r : (q.d ? 'd' + q.d : 'z' + q.z.join('_') + (q.todo ? 't' : '')); }
   Hoja.prototype.recorte = function(it){ var r = it.rec; return r ? num(r[0]) + ' ' + num(r[1]) + ' ' + num(r[2]-r[0]) + ' ' + num(r[3]-r[1]) + ' re W n ' : ''; };
   Hoja.prototype.coloresFig = function(it){ return (it.colR ? rgbDe(it.colR).map(num).join(' ') + ' rg ' : '') + (it.colB ? rgbDe(it.colB).map(num).join(' ') + ' RG ' : ''); };
 
@@ -565,12 +610,12 @@
     var P = L(), N = P.PDFName, self = this, nd = this.page.node, c = delDoc(this.doc), seq = Promise.resolve();
     ed = ed || {}; var it = ed.it || [];
     it.forEach(function(x){ if(x.t === 'img' && !c.i[x.img]) seq = seq.then(function(){ var b = imgs && imgs[x.img]; if(!b || c.i[x.img]) return; return (b.mime === 'image/png' ? self.doc.embedPng(b.bytes) : self.doc.embedJpg(b.bytes)).then(function(e){ c.i[x.img] = e; }); }); });
-    return seq.then(function(){
-      var q = ed.q || {}, cam = self.cortes.slice(), enSitio = {}, veces = {}, hay = it.length > 0;
+    return seq.then(function(){ return self.foto || it.some(function(x){ return x.t === 'txt' && /^[kmatcnv]$/.test(x.fam || ''); }) ? self.preparaFoto(ed) : null; }).then(function(pf){
+      self.quietas = pf ? pf.q : null; var q = ed.q || {}, cam = self.cortes.slice(), enSitio = {}, veces = {}, hay = it.length > 0;
       it.forEach(function(x){ if(x.t === 'org') veces[x.o] = (veces[x.o] || 0) + 1; });
-      it.forEach(function(x){ var o = x.t === 'org' && self.porId[x.o]; if(!o || o.t === 'txt' || x.z || veces[x.o] > 1 || !q[x.o]) return; var b = caja(self.cuadro(x)), k = o.st.clip; if(o.st.clipR && b[0] >= k[0] - .6 && b[1] >= k[1] - .6 && b[2] <= k[2] + .6 && b[3] <= k[3] + .6) enSitio[x.o] = x; });
+      it.forEach(function(x){ var o = x.t === 'org' && self.porId[x.o]; if(!o || o.es || o.t === 'txt' || x.z || veces[x.o] > 1 || !q[x.o]) return; var b = caja(self.cuadro(x)), k = o.st.clip; if(o.st.clipR && b[0] >= k[0] - .6 && b[1] >= k[1] - .6 && b[2] <= k[2] + .6 && b[3] <= k[3] + .6) enSitio[x.o] = x; });
       Object.keys(q).forEach(function(id){
-        hay = true; var o = self.porId[id]; if(!o) return;
+        hay = true; var o = self.porId[id]; if(!o || o.es) return;
         if(o.ops){ o.ops.forEach(function(p){ cam.push([p.ini, p.fin, ' ' + p.rep + ' ']); }); return; }
         var x = enSitio[id], r = ' ';
         if(x){ var k = o.st.ctm, ik = inv(k), dm = ik ? mul(mul(k, x.m || ID), ik) : ID; r = ' q ' + (x.op != null && x.op < 1 ? self.eg({ op: x.op }) : '') + mtx(dm) + ' cm ' + self.coloresFig(x) + self.recorte(x) + self.base.slice(o.ini, o.fin) + ' Q '; }
@@ -578,7 +623,9 @@
       });
       if(hay){
         var fondo = '', frente = ''; it.forEach(function(x){ if(x.t === 'org' && enSitio[x.o] === x) return; var s = self.pinta(x); if(x.z === 'fondo') fondo = fondo + s; else frente += s; });
-        var t = 'q\n' + fondo + aplicaCambios(self.base, cam) + '\n' + new Array(self.abiertos + 1).join('Q ') + 'Q\n' + frente;
+        var par = '', C = self.foto;
+        if(C && pf){ (pf.par || []).forEach(function(z){ var p = z[1]; par += 'q ' + mtx(mul([p.w, 0, 0, -p.h, p.x0, p.y0 + p.h], C.P)) + ' cm /' + self.nomFoto(C, p, '', 'P') + ' Do Q\n'; }); /* el resto de la hoja también queda con su texto, para buscarlo */ C.objs.forEach(function(o){ if(o.t === 'txt' && !q[o.id]) par += 'q ' + self.oculto(o.gl.filter(function(g){ return g.c != null; }), o.f.gen + '0', o.R, 0) + 'Q\n'; }); }
+        var t = 'q\n' + (C ? '' : fondo) + aplicaCambios(self.base, cam) + '\n' + new Array(self.abiertos + 1).join('Q ') + 'Q\n' + (C ? par + fondo : '') + frente;
         if(self.refC) self.ctx.delete(self.refC);
         self.refC = self.ctx.register(self.rapido ? self.ctx.stream(s2b(t)) : self.ctx.flateStream(s2b(t))); nd.set(N.of('Contents'), self.refC);
       } else if(self.contentsO){ if(self.nf || self.cortes.length){ self.refC = self.refC || self.ctx.register(self.ctx.flateStream(s2b('q\n' + aplicaCambios(self.base, self.cortes.slice()) + '\n' + new Array(self.abiertos + 1).join('Q ') + 'Q\n'))); nd.set(N.of('Contents'), self.refC); } else { if(self.refC){ self.ctx.delete(self.refC); self.refC = null; } nd.set(N.of('Contents'), self.contentsO); } }
@@ -612,5 +659,5 @@
     return { ids: [].concat.apply([], sel.map(function(r){ return r.l.map(function(c){ return c.o.id; }); })), n: sel.length, it: { t: 'txt', tx: tx, fam: 'o:' + prin.id, b: prin.b, i: prin.i, tam: tam, col: prin.col || '#000000', al: cen ? 'c' : (izq && der ? 'j' : (!izq && der ? 'd' : 'i')), an: (b0 - a0) * hx + tam * .06, lh: paso || 1.2, m: [o.R[0]/hx, o.R[1]/hx, o.R[2]/tam, o.R[3]/tam, org[0], org[1]] } };
   };
 
-  G.PDF_MOTOR = { Hoja: Hoja, preparar: preparar, mul: mul, inv: inv, pto: pto, caja: caja, cruza: cruza, ID: ID, esId: esId, hexDe: hexDe, rgbDe: rgbDe, recorre: recorre };
+  G.PDF_MOTOR = { Hoja: Hoja, nuestra: nuestra, preparar: preparar, mul: mul, inv: inv, pto: pto, caja: caja, cruza: cruza, ID: ID, esId: esId, hexDe: hexDe, rgbDe: rgbDe, recorre: recorre };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -114,7 +114,7 @@
   function _asegurarEditor(){
     var u = typeof window.pdfEditorUrls === 'function' ? window.pdfEditorUrls() : ['pdf-motor.js', 'pdf-editor.js'];
     return _cargarScript(u[0], function(){ return !!window.PDF_MOTOR; }).then(function(){ return _cargarScript(u[1], function(){ return !!window.PDF_EDITOR; }); })
-      .then(function(){ window.PDF_EDITOR.conecta({ ST: ST, imgs: ST.imgs, esc: _esc, aviso: _aviso, uid: _uid, guarda: _guardarSnapshot, hoja: _hojaDe, pagina: _paginaDe, arrastrable: _arrastrable, refresca: function(){ _pintarCinta(); _pintarCuerpo(); _actualizarConteo(); }, cinta: function(){ _pintarCinta(); }, vaciar: _vaciar, descarga: _descargarTodo }); return window.PDF_MOTOR.preparar(); });
+      .then(function(){ window.PDF_EDITOR.conecta({ ST: ST, imgs: ST.imgs, esc: _esc, aviso: _aviso, uid: _uid, guarda: _guardarSnapshot, hoja: _hojaDe, pagina: _paginaDe, foto: _fotoDe, leeFoto: _leeFoto, traeFoto: _traeFoto, arrastrable: _arrastrable, refresca: function(){ _pintarCinta(); _pintarCuerpo(); _actualizarConteo(); }, cinta: function(){ _pintarCinta(); }, vaciar: _vaciar, descarga: _descargarTodo }); return window.PDF_MOTOR.preparar(); });
   }
   function _asegurarLibs(){
     var lib = (typeof window.cargarPdfLib === 'function') ? window.cargarPdfLib()
@@ -401,7 +401,7 @@
     if(!h){
       h = HOJ[k] = { cola: Promise.resolve() };
       h.p = _asegurarLibs().then(function(){ return _libDe(pg.fuenteIdx); }).then(function(src){
-        return window.PDFLib.PDFDocument.create().then(function(d){ return d.copyPages(src, [pg.pageIdx]).then(function(L){ d.addPage(L[0]); h.doc = d; h.hoja = new window.PDF_MOTOR.Hoja(d, L[0]); h.hoja.rapido = true; return h.hoja; }); });
+        return window.PDFLib.PDFDocument.create().then(function(d){ return d.copyPages(src, [pg.pageIdx]).then(function(L){ d.addPage(L[0]); h.doc = d; h.hoja = new window.PDF_MOTOR.Hoja(d, L[0]); h.hoja.rapido = true; return h.hoja.ponFoto(FOT[k] && FOT[k].C); }); });
       });
       h.p.catch(function(){ delete HOJ[k]; });
       _poda(HOJ, 40);
@@ -426,6 +426,21 @@
     c.uso = ++_uso; return c.p;
   }
 
+  /* ══ 30/12/2026 · HOJAS ESCANEADAS ══ (pdf-foto.js) Se leen una sola vez; lo leído queda aquí mientras el documento está abierto */
+  var FOT = {}, _colaF = Promise.resolve();
+  function _traeFoto(){ return _cargarScript(typeof window.pdfFotoUrl === 'function' ? window.pdfFotoUrl() : 'pdf-foto.js', function(){ return !!window.PDF_FOTO; }); }
+  function _fotoDe(pg){ var f = FOT[ST.fuentes[pg.fuenteIdx].id + ':' + pg.pageIdx]; return f || null; }
+  function _leeFoto(pg, dice){
+    var k = ST.fuentes[pg.fuenteIdx].id + ':' + pg.pageIdx, f = FOT[k]; if(f && !f.mal){ if(dice && f.va){ f.oyen.push(dice); dice(f.p || 0, f.t || ''); } return f.pr; }
+    f = FOT[k] = { va: true, oyen: dice ? [dice] : [] };
+    f.pr = _colaF = _colaF.catch(function(){}).then(function(){ return _traeFoto(); }).then(function(){ return _hojaDe(pg); }).then(function(H){
+      /* si la hoja ya trae letras de verdad encima de la foto, se lee solo la foto */
+      var q = {}, n = 0; H.objs.forEach(function(o){ if(!o.es && o.t === 'txt' && !window.PDF_MOTOR.nuestra(o)){ q[o.id] = 1; n++; } }); var limpia = { fuenteIdx: pg.fuenteIdx, pageIdx: pg.pageIdx, rot: 0, ed: n ? { v: 'foto', q: q, it: [], an: {} } : null };
+      return window.PDF_FOTO.lee(function(){ return _paginaDe(limpia); }, { rot: pg.rot || 0, dice: function(p, t){ f.p = p; f.t = t; f.oyen.forEach(function(fn){ try{ fn(p, t); }catch(_d){} }); } }).then(function(C){ H.ponFoto(C); f.C = C; f.va = false; f.oyen = []; return C; });
+    });
+    f.pr.catch(function(){ f.va = false; f.mal = true; }); return f.pr;
+  }
+
   /* el PDF que sale: las páginas de cada archivo se copian juntas (así las letras y los logos que comparten van una sola vez) */
   function _compilarPdfDeLista(listaPaginas){
     var out = null, listas = [], porF = {};
@@ -441,7 +456,7 @@
       var seq = Promise.resolve();
       listaPaginas.forEach(function(pg, i){
         var p = listas[i]; out.addPage(p);
-        if(_cambiada(pg)) seq = seq.then(function(){ return new window.PDF_MOTOR.Hoja(out, p).aplica(pg.ed, ST.imgs); });
+        if(_cambiada(pg)) seq = seq.then(function(){ var fo = FOT[ST.fuentes[pg.fuenteIdx].id + ':' + pg.pageIdx]; return new window.PDF_MOTOR.Hoja(out, p).ponFoto(fo && fo.C).aplica(pg.ed, ST.imgs); });
         if(pg.rot) p.setRotation(window.PDFLib.degrees((((p.getRotation().angle || 0) + pg.rot) % 360 + 360) % 360));
       });
       return seq;

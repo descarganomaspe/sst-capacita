@@ -13932,7 +13932,11 @@ var PDFV_VER='6.3.289', _PDFV_LIB=null, PDFV={doc:null, obs:null, yo:null};
 function pdfjsP(){
   if(_PDFV_LIB) return _PDFV_LIB;
   var u=function(f){ return new URL('pdfjs/'+f+'?v='+PDFV_VER, location.href).href; };
-  _PDFV_LIB=import(u('pdf.min.mjs')).then(function(m){ m.GlobalWorkerOptions.workerSrc=u('pdf.worker.min.mjs'); return m; });
+  _PDFV_LIB=import(u('pdf.min.mjs')).then(function(m){ m.GlobalWorkerOptions.workerSrc=u('pdf.worker.min.mjs');
+    /* 30/12/2026 · los escaneados en blanco y negro (JBIG2, fax) y los JPEG 2000 salían en blanco: les faltaba su lector (pdfjs/wasm) */
+    var p=Object.create(m), wa=new URL('pdfjs/wasm/', location.href).href;
+    Object.defineProperty(p, 'getDocument', { value:function(o){ if(typeof o==='string' || o instanceof URL) o={ url:o }; else if(o instanceof ArrayBuffer || ArrayBuffer.isView(o)) o={ data:o }; return m.getDocument(Object.assign({ wasmUrl:wa }, o)); } });
+    return p; });
   _PDFV_LIB.catch(function(){ _PDFV_LIB=null; });
   return _PDFV_LIB;
 }
@@ -22192,8 +22196,12 @@ function cargarUtil(){
   return _UTIL_CARGA;
 }
 /* 30/12/2026 · el editor de PDF (portal/pdf-motor.js y pdf-editor.js), recién cuando alguien abre un PDF en las Herramientas */
-var PDFMOTOR_VER='aee47df5c4';   /* los pone herr/huellas.py */
-var PDFEDIT_VER='cf1f50847e';
+var PDFMOTOR_VER='95e2764d6e';   /* los pone herr/huellas.py */
+var PDFEDIT_VER='5101a734ed';
+var PDFFOTO_VER='de9713f39c';   /* hojas escaneadas: se trae solo si la hoja es una foto (el lector de letras está en pdfocr/) */
+var PDFFOTOW_VER='1dd21d9ae5';
+var PDFLETRAS_VER='314677367a';
+function pdfFotoUrl(k){ return k==='w' ? 'pdf-foto-w.js?v='+PDFFOTOW_VER : (k==='l' ? 'pdfocr/letras.js?v='+PDFLETRAS_VER : 'pdf-foto.js?v='+PDFFOTO_VER); }
 function pdfEditorUrls(){ return ['pdf-motor.js?v='+PDFMOTOR_VER, 'pdf-editor.js?v='+PDFEDIT_VER]; }
 function utilIr(fn){
   var a=Array.prototype.slice.call(arguments, 1);
