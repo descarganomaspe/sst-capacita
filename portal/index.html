@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script>/* 01/12/2026 · la obra de ejemplo completa (portal/demo-obra.js): se carga antes que todo, solo con ?demo=obra */var DEMOOBR_VER='0e04c3ff0c';if(/[?&]demo=(obra|central|mandante|estado|fiscalizacion)(&|$)/.test(location.search))document.write('<script src="demo-obra.js?v='+DEMOOBR_VER+'"><\/script>');</script>
+<script>/* 01/12/2026 · la obra de ejemplo completa (portal/demo-obra.js): se carga antes que todo, solo con ?demo=obra */var DEMOOBR_VER='e524c90127';if(/[?&]demo=(obra|central|mandante|estado|fiscalizacion)(&|$)/.test(location.search))document.write('<script src="demo-obra.js?v='+DEMOOBR_VER+'"><\/script>');</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>/* 29/12/2026 · ENTRAR · el enlace de los trabajadores (?obra=) siempre se abre en la app; el del equipo (?e=), si es un celular */
 (function(){var q=location.search||'',o=/[?&]obra=([A-Za-z0-9-]{6,7})(&|$)/.exec(q),e=/[?&]e=(INV-?[A-Za-z0-9]{6})(&|$)/i.exec(q),cel=/Android|iPhone|iPod/i.test(navigator.userAgent)&&Math.min(screen.width,screen.height)<620,
@@ -2529,10 +2529,15 @@ if(!(g&&g.k==='app'&&g.h>h))document.documentElement.className+=' app-barra-on';
 
         <div id="acc-crear" role="tabpanel" aria-labelledby="acc-t-crear" hidden>
           <h2 class="acc-h">Crea tu cuenta</h2>
-          <p class="sub">Tu correo y una contraseña: lo demás te lo pedimos cuando haga falta. Es una sola cuenta: sirve aquí y en la app.</p>
+          <p class="sub">Todo en esta página y una sola vez. Es una sola cuenta: sirve aquí y en la app.</p>
           <p class="acc-plan" id="c-plan" aria-live="polite" hidden></p>
           <form id="f-crear" autocomplete="on" novalidate>
-            <!-- 9/11/2026 · el registro en dos pasos: los nombres, los apellidos y el celular se piden después («Completa tus datos») -->
+            <!-- 31/12/2026 · Marcelo: nombre, apellido y DNI en una misma página -->
+            <div class="campo-dos"><div class="campo"><label for="c-nombres">Nombres</label><input id="c-nombres" autocomplete="given-name" maxlength="60" placeholder="Juan Carlos"></div>
+              <div class="campo"><label for="c-apellidos">Apellidos</label><input id="c-apellidos" autocomplete="family-name" maxlength="60" placeholder="Pérez Quispe"></div></div>
+            <div class="campo-dos"><div class="campo"><label for="c-td">Documento</label><select id="c-td"></select></div>
+              <div class="campo"><label for="c-doc">Número</label><input id="c-doc" autocomplete="off" maxlength="20" placeholder="45872103"></div></div>
+            <div class="campo"><label for="c-cel">Celular <span style="font-weight:400">(opcional)</span></label><div class="cel-fila"><select id="c-cel-pais" aria-label="País del celular"></select><input id="c-cel" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20"></div></div>
             <div class="campo">
               <label for="c-correo">Tu correo</label>
               <input id="c-correo" name="email" type="email" autocomplete="email" inputmode="email" maxlength="120" placeholder="tu@correo.com">
@@ -6526,7 +6531,7 @@ function _inswObras(){ var raiz=(YO.obra||{}).padre_id || (YO.obra||{}).id; retu
 function _inswObraN(id){ var o=(YO.empresas||[]).filter(function(e){ return e.id===id; })[0]; return o ? nombreObraP(o) : 'Obra'; }
 function _inswObs(f){ return /no conform|nc|observ/i.test(String(f.resultado||'')); }
 function vistaInspOrden(caja){
-  var ac=$('acciones');
+  var ac=$('acciones'); setTimeout(function(){ cargarFirma().then(function(){ if(VISTA.actual==='insp') valeWeb(); }, function(){}); }, 0);
   if(ac){ ac.innerHTML='<button type="button" class="bt" id="insp-nueva">＋ Registrar una inspección</button><button type="button" class="bt sec" id="insp-mes">🗓 Inspección del mes por tipo</button>';
     $('insp-nueva').onclick=function(){ gesIr('gesInspForm', null); };
     $('insp-mes').onclick=function(){ if(typeof menIr==='function') menIr('menAbrir', MES); }; }
@@ -7763,9 +7768,10 @@ function _edBajar(que, bt){
       }
       return (D.per ? Promise.all([_edFirmas(D.lista), _edRespTraer(D)]) : Promise.resolve([{}])).then(function(FF){
         var F=FF[0];
-        bajarBlob(_edPDF(D, F, FT), _edNombreArch(D, 'pdf'));
+        return (D.per ? conTraza(_edPDF(D, F, FT, 1), function(){ var L=D.lista.slice().reverse(), G={}, O=[]; L.forEach(function(k){ if(!(F||{})[k.id] && !k._fir) return; if(!G[k._f]){ G[k._f]=[]; O.push(k._f); } G[k._f].push((k._n||1)+' '+(k.epp||'')); }); return { tipo:'epp', ti:'Entrega de EPP: '+D.per.nombre, fe:L.length ? L[L.length-1]._f : '', ref:'epp-web:'+(D.per.id||D.per.dni||''), con:L.map(function(k){ return [k._f, k.epp||'', k._n||1, k._t||'']; }), firmas:O.map(function(f){ return { r:'Recibió '+G[f].slice(0, 3).join(', ')+(G[f].length>3 ? ' y '+(G[f].length-3)+' más' : ''), n:D.per.nombre, d:D.per.dni, c:D.per.puesto, t:_fdwDia(f), m:'Con el dedo, en la app' }; }) }; }).then(function(d){ return d.output('blob'); }) : Promise.resolve(_edPDF(D, F, FT))).then(function(bl){
+        bajarBlob(bl, _edNombreArch(D, 'pdf'));
         toast((D.per ? 'Listo: el kardex de '+D.per.nombre+', con sus firmas' : 'Listo: el PDF del consumo de EPP')+conF+'.');
-        fin();
+        fin(); });
       });
     }).catch(function(e){
       fin();
@@ -8018,7 +8024,7 @@ function _edPdfTx(s){
   return String(s==null?'':s).replace(/[‘’]/g, "'").replace(/[“”«»]/g, '"')
     .replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF–—…•]/g, '').trim();
 }
-function _edPDF(D, firmas, FT){
+function _edPDF(D, firmas, FT, crudo){
   var J=window.jspdf && window.jspdf.jsPDF; if(!J) throw new Error('Falta el generador de PDF');
   firmas=firmas||{};
   var doc=new J({unit:'pt', format:'a4'}), W=595.28, H=841.89, M=36, PIE=H-48;
@@ -8221,7 +8227,7 @@ function _edPDF(D, firmas, FT){
     doc.text(cortar('OBRASST · '+(D.per ? 'Kardex de EPP · '+D.per.nombre : 'Consumo de EPP')+' · '+(D.obra.nombre||'')+' · '+_edCap(D.r.et), W-2*M-80), M, H-22);
     doc.text('Página '+p+' de '+np, W-M, H-22, {align:'right'});
   }
-  return doc.output('blob');
+  return crudo ? doc : doc.output('blob');
 }
 
 /* ═══ MI OBRA (supervisor) ═══════════════════════════════════════ */
@@ -10291,8 +10297,9 @@ function abrirGrupoP(g){
       var encs = GP_OP.encuestas ? EVPDF.encuestasDe(g, r[3]||[]) : null;
       var doc = EVPDF.registro(g, r[2], {detalle:GP_OP.detalle, encuestas:!!GP_OP.encuestas, listaEnc:encs||[]});
       var f = g.lista.filter(function(c){ return c.firma; }).length;
+      return conTraza(doc, function(){ return { tipo:'capacitacion', ti:'Capacitación: '+g.tema, fe:g.fecha, ref:'cap:'+g.tema+'|'+g.fecha, con:g.lista.map(function(c){ return [c.folio||'', c.trabajador||'', c.dni||'']; }), firmas:g.lista.filter(function(c){ return c.firma; }).map(function(c){ return { r:'Participante', n:c.trabajador, d:c.dni, t:_fdwDia(c.fecha, c.hora), m:'Con el dedo, en la app' }; }) }; }).then(function(doc){
       if(m){ m.className='msg ok'; m.textContent=g.n+' evaluaci'+(g.n===1?'ón':'ones')+', '+f+' con firma'+(encs?', '+encs.length+' encuesta'+(encs.length===1?'':'s'):'')+'.'; }
-      return {blob:doc.output('blob'), nombre:nombreArchivo('Evaluaciones - '+g.tema+' - '+g.fecha)+'.pdf'};
+      return {blob:doc.output('blob'), nombre:nombreArchivo('Evaluaciones - '+g.tema+' - '+g.fecha)+'.pdf'}; });
     }, function(e){ if(m){ m.className='msg mal'; m.textContent='No se pudo armar el PDF. Revisa tu conexión.'; } throw e; });
   }
   $('gp-pdf').onclick=function(){ var b=this; b.disabled=true; armar().then(function(x){ bajarBlob(x.blob, x.nombre); b.disabled=false; }, function(){ b.disabled=false; }); };
@@ -10511,7 +10518,7 @@ function _pdifuBajar(que, lista, bt){
             por:YO.nombre||((TOK && TOK.correo)||''), per:(PDIFU_PER.filter(function(p){ return p[0]===PDIFU.per; })[0]||['',''])[1] };
     var base='Registro de difusion - '+(orden.length===1 ? orden[0] : (D.obra.nombre||'obra'))+' - '+HOY;
     if(que==='xlsx'){ bajarBlob(_pdifuExcel(D), nombreArchivo(base)+'.xlsx'); toast('Listo: el registro en Excel, '+lista.length+' '+unidadN(lista.length,'constancias')+'.'); }
-    else { bajarBlob(_pdifuPDF(D), nombreArchivo(base)+'.pdf'); toast('Listo: el registro de difusión en PDF, con '+lista.length+' '+unidadN(lista.length,'firmas')+'.'); }
+    else return conTraza(_pdifuPDF(D), function(){ var fs=lista.map(function(r){ return String(r.fecha||''); }).sort(); return { tipo:'charla', ti:'Registro de difusión'+(orden.length===1 ? ': '+orden[0] : ''), fe:fs[fs.length-1]||'', ref:'difu-reg:'+orden.join('|').slice(0, 90), con:orden, firmas:lista.filter(function(r){ return _pindTrazo(r.firma); }).map(function(r){ return { r:'Leyó y firmó', n:r.nombre, d:r.dni, c:r.cargo, t:_fdwDia(r.fecha, r.hora), m:'En su celular' }; }) }; }).then(function(doc){ bajarBlob(doc.output('blob'), nombreArchivo(base)+'.pdf'); toast('Listo: el registro de difusión en PDF, con '+lista.length+' '+unidadN(lista.length,'firmas')+'.'); fin(); });
     fin();
   }).catch(function(e){ fin(); toast(e==='sin_red' ? 'No se pudo cargar lo que arma el archivo. Revisa tu conexión.' : 'No se pudo armar el registro: '+((e && e.message) || e)); });
 }
@@ -10564,7 +10571,7 @@ function _pdifuPDF(D){
     doc.text(cortar('OBRASST · Registro de difusión · '+(D.obra.nombre||''), W-2*M-80), M, H-22);
     doc.text('Página '+p+' de '+np, W-M, H-22, {align:'right'});
   }
-  return doc.output('blob');
+  return doc;
 }
 function _pdifuExcel(D){
   var X=RCAP.xlsx, C=X.C, E=new X.Estilos(), serial=X.serial, ref=X.ref;
@@ -17151,7 +17158,7 @@ function piqHojaDe(r, x){
   }).then(function(F){
     var deSiempre=function(){ var doc=IQB.pdf(r, {obra:nombreObraP()||'', eq:x, fotos:F, firmaImg:atsFirmaImg, sello:[], base:''}); return { blob:doc.output('blob'), nombre:IQB.nombrePDF(r, x) }; };
     return /^mi-/.test(String(r.formato||'')) ? calcoPropiasP().then(function(P){ var pr=P.filter(function(y){ return y.k===r.formato; })[0]; if(!pr) return deSiempre();
-      return cargarCalcoP().then(function(){ return calcoHoja(pr, [r], x, { obra:nombreObraP()||'' }, F); }).then(function(b){ return { blob:new Blob([b], {type:'application/pdf'}), nombre:IQB.nombrePDF(r, x) }; }).catch(deSiempre); }) : deSiempre();
+      return cargarCalcoP().then(function(){ return cargarInspProg().then(function(){ return calcoHoja(pr, [r], x, { obra:nombreObraP()||'', fc:ipwFc(pr) }, F); }); }).then(function(b){ return { blob:new Blob([b], {type:'application/pdf'}), nombre:IQB.nombrePDF(r, x) }; }).catch(deSiempre); }) : deSiempre();
   });
 }
 function piqPDF(){
@@ -17421,7 +17428,7 @@ function diaPdfs(filas, obra, di){
         var LL=[], por={}; g.L.forEach(function(r){ var pr=PRO.filter(function(y){ return y.k===r.formato; })[0]; if(!pr){ LL.push(r); return; } if(!por[pr.k]){ por[pr.k]={ pr:pr, L:[] }; LL.push(por[pr.k]); } por[pr.k].L.push(r); });
         LL=LL.reduce(function(a, z){ return a.concat(z.pr ? calcoGrupos(z.pr.cal, z.L).map(function(q){ return { pr:z.pr, L:q }; }) : [z]); }, []);
         return LL.reduce(function(c2, r){ return c2.then(function(){ return IQB.cargarFotos((r.pr ? r.L : [r]).reduce(function(a, q){ return a.concat(IQB.fotosDe(q).map(function(f){ return f.u; })); }, []), 700); }).then(function(F){
-          if(r.pr) return calcoHoja(r.pr, r.L, g.x, { obra:obra||'' }, F).then(function(b){ k+=r.L.length-1; return window.PDFLib.PDFDocument.load(b); });
+          if(r.pr) return calcoHoja(r.pr, r.L, g.x, { obra:obra||'', fc:typeof ipwFc==='function' ? ipwFc(r.pr) : null }, F).then(function(b){ k+=r.L.length-1; return window.PDFLib.PDFDocument.load(b); });
           var doc=IQB.pdf(r, {obra:obra||'', eq:g.x, fotos:F, firmaImg:atsFirmaImg, sello:[], base:''});
           return window.PDFLib.PDFDocument.load(doc.output('arraybuffer')); }).then(function(h){ return D.copyPages(h, h.getPageIndices()); }).then(function(P){ P.forEach(function(p){ D.addPage(p); }); k++; if(di) di(k, tot); }).catch(function(){ k++; mal++; }); }, Promise.resolve());
       }).then(function(){ if(!D.getPageCount()) return; return D.save().then(function(b){ out.push({ n:String((g.x.codigo||'Equipo')+' '+(g.x.tipo||'')).replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()+(g.L.length>1 ? ' ('+g.L.length+')' : '')+'.pdf', b:new Uint8Array(b) }); }); });
@@ -21040,8 +21047,8 @@ var V = {
   cred:   {id:'cred', g:'Registros', ic:'🪪', n:'Credenciales', s:'La credencial de cada trabajador, con su QR, sus habilitaciones y su carné para imprimir · aquí o en la app, es la misma lista',
            pintar:function(caja){ cargando(caja); masIr('masVistaCred', caja); }, tablas:[]},
   /* 08/10/2026 · la autorización del grupo sanguíneo (dato sensible): quién autorizó, pedirla en su app, firmarla aquí o registrar el papel */
-  autor:  {id:'autor', g:'Registros', ic:'🩸', n:'Autorizaciones', s:'La autorización del grupo sanguíneo de cada trabajador: pedirla en su app, firmarla aquí o registrar el papel, con su formato y su constancia · aquí o en la app, es la misma',
-           pintar:function(caja){ cargando(caja); masIr('masVistaAutor', caja); }, tablas:['sst_autorizacion']},
+  autor:  {id:'autor', g:'Registros', ic:'✍️', n:'Autorizaciones', s:'Lo que cada trabajador firma una sola vez: su declaración de firma electrónica y la autorización de su grupo sanguíneo',
+           pintar:function(caja){ vistaAutorizaciones(caja); }, tablas:['sst_autorizacion', 'sst_firma_decl']},
   /* 08/10/2026 · los exámenes médicos ocupacionales (portal/emo.js): el equipo ve fechas y aptitud; salud, todo */
   emo:    {id:'emo', g:'Registros', ic:'🩺', n:'Exámenes médicos (EMO)', s:'El último examen de cada trabajador, su aptitud y cuánto falta para el próximo. El informe y las restricciones, solo salud y el trabajador · aquí o en la app, es lo mismo',
            pintar:function(caja){ cargando(caja); emoIr('emoVista', caja); }, tablas:['sst_trabajador']},
@@ -21650,7 +21657,7 @@ function cargarProgramas(){
   return _PROG_CARGA;
 }
 /* 25/12/2026 · subir el programa como lo tenga: portal/prog-subir.js (se pide después de programas.js) */
-var PSU_VER='312e339d7b';   /* lo pone herr/huellas.py */
+var PSU_VER='390fbb89fd';   /* lo pone herr/huellas.py */
 function cargarPsu(){ return typeof psuAbrir==='function' ? Promise.resolve(true) : _cargarJS('prog-subir.js?v='+(PSU_VER||'0'), function(){ return typeof psuAbrir==='function'; }); }
 function psuIr(fn){ var a=Array.prototype.slice.call(arguments, 1); return cargarProgramas().then(cargarPsu).then(function(){ return window[fn].apply(null, a); }, function(){ toast('No se pudo abrir esta parte. Revisa tu conexión e inténtalo otra vez.'); }); }
 function progIr(fn){
@@ -21695,7 +21702,7 @@ function senIr(fn){
 }
 /* 17/10/2026 · lote 15 · el EPP de la obra (portal/epp.js): las cuentas de la app (epp-base.js) y las pantallas de la web
    (epp-web.js), juntas en un archivo que arma armar.py. Se pide al abrir la sección (y el informe del mes, para su EPP) */
-var EPPW_VER='05d0c9e704';   /* lo pone armar.py: el hash de portal/epp.js */
+var EPPW_VER='c6e1814b73';   /* lo pone armar.py: el hash de portal/epp.js */
 var _EPW_CARGA=null;
 function cargarEpw(){
   if(typeof epwVista==='function' && typeof EPPB==='object') return Promise.resolve(true);
@@ -21873,6 +21880,18 @@ function emoEsClinica(forzar){
   }, function(){ EMOP.pide=null; return false; });
   return EMOP.pide;
 }
+/* 31/12/2026 · la declaración de firma y la hoja de trazabilidad */
+var FIRMAB_VER='55d85ee2d4', _FIRMA_CARGA=null; var FIRMAW_VER='121823501b';   /* lo pone herr/huellas.py */
+function cargarFirma(){ if(_FIRMA_CARGA) return _FIRMA_CARGA; _FIRMA_CARGA=Promise.all([_cargarJS('firma-base.js?v='+FIRMAB_VER, function(){ return typeof trazaHoja==='function'; }), _cargarJS('firma-web.js?v='+FIRMAW_VER, function(){ return typeof fdwPintar==='function'; }), cargarQRLib().catch(function(){})]); _FIRMA_CARGA.catch(function(){ _FIRMA_CARGA=null; }); return _FIRMA_CARGA; }
+/* el documento con su hoja de trazabilidad; si no se pudo cargar, sale como siempre */
+function conTraza(doc, T){ return cargarFirma().then(function(){ return trazaWeb(doc, T()); }).catch(function(){ return doc; }); }
+var AUT_CUAL='firma';
+function vistaAutorizaciones(caja){
+  caja.innerHTML='<div class="seg" role="tablist" aria-label="Qué ver"><button type="button" data-q="firma" class="'+(AUT_CUAL==='firma' ? 'on' : '')+'">✍️ Declaración de firma</button><button type="button" data-q="sangre" class="'+(AUT_CUAL==='sangre' ? 'on' : '')+'">🩸 Grupo sanguíneo</button></div><div id="autz"></div>';
+  [].forEach.call(caja.querySelectorAll('[data-q]'), function(b){ b.onclick=function(){ AUT_CUAL=b.getAttribute('data-q'); vistaAutorizaciones(caja); }; });
+  var z=$('autz'), ac=$('acciones'); if(AUT_CUAL==='sangre'){ cargando(z); masIr('masVistaAutor', z); return; }
+  if(ac) ac.innerHTML=''; cargando(z); var pinta=function(){ return cargarMas().then(cargarFirma).then(function(){ return fdwTraer(); }).then(function(){ if(VISTA.actual==='autor' && AUT_CUAL==='firma' && document.body.contains(z)) fdwPintar(z); }, function(e){ if(VISTA.actual==='autor' && document.body.contains(z)) fallo(z, e); }); }; VISTA.recargar=pinta; pinta();
+}
 function cargarAutoriza(){
   if(typeof autPDF==='function') return Promise.resolve(true);
   if(_AUT_CARGA) return _AUT_CARGA;
@@ -22022,7 +22041,7 @@ function cargarCapProg(){
   if(typeof cppTraer==='function') return Promise.resolve(true);
   return _CPP_CARGA || (_CPP_CARGA=cargarProgramas().then(function(){ return _cargarJS('cap-prog.js?v='+(CAPPROG_VER||'0'), function(){ return typeof cppTraer==='function'; }); }).catch(function(e){ _CPP_CARGA=null; throw e; }));
 }
-var INSPROG_VER='802ff5ba77';
+var INSPROG_VER='db6c342663';
 var _IPW_CARGA=null;
 /* 25/12/2026 · PRODUCCIÓN CON SST: portal/produccion.js y lo que la une con la web */
 var PRODUCCION_VER='9494d92034';   /* lo pone herr/huellas.py */
@@ -22042,7 +22061,7 @@ function prodwXls(nombre, F){ cargarEvPDF().then(function(){ var X=RCAP.xlsx, E=
     var sT=E.xf({ b:1, sz:14, c:C.petroleo }), sS=E.xf({ sz:10, c:C.gris }), sC=E.xf({ b:1, sz:9, c:C.blanco, f:C.petroleo, h:'center', v:'center', wrap:1, borde:true }), sX=E.xf({ sz:10, c:C.tinta, borde:true, wrap:1, v:'top' }), sN=E.xf({ sz:10, c:C.tinta, h:'right', borde:true, fmt:'#,##0.##' });
     h.unir(0, 1, n-1, 1, nombre, sT); h.altos[1]=22; h.unir(0, 2, n-1, 2, String(nombreObraP()||''), sS); F[0].forEach(function(t, i){ h.celda(i, 4, /^\d{4}-/.test(t) ? t.split('-').reverse().slice(0, 2).join('/') : t, sC); h.anchos[i]=Math.min(44, Math.max(9, F.reduce(function(m, r){ return Math.max(m, String(r[i]==null ? '' : r[i]).length+2); }, 0))); });
     F.slice(1).forEach(function(r, k){ r.forEach(function(v, i){ h.celda(i, 5+k, /^\d{4}-\d\d-\d\d$/.test(v) ? v.split('-').reverse().join('/') : v, typeof v==='number' ? sN : sX); }); }); h.congelar={ c:0, r:4 }; bajarBlob(X.libro([h], E, nombre), nombreArchivo(nombre+' - '+(nombreObraP()||''))+'.xlsx'); }).catch(function(){ toast('No se pudo armar el Excel. Revisa tu conexión.'); }); }
-var CALCO_VER='1b8020fc2a';   /* lo pone herr/huellas.py: el md5 de portal/calco.js */
+var CALCO_VER='df86d10567';   /* lo pone herr/huellas.py: el md5 de portal/calco.js */
 /* 29/12/2026 · la presentación de la empresa (PowerPoint o PDF) y proyectarla en grupo: portal/ppt-lee.js, portal/proyectar.js y portal/laminas.js (las láminas de los temas) */
 var PPTLEE_VER='adf272cb6a';   /* lo pone herr/huellas.py */
 var PROYECTAR_VER='d42be56baf';   /* lo pone herr/huellas.py */
@@ -22052,7 +22071,7 @@ function cargarPryP(){ return typeof PRY==='object' ? Promise.resolve(true) : _c
 var CALCASIS_VER='1f748627d2';   /* lo pone herr/huellas.py · la hoja de asistencia de la empresa ('calco-asis.js?v='+CALCASIS_VER), la carga cap-prog.js */
 function cargarCalcoP(){ return typeof calcoRevisar==='function' ? Promise.resolve(true) : _cargarJS('calco.js?v='+(CALCO_VER||'0'), function(){ return typeof calcoRevisar==='function'; }); }
 /* 29/12/2026 · el formato de la empresa se lee solo (portal/formato-lee.js), con el lector de Excel y Word de prog-subir.js */
-var FORMLEE_VER='2a2ea265ad';   /* lo pone herr/huellas.py */
+var FORMLEE_VER='81be5db985';   /* lo pone herr/huellas.py */
 function cargarFml(){ return typeof fmlLee==='function' ? Promise.resolve(true) : cargarCalcoP().then(cargarProgramas).then(cargarPsu).then(function(){ return _cargarJS('formato-lee.js?v='+(FORMLEE_VER||'0'), function(){ return typeof fmlLee==='function'; }); }); }
 /* 25/12/2026 · los check list de un equipo, en el papel de su empresa: { k:formato } para los que lo tienen; null si no se sabe */
 var CALCO_PRO={ obra:null, p:null };
@@ -23264,7 +23283,7 @@ function _tokNombre(md){
   if(n) TOK.nombre=n.slice(0, 60); if(c) TOK.cap=c.slice(0, 80);
   /* 08/10/2026 · nombres, apellidos y celular (para «Tu cuenta» y el aviso «Completa tus datos») */
   var d={};
-  ['nombres','apellidos','nombre','cap','cel','cel_pais','promos_f','reg','full_name','name','given_name','family_name'].forEach(function(k){
+  ['nombres','apellidos','doc','td','nombre','cap','cel','cel_pais','promos_f','reg','full_name','name','given_name','family_name'].forEach(function(k){
     if(md[k]!==undefined && md[k]!==null && md[k]!=='') d[k]=String(md[k]).slice(0, 120);
   });
   d.promos=!!md.promos;
@@ -23293,9 +23312,9 @@ function celListaWeb(pre, pais){
 function datosAvisoQue(){
   if(!TOK || !TOK.uid || !TOK.md || !regFaltan(TOK.md).length) return null;
   /* 9/11/2026 · el registro en dos pasos: a los 3 días de creada la cuenta, el aviso ya no se cierra (sí o sí) */
-  var _t=Date.parse(TOK.md.reg||'')||0, fijo=!!(_t && Date.now()-_t>=3*86400000);
+  var _t=Date.parse(TOK.md.reg||'')||0, fijo=!!(_t && Date.now()-_t>=3*86400000 && regFaltaId(TOK.md).length);
   return { k:'d', id:'datos-'+TOK.uid, cl:'datos', dura:7, ir:verMisDatos, bt:'Completar mis datos', fijo:fijo,
-    h:'<b>Completa tus datos:</b> tus nombres, tus apellidos y tu celular. Así te atendemos rápido si algo pasa con tu cuenta o tu plan.' };
+    h:'<b>Completa tus datos:</b> tu nombre, tu apellido, tu documento y tu celular. Una sola vez.' };
 }
 function _mdFondo(){
   var f=$('md-fondo');
@@ -23320,10 +23339,11 @@ function verMisDatos(){
     '<form id="md-f" novalidate><div class="campo-dos">'+
       '<div class="campo"><label for="md-nombres">Nombres</label><input id="md-nombres" autocomplete="given-name" maxlength="60" value="'+esc(p.nombres)+'"></div>'+
       '<div class="campo"><label for="md-apellidos">Apellidos</label><input id="md-apellidos" autocomplete="family-name" maxlength="60" value="'+esc(p.apellidos)+'"></div></div>'+
-    '<div class="campo"><label for="md-cel">Celular</label><div class="cel-fila"><select id="md-cel-pais" aria-label="País del celular">'+celOpciones(pais)+'</select>'+
+    '<div class="campo-dos"><div class="campo"><label for="md-td">Documento</label><select id="md-td">'+regDocOp(_celPaisWeb(), md.td)+'</select></div><div class="campo"><label for="md-doc">Número</label><input id="md-doc" autocomplete="off" maxlength="20" value="'+esc(md.doc||'')+'"></div></div>'+
+    '<div class="campo"><label for="md-cel">Celular <span style="font-weight:400">(opcional)</span></label><div class="cel-fila"><select id="md-cel-pais" aria-label="País del celular">'+celOpciones(pais)+'</select>'+
       '<input id="md-cel" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" value="'+esc(md.cel ? celNacional(md.cel, pais) : '')+'"></div></div>'+
     '<label class="acc-check" for="md-promos"><input type="checkbox" id="md-promos"'+(md.promos ? ' checked' : '')+'><span>Quiero recibir novedades y promociones de OBRASST por correo o WhatsApp. Es opcional.</span></label>'+
-    '<p class="ayuda" style="margin:0 0 12px">Tu nombre y tu celular son para atenderte: soporte y avisos de tu cuenta y de tu plan. No se publican ni se venden. El correo ('+esc(TOK.correo || '')+') es con el que entras y no se cambia aquí. <a href="../?legal=privacidad" target="_blank" rel="noopener">Cómo los cuidamos</a></p>'+
+    '<p class="ayuda" style="margin:0 0 12px">Tu nombre y tu documento dicen quién firma cada registro; tu celular es para atenderte. No se publican ni se venden. El correo ('+esc(TOK.correo || '')+') es con el que entras y no se cambia aquí. <a href="../?legal=privacidad" target="_blank" rel="noopener">Cómo los cuidamos</a></p>'+
     '<div id="md-error" class="error" hidden role="alert"></div>'+
     '<div class="acciones"><button type="button" class="bt sec" id="md-no">Ahora no</button><button type="submit" class="bt" id="md-si">Guardar</button></div></form>';
   celListaWeb('md', pais);
@@ -23331,7 +23351,7 @@ function verMisDatos(){
   $('md-no').onclick=cerrar;
   $('md-f').onsubmit=function(ev){
     ev.preventDefault(); err('');
-    var o={ nombres:$('md-nombres').value, apellidos:$('md-apellidos').value, pais:$('md-cel-pais').value, numero:$('md-cel').value, promos:$('md-promos').checked };
+    var o={ nombres:$('md-nombres').value, apellidos:$('md-apellidos').value, td:$('md-td').value, doc:$('md-doc').value, pais:$('md-cel-pais').value, numero:$('md-cel').value, promos:$('md-promos').checked };
     var r=regValidar(o);
     if(!r.ok){ err(r.msg, r.campo==='cel' ? 'md-cel' : 'md-'+r.campo); return; }
     var extra={}; if(!!md.promos===!!o.promos && md.promos_f) extra.promos_f=md.promos_f;
@@ -23727,14 +23747,23 @@ function regNombreMal(s, que){
 function regValidar(o){
   var m = regNombreMal(o.nombres, 'nombres'); if(m) return { ok:false, campo:'nombres', msg:m };
   m = regNombreMal(o.apellidos, 'apellidos'); if(m) return { ok:false, campo:'apellidos', msg:m };
+  if(o.doc !== undefined){ m = regDocMal(o.td, o.doc); if(m) return { ok:false, campo:'doc', msg:m }; }
+  if(o.doc !== undefined && !String(o.numero || '').trim()) return { ok:true, cel:{ ok:true, e164:'', pais:o.pais } };   /* 31/12/2026 · el celular es opcional */
   var c = celValidar(o.pais, o.numero); if(!c.ok) return { ok:false, campo:'cel', msg:c.msg };
   return { ok:true, cel:c };
 }
+/* 31/12/2026 · Marcelo: «nombre y apellido, DNI: toda esa solicitud en una misma página, para que no sea tedioso». El documento, según el país */
+var REG_DOCS = { pe:['DNI', 'Carné de extranjería', 'Pasaporte'], ar:['DNI', 'Pasaporte'], cl:['RUT', 'Pasaporte'], mx:['CURP', 'INE', 'Pasaporte'], us:['ID', 'Passport'], ca:['ID', 'Passport'] };
+function regDocs(p){ return REG_DOCS[p] || ['Cédula', 'Pasaporte']; }
+function regDocN(d){ return String(d || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 20); }
+function regDocMal(td, d){ var n = regDocN(d); if(!n) return 'Escribe tu número de documento.'; if(td === 'DNI' && !/^[0-9]{7,8}$/.test(n)) return 'El DNI son 8 números. Revísalo.'; if(n.length < 6) return 'Ese documento no parece completo. Revísalo.'; return ''; }
+function regDocOp(p, v){ var L = regDocs(p); if(v && L.indexOf(v) < 0) L = [v].concat(L); return L.map(function(x){ return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join(''); }
 /* lo que se guarda en la cuenta. «nombre» es el del saludo y «cap» el que va en los documentos (los mismos de antes) */
 function regMeta(o, cel, extra){
   var nom = regLimpio(o.nombres), ape = regLimpio(o.apellidos), ahora = new Date().toISOString();
   var m = { nombres:nom, apellidos:ape, nombre:nom.split(' ')[0].slice(0, 40), cap:regNombreCompleto(nom, ape),
             cel:cel.e164, cel_pais:cel.pais, promos:!!o.promos, promos_f:ahora, datos_f:ahora };
+  if(o.doc !== undefined){ m.doc = regDocN(o.doc); m.td = String(o.td || 'DNI').slice(0, 30); }
   if(extra) for(var k in extra) if(Object.prototype.hasOwnProperty.call(extra, k)) m[k] = extra[k];
   return m;
 }
@@ -23744,9 +23773,12 @@ function regFaltan(md){
   var f = [];
   if(!regLimpio(md.nombres)) f.push('nombres');
   if(!regLimpio(md.apellidos)) f.push('apellidos');
+  if(!regDocN(md.doc)) f.push('doc');
   if(!String(md.cel || '').replace(/[^0-9]/g, '')) f.push('cel');
   return f;
 }
+/* sin esto no se firma: quién es y su documento. El celular se pide, pero no traba */
+function regFaltaId(md){ return regFaltan(md).filter(function(k){ return k !== 'cel'; }); }
 /* para llenar el formulario de quien todavía no los tiene: lo que ya hay en la cuenta (el nombre de los documentos, o
    el que trajo Google), partido en nombres y apellidos como se usa acá (dos y dos, uno y dos, uno y uno). Se revisa. */
 function regPartirNombre(md){
@@ -24137,6 +24169,7 @@ function _crearError(t, campo){
   if(t && campo){ try{ $(campo).focus(); }catch(_e){} }
 }
 var CREANDO=false, CREAR_CORREO_VISTO='';
+setTimeout(function(){ try{ $('c-td').innerHTML=regDocOp(_celPaisWeb()); celListaWeb('c'); }catch(_e){} }, 0);   /* 31/12/2026 */
 var CLAVE_VER='0060fbe006';   /* lo pone herr/huellas.py */
 (function(){ _cargarJS('clave.js?v='+(CLAVE_VER||'0'), function(){ return typeof CLV==='object'; }).then(function(){ CLV.ojo('e-clave'); CLV.par('c-clave', 'c-clave2'); CLV.par('rec-clave', 'rec-clave2'); }, function(){}); })();
 function crearCuentaWeb(){
@@ -24145,6 +24178,8 @@ function crearCuentaWeb(){
   var correo=String($('c-correo').value||'').trim().toLowerCase();
   var clave=String($('c-clave').value||'');
   _crearError('');
+  var _o={ nombres:$('c-nombres').value, apellidos:$('c-apellidos').value, td:$('c-td').value, doc:$('c-doc').value, pais:$('c-cel-pais').value||'pe', numero:$('c-cel').value, promos:$('c-promos').checked }, _v=regValidar(_o);
+  if(!_v.ok){ _crearError(_v.msg, 'c-'+_v.campo); return; }
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)){ _crearError('Escribe un correo válido.', 'c-correo'); return; }
   if(clave.length<8){ _crearError('La contraseña necesita 8 caracteres o más.', 'c-clave'); return; }
   if(!(/[0-9]/.test(clave) && /[a-zA-Z]/.test(clave))){ _crearError('La contraseña necesita letras y números.', 'c-clave'); return; }
@@ -24163,7 +24198,7 @@ function crearCuentaWeb(){
     var listo=function(){ CREANDO=false; bt.disabled=false; bt.textContent='Crear mi cuenta'; };
     /* el nombre viaja con la cuenta, como en la app: «nombre» para el saludo, «cap» para los documentos; y desde
        el 08/10/2026 también los nombres, los apellidos, el celular y la casilla de las promociones */
-    var _ahora=new Date().toISOString(), meta={ promos:!!$('c-promos').checked, promos_f:_ahora, reg:_ahora, reg_por:'web', reg2:1 }, _al=aliadoCodigo();
+    var _ahora=new Date().toISOString(), meta=regMeta(_o, _v.cel, { promos_f:_ahora, reg:_ahora, reg_por:'web', reg2:1 }), _al=aliadoCodigo();
     if(_al) meta.aliado=_al;   /* 26/10/2026 · OBRASST Aliados */
     authPost('signup', {email:correo, password:clave, data:meta}).then(function(j){
       if(j && j.access_token) return guardarToken(j);
@@ -27781,6 +27816,7 @@ function video45Abrir(k){
    documento del país del reloj, y la obra de afuera no espera por él */
 try{ cargarPais(); }catch(_cp){}
 </script>
+<script src="carga.js?v=0000000000"></script>
 <script src="zip-mini.js"></script>
 <script src="pdf-estudio.js"></script>
 <script src="charlas-asistencia.js"></script>

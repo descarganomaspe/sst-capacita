@@ -110,6 +110,8 @@
     });
   });
   ACT.slice(10, 19).forEach(function(t, i){ var e = EPP[[2, 1, 5, 2, 3, 1, 2, 5, 6][i]]; T.sst_kardex.push({ id:id(), duenio:OID, ext:'KH' + i, trabajador:t.dni, trab_nombre:t.nombre, epp:e[0], tipo:i === 4 ? 'P' : 'C', fecha:dia(0), cantidad:1, unidad:e[1], firma:'demo', creado:iso(dia(0), 7), actividad:t.puesto, lugar:'Almacén de obra', ubicacion:t.ubicacion }); });
+  /* 31/12/2026 · la declaración de firma: casi todos ya la firmaron */
+  T.sst_firma_decl = ACT.filter(function(t, i){ return i % 5; }).map(function(t, i){ var f = iso(dia(20 + i % 12), 7), n = i % 17 === 3; return { id:id(), empresa:OID, trabajador:t.id, ext:t.ext, nombre:t.nombre, doc:t.dni, cargo:t.puesto, estado:n ? 'negada' : 'firmada', canal:i % 3 ? 'app' : 'pantalla', version:'FE-1', cuando:f, creado:f, quien_nombre:YO_N, firma:{ h:380, p:[[120, 250, 200, 120, 260, 260, 340, 140, 420, 250, 520, 180, 700, 210, 860, 170]] } }; });
   T.sst_epp_pedido = ACT.slice(0, 6).map(function(t, i){ return { id:id(), empresa:OID, ext:'EP' + i, trabajador:t.id, t_ext:t.ext, t_nombre:t.nombre, t_doc:t.dni, t_puesto:t.puesto,
     epp:uno(['Guantes de cuero', 'Lentes de seguridad', 'Tapones auditivos', 'Botas de seguridad']), cantidad:1, talla:uno(['M', 'L', '41', '42']), tipo:'cambio', motivo:'Desgaste por uso', para:dia(-2), estado:i < 3 ? 'pendiente' : 'entregado', creado:iso(dia(i + 1)) }; });
 

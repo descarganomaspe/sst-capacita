@@ -123,6 +123,20 @@
   ['dragenter', 'dragover'].forEach(function(ev){ caja.addEventListener(ev, function(e){ e.preventDefault(); caja.classList.add('encima'); }); });
   ['dragleave', 'drop'].forEach(function(ev){ caja.addEventListener(ev, function(e){ e.preventDefault(); caja.classList.remove('encima'); }); });
   caja.addEventListener('drop', function(e){ elegir(e.dataTransfer && e.dataTransfer.files); });
+  /* 31/12/2026 · el QR de la hoja de trazabilidad (?c=): qué documento es, quién lo firmó y cuándo se registró */
+  function traza(c){
+    res.innerHTML = '<p class="gris">Buscando el documento…</p>';
+    fetch(SB.url + '/rest/v1/rpc/sst_traza_ver', { method:'POST', headers:{ apikey:SB.key, Authorization:'Bearer ' + SB.key, 'Content-Type':'application/json' }, body:JSON.stringify({ p_c:c }) }).then(function(r){ return r.json(); }).then(function(d){
+      if(!d || !d.ok){ res.innerHTML = d && d.motivo === 'muy_seguido' ? sello('ojo', '!', 'Muchas consultas seguidas', 'Espera un momento y vuelve a escanear el QR.') : sello('ojo', '!', 'No se pudo consultar', SIN_RED); return; }
+      if(!d.hallado){ res.innerHTML = sello('ojo', '!', 'Todavía no está registrado', 'Ese código no aparece. Si el documento es de hoy, puede que el celular que lo hizo aún no tenga señal: vuelve a intentarlo más tarde. Revisa también que el código esté bien escrito.'); return; }
+      var F = d.firmas || [], cod = String(d.codigo).replace(/(.{4})(?=.)/g, '$1-');
+      res.innerHTML = sello('ok', '✓', 'REGISTRADO EN OBRASST', 'Compara estos datos con los del documento que tienes: deben ser los mismos.') + (d.nueva ? '<div class="aviso-n">Hay una versión más nueva de este documento, registrada el ' + hora(d.nueva) + '.</div>' : '') +
+        '<div class="tarj"><h2>' + esc(d.titulo || 'Documento') + '</h2><dl><dt>Obra</dt><dd>' + esc(d.obra || '—') + '</dd>' + (d.empresa && d.empresa !== d.obra ? '<dt>Empresa</dt><dd>' + esc(d.empresa) + '</dd>' : '') + (d.fecha ? '<dt>Fecha</dt><dd>' + esc(String(d.fecha).slice(0, 10).split('-').reverse().join('/')) + '</dd>' : '') + '<dt>Registrado en el servidor</dt><dd>' + hora(d.creado) + ' (hora de Lima)</dd><dt>Código</dt><dd class="mono">' + esc(cod) + '</dd></dl></div>' +
+        '<div class="tarj"><h2>' + (F.length === 1 ? 'La firmó 1 persona' : 'Lo firmaron ' + F.length + ' personas').replace('La firmó', 'Lo firmó') + '</h2><ol class="fir">' + F.map(function(f){ return '<li><b>' + esc(f.n) + '</b><span>' + [f.d ? 'Doc. ' + f.d : '', f.r, f.c && f.c !== f.r ? f.c : ''].filter(Boolean).map(esc).join(' · ') + '</span><span>' + [f.t, f.m].filter(Boolean).map(esc).join(' · ') + '</span></li>'; }).join('') + '</ol><p class="gris" style="margin:10px 0 0">El documento de identidad va tapado para cuidar a cada persona.</p></div>' +
+        '<div class="tarj"><h2>Huella del registro</h2><p class="gris" style="margin:0">Tiene que ser la misma que está impresa en la hoja de trazabilidad.</p><div class="huella">' + esc(d.huella) + '</div></div>';
+    }).catch(function(){ res.innerHTML = sello('ojo', '!', 'No se pudo consultar', SIN_RED); });
+  }
+  var qc = (/[?&]c=([0-9A-Za-z-]{12,16})(&|$)/.exec(location.search || '') || [])[1]; if(qc){ var h1 = document.querySelector('#m h1'), p1 = document.querySelector('#m h1 + p'); if(h1) h1.textContent = 'Este documento en OBRASST'; if(p1) p1.hidden = true; caja.style.display = 'none'; traza(qc.toUpperCase().replace(/-/g, '')); }
   var q = (/[?&]h=([0-9a-fA-F]{64})(&|$)/.exec(location.search || '') || [])[1];
   if(q) consultar(q.toLowerCase(), '');
 })();

@@ -58,7 +58,7 @@ var EPPB = (function(){
   var LIMPIA = {
     cat:function(z){ return { id:txt(z.id, 44), n:txt(z.n, 80), cambio:Math.round(num(z.cambio, 3650)), min:Math.round(num(z.min, 100000)),
                               precio:Math.round(num(z.precio, 100000) * 100) / 100, talla:(['calzado', 'ropa', 'guantes'].indexOf(z.talla) >= 0 ? z.talla : ''),
-                              t:+z.t || 0, b:z.b ? 1 : 0 }; },
+                              t:+z.t || 0, b:z.b ? 1 : 0, fi:z.fi && /^https:\/\//.test(z.fi.u || '') ? { u:String(z.fi.u).slice(0, 600), m:txt(z.fi.m, 80), no:txt(z.fi.no, 80), f:iso(z.fi.f) } : undefined }; },   /* 31/12/2026 · fi: su ficha técnica */
     puestos:function(z){ return { id:txt(z.id, 80), p:txt(z.p, 80), e:idsDe(z.e), t:+z.t || 0, b:z.b ? 1 : 0 }; },
     ing:function(z){ return { id:txt(z.id, 44), f:iso(z.f), e:txt(z.e, 44), c:num(z.c, 1e6), pu:Math.round(num(z.pu, 1e6) * 100) / 100, doc:txt(z.doc, 80),
                               quien:txt(z.quien, 80), t:+z.t || 0, b:z.b ? 1 : 0 }; },
@@ -608,22 +608,32 @@ function epwTalla(trId, k, v){
 /* el catálogo: el tiempo de cambio, el mínimo, el precio y la talla de cada EPP */
 function _epwCatHTML(){
   var T = _epwCat(), C = T.filter(function(z){ return !z.sug; }), L = T.filter(function(z){ return z.sug; });
-  var h = '<p class="epw-sub">Los EPP de tu obra (los que ya se entregaron en el kardex salen solos). Pon cada cuánto se cambia cada uno, el stock mínimo del almacén, su precio y si lleva talla: con eso salen los cambios, el stock y el costo.</p>';
+  var h = '<p class="epw-sub">Los EPP de tu obra (los que ya se entregaron en el kardex salen solos). Pon cada cuánto se cambia cada uno, el stock mínimo del almacén, su precio, si lleva talla y su ficha técnica.' + (C.length ? ' <b>Con ficha técnica: ' + C.filter(function(z){ return z.fi; }).length + ' de ' + C.length + '.</b>' : '') + '</p>';
   h += '<div class="epw-acc"><input id="epw-c-n" maxlength="80" placeholder="Agregar un EPP: Guantes de nitrilo…" autocomplete="off" style="max-width:340px"><button type="button" class="bt sec" data-acc="cat-agregar">＋ Agregar</button></div>';
   if(C.length){
-    h += '<div class="tarj"><div class="tabla-caja"><table class="epw-tabla"><thead><tr><th>EPP</th><th>Cambio</th><th>Mínimo en almacén</th><th>Precio (' + esc(_epwMon()) + ')</th><th>Talla</th></tr></thead><tbody>' + C.map(function(z){
+    h += '<div class="tarj"><div class="tabla-caja"><table class="epw-tabla"><thead><tr><th>EPP</th><th>Cambio</th><th>Mínimo en almacén</th><th>Precio (' + esc(_epwMon()) + ')</th><th>Talla</th><th>Ficha técnica</th></tr></thead><tbody>' + C.map(function(z){
       var cam = EPPB.CAMBIOS.map(function(o){ return '<option value="' + o[0] + '"' + (z.cambio === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') +
                 (EPPB.CAMBIOS.some(function(o){ return o[0] === z.cambio; }) ? '' : '<option value="' + z.cambio + '" selected>' + esc(EPPB.cambioN(z.cambio)) + '</option>');
       return '<tr data-id="' + esc(z.id) + '"><td>' + esc(z.n) + (z.nuevo ? ' <span class="pill ojo">sin guardar</span>' : '') + '</td>' +
         '<td><select aria-label="Cambio" data-cat="' + esc(z.id) + '" data-k="cambio">' + cam + '</select></td>' +
         '<td><input type="number" min="0" inputmode="numeric" aria-label="Mínimo" data-cat="' + esc(z.id) + '" data-k="min" value="' + (z.min || '') + '" placeholder="0"></td>' +
         '<td><input type="number" min="0" step="0.01" inputmode="decimal" aria-label="Precio" data-cat="' + esc(z.id) + '" data-k="precio" value="' + (z.precio || '') + '" placeholder="0.00"></td>' +
-        '<td><select aria-label="Talla" data-cat="' + esc(z.id) + '" data-k="talla">' + EPPB.TALLAS.map(function(o){ return '<option value="' + o[0] + '"' + (z.talla === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></td></tr>';
+        '<td><select aria-label="Talla" data-cat="' + esc(z.id) + '" data-k="talla">' + EPPB.TALLAS.map(function(o){ return '<option value="' + o[0] + '"' + (z.talla === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></td>' +
+        '<td style="white-space:nowrap">' + (z.fi ? '<a href="' + esc(z.fi.u) + '" target="_blank" rel="noopener">📄 ' + esc(z.fi.m || 'Ver') + '</a> <button type="button" class="lnk" data-acc="ficha:' + esc(z.id) + '">Cambiar</button>' : '<button type="button" class="bt sec chico" data-acc="ficha:' + esc(z.id) + '">📎 Agregar</button>') + '</td></tr>';
     }).join('') + '</tbody></table></div></div>';
   } else h += '<div class="vacio"><b>Todavía no hay EPP en la obra</b>Salen solos de las entregas del kardex, o agrégalos arriba o de la lista general.</div>';
   if(L.length) h += '<details class="epw-lista"' + (EPW.listaAbierta ? ' open' : '') + ' id="epw-c-lista"><summary>Más de la lista general (' + L.length + '): toca para agregar</summary><div class="epw-chips">' +
     L.map(function(z){ return '<button type="button" class="epw-chip" data-acc="cat-sug:' + esc(z.id) + '">＋ ' + esc(z.n) + '</button>'; }).join('') + '</div></details>';
   return h;
+}
+/* 31/12/2026 · Marcelo: la ficha técnica del EPP. La del fabricante o la del proveedor: se sube una vez y la ven la app y el trabajador */
+function epwFicha(id){
+  var z = _epwCat().filter(function(x){ return x.id === id; })[0]; if(!z) return; var f = z.fi || {}, pon = function(fi){ var q = JSON.parse(JSON.stringify(z)); delete q.nuevo; delete q.sug; if(fi) q.fi = fi; else delete q.fi; epwPoner('cat', q); cerrarHoja(); epwPintarTab(); };
+  abrirHoja('Ficha técnica', z.n, '<p style="margin:0 0 14px">La que da el fabricante o tu proveedor. Se sube una vez y la ve todo tu equipo.</p><div class="campo"><label for="epf-f">El archivo (PDF o foto)</label><input id="epf-f" type="file" accept="application/pdf,image/*">' + (f.u ? '<p class="ayuda">Ya tiene una: elige otro archivo solo si la vas a cambiar.</p>' : '') + '</div><div class="campo-dos"><div class="campo"><label for="epf-m">Marca y modelo</label><input id="epf-m" maxlength="80" value="' + esc(f.m || '') + '"></div><div class="campo"><label for="epf-no">Norma que cumple (la que dice la ficha)</label><input id="epf-no" maxlength="80" placeholder="ANSI Z89.1" value="' + esc(f.no || '') + '"></div></div><p class="msg" id="epf-x" role="status"></p>',
+    (f.u ? '<button type="button" class="bt sec" id="epf-q">Quitar la ficha</button>' : '') + '<button type="button" class="bt" id="epf-g">Guardar</button>', { id:'epf' });
+  if($('epf-q')) $('epf-q').onclick = function(){ pon(null); };
+  $('epf-g').onclick = function(){ var b = this, a = $('epf-f').files[0], x = $('epf-x'), mal = function(t){ x.className = 'msg mal'; x.textContent = t; b.disabled = false; }, g = function(u){ pon({ u:u, m:$('epf-m').value.trim(), no:$('epf-no').value.trim(), f:a ? hoyISO() : (f.f || hoyISO()) }); toast('Ficha técnica guardada'); };
+    if(!a && !f.u) return mal('Elige el archivo de la ficha.'); if(!a) return g(f.u); if(!/pdf|image\//i.test(a.type || '') && !/\.(pdf|jpe?g|png)$/i.test(a.name)) return mal('Tiene que ser un PDF o una foto.'); if(a.size > 20 * 1048576) return mal('Pesa más de 20 MB.'); b.disabled = true; subirArchivoP('epp-fichas', a).then(g, function(){ mal('No se pudo subir. Revisa tu conexión.'); }); };
 }
 function epwCatCampo(id, k, v){
   var z = _epwCat().filter(function(x){ return x.id === id; })[0]; if(!z) return;
@@ -669,6 +679,7 @@ function _epwClic(ev){
   else if(k === 'ing-abrir'){ EPW.ingE = v; var s = $('epw-i-e'); if(s){ s.value = v; try{ s.scrollIntoView({ block:'center', behavior:'smooth' }); $('epw-i-c').focus({ preventScroll:true }); }catch(_s){} } }
   else if(k === 'req') epwPedir();
   else if(k === 'cat-agregar') epwCatAgregar();
+  else if(k === 'ficha') epwFicha(v);
   else if(k === 'cat-sug'){ EPW.listaAbierta = true; _epwAsegurar(v); epwPintarTab(); }
   else if(k === 'erpe-aceptar') erpeAceptar(v);
   else if(k === 'erpe-confirmar') erpeConfirmar(v);

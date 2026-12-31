@@ -132,7 +132,36 @@ function _calcoMat(bytes, cal, pts, recs, x, em){
   return Promise.all(T.map(function(t){ return calcoPdf(bytes, cal, pts, [Object.assign({}, r, { un:t, _t:1 })], x, em); })).then(function(H){ return H.length === 1 ? H[0] : _cLib().then(function(PL){ return PL.PDFDocument.create().then(function(d){ return H.reduce(function(c, b){ return c.then(function(){ return PL.PDFDocument.load(b); }).then(function(q){ return d.copyPages(q, q.getPageIndices()); }).then(function(X){ X.forEach(function(p){ d.addPage(p); }); }); }, Promise.resolve()).then(function(){ return d.save(); }); }); }); });
 }
 /* recs: uno, o los de la misma semana o mes si el papel tiene los días · pts: los puntos del formato, en el orden de cal.it */
+/* 31/12/2026 · Marcelo: «no aparece la codificación del formato en la esquina superior derecha (código, versión y fecha de publicación)». Si la hoja ya trae su código, no
+   se toca; si no lo trae, se escribe en el espacio en blanco de su cabecera (o en el margen, si no hay) */
+var _CAL_C = {};
+function calcoCabe(bytes, cod){
+  return calcoHojas(bytes, 1).then(function(H){
+    var P = H[0]; if(!P) return null; var lim = P.h * .2, A = function(s){ return _cN(s).replace(/ /g, ''); }, c = A(cod), tj = P.T.filter(function(t){ return t.y < P.h * .25 || t.y > P.h * .94; }).map(function(t){ return t.s; }).join(' ');
+    var tiene = c.length > 3 && A(tj).indexOf(c) > -1 || P.seg.some(function(s){ return s.y < lim && /^c[oó]digo\s*:?\s*[A-Z0-9][A-Z0-9._\-\/]*\d/i.test(s.s); });
+    var libre = function(x, y, w, h){ for(var b = y; b <= y + h; b += .5) for(var a = x; a <= x + w; a += .5) if(P.gr[Math.round(b * CALCO.S) * P.W + Math.round(a * CALCO.S)] < 236) return false; return true; };
+    /* trae su código y su versión, pero no la fecha: al lado de la versión, en el mismo cuadro */
+    if(tiene){ if(/(fecha( de( la)?)? (publicacion|emision|aprobacion|version|revision|vigencia)|vigente desde)/.test(_cN(tj))) return null; var v = P.seg.filter(function(s){ return s.y < lim && /\b(revisi[oó]n|versi[oó]n|rev|ver)\b\.?\s*(n[°º.]*)?\s*:?\s*(\d{1,3})?\s*$/i.test(s.s) && s.x > P.w * .4; })[0]; if(!v) return null;
+      var a = v.x + v.w + 5, b = a, hv = Math.max(4, v.h * .8); while(b < P.w - 3 && libre(b, v.y - hv, 1, hv)) b += 1; if(b - a > 36) return { x:a, y:v.y, w:b - a - 3, h:v.h, r:0 }; var Z = [[74, 8.5], [62, 7.5], [52, 6.5]], k, u, d; for(k = 0; k < 3; k++) for(u = P.w - Z[k][0] - 5; u > P.w * .55; u -= 2) for(d = v.y + 14; d > 3; d -= 1) if(libre(u - 2, d - 1, Z[k][0] + 4, Z[k][1] + 2)) return { x:u, y:d + Z[k][1] * .8, w:Z[k][0], h:Z[k][1] * .9, r:0 }; return null; }
+    var T = [[128, 35], [116, 32], [104, 29], [92, 26], [80, 23]], i, j, x, y; for(j = 0; j < 2; j++) for(i = 0; i < T.length; i++) for(x = P.w - T[i][0] - 7; x > (j ? P.w * .52 : P.w * .93 - T[i][0]); x -= 2) for(y = 5; y < lim - T[i][1]; y += 2) if(libre(x - 3, y - 2, T[i][0] + 6, T[i][1] + 4)) return { x:x, y:y, w:T[i][0], h:T[i][1], r:3 };
+    for(y = 4; y < lim; y += 1) if(libre(P.w * .5, y, P.w * .5 - 24, 9)) return { x:P.w * .5, y:y, w:P.w * .5 - 24, h:9, r:1 }; for(y = P.h - 13; y > P.h * .93; y -= 1) if(libre(P.w * .5, y, P.w * .5 - 24, 9)) return { x:P.w * .5, y:y, w:P.w * .5 - 24, h:9, r:1 }; return null; });
+}
+function _calcoCod(bytes, sale, fc){
+  var k = fc.u ? fc.u + '|' + fc.cod : '', p = k && _CAL_C[k] || calcoCabe(bytes, fc.cod); if(k){ _CAL_C[k] = p; p.catch(function(){ delete _CAL_C[k]; }); }
+  return p.then(function(q){ if(!q) return sale; return _cLib().then(function(PL){ return PL.PDFDocument.load(sale, { ignoreEncryption:true }).then(function(doc){ return Promise.all([doc.embedFont(PL.StandardFonts.Helvetica), doc.embedFont(PL.StandardFonts.HelveticaBold)]).then(function(F){
+    var g = doc.getPages()[0], c = g.getCropBox(), R = ((g.getRotation().angle % 360) + 360) % 360, U = function(a, b){ return R === 90 ? [c.x + b, c.y + a] : (R === 180 ? [c.x + c.width - a, c.y + b] : (R === 270 ? [c.x + c.width - b, c.y + c.height - a] : [c.x + a, c.y + c.height - b])); }, neg = PL.rgb(.08, .1, .13);
+    var L = [['Código:', fc.cod], ['Versión:', fc.rev], ['Fecha:', fc.fecha]].filter(function(z){ return z[1]; }).map(function(z){ return [_cTx(z[0]), _cTx(z[1])]; }), pon = function(s, a, b, z, f){ var o = U(a, b); g.drawText(s, { x:o[0], y:o[1], size:z, font:f, color:neg, rotate:PL.degrees(R) }); }, an = function(z, s){ return L.map(function(l){ return F[1].widthOfTextAtSize(l[0] + ' ', z) + F[0].widthOfTextAtSize(l[1], z); })[s]; }, z;
+    if(!q.r){ if(!fc.fecha) return sale; var tf = 'Fecha: ' + fc.fecha; z = Math.min(8, q.h); while(z > 3.6 && F[0].widthOfTextAtSize(tf, z) > q.w) z -= .2; if(F[0].widthOfTextAtSize(tf, z) > q.w) return sale; pon(tf, q.x + q.w - F[0].widthOfTextAtSize(tf, z), q.y, z, F[0]); return doc.save(); }
+    if(q.r === 1){ z = 7; var tot = function(){ return L.reduce(function(n, l, i){ return n + an(z, i) + (i ? 9 : 0); }, 0); }; while(z > 4.5 && tot() > q.w) z -= .25; var a = q.x + q.w - tot(); L.forEach(function(l, i){ pon(l[0], a, q.y + 7, z, F[1]); pon(l[1], a + F[1].widthOfTextAtSize(l[0] + ' ', z), q.y + 7, z, F[0]); a += an(z, i) + 9; }); return doc.save(); }
+    z = Math.min(8, q.h / L.length * .72); while(z > 4.5 && Math.max.apply(null, L.map(function(l, i){ return an(z, i); })) > q.w - 9) z -= .2;
+    [[q.x, q.y, q.x + q.w, q.y], [q.x, q.y + q.h, q.x + q.w, q.y + q.h], [q.x, q.y, q.x, q.y + q.h], [q.x + q.w, q.y, q.x + q.w, q.y + q.h]].forEach(function(l){ var a = U(l[0], l[1]), b = U(l[2], l[3]); g.drawLine({ start:{ x:a[0], y:a[1] }, end:{ x:b[0], y:b[1] }, thickness:.6, color:neg }); });
+    L.forEach(function(l, i){ var b = q.y + (i + .5) * q.h / L.length + z * .36; pon(l[0], q.x + 5, b, z, F[1]); pon(l[1], q.x + 5 + F[1].widthOfTextAtSize(l[0] + ' ', z), b, z, F[0]); }); return doc.save(); }); }); }); }).catch(function(){ return sale; });
+}
 function calcoPdf(bytes, cal, pts, recs, x, em, fotos){
+  var fc = (em || {}).fc, b0 = fc && fc.cod ? bytes.slice(0) : null, p = _calcoPdf(bytes, cal, pts, recs, x, em, fotos);
+  return b0 && !(cal.mat && !recs[recs.length - 1]._t) ? p.then(function(s){ return _calcoCod(b0, s, fc); }) : p;
+}
+function _calcoPdf(bytes, cal, pts, recs, x, em, fotos){
   if((cal.cx || []).length) recs = recs.map(function(r){ if(r.cx || !r.nota) return r; var o = {}, n = String(r.nota), P = n.split(' — '), C = P[0].split(' · ').map(function(q){ var c = cal.cx.filter(function(z){ return q.indexOf(z.n + ': ') === 0; })[0]; if(c) o[c.n] = q.slice(c.n.length + 2); return !!c; }); return C.length && C.every(Boolean) ? Object.assign({}, r, { cx:o, nota:P.slice(1).join(' — ') }) : r; });   /* los datos del formato, al inicio de la nota del check list diario */
   if(cal.mat && !recs[recs.length - 1]._t) return _calcoMat(bytes, cal, pts, recs, x, em);
   var IMG = {}, FS = []; recs.forEach(function(r){ [r.op_firma || r.firma, (r.prod || {}).f || (r.prod || {}).firma, (r.sst || {}).f || (r.sst || {}).firma].forEach(function(f){ if(typeof f === 'string' && /^data:image\/(png|jpe?g)/.test(f)) FS.push(f); }); });
